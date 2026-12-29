@@ -1,5 +1,5 @@
 {
-  "contentBundleSha256": "89fcbd84e0e43ac790b1330ec5d371cb56e5b17e5ca9c84fcccfc9a457b4f72f",
+  "contentBundleSha256": "a6578b4d3e6f8d427f50d813586ca16d7b7c0eecc214522402de797fb57383d0",
   "generatedBy": {
     "path": "scripts/font_rule_projection_gen.mjs",
     "sha256": "2070ed0d1823b54e94d89f64555fe88debeb8a16cad7342f3ab1ffba5d0d54fd"
@@ -38,33 +38,33 @@
       "ruleCount": 281
     },
     {
-      "contentSha256": "ba737bcb68911b3bb31b8d609e4fe9efb158468446ba911e7d639b5048701f1d",
-      "inputSha256": "59bb65f77dc9a5de57db115c05ac56c7902af0be516a14839455e10e9ee33c6c",
+      "contentSha256": "83e580889cd0f71d27b68ec6b3c2cf05d9e0e05110d6b9340ec147849dda7d3f",
+      "inputSha256": "514b62466794e7a3966763fd3f984ce44e43c1030edf4ff1c197691f12c209b4",
       "language": "typescript",
       "ownership": "generated-whole-file",
       "path": "rhwp-studio/src/core/generated/font-rule-projections/webfont-supply.ts",
       "projectionId": "canvas2d-webfont",
-      "projectionSha256": "3a4759c7b701be8ee9552cf89ab7660abd6812df8990445a4548aa60bc87ad1c",
+      "projectionSha256": "299b7c787a07e57febd0b87a5a2e04084671ec2c321750c7b6f06516e0140859",
       "ruleCount": 159
     },
     {
-      "contentSha256": "4e75309e44400b6fdb376362caeddbd88f1b80c771083a9a1684e974768635d6",
-      "inputSha256": "80134b426b2c95c57eb3c639f4dab7c584c3382e9267bf34ec8271290c3e58b9",
+      "contentSha256": "4f28f6f8ab2f3d179e947822146d4122a50af7ec44a92928a54513ca503424dd",
+      "inputSha256": "f33502c064de70f1717042d781c91ed42f44797cd57e25bdd2173064b808f078",
       "language": "typescript",
       "ownership": "generated-whole-file",
       "path": "rhwp-studio/src/core/generated/font-rule-projections/canvaskit-sfnt.ts",
       "projectionId": "canvaskit-sfnt",
-      "projectionSha256": "15f0d7b4f54fe317539e90fde10695049bb77a4bf6cf2fe6a10b6099f18ab636",
+      "projectionSha256": "fd7a69d28c1b0621e41126e10052d9e70c8d72d06cb484505011f5133ada29c7",
       "ruleCount": 164
     }
   ],
-  "projectionBundleSha256": "fbd214c3f6fa9f79be138274e882b8c577c244ae42175f76febd3f84470d1e88",
+  "projectionBundleSha256": "3773b6c7fac4b63bb291e0ff9dc5a556346fca935e00c53db3a55a7ab79106cf",
   "registry": {
     "activeRuleCount": 856,
     "path": "assets/font-rules/font_rule_registry_v2.json",
-    "retiredRuleCount": 11,
-    "rulesSha256": "97fd020e6a18309465aeea84272a70754e9129544dc0743242aca121b306f269",
-    "sha256": "aafbc4d8dc5fd2d92a12fd48164d92f9933dad56674d18af76127e4cc4f8f3e9"
+    "retiredRuleCount": 19,
+    "rulesSha256": "37474bbfb2ceec701030a01b1b2d9d455c73e13351e91d5769cffd0799a1450c",
+    "sha256": "d592dbab7c72a11dcd2464f4a5be28a5d0a000f7c883c6729589c43b26514053"
   },
   "schema": {
     "path": "assets/font-rules/font_rule_projection_manifest.schema.json",
@@ -82,6 +82,6 @@
       "rust-layout-name": 179
     },
     "outputCount": 5,
-    "retiredRuleCount": 11
+    "retiredRuleCount": 19
   }
 }

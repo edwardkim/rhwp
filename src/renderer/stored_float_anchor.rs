@@ -858,6 +858,47 @@ pub(crate) fn stored_last_row_split_inside_cell(table: &Table) -> bool {
         .any(stored_cell_ladder_rewinds)
 }
 
+/// 어느 행이든 칸 안에서 쪽이 나뉜 저장 형상 — 개체 높이가 표 전체가 아니라 첫 조각의 높이다.
+///
+/// 나뉜 행이 마지막 행일 필요는 없다. 우편법 시행규칙 개정안 6쪽의 21행 서식 표는 19행 칸의
+/// 저장 줄이 6000 까지 내려간 뒤 마지막 문단에서 0 으로 되감기고, 한/글 2020 Print 는 그 줄과
+/// 20행을 7쪽에 두면서 앞 행을 모두 선언 높이로 그린다(#11116).
+///
+/// 마지막 행이 아닌 행은 위치가 실제로 위로 되감긴 줄만 증거로 삼는다. 같은 위치의 줄은
+/// 어울림 개체의 양옆에 나뉜 한 줄일 수 있고, 칸 안에서 여러 단으로 흐르는 글은 다음
+/// 단의 첫 줄이 되감기므로 쪽 나눔의 증거가 아니다.
+pub(crate) fn stored_row_split_inside_cell(table: &Table) -> bool {
+    use crate::model::control::Control;
+    use crate::model::table::TablePageBreak;
+    if stored_last_row_split_inside_cell(table) {
+        return true;
+    }
+    if table.common.treat_as_char || matches!(table.layout_page_break(), TablePageBreak::None) {
+        return false;
+    }
+    table.cells.iter().any(|cell| {
+        let has_columns = cell.paragraphs.iter().any(|paragraph| {
+            paragraph
+                .controls
+                .iter()
+                .any(|control| matches!(control, Control::ColumnDef(def) if def.column_count > 1))
+        });
+        let mut lines = cell
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| paragraph.line_segs.iter())
+            .map(|line| line.vertical_pos);
+        let mut previous = lines.next();
+        !has_columns
+            && stored_cell_ladder_rewinds(cell)
+            && lines.any(|position| {
+                previous
+                    .replace(position)
+                    .is_some_and(|prev| position < prev)
+            })
+    })
+}
+
 /// 칸의 저장 줄 사다리가 앞 줄 위치 이하로 되감기는지 — 칸 글이 쪽 경계에서 나뉜 증거다.
 fn stored_cell_ladder_rewinds(cell: &crate::model::table::Cell) -> bool {
     let mut previous: Option<i32> = None;

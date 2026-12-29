@@ -622,7 +622,23 @@ impl TypesetEngine {
                         profile, st.col_count, &st.current_items, paragraphs, para_idx,
                         st.current_height, st.available_height(), self.dpi,
                     );
+                // 자리차지 표를 단 문단의 vpos 0 이 표가 끝난 뒤 글줄의 자리면, 표는 이 쪽의
+                // 남은 자리에서 시작한다.
+                let reset_belongs_to_line_after_table =
+                    crate::renderer::typeset::stored_reset_ownership::reset_belongs_to_line_after_table(
+                        paragraphs,
+                        para_idx,
+                        styles,
+                        profile,
+                        st.col_count,
+                        measured_tables
+                            .iter()
+                            .find(|table| table.para_index == para_idx && table.control_index == 0),
+                        st.available_height() - st.current_height,
+                        self.dpi,
+                    );
                 let trigger = trigger
+                    && !reset_belongs_to_line_after_table
                     && !stale_continuous_text_reset
                     && !boundary.reconsider_synthetic_break
                     && !reset_consumed_by_empty_prefix

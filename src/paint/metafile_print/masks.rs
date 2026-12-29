@@ -16,6 +16,18 @@ fn reference(value: &str) -> Option<&str> {
 }
 
 pub(super) fn flatten_bitmap_masks(svg: &[u8]) -> Option<Vec<u8>> {
+    flatten(svg, None)
+}
+
+/// 이어진 마스크 조각을 한 장의 그림으로 합성한다. 그라데이션을 1단위 높이의 조각 수백 개로
+/// 나눠 그린 WMF를 브라우저가 줄여 그리면 조각마다 가장자리를 따로 섞어 색이 옅어진다.
+/// `scale`은 원본 1단위를 나눌 표본 수다. 이웃이 없는 조각은 그대로 둔다.
+#[cfg(target_arch = "wasm32")]
+pub(super) fn merge_bitmap_mask_runs(svg: &[u8], scale: u8) -> Option<Vec<u8>> {
+    flatten(svg, Some(scale.max(1)))
+}
+
+fn flatten(svg: &[u8], merge: Option<u8>) -> Option<Vec<u8>> {
     if svg.len() > MAX_BYTES {
         return None;
     }
@@ -65,19 +77,37 @@ pub(super) fn flatten_bitmap_masks(svg: &[u8]) -> Option<Vec<u8>> {
     };
     let mut edits = Vec::new();
     let mut encoded_bytes = 0usize;
-    for node in root.children().filter(|n| {
-        n.is_element()
-            && n.attribute("mask")
-                .and_then(reference)
-                .is_some_and(|id| masks.contains(id))
-            && !n
+    let scale = f32::from(merge.unwrap_or(1));
+    // 합성할 원문 구간과 그 안의 조각 수. 합치지 않으면 조각마다 구간 하나다.
+    let mut runs: Vec<(std::ops::Range<usize>, usize)> = Vec::new();
+    let mut adjacent = false;
+    for node in root.children().filter(|n| n.is_element()) {
+        let masked = node
+            .attribute("mask")
+            .and_then(reference)
+            .is_some_and(|id| masks.contains(id))
+            && !node
                 .descendants()
-                .any(|n| n.has_tag_name("text") || n.has_tag_name("foreignObject"))
-    }) {
+                .any(|n| n.has_tag_name("text") || n.has_tag_name("foreignObject"));
+        if masked {
+            match runs.last_mut().filter(|_| adjacent && merge.is_some()) {
+                Some((range, count)) => {
+                    range.end = node.range().end;
+                    *count += 1;
+                }
+                None => runs.push((node.range(), 1)),
+            }
+        }
+        adjacent = masked;
+    }
+    if merge.is_some() {
+        runs.retain(|(_, count)| *count > 1);
+    }
+    for (range, _) in runs {
         if edits.len() >= 512 {
             return None;
         }
-        let fragment = format!("{opening}{definitions}{}</svg>", &source[node.range()]);
+        let fragment = format!("{opening}{definitions}{}</svg>", &source[range.clone()]);
         let tree = usvg::Tree::from_str(&fragment, &options).ok()?;
         let bounds = tree.root().abs_layer_bounding_box();
         let (left, top) = (bounds.x().floor(), bounds.y().floor());
@@ -85,16 +115,18 @@ pub(super) fn flatten_bitmap_masks(svg: &[u8]) -> Option<Vec<u8>> {
             (bounds.right().ceil() - left) as u32,
             (bounds.bottom().ceil() - top) as u32,
         );
-        if width == 0
-            || height == 0
-            || u64::from(width).checked_mul(u64::from(height))? > MAX_PIXELS
+        let samples = u32::from(merge.unwrap_or(1));
+        let (columns, rows) = (width.checked_mul(samples)?, height.checked_mul(samples)?);
+        if columns == 0
+            || rows == 0
+            || u64::from(columns).checked_mul(u64::from(rows))? > MAX_PIXELS
         {
             return None;
         }
-        let mut pixmap = tiny_skia::Pixmap::new(width, height)?;
+        let mut pixmap = tiny_skia::Pixmap::new(columns, rows)?;
         resvg::render(
             &tree,
-            tiny_skia::Transform::from_translate(-left, -top),
+            tiny_skia::Transform::from_row(scale, 0.0, 0.0, scale, -left * scale, -top * scale),
             &mut pixmap.as_mut(),
         );
         let png = pixmap.encode_png().ok()?;
@@ -105,7 +137,7 @@ pub(super) fn flatten_bitmap_masks(svg: &[u8]) -> Option<Vec<u8>> {
         let mut image = format!("<image data-rhwp-wmf-mask-grid=\"1\" x=\"{left}\" y=\"{top}\" width=\"{width}\" height=\"{height}\" preserveAspectRatio=\"none\" href=\"data:image/png;base64,");
         base64::engine::general_purpose::STANDARD.encode_string(&png, &mut image);
         image.push_str("\"/>");
-        edits.push((node.range(), image));
+        edits.push((range, image));
     }
     if edits.is_empty() {
         return None;

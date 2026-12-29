@@ -1,0 +1,17 @@
+image	rgba_sha256_11040	local_pinned_vs_11040	local_first_url_vs_pinned	local_system_fonts_vs_11040	11043_attempt1_vs_11040	11043_attempt2_vs_11040	11071_vs_11040	52276841520_vs_11040	hanbatang_http403_vs_11043_attempt1	hanbatang_http403_vs_11043_attempt2
+font-batang-hancom/canvas2d-screen.png	352d242df87082d256945e0f1fbb0ba99f9606ec64d8b87256298d81bf157280	0	0	0	3866	3866	0	0	939	939
+font-batang-hancom/canvaskit-default-screen.png	5016d6dd8fabdcb66a54585ba5fe43537fb98e1db49d90309246c7dd1adda546	0	0	0	4075	4075	0	0	939	939
+font-native-bitmap/canvas2d-screen.png	c550c1abbfdda08a4096b1ea7e39c0be001ae740ad201bfa545c5cab4eaa8f62	0	0	0	0	0	0	0	0	0
+font-native-bitmap/canvaskit-default-screen.png	9a6268c7f5c1d52bfc219bacc9cd1bed0fd5da4c6e87cd1b1896b376cc133b5f	0	0	0	0	0	0	0	0	0
+image-crop/canvas2d-screen.png	d359e544265599be41405aad66d08601142fac86ec9cf0069dad54a24a54156c	0	0	0	0	0	0	0	0	0
+image-crop/canvaskit-default-screen.png	b85391ff22d7a8bf094edcc6309b4369862186dc197cf5a8f408e11b0d7294e4	0	0	0	43155	43155	0	0	0	0
+paragraph-line-basic/canvas2d-screen.png	825c775efb08b4291b09e4c3b819ae8677e78571bdac73479251c9e8547928d5	0	0	0	0	0	0	0	0	0
+paragraph-line-basic/canvaskit-default-screen.png	22d226abcd410b6441a3ee291d641eef2e9ab197e29cc15617fe7bbf05019e86	0	0	0	0	0	0	0	0	0
+paragraph-text-marks/canvas2d-screen.png	c26cd51e3a852fae95213bebb7803d99970213a11eb38e0ecc1e4935908f78fe	0	0	3647	0	0	0	0	0	0
+paragraph-text-marks/canvaskit-default-screen.png	6086b23094675f6746ecd144ccd7e96c0cc4a5aac006c2d778afc8ea4251bd55	0	0	0	0	0	0	0	0	0
+pua-special-glyphs/canvas2d-screen.png	44d0fe96932d9c4747cb65d4e6cab0fa8ecffd143291090e4ddc8ab83f048abf	0	0	0	36510	36510	0	0	6566	6566
+pua-special-glyphs/canvaskit-default-screen.png	aa4278f61f9ffae6409809fef39401161e899ef7531c738aff8f8c50b8451fd4	0	0	0	37867	37867	0	0	6566	6566
+table-border-style/canvas2d-screen.png	f80d16b0b5ef0ff0c12e2e64f7736d20d91b21c631d553b320df36f58cd77513	0	0	89	162	162	0	0	0	0
+table-border-style/canvaskit-default-screen.png	63424a622b85cc9865ce7f56769563abc9cc7e4804600632dc09711a12e18580	0	0	0	0	0	0	0	0	0
+table-core/canvas2d-screen.png	cccaafc33b85cec23497f9b9825862528484f40a7a1f3df4e83b9329f0d27527	0	0	28597	18822	18822	0	0	10416	10416
+table-core/canvaskit-default-screen.png	8687d797e5edcaa9f1986fa920e9b76d3a38ad9d51608352e7a11d6243e4d453	0	0	0	36328	36328	0	0	10416	10416

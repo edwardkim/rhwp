@@ -195,6 +195,13 @@ impl TypesetEngine {
 /// 제목이 몇 단계 이어진 경우만 다루며, 긴 연쇄는 한 쪽에 들어가지 않으므로 더 보지 않는다.
 const KEEP_WITH_NEXT_CHAIN_LIMIT: usize = 8;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum KeepExtent {
+    Advance,
+    FirstUnit,
+    Whole,
+}
+
 fn line_heights_px(paragraph: &Paragraph, dpi: f64) -> f64 {
     paragraph
         .line_segs
@@ -205,17 +212,20 @@ fn line_heights_px(paragraph: &Paragraph, dpi: f64) -> f64 {
 
 impl TypesetEngine {
     /// 문단이 차지하는 높이(px). 블록 표 문단은 측정한 표 높이, 글 문단은 줄 높이 합이다.
-    /// `first_unit` 이면 다음 쪽으로 넘기지 않고 이 쪽에 함께 있어야 하는 첫 단위만 센다
+    /// `FirstUnit`이면 다음 쪽으로 넘기지 않고 이 쪽에 함께 있어야 하는 첫 단위만 센다
     /// (글 문단은 첫 줄, 나눌 수 있는 표는 첫 행, 나누지 않는 표는 표 전체).
-    fn keep_with_next_unit_px(
+    fn keep_with_next_unit_px<S: crate::storage::Storage>(
         &self,
-        paragraphs: &[Paragraph],
+        input: &super::SectionLayoutInput<'_>,
         index: usize,
-        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
-        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
-        first_unit: bool,
-    ) -> f64 {
-        let paragraph = &paragraphs[index];
+        column_width: f64,
+        extent: KeepExtent,
+        storage: &S,
+    ) -> Result<f64, S::Error> {
+        let first_unit = extent == KeepExtent::FirstUnit;
+        let paragraph = &input.paragraphs[index];
+        let styles = input.styles;
+        let measured_tables = input.measured_tables;
         let style = styles.para_styles.get(paragraph.para_shape_id as usize);
         let before = style.map_or(0.0, |s| s.spacing_before);
         let after = style.map_or(0.0, |s| s.spacing_after);
@@ -243,16 +253,42 @@ impl TypesetEngine {
             } else {
                 measured.total_height
             };
-            return before + height + if first_unit { 0.0 } else { after };
+            return Ok(before + height + if first_unit { 0.0 } else { after });
         }
-        if first_unit {
+        if paragraph.line_segs.is_empty()
+            || (extent == KeepExtent::Whole
+                && paragraph
+                    .line_segs
+                    .iter()
+                    .all(super::super::is_synthetic_line_seg))
+        {
+            // 저장 줄이 없거나 합성 줄 수가 실제 단 너비에서 바뀔 수 있다.
+            // 연쇄 중간은 다음 문단까지 전진하고 끝 문단은 마지막 줄까지만 맞춘다.
+            let formatted = self.format_paragraph_with_known_square_band_with_storage(
+                paragraph,
+                input.composed.get(index),
+                styles,
+                Some(column_width),
+                false,
+                storage,
+            )?;
+            return Ok(match extent {
+                KeepExtent::FirstUnit => {
+                    formatted.spacing_before
+                        + formatted.line_heights.first().copied().unwrap_or_default()
+                }
+                KeepExtent::Whole => formatted.height_for_fit,
+                KeepExtent::Advance => formatted.total_height,
+            });
+        }
+        Ok(if first_unit {
             before
                 + paragraph.line_segs.first().map_or(0.0, |s| {
                     crate::renderer::hwpunit_to_px(s.line_height, self.dpi)
                 })
         } else {
             before + line_heights_px(paragraph, self.dpi) + after
-        }
+        })
     }
 
     /// [#8521] 문단 모양의 「다음 문단과 함께」(keep_with_next).
@@ -264,18 +300,17 @@ impl TypesetEngine {
     /// 저장 줄 위치가 없는 문단(직접 조판한 문단)에만 쓴다. 한/글이 저장한 문단은 이 설정을
     /// 반영한 쪽 위치를 이미 갖고 있고, 그 증거는 [`Self::keep_heading_with_following_block_with_storage`]
     /// 가 쓴다.
-    #[allow(clippy::too_many_arguments)]
     pub(super) fn keep_with_next_unstored_with_storage<S: crate::storage::Storage>(
         &self,
         st: &mut TypesetState,
         para_idx: usize,
-        para: &Paragraph,
-        paragraphs: &[Paragraph],
-        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
-        measured_tables: &[crate::renderer::height_measurer::MeasuredTable],
+        input: &super::SectionLayoutInput<'_>,
         storage: &S,
     ) -> Result<(), S::Error> {
-        if st.current_items.is_empty() || st.wrap_around_cs >= 0 || st.col_count != 1 {
+        let paragraphs = input.paragraphs;
+        let para = &paragraphs[para_idx];
+        let styles = input.styles;
+        if st.current_items.is_empty() || st.wrap_around_cs >= 0 {
             return Ok(());
         }
         let keeps = |p: &Paragraph| {
@@ -284,7 +319,14 @@ impl TypesetEngine {
                 .get(p.para_shape_id as usize)
                 .is_some_and(|s| s.keep_with_next)
         };
-        if !keeps(para) {
+        let protected = |p: &Paragraph| {
+            styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| s.keep_lines)
+                && p.line_segs.len() != 1
+        };
+        if !keeps(para) && !protected(para) {
             return Ok(());
         }
         let stored =
@@ -297,33 +339,45 @@ impl TypesetEngine {
             matches!(
                 p.column_type,
                 crate::model::paragraph::ColumnBreakType::Page
+                    | crate::model::paragraph::ColumnBreakType::Column
+                    | crate::model::paragraph::ColumnBreakType::MultiColumn
                     | crate::model::paragraph::ColumnBreakType::Section
             ) || styles
                 .para_styles
                 .get(p.para_shape_id as usize)
                 .is_some_and(|s| s.page_break_before)
         };
+        let column_width = crate::renderer::hwpunit_to_px(st.host_wrap_column_width_hu(), self.dpi);
         let mut need = 0.0;
         let mut index = para_idx;
         while index < paragraphs.len() {
             if index > para_idx && breaks_before(&paragraphs[index]) {
                 return Ok(());
             }
-            let chained = index == para_idx
-                || (keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT);
+            let chained =
+                keeps(&paragraphs[index]) && index - para_idx < KEEP_WITH_NEXT_CHAIN_LIMIT;
             if chained && index + 1 < paragraphs.len() {
-                need +=
-                    self.keep_with_next_unit_px(paragraphs, index, styles, measured_tables, false);
+                need += self.keep_with_next_unit_px(
+                    input,
+                    index,
+                    column_width,
+                    KeepExtent::Advance,
+                    storage,
+                )?;
                 index += 1;
                 continue;
             }
             need += self.keep_with_next_unit_px(
-                paragraphs,
+                input,
                 index,
-                styles,
-                measured_tables,
-                index != para_idx,
-            );
+                column_width,
+                if index != para_idx && !protected(&paragraphs[index]) {
+                    KeepExtent::FirstUnit
+                } else {
+                    KeepExtent::Whole
+                },
+                storage,
+            )?;
             break;
         }
         let fits_here = st.current_height + need <= st.available_height();

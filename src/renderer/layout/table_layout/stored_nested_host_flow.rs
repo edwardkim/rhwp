@@ -253,6 +253,54 @@ impl LayoutEngine {
             .then_some(line)
     }
 
+    /// 빈 문단에 매인 자리차지 표가 저장 쪽 안에서 시작해 다음 쪽까지 이어지는지 확인한다.
+    /// 호스트 줄은 앞 문단에 이어지고, 다음 문단의 줄은 새 쪽 원점 쪽으로 되감긴다.
+    pub(super) fn stored_float_continues_past_frame(
+        &self,
+        cell: &Cell,
+        index: usize,
+        child: &Table,
+    ) -> bool {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || cell.dirty_flag
+            || !crate::renderer::float_placement::is_para_topbottom_float(&child.common)
+        {
+            return false;
+        }
+        let Some([before, host, next]) = index
+            .checked_sub(1)
+            .and_then(|start| cell.paragraphs.get(start..=index + 1))
+        else {
+            return false;
+        };
+        let (Some(previous), [line], Some(successor)) = (
+            before.line_segs.last(),
+            host.line_segs.as_slice(),
+            next.line_segs.first(),
+        ) else {
+            return false;
+        };
+        // 표가 통째로 새 쪽을 열었으면 다음 줄이 바깥여백을 품은 표 전체 높이에 놓인다.
+        // 그 쪽의 표는 위끝에서 시작하고 호스트 줄에서 잰 간격을 갖지 않는다.
+        let whole = i64::from(child.common.height)
+            + i64::from(child.outer_margin_top)
+            + i64::from(child.outer_margin_bottom);
+        host.text.trim().is_empty()
+            && [before, host, next]
+                .into_iter()
+                .all(|para| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)
+            && [previous, line, successor].into_iter().all(|line| {
+                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && line.vertical_pos >= 0
+            })
+            && line.vertical_pos > previous.vertical_pos
+            && successor.vertical_pos > 0
+            && successor.vertical_pos < line.vertical_pos
+            && i64::from(successor.vertical_pos) < whole
+    }
+
     /// 앞 문단의 자식 표가 스스로 쪽을 넘었고, 이 문단이 그 자식의 마지막 쪽 조각 아래에
     /// 이어지는지 확인한다.
     ///
@@ -347,6 +395,188 @@ impl LayoutEngine {
                 self.stored_split_child_closing_frame_hu(cell, host, child)
                     .is_some()
             })
+    }
+
+    /// 선언 높이가 내용보다 큰 중첩 행이 저장 쪽 경계에서 한 번 갈렸을 때, 새 쪽에 남은 행
+    /// 높이(px)를 돌려준다. 뒤 문단의 저장 줄은 새 쪽 원점에서 「바깥 위 여백 + 남은 행 + 뒤 행들 +
+    /// 바깥 아래 여백」만큼 내려와 있다. 앞뒤 조각이 저마다 자기 내용을 담을 때만 인증한다.
+    pub(super) fn stored_split_row_remainder(
+        &self,
+        cell: &Cell,
+        host_index: usize,
+        child: &Table,
+        row: usize,
+        row_heights: &[f64],
+        driver_units: &[super::CellUnit],
+    ) -> Option<f64> {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || cell.dirty_flag
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+        {
+            return None;
+        }
+        // 걸침 칸이 덮는 행은 앞 조각의 아래끝을 여러 행이 함께 정한다. 뒤 문단의 줄에서 뺀 몫을
+        // 이 행 하나에 돌리지 않는다(oracle10k 03859 13쪽: 걸침 두 줄짜리 머리 칸).
+        if child.cells.iter().any(|cell| {
+            cell.row_span > 1
+                && (usize::from(cell.row)..usize::from(cell.row) + usize::from(cell.row_span))
+                    .contains(&row)
+        }) {
+            return None;
+        }
+        let mut boundaries = driver_units
+            .iter()
+            .enumerate()
+            .filter(|(_, unit)| unit.hard_break_before)
+            .map(|(index, _)| index);
+        let boundary = boundaries.next().filter(|&index| index > 0)?;
+        if boundaries.next().is_some() {
+            return None;
+        }
+        let host = cell.paragraphs.get(host_index)?;
+        let next = cell.paragraphs.get(host_index + 1)?;
+        let line = next.line_segs.first()?;
+        if sole_table(host).is_none()
+            || [host, next]
+                .into_iter()
+                .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+            || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || line.vertical_pos <= 0
+        {
+            return None;
+        }
+        let whole = *row_heights.get(row)?;
+        let spacing = crate::renderer::hwpunit_to_px(i32::from(child.cell_spacing), self.dpi);
+        let after: f64 = row_heights[row + 1..]
+            .iter()
+            .map(|height| height + spacing)
+            .sum();
+        let rest = crate::renderer::hwpunit_to_px(
+            line.vertical_pos
+                - i32::from(child.outer_margin_top)
+                - i32::from(child.outer_margin_bottom),
+            self.dpi,
+        ) - after;
+        let content = |units: &[super::CellUnit]| units.iter().map(|unit| unit.height).sum::<f64>();
+        // 내용이 정한 행은 앞뒤 조각이 저마다 제 줄과 위아래 여백으로 닫힌다. 나눌 몫이 없다
+        // (oracle10k 03111 1쪽: 선언 282, 저장 줄 높이로 정해진 행).
+        let declared = child
+            .cells
+            .iter()
+            .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+            .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+            .fold(0.0, f64::max);
+        if declared + 0.5 < whole {
+            return None;
+        }
+        (rest + 0.02 >= content(&driver_units[boundary..])
+            && whole - rest + 0.02 >= content(&driver_units[..boundary]))
+        .then_some(rest)
+    }
+
+    /// 저장 쪽 경계에서 갈린 행의 앞 조각 높이(px). 행 전체 높이에서 새 쪽에 남은 높이를 뺀다.
+    /// 컷이 그 행의 첫 유닛에서 시작해 정확히 저장 경계에서 끝날 때만 돌려준다.
+    pub(in crate::renderer::layout) fn stored_split_row_opening_height(
+        &self,
+        cell: &Cell,
+        host_index: usize,
+        child: &Table,
+        cut: &super::NestedTableCut,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let row = cut.end_row.checked_sub(1)?;
+        if cut.is_block_split
+            || cut.start_cut_is_block
+            || (cut.start_row == row && cut.start_cut.iter().any(|&unit| unit > 0))
+        {
+            return None;
+        }
+        let units: Vec<_> = Self::row_cut_cell_order(child, row)
+            .into_iter()
+            .map(|index| self.cell_units(&child.cells[index], child, styles))
+            .collect();
+        let total = |units: &[super::CellUnit]| units.iter().map(|unit| unit.height).sum::<f64>();
+        let (slot, driver) = units
+            .iter()
+            .enumerate()
+            .max_by(|(_, a), (_, b)| total(a).total_cmp(&total(b)))?;
+        let boundary = driver.iter().position(|unit| unit.hard_break_before)?;
+        if cut.end_cut.get(slot) != Some(&boundary) {
+            return None;
+        }
+        let rows = self.resolve_row_heights(
+            child,
+            usize::from(child.col_count),
+            usize::from(child.row_count),
+            None,
+            styles,
+            true,
+        );
+        let rest = self.stored_split_row_remainder(cell, host_index, child, row, &rows, driver)?;
+        Some(rows.get(row)? - rest)
+    }
+
+    /// 앞 문단의 자리차지 표가 저장 쪽 안에서 닫히고, 이 문단의 저장 첫 줄이 표의 바깥 상자
+    /// 아래끝과 정확히 같은지 확인한다. 그 줄은 문단 앞 간격 없이 상자 바로 아래에서 시작한다.
+    pub(super) fn stored_closed_float_owns_successor_spacing(
+        &self,
+        cell: &Cell,
+        index: usize,
+    ) -> bool {
+        use crate::model::{paragraph::LineSeg, shape::VertAlign};
+        use crate::renderer::float_placement::{is_para_topbottom_float, signed_hwpunit};
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || cell.dirty_flag
+        {
+            return false;
+        }
+        let Some([host, next]) = index
+            .checked_sub(1)
+            .and_then(|start| cell.paragraphs.get(start..=index))
+        else {
+            return false;
+        };
+        let (Some(child), [line], Some(successor)) = (
+            sole_table(host),
+            host.line_segs.as_slice(),
+            next.line_segs.first(),
+        ) else {
+            return false;
+        };
+        let common = &child.common;
+        let offset = signed_hwpunit(common.vertical_offset);
+        host.text.trim().is_empty()
+            && is_para_topbottom_float(common)
+            && common.vert_align == VertAlign::Top
+            && offset >= 0
+            && child.caption.is_none()
+            && [host, next]
+                .into_iter()
+                .all(|para| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)
+            && [line, successor].into_iter().all(|line| {
+                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && line.vertical_pos >= 0
+            })
+            && !self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+            && [
+                offset,
+                i32::from(child.outer_margin_top),
+                signed_hwpunit(common.height),
+                i32::from(child.outer_margin_bottom),
+            ]
+            .into_iter()
+            .try_fold(line.vertical_pos, |end, band| end.checked_add(band))
+            .is_some_and(|end| end > line.vertical_pos && end == successor.vertical_pos)
     }
 
     /// 선택한 유닛이 쪽을 넘은 자식 표의 마지막 저장 조각 전체일 때 그 조각이 부모 흐름에서

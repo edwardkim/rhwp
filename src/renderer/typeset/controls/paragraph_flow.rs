@@ -37,6 +37,15 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
     {
         return Ok(false);
     }
+    // 저장 줄이 글자처럼 취급 표의 줄 아래에 뜬 표를 두고 글을 그 밑으로 내린 문단은 기존 저장 줄
+    // 순서로 놓는다. 행 계획은 뜬 표를 문단 위끝에 놓으므로 두 표의 위아래가 뒤바뀐다.
+    if !st.profile.session_edited()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && controls::order::stored_line_follows_float_below_inline_table(para)
+    {
+        return Ok(false);
+    }
     let build = |st: &TypesetState, start: f64, preceding: bool| {
         crate::renderer::typeset::inline_flow::plan::build_plan_with_storage(
             st.inline_flow_input(start, preceding),
@@ -236,6 +245,19 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             .get(para.para_shape_id as usize)
             .map_or(0.0, |style| style.spacing_before);
         st.resolve_computed_float_table_line(para_idx, spacing_before, tac_line_probe);
+    }
+    if !st.profile.session_edited()
+        && controls::table_entry::blank_break_line_owns_previous_page(para)
+    {
+        st.append_item_with_storage(
+            crate::renderer::pagination::PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: 0,
+                end_line: 1,
+            },
+            storage,
+        )?;
+        st.advance_column_or_new_page_with_storage(storage)?;
     }
     if st.place_mixed_host_line(para_idx, para, styles, measured_tables, engine.dpi) {
         return Ok(());

@@ -5,12 +5,66 @@ use super::*;
 use crate::model::control::{AutoNumberType, FieldType};
 use std::ops::Range;
 
+/// `block_start` 바로 앞 탭이 폭을 저장한 오른쪽 탭이면 그 탭의 순번.
+fn stored_right_tab_before(para: &Paragraph, block_start: usize) -> Option<usize> {
+    let tabs = para
+        .text
+        .chars()
+        .take(block_start)
+        .filter(|&character| character == '\t')
+        .count();
+    let index = tabs.checked_sub(1)?;
+    let extension = para.tab_extended.get(index)?;
+    (extension[2] >> 8 == 2
+        && (extension[0] != 0 || extension[1] != 0)
+        && !crate::model::paragraph::tab_ext_is_placeholder(extension))
+    .then_some(index)
+}
+
+/// 쪽 번호가 든 머리말·꼬리말의 저장 오른쪽 탭은 쪽마다 실제 번호 폭으로 다시 정렬한다.
+///
+/// 저장 폭은 저장할 때의 자리표 폭으로 정렬한 전진이라 쪽마다 바뀌는 번호와 맞지 않는다.
+/// 한/글 2020 Print 는 문서 #862 꼬리말(`통일부\t쪽번호`)과 #8685 꼬리말(`\t쪽번호 장제목`),
+/// 한/글 2022 Print 는 1130000-201900011 머리말(`\t부록 … 쪽번호`)에서 한 자리·두 자리·
+/// 세 자리 번호 모두 블록의 오른쪽 끝을 단의 오른쪽 끝에 맞춘다. 번호 뒤 반각 슬롯은 없다.
+pub(in crate::renderer::layout) fn realign_page_number_tab(
+    para: &Paragraph,
+    composed: &mut ComposedParagraph,
+) {
+    if composed.lines.len() != 1 {
+        return;
+    }
+    let Some(tab) = para
+        .text
+        .chars()
+        .enumerate()
+        .filter_map(|(position, character)| (character == '\t').then_some(position))
+        .last()
+    else {
+        return;
+    };
+    if !LayoutEngine::resolve_auto_number_placeholder_positions(para, AutoNumberType::Page)
+        .iter()
+        .any(|&position| position > tab)
+    {
+        return;
+    }
+    if let Some(extension) = stored_right_tab_before(para, tab + 1)
+        .and_then(|index| composed.tab_extended.get_mut(index))
+    {
+        extension[..2].fill(0);
+    }
+}
+
 pub(super) fn tail_space(
     para: Option<&Paragraph>,
     range: Range<usize>,
     styles: &ResolvedStyleSet,
 ) -> f64 {
     let Some(para) = para else { return 0.0 };
+    if stored_right_tab_before(para, range.start).is_some() {
+        return 0.0;
+    }
     let mut positions: Vec<usize> = para
         .text
         .chars()

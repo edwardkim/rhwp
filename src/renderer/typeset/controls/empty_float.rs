@@ -173,7 +173,14 @@ pub(super) fn prepare(
                 para,
                 next_para?,
                 table,
-                rewound_host_origin.unwrap_or(para_start_height),
+                rewound_host_origin.unwrap_or_else(|| {
+                    para_start_height
+                        - crate::renderer::spacing_before_absorbed_by_previous_band_px(
+                            prev_para,
+                            para,
+                            para_style.map_or(0.0, |style| style.spacing_before),
+                        )
+                }),
                 para_style.map_or(0.0, |style| style.spacing_before),
                 ft.effective_height,
                 false,

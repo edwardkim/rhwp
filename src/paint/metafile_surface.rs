@@ -175,6 +175,7 @@ pub(super) fn payload(
     bbox: BoundingBox,
     pixel: f64,
     fonts: &MetafileFonts,
+    print: bool,
 ) -> Option<ResolvedImagePayload> {
     if image.effect != ImageEffect::RealPic || image.brightness != 0 || image.contrast != 0 {
         return None;
@@ -185,15 +186,21 @@ pub(super) fn payload(
     // 일반 WMF의 원본 표본 계약은 유지한다.
     let (svg, intermediate) =
         if crate::parser::ole_container::emf_from_wmf_comment_chunks(source).is_some() {
-            (crate::renderer::svg::convert_wmf_to_svg(source)?, true)
+            let svg = if print {
+                crate::renderer::image_resolver::convert_wmf_to_print_svg(source)?
+            } else {
+                crate::renderer::svg::convert_wmf_to_svg(source)?
+            };
+            (svg, true)
         } else {
+            let mut player = crate::wmf::converter::SVGPlayer::new().with_source_contract();
+            if print {
+                player = player.with_print_bitmap_clipping();
+            }
             (
-                crate::wmf::converter::WMFConverter::new(
-                    source,
-                    crate::wmf::converter::SVGPlayer::new().with_source_contract(),
-                )
-                .run()
-                .ok()?,
+                crate::wmf::converter::WMFConverter::new(source, player)
+                    .run()
+                    .ok()?,
                 false,
             )
         };

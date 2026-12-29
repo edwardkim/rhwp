@@ -410,6 +410,11 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             Ok(d) => d,
             Err(e) => return e.report(),
         };
+        // 쪽수를 읽기 전에 세션 조판 세대를 확정해야 재페이지네이션이 한 번으로 끝난다.
+        if hangul2024_compat {
+            doc.set_hangul2024_compat(true);
+        }
+
         let font_supply = match super::apply_font_environment(
             &mut doc,
             font_environment,
@@ -429,9 +434,27 @@ pub(crate) fn export_pdf(args: &[String]) -> i32 {
             }
         }
 
-        // 쪽수를 읽기 전에 세션 조판 세대를 확정해야 재페이지네이션이 한 번으로 끝난다.
-        if hangul2024_compat {
-            doc.set_hangul2024_compat(true);
+        // PNG와 동일한 실제 글꼴로 문단 폭을 확정한 뒤 페이지를 열거한다.
+        #[cfg(feature = "native-skia")]
+        {
+            let options = rhwp::document_core::queries::rendering::PngExportOptions {
+                font_paths: pdf_options.font_paths.clone(),
+                ..Default::default()
+            };
+            let exporter = rhwp::document_core::queries::png_export::NativePngExporter::new(
+                render_profile.unwrap_or(rhwp::paint::RenderProfile::Print),
+                options,
+            );
+            if let Err(error) = exporter.prepare_document(&mut doc) {
+                eprintln!("오류: PDF 글꼴 환경 적용 실패: {error}");
+                return EXIT_RUNTIME;
+            }
+        }
+
+        #[cfg(not(feature = "native-skia"))]
+        if let Err(error) = doc.prepare_pdf_custom_fonts(&pdf_options.font_paths) {
+            eprintln!("오류: PDF 글꼴 환경 적용 실패: {error}");
+            return EXIT_RUNTIME;
         }
 
         let page_count = doc.page_count();

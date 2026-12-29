@@ -12,6 +12,7 @@ mod legacy_column_layout;
 mod legacy_column_renderer;
 mod legacy_combo_renderer;
 mod legacy_legend_layout;
+mod legacy_line_renderer;
 mod legacy_percent_bar_renderer;
 mod legacy_pie_renderer;
 mod legacy_presentation;
@@ -88,7 +89,7 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
         } else if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
             return svg;
         }
-        if matches!(presentation.chart_type, 11 | 14) {
+        if matches!(presentation.chart_type, 3 | 11 | 14) {
             return svg_renderer::render_fragment(
                 chart,
                 Some(&presentation),

@@ -1,3 +1,5 @@
+//! 2026-12-29T02:51:54+09:00 PDF 글꼴 준비 전후 세션과 저장 바이트의 관계형 검사.
+//! 직전 변경 2026-11-24T21:26:49+09:00 (4c3cd8c3d18b628c7e907e1239c0b0339d3fad6b).
 //! 관계형: 기본·원본 유지 공급과 명시적 자연 전진 세션의 선택 범위를 구분한다.
 //! 주석 갱신: 2026-11-09T21:11:20+09:00.
 //! OFL 합성 TTF를 직접 공급하며 설치 글꼴·실문서 좌표·px 기대값에 의존하지 않는다.
@@ -164,4 +166,25 @@ fn preserved_source_program_keeps_legacy_inferred_truetype_advances() {
         before,
         "원본 메트릭 유지 환경은 기존에 공급한 같은 원본 TrueType 프로그램의 전진을 계속 소비한다"
     );
+}
+
+#[test]
+fn pdf_custom_font_preparation_only_changes_session_metrics() {
+    let mut core = source();
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/native_font_family_names/family-contract.ttf");
+    let paths = [path];
+    let environment =
+        FontEnvironment::from_native_document_substitutions(&core.document().doc_info, &paths)
+            .unwrap()
+            .unwrap();
+    core.set_font_environment(Some(environment)).unwrap();
+    let before = advances(&core);
+    let document = format!("{:?}", core.document());
+    let hwp = core.export_hwp_native().unwrap();
+    assert!(core.prepare_pdf_custom_fonts(&paths).unwrap());
+    assert_ne!(advances(&core), before);
+    assert_eq!(format!("{:?}", core.document()), document);
+    assert_eq!(core.export_hwp_native().unwrap(), hwp);
+    assert!(!core.prepare_pdf_custom_fonts(&paths).unwrap());
 }

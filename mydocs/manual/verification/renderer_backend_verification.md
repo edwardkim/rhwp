@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/verification/visual_verification_governance.md
-last_verified: 2026-12-15
+last_verified: 2026-12-29
 ---
 
 # 출력 백엔드 소비 경로 검증
@@ -140,6 +140,27 @@ Studio를 별도 포트에 실행해 browser capture에 연결한다. 이 명령
 회귀로 보강한다. **아직 추가하지 않은 자동 검사를 CI gate가 있는 것처럼 보고하지 않는다.**
 회귀는 수정 전 의도한 원인으로 FAIL, 수정 후 PASS와 정상 대조군을 확인한다.
 새 렌더링 회귀/fixture/golden의 추가 전 시각 조건은 거버넌스를 따르며 현재 실패를 기준값에 고정하지 않는다.
+
+### Studio 렌더러 변경 시 제출 전 검사
+
+렌더러 선택, CanvasKit의 준비·재생·대체 처리, 그림 자원 검사 또는 글꼴 공급에 영향을 주면
+PR 제출 전에 검증할 커밋의 Studio 의존성을 설치하고 저장소 루트에서 다음 두 명령을 실행한다.
+Rust나 WASM에서 전달하는 값이 이 동작을 바꾸는 경우도 포함한다.
+[Studio의 일반 테스트](../../../rhwp-studio/package.json)는 이 두 검사를 실행하지 않는다.
+
+```bash
+npm --prefix rhwp-studio run e2e:renderer-contract
+npm --prefix rhwp-studio run e2e:canvaskit-font-coverage
+```
+
+[Render Diff](../../../.github/workflows/render-diff.yml)의 `Check render diff script syntax` 단계와
+명령을 대조하고, 두 검사의 종료 코드와 검증한 커밋을 기록한다. 실패하면 원인을 해결하고
+두 검사 모두 통과한 뒤 제출한다. 실제 브라우저에서 선택된 렌더러와 영향 쪽의 출력도 확인한다.
+
+지원 범위를 바꿀 때는 같은 변경에서 기존 계약 검사를 검토하고, 허용할 입력과 계속 차단할
+입력을 함께 검증한다. 예를 들어 단일 OLE 차트를 지원한다면 준비와 재생에서 같은 조건으로
+그림을 받아들이는지, 외부 참조나 여러 조각이 섞인 SVG는 기존 미지원 사유를 남기는지 확인한다.
+기존 차단 검사를 삭제하는 것으로 끝내지 않는다.
 
 ### 구현된 소비 경계 회귀
 

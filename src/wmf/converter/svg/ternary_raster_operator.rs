@@ -1,5 +1,5 @@
 use crate::wmf::converter::{
-    svg::{device_context::BlitDestRect, node::Node, util::url_string, Fill},
+    svg::{device_context::BlitDestRect, node::Node, util::url_string, xor_mask, Fill},
     *,
 };
 
@@ -193,7 +193,10 @@ impl BrushOnlyRopSequence {
         let mut bitmap_masks = self.bitmap_masks;
         if direct_playback {
             for (index, color, _) in bitmap_masks.drain(..) {
-                elements[index] = elements[index - 1].clone().set("fill", color);
+                elements[index] = elements[index - 1]
+                    .clone()
+                    .without(xor_mask::ROLE)
+                    .set("fill", color);
             }
         }
         let bitmap_masks: Vec<_> = bitmap_masks
@@ -202,7 +205,10 @@ impl BrushOnlyRopSequence {
                 let mask = elements[index]
                     .clone()
                     .set("id", format!("rop_bitmap_source{index}"));
-                let paint = elements[index - 1].clone().set("fill", &color);
+                let paint = elements[index - 1]
+                    .clone()
+                    .without(xor_mask::ROLE)
+                    .set("fill", &color);
                 (index, mask, color, rect, Some(paint))
             })
             .collect();
@@ -661,12 +667,17 @@ impl TernaryRasterOperator {
                     return Ok(None);
                 }
 
-                Node::new("rect")
+                let rect = Node::new("rect")
                     .set("x", self.rect.x)
                     .set("y", self.rect.y)
                     .set("width", self.rect.width)
                     .set("height", self.rect.height)
-                    .set("fill", fill.as_str())
+                    .set("fill", fill.as_str());
+                if operation == TernaryRasterOperation::PATINVERT {
+                    xor_mask::tag_solid_invert(rect)
+                } else {
+                    rect
+                }
             }
             operation if operation.use_source() => {
                 info!(

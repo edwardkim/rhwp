@@ -86,3 +86,11 @@ test('PDF magnification preserves source sampling while minification keeps cover
       { filtering: 'nearest', mipmaps: false });
   }
 });
+
+test('default screen preserves thin lines when reducing a converted vector image', () => {
+  const svg = { mime: 'image/svg+xml' };
+  const screen = { profile: 'screen' };
+  assert.deepEqual(sampling(svg, screen), { filtering: 'linear', mipmaps: true });
+  assert.deepEqual(sampling(svg, { ...screen, sourceSize: 10 }), { filtering: 'linear', mipmaps: false });
+  assert.deepEqual(sampling({ mime: 'image/png' }, screen), { filtering: 'linear', mipmaps: false });
+});

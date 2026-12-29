@@ -672,6 +672,9 @@ pub(crate) fn find_active_char_shape_visible(
     active_id
 }
 
+/// 기호 언어 슬롯([`detect_lang_category`] 의 5).
+const SYMBOL_LANG: usize = 5;
+
 /// TextRun 목록을 언어 카테고리 경계에 따라 세분화한다.
 ///
 /// 동일 CharShape 내에서도 한글→영문 전환 시 별도 Run으로 분리하여
@@ -702,11 +705,27 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
         // The predicate is pure. Evaluate the shared all-zero condition once,
         // rather than scanning the whole run for every leading Korean scalar.
         let all_default_lang = chars.iter().all(|&c| detect_lang_category(c) == 0);
-        let initial_lang = chars
+        let first_other = chars
             .iter()
-            .map(|&c| detect_lang_category(c))
-            .find(|&lang| lang != 0 || all_default_lang)
-            .unwrap_or(0);
+            .position(|&c| all_default_lang || detect_lang_category(c) != 0);
+        let initial_lang = first_other
+            .map(|index| (index, detect_lang_category(chars[index])))
+            // 한글 목록의 하이픈은 뒤의 기호 유무와 무관하게 본문 폭을 쓴다.
+            // <그림 Ⅱ-2>처럼 참조를 여는 괄호까지 한글 폭으로 묶지는 않는다.
+            .filter(|&(index, lang)| {
+                if lang != SYMBOL_LANG {
+                    return true;
+                }
+                let head = &chars[..index];
+                let neutral = head.iter().take_while(|&&c| is_lang_neutral(c)).count();
+                neutral == index
+                    || !head[..neutral]
+                        .iter()
+                        .copied()
+                        .filter(|c| !c.is_whitespace())
+                        .eq(['-'])
+            })
+            .map_or(0, |(_, lang)| lang);
 
         let mut current_lang = initial_lang;
         let mut current_start = 0;
@@ -933,6 +952,16 @@ pub(crate) fn composed_tac_line_assignment_with_storage<S: crate::storage::Stora
                 comp.lines
                     .get(owner + 1)
                     .is_some_and(|next| *pos >= next.char_start)
+                    // 블록 표만 담은 앞 줄은 글자가 없어 다음 줄과 같은 위치에서 시작한다.
+                    // 문자 범위로 고르면 다음 줄의 개체가 그 빈 줄의 것이 되어 사라진다
+                    // (156641243 문단 20: 표 줄 0, 묶음 개체와 공백이 줄 8).
+                    || owner.checked_sub(1).is_some_and(|previous| {
+                        let (previous, line) = (&comp.lines[previous], &comp.lines[*owner]);
+                        previous.runs.is_empty()
+                            && previous.char_start == *pos
+                            && line.char_start == *pos
+                            && !line.runs.is_empty()
+                    })
             });
     // 현재 재조판이 발행한 단일 글줄도 제어 슬롯의 소속이 확정돼 있다.
     // 이를 별도 인라인 painter로 보내면 같은 줄의 들여쓰기와 개체 바깥

@@ -4726,9 +4726,25 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
                 && para.controls.iter().any(control_is_square_float_object)))
 }
 
+/// 각주·미주 본문은 별도 영역에 놓고 번호와 인라인 수식은 본문 줄에서 함께 잰다.
+/// 표, 부동 개체 등 별도 배치 주체가 있으면 기존 경로를 따른다.
+pub(crate) fn supports_inline_note_host(para: &Paragraph) -> bool {
+    let mut note = false;
+    for control in &para.controls {
+        match control {
+            Control::Footnote(_) | Control::Endnote(_) => note = true,
+            Control::Equation(eq) if eq.common.treat_as_char => {}
+            marker if control_is_width_neutral_marker(marker) => {}
+            _ => return false,
+        }
+    }
+    note
+}
+
 /// 저장 줄이 없는 인라인 개체 호스트는 현재 프레임이 줄을 구성한다.
 fn no_ls_inline_object_host_fill(para: &Paragraph) -> bool {
-    (para.line_segs.is_empty() && supports_inline_picture_frame_controls(para))
+    (para.line_segs.is_empty()
+        && (supports_inline_picture_frame_controls(para) || supports_inline_note_host(para)))
         || super::inline_frame_admission::supports_uncached_inline_shape_host(para)
 }
 

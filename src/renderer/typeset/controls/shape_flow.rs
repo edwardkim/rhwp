@@ -138,6 +138,21 @@ pub(super) fn prepare(
 }
 
 impl TableHostShapeFlow {
+    /// 앵커 줄을 민 도형의 흐름 높이를 예약한다. 자리차지 도형은 `prepare` 가 이미 예약했다.
+    pub(super) fn reserve_pushing_shape(&mut self, control: &Control, dpi: f64) {
+        let Control::Shape(shape) = control else {
+            return;
+        };
+        if self.tac_separate_line_h.is_none() && self.non_tac_pushdown_h.is_none() {
+            self.non_tac_pushdown_h = topbottom_pushdown_height(shape.common(), dpi);
+        }
+        // 저장 틀보다 크게 그려지는 도형은 저장 줄도 표시 높이만큼 민다.
+        if let Some(height) = self.non_tac_pushdown_h.as_mut() {
+            let grown = shape.flow_height_hu() - shape.common().height as i32;
+            *height += hwpunit_to_px(grown.max(0), dpi);
+        }
+    }
+
     /// [#8435] 앵커 줄을 밀어낸 개체는 저장 사다리가 앵커 줄 자리(`origin`)를 이미
     /// 확정했다. 세로 오프셋도 그 자리 기준이므로 별도 앵커 해석 없이 상자를 만든다.
     pub(super) fn pushed_anchor_shape_frame(

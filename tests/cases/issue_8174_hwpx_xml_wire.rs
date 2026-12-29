@@ -24,7 +24,7 @@ fn xml_markup_and_invalid_characters_keep_the_public_wire_contract() {
 
 #[test]
 fn xml_events_preserve_writer_indentation_and_empty_text_behavior() {
-    let mut writer = Writer::new_with_indent(Vec::new(), b' ', 2);
+    let mut writer = Writer::new_with_indent(Vec::new(), ' ', 2);
     write_xml_decl(&mut writer).unwrap();
     start_tag_attrs(&mut writer, "root", &[("v", "&")]).unwrap();
     start_tag(&mut writer, "child").unwrap();

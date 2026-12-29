@@ -286,6 +286,58 @@ fn textbox_child_shape_vertical_offset_hu(shape: &ShapeObject, para: &Paragraph)
     }
 }
 
+/// 글상자 안 떠 있는 그림의 세로 자리(HWPUNIT, 앵커 문단 첫 저장 줄 기준).
+///
+/// 한/글은 '쪽 영역 안으로 제한'한 문단 기준 그림의 음수 오프셋을 문단 위끝까지만 적용한다.
+/// 자리차지 그림이 자기 문단의 첫 줄을 밀었으면 저장 줄은 그림 아래에 있고 문단 위끝은 앞 문단
+/// 끝(첫 문단이면 글상자 글 영역 위끝)이다. 저장 밀림이 그림 띠와 정확히 같을 때만 그 증거로
+/// 쓴다(156664528 문단 17 글상자: 그림 높이 3721, 오프셋 −261, 첫 줄 vpos 3721).
+/// 세로 정렬의 내용 높이와 실제 그림 배치가 이 값을 함께 쓴다.
+fn textbox_floating_picture_offset_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+    common: &CommonObjAttr,
+) -> i32 {
+    use crate::renderer::float_placement::{
+        body_para_topbottom_vertical_offset_hu, para_overlay_vertical_offset_hu,
+    };
+    if common.text_wrap != TextWrap::TopAndBottom {
+        return para_overlay_vertical_offset_hu(common);
+    }
+    let offset = body_para_topbottom_vertical_offset_hu(common);
+    let lift = textbox_first_line_push_hu(paragraphs, index);
+    let band = i64::from(offset)
+        + i64::from(common.margin.top)
+        + i64::from(common.margin.bottom)
+        + i64::from(common.height);
+    let pushed = common.vert_rel_to == VertRelTo::Para
+        && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && lift > 0
+        && i64::from(lift) == band;
+    if pushed {
+        offset - lift
+    } else {
+        offset
+    }
+}
+
+/// 저장 첫 줄이 문단 위끝에서 밀린 거리. 첫 문단의 위끝은 글상자 글 영역의 위끝(0)이다.
+fn textbox_first_line_push_hu(paragraphs: &[Paragraph], index: usize) -> i32 {
+    if index > 0 {
+        return textbox_stored_anchor_lift_hu(paragraphs, index);
+    }
+    paragraphs
+        .first()
+        .filter(|para| {
+            !para.stored_text_partition_is_dirty()
+                && para.line_segs.iter().all(|line| {
+                    line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                })
+        })
+        .and_then(|para| para.line_segs.first())
+        .map_or(0, |line| line.vertical_pos.max(0))
+}
+
 fn textbox_vpos_origin_hu(common: &CommonObjAttr, matrix_positioned: bool) -> Option<i32> {
     if matrix_positioned || common.treat_as_char {
         return None;
@@ -648,14 +700,12 @@ fn measure_composed_text_range_width(
     styles: &ResolvedStyleSet,
     start: usize,
     end: usize,
-    space_advance_override: Option<f64>,
 ) -> f64 {
     match measure_composed_text_range_width_with_storage(
         composed,
         styles,
         start,
         end,
-        space_advance_override,
         &crate::storage::Unbounded,
     ) {
         Ok(value) => value,
@@ -668,7 +718,6 @@ pub(crate) fn measure_composed_text_range_width_with_storage<S: crate::storage::
     styles: &ResolvedStyleSet,
     start: usize,
     end: usize,
-    space_advance_override: Option<f64>,
     storage: &S,
 ) -> Result<f64, S::Error> {
     Ok({
@@ -698,14 +747,6 @@ pub(crate) fn measure_composed_text_range_width_with_storage<S: crate::storage::
                             .skip(seg_start - run_start)
                             .take(seg_end - seg_start),
                     )?;
-                    if let Some(space_advance) = space_advance_override {
-                        let space_count = seg_text.chars().filter(|&ch| ch == ' ').count();
-                        if space_count > 0 && seg_text.chars().all(|ch| ch == ' ') {
-                            width += space_advance * space_count as f64;
-                            run_start = run_end;
-                            continue;
-                        }
-                    }
                     let mut style = run.try_text_style(styles, storage)?;
                     style.default_tab_width = tab_width;
                     width += super::text_measurement::estimate_text_width_with_storage(
@@ -721,60 +762,19 @@ pub(crate) fn measure_composed_text_range_width_with_storage<S: crate::storage::
     })
 }
 
-fn textbox_tac_space_advance_override(
-    para: &Paragraph,
-    composed: &ComposedParagraph,
-    total_inline_width: f64,
-    alignment: Alignment,
-    dpi: f64,
-) -> Option<f64> {
-    if !matches!(alignment, Alignment::Left)
-        || total_inline_width <= 0.0
-        // A table's leading spaces are a text prefix, not spacing distributed
-        // between the picture glyphs of a stored logo line.
-        || para.controls.iter().any(|control| {
-            matches!(control, Control::Table(table) if table.common.treat_as_char)
-        })
-    {
-        return None;
-    }
-
-    let first_line = composed.lines.first()?;
-    let mut space_count = 0usize;
-    let mut has_non_space_text = false;
-    for run in &first_line.runs {
-        for ch in run.text.chars() {
-            if ch == ' ' {
-                space_count += 1;
-            } else {
-                has_non_space_text = true;
-            }
-        }
-    }
-    if space_count == 0 || has_non_space_text {
-        return None;
-    }
-
-    let line_width_hu = para
-        .line_segs
-        .first()
-        .map(|seg| seg.segment_width)
-        .unwrap_or(first_line.segment_width);
-    if line_width_hu <= 0 {
-        return None;
-    }
-
-    // HWPX 글상자 안의 TAC 그림 사이 공백은 직접 run charPr의 음수 자간으로
-    // 압축하지 않고, 문단 스타일(예: 바탕글)로 이미 조판된 lineSeg 폭을 따른다.
-    // 순수 공백 + TAC 컨트롤만 있는 라인은 lineSeg.horzsize가 한컴의 공백
-    // advance 계약값이므로, 남은 폭을 공백 개수로 나눠 사용한다.
-    let line_width = hwpunit_to_px(line_width_hu, dpi);
-    let remaining = line_width - total_inline_width;
-    if remaining > 0.0 {
-        Some(remaining / space_count as f64)
-    } else {
-        None
-    }
+/// 글자처럼 취급하는 개체가 줄에서 차지하는 자리(바깥 여백 포함).
+fn inline_object_slot_px(common: &crate::model::shape::CommonObjAttr, dpi: f64) -> (f64, f64) {
+    let margin = &common.margin;
+    (
+        hwpunit_to_px(
+            common.width as i32 + margin.left as i32 + margin.right as i32,
+            dpi,
+        ),
+        hwpunit_to_px(
+            common.height as i32 + margin.top as i32 + margin.bottom as i32,
+            dpi,
+        ),
+    )
 }
 
 fn matrix_textbox_lines_need_reflow(para: &Paragraph) -> bool {
@@ -920,7 +920,6 @@ pub(crate) fn normalized_single_line_inline_textbox_host_with_storage<
                 styles,
                 0,
                 paragraph.text.chars().count(),
-                None,
                 storage,
             ),
             failure,
@@ -1670,8 +1669,10 @@ impl LayoutEngine {
             // 핀돼 있다(#3821: 그림의 om_left 는 wrap 간격이지 위치 이동이 아님) —
             // 그림 경로가 함께 쓰는 compute_object_position 이 아니라 도형 호출부
             // 에서만 가산한다. 실측이 Left 정렬뿐이라 Center/Right 는 종전 유지.
-            // 위 여백(#8399)과 Tight·Through 도 같은 바깥 상자 규칙이다.
-            if crate::renderer::float_placement::shape_wraps_beside_text(common)
+            // 위 여백(#8399)과 Tight·Through 도 같은 바깥 상자 규칙이다. 위 여백을 이미 안쪽으로
+            // 들이는 자리차지 도형의 왼쪽도 같다(156664528 문단 17: 오프셋 −907 + 여백 907).
+            if (crate::renderer::float_placement::shape_wraps_beside_text(common)
+                || !common.treat_as_char && common.text_wrap == TextWrap::TopAndBottom)
                 && matches!(
                     common.horz_align.on_page(self.current_page_number.get()),
                     crate::model::shape::HorzAlign::Left | crate::model::shape::HorzAlign::Inside
@@ -4544,10 +4545,11 @@ impl LayoutEngine {
                         },
                     };
                     let is_last_para = tb_para_idx + 1 == composed_paras.len();
+                    let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
                     para_y = self.layout_composed_paragraph(
                         tree,
                         &mut textbox_node,
-                        composed,
+                        bulleted.as_ref().unwrap_or(composed),
                         styles,
                         &para_col_area,
                         para_y,
@@ -4705,9 +4707,14 @@ impl LayoutEngine {
                             .unwrap_or(0);
                         for ctrl in &para.controls {
                             let child_frame = match ctrl {
-                                Control::Picture(pic) if !pic.common.treat_as_char => {
-                                    Some((pic.common.vertical_offset as i32, pic.common.height))
-                                }
+                                Control::Picture(pic) if !pic.common.treat_as_char => Some((
+                                    textbox_floating_picture_offset_hu(
+                                        &textbox_paragraphs[..para_count],
+                                        para_idx,
+                                        &pic.common,
+                                    ),
+                                    pic.common.height,
+                                )),
                                 Control::Shape(shape)
                                     if !shape.common().treat_as_char
                                         && !textbox_child_uses_paper_origin(shape.common()) =>
@@ -4845,10 +4852,11 @@ impl LayoutEngine {
             };
             let is_last_para = tb_para_idx + 1 == composed_paras.len();
             let para_first_child = textbox_node.children.len();
+            let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
             para_y = self.layout_composed_paragraph(
                 tree,
                 &mut textbox_node,
-                composed,
+                bulleted.as_ref().unwrap_or(composed),
                 styles,
                 &para_col_area,
                 para_y,
@@ -5020,25 +5028,48 @@ impl LayoutEngine {
             // 문단 시작 위치로 inline_y 갱신 (이전 문단보다 앞으로 가지 않도록)
             inline_y = inline_y.max(para_start_y);
 
+            // 인라인 개체도 글자처럼 문단 여백·첫 줄 들여쓰기 안에서 정렬한다.
+            let line_frame = |line: usize| -> (f64, f64) {
+                let (left, right) = styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map(|style| {
+                        (
+                            crate::renderer::layout::table_layout::effective_margin_left_line(
+                                style.margin_left,
+                                style.indent,
+                                line,
+                            ),
+                            style.margin_right,
+                        )
+                    })
+                    .unwrap_or_default();
+                (
+                    inner_area.x + left,
+                    (inner_area.width - left - right).max(0.0),
+                )
+            };
+            let (first_x, first_width) = line_frame(inline_line_idx);
+
             // 인라인(treat_as_char) 컨트롤의 총 너비를 먼저 계산하여 정렬에 사용
             let mut total_inline_width = 0.0f64;
             let mut max_inline_height = 0.0f64;
+            let mut floating_picture_height = 0.0f64;
             for ctrl in &para.controls {
                 match ctrl {
                     Control::Shape(shape) => {
                         let child_common = shape.as_ref().common();
                         if child_common.treat_as_char {
-                            total_inline_width +=
-                                hwpunit_to_px(child_common.width as i32, self.dpi);
-                            max_inline_height = max_inline_height
-                                .max(hwpunit_to_px(child_common.height as i32, self.dpi));
+                            let (width, height) = inline_object_slot_px(child_common, self.dpi);
+                            total_inline_width += width;
+                            max_inline_height = max_inline_height.max(height);
                         }
                     }
                     Control::Picture(pic) => {
                         if pic.common.treat_as_char {
-                            total_inline_width += hwpunit_to_px(pic.common.width as i32, self.dpi);
-                            max_inline_height = max_inline_height
-                                .max(hwpunit_to_px(pic.common.height as i32, self.dpi));
+                            let (width, height) = inline_object_slot_px(&pic.common, self.dpi);
+                            total_inline_width += width;
+                            max_inline_height = max_inline_height.max(height);
                         }
                     }
                     Control::Equation(eq) => {
@@ -5130,22 +5161,10 @@ impl LayoutEngine {
             let total_line_width = total_inline_width + first_line_text_width - trailing_ws_width;
             let mut inline_x = match para_alignment {
                 Alignment::Center | Alignment::Distribute => {
-                    inner_area.x + (inner_area.width - total_line_width).max(0.0) / 2.0
+                    first_x + (first_width - total_line_width).max(0.0) / 2.0
                 }
-                Alignment::Right => inner_area.x + (inner_area.width - total_line_width).max(0.0),
-                _ => inner_area.x,
-            };
-
-            let space_advance_override = if pi < composed_paras.len() {
-                textbox_tac_space_advance_override(
-                    para,
-                    &composed_paras[pi],
-                    total_inline_width,
-                    para_alignment,
-                    self.dpi,
-                )
-            } else {
-                None
+                Alignment::Right => first_x + (first_width - total_line_width).max(0.0),
+                _ => first_x,
             };
 
             let control_text_positions = para.control_text_positions();
@@ -5165,16 +5184,11 @@ impl LayoutEngine {
                 let tac_width = |ctrl: &Control| -> Option<(f64, f64)> {
                     match ctrl {
                         Control::Shape(shape) if shape.as_ref().common().treat_as_char => {
-                            let c = shape.as_ref().common();
-                            Some((
-                                hwpunit_to_px(c.width as i32, self.dpi),
-                                hwpunit_to_px(c.height as i32, self.dpi),
-                            ))
+                            Some(inline_object_slot_px(shape.as_ref().common(), self.dpi))
                         }
-                        Control::Picture(pic) if pic.common.treat_as_char => Some((
-                            hwpunit_to_px(pic.common.width as i32, self.dpi),
-                            hwpunit_to_px(pic.common.height as i32, self.dpi),
-                        )),
+                        Control::Picture(pic) if pic.common.treat_as_char => {
+                            Some(inline_object_slot_px(&pic.common, self.dpi))
+                        }
                         Control::Equation(eq) => Some((
                             hwpunit_to_px(
                                 crate::renderer::equation::flow_width_hwp(eq) as i32,
@@ -5286,12 +5300,13 @@ impl LayoutEngine {
                             0.0
                         };
                     let total = w + text_w - trailing_ws_width;
+                    let (line_x, line_width) = line_frame(li);
                     start_x.push(match para_alignment {
                         Alignment::Center | Alignment::Distribute => {
-                            inner_area.x + (inner_area.width - total).max(0.0) / 2.0
+                            line_x + (line_width - total).max(0.0) / 2.0
                         }
-                        Alignment::Right => inner_area.x + (inner_area.width - total).max(0.0),
-                        _ => inner_area.x,
+                        Alignment::Right => line_x + (line_width - total).max(0.0),
+                        _ => line_x,
                     });
                     let y = para
                         .line_segs
@@ -5337,7 +5352,6 @@ impl LayoutEngine {
                             styles,
                             text_cursor,
                             ctrl_text_pos,
-                            space_advance_override,
                         );
                         text_cursor = ctrl_text_pos;
                     }
@@ -5356,9 +5370,10 @@ impl LayoutEngine {
                         let (child_x, child_y) = if child_common.treat_as_char {
                             // 인라인 도형: 텍스트 내 삽입 위치까지의 advance를 반영하여 배치
                             advance_to_control(&mut inline_x);
-                            let x = inline_x;
-                            inline_x += child_w;
-                            (x, inline_obj_y)
+                            let margin = &child_common.margin;
+                            let x = inline_x + hwpunit_to_px(margin.left as i32, self.dpi);
+                            inline_x += inline_object_slot_px(child_common, self.dpi).0;
+                            (x, inline_obj_y + hwpunit_to_px(margin.top as i32, self.dpi))
                         } else if paper_anchored {
                             let x = if matches!(
                                 child_common.horz_rel_to,
@@ -5517,11 +5532,18 @@ impl LayoutEngine {
                                         / f64::from(line.line_height)
                                 })
                                 .unwrap_or(1.0);
+                            // 바깥 여백은 개체 자리에 든다. 저장 줄 높이도 위아래 여백을 더한 값이다.
+                            let margin = &pic.common.margin;
+                            let margin_top = hwpunit_to_px(margin.top as i32, self.dpi);
+                            let slot_h = clamped_h
+                                + margin_top
+                                + hwpunit_to_px(margin.bottom as i32, self.dpi);
                             let pic_container = LayoutRect {
-                                x: inline_x,
+                                x: inline_x + hwpunit_to_px(margin.left as i32, self.dpi),
                                 // [#6465] 개체가 뒤 줄에 배정됐으면 그 줄의 y 를 쓴다.
                                 y: inline_obj_y
-                                    + (max_inline_height - clamped_h).max(0.0) * baseline_fraction,
+                                    + margin_top
+                                    + (max_inline_height - slot_h).max(0.0) * baseline_fraction,
                                 width: clamped_w,
                                 height: clamped_h,
                             };
@@ -5540,14 +5562,47 @@ impl LayoutEngine {
                                 Some(&pic_cell_ctx),
                                 styles,
                             );
-                            inline_x += clamped_w;
+                            inline_x += clamped_w
+                                + hwpunit_to_px(margin.left as i32 + margin.right as i32, self.dpi);
                         } else {
                             // 절대 위치 이미지
+                            // 그림 배치는 저장 오프셋을 더하므로 유효 자리와의 차이만 원점에 싣는다.
+                            let effective_offset = textbox_floating_picture_offset_hu(
+                                &textbox_paragraphs[..para_count],
+                                pi,
+                                &pic.common,
+                            );
+                            let origin_shift = effective_offset.saturating_sub(
+                                crate::renderer::float_placement::signed_hwpunit(
+                                    pic.common.vertical_offset,
+                                ),
+                            );
+                            // 줄을 민 그림은 그 줄이 아니라 문단 위끝부터 남은 높이를 쓴다.
+                            let frame_top = if origin_shift < 0 {
+                                inline_y + hwpunit_to_px(effective_offset, self.dpi)
+                            } else {
+                                inline_y
+                            };
+                            // 오프셋은 바깥 여백 상자를 가리키고 그림은 그 안쪽에서 시작한다.
+                            // 본문 그림(`picture_outer_box`)과 같은 규칙이다.
+                            let page_number = self.current_page_number.get();
+                            let margin_x = match pic.common.horz_align.on_page(page_number) {
+                                HorzAlign::Left | HorzAlign::Inside => {
+                                    i32::from(pic.common.margin.left)
+                                }
+                                _ => 0,
+                            };
+                            let margin_y = match pic.common.vert_align {
+                                VertAlign::Top | VertAlign::Inside => {
+                                    i32::from(pic.common.margin.top)
+                                }
+                                _ => 0,
+                            };
                             let pic_container = LayoutRect {
-                                x: inner_area.x,
-                                y: inline_y,
+                                x: inner_area.x + hwpunit_to_px(margin_x, self.dpi),
+                                y: inline_y + hwpunit_to_px(origin_shift + margin_y, self.dpi),
                                 width: inner_area.width,
-                                height: (inner_area.height - (inline_y - inner_area.y)).max(0.0),
+                                height: (inner_area.height - (frame_top - inner_area.y)).max(0.0),
                             };
                             // [Task #1151 v4] 글상자 내부 picture (absolute) — section/para/control 전달.
                             self.layout_picture(
@@ -5563,8 +5618,10 @@ impl LayoutEngine {
                                 Some(&pic_cell_ctx),
                                 styles,
                             );
-                            let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
-                            max_inline_height = max_inline_height.max(pic_h);
+                            // 떠 있는 그림은 줄 높이에 들지 않는다. 뒤 줄 안 그림의 기준선을
+                            // 이 높이로 재면 그림이 아래로 밀린다. 다음 문단의 자리만 비운다.
+                            floating_picture_height = floating_picture_height
+                                .max(hwpunit_to_px(pic.common.height as i32, self.dpi));
                         }
                     }
                     Control::Equation(eq) => {
@@ -5830,9 +5887,7 @@ impl LayoutEngine {
                 }
             }
             // 인라인 컨트롤의 최대 높이만큼 y 전진
-            if max_inline_height > 0.0 {
-                inline_y += max_inline_height;
-            }
+            inline_y += max_inline_height.max(floating_picture_height);
         }
         if !textbox_node.children.is_empty() {
             if parent_treat_as_char {

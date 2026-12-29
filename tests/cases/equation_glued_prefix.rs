@@ -1,3 +1,5 @@
+//! 관계형·고정형 회귀. 붙여 쓴 수식 연산자와 정체 기호의 토큰 경계만 확인한다.
+//! 주석 갱신 2026-12-29T01:20:12+09:00. 직전 변경 2026-10-27T21:42:21+09:00 d31221e9ac1f9c18cd7081bba695a21fa6ffe32b.
 use rhwp::renderer::equation::tokenizer::{tokenize, Token, TokenType};
 
 fn values(tokens: &[Token]) -> Vec<&str> {
@@ -19,4 +21,19 @@ fn long_identifier_checks_only_keyword_length_prefixes() {
     assert!(started.elapsed() < std::time::Duration::from_secs(2));
     // 키워드 길이 안의 접두사 분리는 그대로다.
     assert_eq!(values(&tokenize("alphabet")), vec!["alpha", "bet"]);
+}
+
+#[test]
+fn ast_operator_accepts_an_adjacent_operand_without_splitting_long_names() {
+    assert_eq!(values(&tokenize("A astB")), values(&tokenize("A ast B")));
+    assert_eq!(values(&tokenize("astral")), vec!["astral"]);
+}
+
+#[test]
+fn square_and_asterisk_are_symbols_between_text_operands() {
+    for symbol in ["□", "∗"] {
+        let tokens = tokenize(&format!("가{symbol}나"));
+        assert_eq!(values(&tokens), vec!["가", symbol, "나"]);
+        assert_eq!(tokens[1].ty, TokenType::Symbol);
+    }
 }

@@ -122,6 +122,7 @@ struct NativeTrueTypeAdvance {
 pub struct NativeOtfMetrics {
     programs: Vec<NativeOtfProgram>,
     original_truetype: bool,
+    named_as_verified_hft: bool,
     advances: std::sync::Mutex<BTreeMap<char, Option<NativeOtfAdvance>>>,
     ttf_advances: std::sync::Mutex<BTreeMap<char, Option<NativeTrueTypeAdvance>>>,
     coverage: std::sync::Mutex<BTreeMap<char, bool>>,
@@ -393,6 +394,10 @@ impl NativeOtfMetrics {
         self.glyph_metric(character)
             .is_some_and(|(_, _, verified, _)| verified)
     }
+    /// 굵기 전진을 확인한 원본의 이름으로 공급했는가. 다른 이름의 표시 글꼴은 원본을 대신할 뿐이다.
+    pub(crate) fn named_as_verified_hft(&self) -> bool {
+        self.named_as_verified_hft
+    }
     /// 요청한 주 프로그램이 실제로 이 글리프의 CFF 전진을 공급했는지 확인한다.
     pub(crate) fn glyph_program_matches(
         &self,
@@ -630,6 +635,8 @@ impl NativePuaFonts {
                 Arc::new(NativeOtfMetrics {
                     programs,
                     original_truetype: source_ttf && !cff,
+                    named_as_verified_hft:
+                        super::legacy_font_advances::tracking::is_verified_family(family),
                     advances: Default::default(),
                     ttf_advances: Default::default(),
                     coverage: Default::default(),

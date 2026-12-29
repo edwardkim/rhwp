@@ -3,13 +3,14 @@
 //! GDI+는 도형 안의 그러데이션을 WMF에 적을 때 같은 띠 묶음 `P`를 `R2_XORPEN`으로 두 번
 //! 칠하고, 그 사이에 도형 `M`을 검정 `R2_COPYPEN`으로 칠한다. 도형 밖에서는 `D ⊕ P ⊕ P = D`로
 //! 바탕이 남고 안에서는 `0 ⊕ P = P`가 남으므로, 결과는 `M`으로 자른 `P` 한 벌과 같다.
+//! 띠를 다각형 대신 단색 브러시의 `PATINVERT`(D ⊕ P) 사각형으로 적은 묶음도 같은 연산이다.
 
 use super::{clipping::DeviceClip, node::Node, util::url_string};
 use crate::wmf::{imports::BTreeMap, parser::BinaryRasterOperation};
 use core::ops::Range;
 use std::rc::Rc;
 
-const ROLE: &str = "data-rhwp-rop2";
+pub(super) const ROLE: &str = "data-rhwp-rop2";
 const XOR: &str = "xor";
 const COPY: &str = "copy";
 
@@ -28,6 +29,15 @@ pub(super) fn tag(node: Node, mode: Option<BinaryRasterOperation>) -> Node {
         Some(BinaryRasterOperation::R2_XORPEN) => node.set(ROLE, XOR),
         None | Some(BinaryRasterOperation::R2_COPYPEN) => node.set(ROLE, COPY),
         _ => node,
+    }
+}
+
+/// 단색 브러시의 `PATINVERT` 사각형에 같은 연산을 적는다.
+pub(super) fn tag_solid_invert(node: Node) -> Node {
+    if node.attr("fill").is_some_and(|fill| fill.starts_with('#')) {
+        node.set(ROLE, XOR)
+    } else {
+        node
     }
 }
 
@@ -171,6 +181,11 @@ fn bands_cover(bands: &[Node], masks: &[Node]) -> bool {
 
 /// 축에 나란한 사각형이면 `[왼쪽, 위, 오른쪽, 아래]`를 준다.
 fn upright_box(node: &Node) -> Option<[f64; 4]> {
+    if node.has_name("rect") {
+        let value = |name| node.attr(name)?.parse::<f64>().ok();
+        let (x, y) = (value("x")?, value("y")?);
+        return Some([x, y, x + value("width")?, y + value("height")?]);
+    }
     let points = polygon_points(node)?;
     let [a, b, c, d] = points[..] else {
         return None;
