@@ -1,9 +1,8 @@
 //! 관계형 — #5890 한쪽 앵커 이동과 취소·재실행의 끝점, 경로, 변환 및 저장 바이트.
-//! 주석 갱신 2026-12-30T07:07:33+09:00. 선행 측정 2026-12-02 한컴 2020 Print 96 DPI, 2px 이웃 raw 실루엣.
-//! connector-stroke.hwp 및 .hwpx 각각 1쪽, 1쪽·전쪽 최저 Native 100.00%, fresh WASM 100.00%.
-//! connector-arc.hwp 및 .hwpx 각각 1쪽, 1쪽·전쪽 최저 Native 100.00%, fresh WASM 100.00%.
-//! 원위치로 맞춘 저장본 근거 mydocs/pr/assets/turbobit-20261202/pr-9745/comparison.tsv.
-//! 상쇄되는 행렬은 시각 차이가 없어 이동 직전과 실행 취소 직후의 원본 바이트로 대조한다.
+//! 주석 갱신 2026-12-30T07:41:19+09:00. 2026-12-30 한컴 2020 Print 96dpi, 2px 이웃 raw 실루엣.
+//! connector-stroke.hwp 및 .hwpx 각각 1쪽, 원본·실행 취소 후 저장본 1쪽과 최저 Native 100.00%, fresh WASM 100.00%.
+//! connector-arc.hwp 및 .hwpx 각각 1쪽, 원본·실행 취소 후 저장본 1쪽과 최저 Native 100.00%, fresh WASM 100.00%.
+//! 근거 mydocs/pr/assets/oldest3_20261230/5890/pages.tsv. 그림의 음수 위치와 상쇄 행렬은 좌표와 저장 바이트로 별도 판정.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
