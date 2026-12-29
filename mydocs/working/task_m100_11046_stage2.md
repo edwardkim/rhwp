@@ -167,3 +167,27 @@ corpus + 편람 2종 766쪽의 debug like-for-like 해시 동등성을 확인했
 base 변경(#11008·#11017 병합) 시 재대조·기준 재생성 후 계속. Picture arm(1,199줄)은
 내부가 추가로 쪼개질 수 있으나, 이번 단계에서는 arm 단위 이동까지만 하고 내부 세분화는
 수치를 본 뒤 후속 판단한다.
+
+## 3g. 2단계 완결 라운드 구현계획 (2026-12-29, PR #11072 병합 후)
+
+보류 해제 조건이 모두 충족되어(#11008·#11014·#11017 병합 완료, #11072 병합) 남은
+2단계 범위를 같은 방법론(순수 이동 + 시그니처화, 커밋당 추출 1건, 커밋별 debug
+like-for-like 785쪽 해시 대조)으로 처리한다.
+
+- base: `3142bedbc2`(#11094 표·앵커, #11095 의존성, #11113 통합 반영). 착수 시점
+  재측정: `layout_horizontal_cell_paragraphs` 2,084줄(11197–13280),
+  `cell_units_uncached` 4,335줄, `layout_table_with_wrapper_margin` 662줄.
+- 커밋 K(2A-3): Table arm 938줄(12048–12987) → `layout_cell_nested_table`.
+  기존 arm 3종과 동일한 `CellParaArmContext`/`CellParaCursors` 호출 규약.
+  arm 수준 continue 없음(내부 run 루프의 continue 1건은 보존). 예상 결과: 함수
+  본문 1,100줄 안팎.
+- 커밋 L(W10): `layout_table_with_wrapper_margin`의 캡션 절 → 전용 메서드.
+  1단계 보류분이며 경계는 착수 시점 코드로 재확정한다.
+- 커밋 M~Q(2B, §3b 표의 순서): U2 `StoredCellFrameProbe` 승격 → U3
+  `CellUnitProduction` 도입 → U4 빈 spacer 사다리 → U4 문단 유형별 핸들러 3개 →
+  U5 저장 사다리 종점·후처리.
+- 기준: base에서 debug 기준 원장(`baseline-s2b-hashes.tsv`, 785쪽)을 먼저 고정.
+  기준 생성 중 소스 수정 금지(생성 시작 후 수정 시 중단·복원·재생성 — 본 라운드
+  착수 시 1회 실수를 그렇게 교정했다).
+- 단계말 게이트는 #11072와 동일 구성(기준 2종 재생성, head 양 프로필 785쪽 전수
+  대조 + mtime 확인, lint·정책, 전체 회귀는 CARGO_BUILD_JOBS=6).
