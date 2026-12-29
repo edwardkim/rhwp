@@ -2724,6 +2724,8 @@ impl DocumentCore {
     /// 권위다. 만든 줄은 구현 태그라 HWPX 로 다시 저장해도 실리지 않는다.
     fn project_unstored_float_bands(document: &mut Document, styles: &ResolvedStyleSet, dpi: f64) {
         let hwp3_layout = document.layout_profile().hwp3_layout();
+        let hwpx_body = document.layout_profile().hwpx_container()
+            && document.layout_profile().hwpx_stored_layout();
         for section in &mut document.sections {
             let page_def = section.section_def.page_def.clone();
             let initial_columns = Self::find_initial_column_def(&section.paragraphs);
@@ -2771,8 +2773,18 @@ impl DocumentCore {
                     continue;
                 }
                 let band_paragraphs = &section.paragraphs[range.clone()];
-                // 저장 줄 없는 어울림 **그림** 밴드는 렌더 경로가 이미 따로 소유한다 — 줄을 새로
-                // 발행하는 것은 밴드 소유자가 새로 맡은 어울림 도형이 낀 밴드뿐이다.
+                // #7666 HWPX를 열 때 만든 전폭 줄에는 아직 그림의 위치가 없다.
+                // 단 기준 어울림 그림은 문단 안과 다음 문단의 교차 줄까지 같은
+                // 배제 영역에서 계산한다. HWP의 다단 그림은 기존 조판 경로에 둔다.
+                let column_picture = hwpx_body
+                    && host.controls.iter().any(|control| {
+                        use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+                        matches!(control, Control::Picture(picture)
+                        if !picture.common.treat_as_char
+                            && picture.common.text_wrap == TextWrap::Square
+                            && picture.common.horz_rel_to == HorzRelTo::Column
+                            && picture.common.vert_rel_to == VertRelTo::Para)
+                    });
                 let host_has_band_shape =
                     section.paragraphs[host_index]
                         .controls
@@ -2789,7 +2801,7 @@ impl DocumentCore {
                     && band_paragraphs
                         .iter()
                         .all(|paragraph| paragraph.line_segs.is_empty()))
-                    || (host_has_block_picture
+                    || ((host_has_block_picture || column_picture)
                         && band_paragraphs
                             .iter()
                             .all(crate::renderer::para_has_no_stored_line_segs))
@@ -2801,7 +2813,7 @@ impl DocumentCore {
                     {
                         paragraph.publish_float_band_rows(line_segs, space_metrics);
                     }
-                    if host_has_block_picture {
+                    if host_has_block_picture || column_picture {
                         crate::renderer::composer::recalculate_section_vpos(
                             &mut section.paragraphs,
                             range.start,
