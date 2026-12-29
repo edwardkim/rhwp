@@ -289,9 +289,11 @@ fn scales_horizontally(value: &LayoutBox, fractions: &mut usize) -> bool {
         | LayoutKind::Number(_)
         | LayoutKind::Symbol(_)
         | LayoutKind::MathSymbol(_)
-        | LayoutKind::FontGlyph { .. }
         | LayoutKind::Space(_)
         | LayoutKind::Empty => true,
+        // 두 글줄 분수를 감싼 괄호는 글리프를 따로 늘여 그린다. 한글 2020 인쇄는 이런 수식을
+        // 선언 폭이 좁아도 자연 폭 그대로 둔다(`hwp3-sample16-hwp5-2022.hwp` 6쪽).
+        LayoutKind::FontGlyph { paint, .. } => paint.is_none_or(|paint| paint.scale_x == 1.0),
         LayoutKind::Row(items) => items
             .iter()
             .all(|item| scales_horizontally(item, fractions)),
