@@ -1522,7 +1522,9 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
                 .is_some_and(|found| found.metric.hangul.is_none())
                 // 한글·영문 슬롯이 서로 다른 TrueType 이면 영문 글꼴에 한글이 있어도 한/글은 ASCII
                 // 구두점을 영문 슬롯으로 찍는다(HY헤드라인M 한글 + HY견고딕 영문의 괄호, #8684).
-                || (font_families_source_ttf[0] && font_families_source_ttf[1])));
+                // 한글 슬롯이 HFT 여도 같다(휴먼명조 한글 + 굴림 영문의 쉼표·쌍점·빗금, docs#761 8쪽).
+                || ((font_families_source_ttf[0] || font_families_source_hft[0])
+                    && font_families_source_ttf[1])));
 
     // 한국어(0번) 값을 기본값으로 사용
     let font_family = storage.string(&font_families[0])?;

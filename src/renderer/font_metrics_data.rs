@@ -381,6 +381,10 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     if is_moeum_t(face) {
         return &["Haansoft Dotum"];
     }
+    // HMFMMUEX.TTC 의 ExpoM-HM 도 U+2024 가 없다. 폭 표에 없는 프로그램이라 이름으로 본다.
+    if face == "휴먼엑스포" {
+        return &["Haansoft Batang"];
+    }
     match find_metric(face, false, false).map(|found| found.metric.name) {
         Some(
             "HumanMyeongJo"
@@ -534,6 +538,13 @@ pub(crate) fn verified_missing_glyph_supplier(
         // H2GTRM.TTF 의 cmap 에도 U+2024 가 없다. 39191(docs#378) 18쪽의 독립 한컴 Print 는
         // HY중고딕 본문 사이의 `․`만 Haansoft Batang 으로 그린다.
         ("HYGothic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2MJRE.TTF 의 cmap 에도 U+2024 가 없다. 알루미늄 가공산업 연구계획서(docs#761) 4쪽의
+        // 독립 한컴 2020 Print 는 HY견명조 사이의 `․`만 Haansoft Batang 으로 그리고, 14pt 에서
+        // 2.40pt·자간 −13% 30pt 에서 4.56pt(둘 다 178/1024em) 전진한다.
+        ("HYMyeongJo-Extra", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2GPRM.TTF 의 cmap 에도 U+2024 가 없다. 상장 리츠 보도자료(docs#646) 1쪽의 독립 한컴
+        // 2020 Print 는 HY그래픽M 사이의 `․`만 Haansoft Batang 으로 그린다.
+        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         _ => None,
     }
 }

@@ -1285,6 +1285,7 @@ pub fn linear_gradient_axis(angle: i16, x: f64, y: f64, w: f64, h: f64) -> (f64,
 
 /// 선형 그러데이션의 첫 색은 원본 중심에, 마지막 색은 양쪽 끝에 놓인다.
 /// 한컴 Print의 0/50/100% 중심 대조군에서 50%는 두 방향, 끝 중심은 한 방향 램프다.
+/// 중심이 치우치면 먼 쪽 끝에만 마지막 색이 놓인다.
 /// step/stepCenter로 이미 편 stop의 순서·불연속도 함께 보존한다.
 pub(crate) fn linear_gradient_color_stops(
     gradient: &GradientFillInfo,
@@ -1321,18 +1322,33 @@ pub(crate) fn linear_gradient_color_stops(
     let cy = y + height * f64::from(gradient.center_y) / 100.0;
     // 유효한 0..100% 중심은 상자 안이다. 정사영의 끝자리 부동소수 오차만 정규화한다.
     let center = (((cx - x0) * dx + (cy - y0) * dy) / length_squared).clamp(0.0, 1.0);
+    // 두 방향은 중심에서 먼 끝까지의 거리를 함께 램프 길이로 쓴다. 가까운 쪽은 상자 끝에서
+    // 램프가 잘려 마지막 색에 이르지 못한다(한/글 2020: 상장 리츠 육성 보도자료 17쪽의 중심
+    // 40% 상자 — 아래끝은 #dcdcdc, 위끝은 #e8e8e8 이고 두 방향의 px 당 변화가 같다).
+    let reach = center.max(1.0 - center);
     let mut colors = Vec::with_capacity(gradient.colors.len() * 2);
     let mut stops = Vec::with_capacity(gradient.colors.len() * 2);
-    if center > 0.0 {
-        for (&color, &position) in gradient.colors.iter().zip(&positions).rev() {
-            colors.push(color);
-            stops.push(center * (1.0 - position));
+    for (side, direction) in [(center, -1.0), (1.0 - center, 1.0)] {
+        if side <= 0.0 {
+            continue;
         }
-    }
-    if center < 1.0 {
-        for (&color, &position) in gradient.colors.iter().zip(&positions) {
+        let end = side / reach;
+        let mut ramp: Vec<_> = gradient
+            .colors
+            .iter()
+            .copied()
+            .zip(positions.iter().copied())
+            .filter(|&(_, position)| position <= end)
+            .collect();
+        if end < 1.0 {
+            ramp.push((sample_ramp(&gradient.colors, &positions, end), end));
+        }
+        if direction < 0.0 {
+            ramp.reverse();
+        }
+        for (color, position) in ramp {
             colors.push(color);
-            stops.push(center + (1.0 - center) * position);
+            stops.push((center + direction * reach * position).clamp(0.0, 1.0));
         }
     }
     (colors, stops)
