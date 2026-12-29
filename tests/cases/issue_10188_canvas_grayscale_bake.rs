@@ -1,3 +1,9 @@
+//! #10825 고정형·관계형 검사. 2026-12-29 한컴 2020 HWP·HWPX 및 2024 HWP의 독립 Print.
+//! `samples/gray-picture-opacity/`와 `pdf/gray-picture-opacity/`의 세 조합을 96 DPI에서 검사했다.
+//! Visual Sweep 1쪽 raw는 Native 100.00% 유지, fresh WASM 97.71% → 100.00%.
+//! 7·8번의 흰색·회색·검은색 표본은 각각 255·255·197. 배경 채우기는 별도 대조한다.
+//! 증적 `mydocs/pr/assets/integration_11130_11146_20261229/10825/tone.tsv`
+//!
 //! 고정형 — canvas 출력이 밝기·대비 없는 회색조·흑백 그림을 한컴 가중치(0.299/0.587/0.114)로 픽셀 확정하는지 독립 계산값과 대조한다.
 //! 주석 갱신: 2026-12-11 10:20 KST
 //!
