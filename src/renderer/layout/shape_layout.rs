@@ -1177,11 +1177,24 @@ fn should_reflow_matrix_textbox_lines(
     // 묶음 자식이 가로로 줄거나 늘면 저장 줄 폭과 실제 폭이 달라 현재 폭으로 다시 나눈다(#10858).
     let width_rescaled_group_child =
         sa.group_level > 0 && sa.render_sx > 0.0 && (sa.render_sx < 0.99 || sa.render_sx > 1.01);
+    // 명시된 현재 틀에서 안쪽 폭이 저장 줄보다 커졌다면 원래 너비로 나눈 줄을
+    // 그대로 쓰지 않는다. curSz가 0인 바탕쪽 제목은 저장 줄이 우선이다(#5947).
+    let explicit_group_width = sa.group_level > 0
+        && !sa.current_width_was_zero
+        && sa.current_width > 0
+        && text_box.max_width == sa.current_width;
+    let inner_hu = crate::renderer::px_to_hwpunit(available_width, dpi);
     has_axis_scale
         && !has_rotation_or_shear
         && text_box.paragraphs.iter().any(|para| {
             matrix_textbox_lines_need_reflow(para)
                 && (width_rescaled_group_child
+                    || (explicit_group_width
+                        && para.line_segs.iter().all(|row| {
+                            row.column_start == 0
+                                && row.segment_width > 0
+                                && row.segment_width < inner_hu
+                        }))
                     || matrix_textbox_lines_overflow_height(para, available_height, dpi))
         })
 }
