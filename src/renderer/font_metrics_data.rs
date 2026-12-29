@@ -381,8 +381,8 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     if is_moeum_t(face) {
         return &["Haansoft Dotum"];
     }
-    // HMFMMUEX.TTC 의 ExpoM-HM 도 U+2024 가 없다. 폭 표에 없는 프로그램이라 이름으로 본다.
-    if face == "휴먼엑스포" {
+    // HMFMMUEX.TTC 의 ExpoM-HM 도 U+2024 가 없다. 인쇄 환경은 프로그램 이름으로 부른다.
+    if matches!(face, "휴먼엑스포" | "Expo M") {
         return &["Haansoft Batang"];
     }
     match find_metric(face, false, false).map(|found| found.metric.name) {
