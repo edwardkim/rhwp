@@ -2,7 +2,7 @@
 
 ## 최종 판정
 
-**메인터너 보정 후 수용 가능. #11019~#11025 해결 범위의 로컬 검증 완료.** 아래 판정은 누적 적용한 코드 기준이다. 통합 PR의 최신 CI와 병합 여부는 별도로 확인한다.
+**메인터너 보정 후 승인. #11019~#11025 해결 범위의 로컬 검증 완료.** [통합 PR #11142](https://github.com/edwardkim/rhwp/pull/11142)의 `a29f1c0539611a7a7c74bf53cab747a3328a5404`에서 [CI](https://github.com/edwardkim/rhwp/actions/runs/52514687371)와 필수 상태 검사를 통과해 devel에 반영했다. [병합 커밋 `606626851756b4d3aac897d85ec118608d93315c`](https://github.com/edwardkim/rhwp/commit/606626851756b4d3aac897d85ec118608d93315c) · [통합 검토](pr_11142_review.md)
 
 ## 접수 정보
 
@@ -29,7 +29,7 @@
 
 | 검토 항목 | 판정 | 확인 근거 |
 | --- | --- | --- |
-| 제출 전 로컬 검증과 PR 상태 | 충족 | 원 PR head를 고정한 뒤 해당 범위를 새로 빌드했다. 통합본의 원격 CI는 병합 전 확인한다. |
+| 제출 전 로컬 검증과 PR 상태 | 충족 | 원 PR head를 고정한 뒤 해당 범위를 새로 빌드했다. 통합본의 원격 CI 성공을 확인했다. |
 | 기존 이슈·해결 PR의 선행 분석 | 충족 | 위 관련 항목과 적용 SHA를 대조했다. [선행 변경 분리](../assets/integration_11117_11128_20261229/dependencies.md)와 기준판의 출력을 검토했다. |
 | 구현 근거와 일반성 | 충족 | 중첩 표의 분할 조건과 지정 글꼴의 글리프 유무를 검사한다. |
 | 측정·배치 일관성 | 충족 | 인쇄본과 같은 쪽수에서 두 경로의 위치와 폭을 대조했다. 경고와 남은 차이는 아래에 기록한다. |
@@ -77,6 +77,6 @@
 
 [Visual Sweep 게시 기준](../../manual/verification/visual_sweep_guide.md#github-merge-comment)에 따라 위 표와 [그림별 수치](../assets/integration_11117_11128_20261229/panels.tsv)의 PR 11125 행을 사용한다. 쪽별로 Native와 WASM의 raw 실루엣, 픽셀 일치율, 시각 정확도 근사값, 98% 미만 건수와 육안 확인 결과를 함께 설명한다. 병합 뒤 아래 주소에서 같은 이름의 review와 overlay가 보이는지 확인한다.
 
-`https://raw.githubusercontent.com/edwardkim/rhwp/<merge-commit-sha>/mydocs/pr/assets/integration_11117_11128_20261229/images/<backend>/<document>/overlay_<NNN>.png`
+`https://raw.githubusercontent.com/edwardkim/rhwp/606626851756b4d3aac897d85ec118608d93315c/mydocs/pr/assets/integration_11117_11128_20261229/images/<backend>/<document>/overlay_<NNN>.png`
 
 존댓말로 작성한 결과를 `--body-file`로 게시하고 API에서 원문과 이미지 주소를 재조회한 뒤 종료한다.
