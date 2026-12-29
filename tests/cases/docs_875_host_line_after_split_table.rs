@@ -244,30 +244,27 @@ fn docs_875_cell_logo_sits_between_the_lines_it_splits() {
     assert!(seen > 0, "183쪽에 로고가 든 칸이 없다");
 }
 
-/// 한글 2020 인쇄본의 참조 번호 시작 x·y(pt). 앞의 여는 괄호 폭이 바뀌면 3~6px 밀린다.
+/// 29·91·96·106쪽 참조 번호 앞 괄호와 목록 하이픈의 폭을 결정하는 언어 슬롯.
+/// 글꼴이 달라도 같은 경계가 유지돼야 한다. 인쇄 좌표는 전체 글꼴 검증에서 대조한다.
 #[test]
-fn docs_875_reference_numbers_keep_their_position_after_opening_brackets() {
-    let core = open();
-    for (number, prefix, x_pt, y_pt) in [
-        (29, "Ⅱ-", 154.44, 150.16),
-        (91, "Ⅴ-", 378.72, 206.80),
-        (96, "Ⅴ-", 134.04, 510.40),
-        (106, "Ⅴ-", 364.20, 445.72),
+fn docs_875_reference_brackets_keep_symbol_slot_before_korean_text() {
+    use rhwp::model::paragraph::Paragraph;
+    use rhwp::renderer::composer::compose_paragraph;
+
+    for (text, prefix, lang) in [
+        ("<그림 Ⅱ-2>", "<", 5),
+        ("(<표 Ⅴ-1>)", "(<", 5),
+        ("- 냉․온수기", "- 냉", 0),
     ] {
-        let tree = page(&core, number);
-        let expected = (x_pt * 96.0 / 72.0, y_pt * 96.0 / 72.0);
-        let starts = pick(&tree.root, |node| match &node.node_type {
-            RenderNodeType::TextRun(run)
-                if run.text.starts_with(prefix) && (node.bbox.y - expected.1).abs() <= 2.0 =>
-            {
-                Some(node.bbox.x)
-            }
-            _ => None,
-        });
-        assert!(
-            starts.iter().any(|x| (x - expected.0).abs() <= 1.0),
-            "{number}쪽 {prefix} 기대 x {}, 실제 {starts:?}",
-            expected.0
+        let mut paragraph = Paragraph::default();
+        paragraph.text = text.to_owned();
+        let composed = compose_paragraph(&paragraph);
+        let runs = &composed.lines[0].runs;
+        assert_eq!(
+            (runs[0].text.as_str(), runs[0].lang_index),
+            (prefix, lang),
+            "{text}"
         );
+        assert_eq!(runs[1].lang_index, if lang == 5 { 0 } else { 5 }, "{text}");
     }
 }
