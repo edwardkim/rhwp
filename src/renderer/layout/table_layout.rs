@@ -10156,11 +10156,17 @@ impl LayoutEngine {
                 );
             // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
             let (page_body_rect, paper_rect) = self.page_reference_rects();
+            let object_area = super::table_cell_content::cell_object_area(
+                &pic.common,
+                actx.para,
+                &cell_area,
+                actx.styles,
+            );
             let (pic_x, pic_y) = self.compute_object_position(
                 positioned_common.as_ref().unwrap_or(&pic.common),
                 picture_box.map_or(pic_w, |frame| frame.width),
                 picture_box.map_or(pic_h, |frame| frame.height),
-                &cell_area,
+                &object_area,
                 &actx.inner_area,
                 &page_body_rect,
                 &paper_rect,
@@ -11436,6 +11442,10 @@ impl LayoutEngine {
             .zip(cell.paragraphs.iter())
             .enumerate()
         {
+            // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다.
+            let inner_area = single_column_flow.as_ref().map_or(inner_area, |flow| {
+                flow.column_area(cp_idx, &inner_area, self.dpi)
+            });
             // 재조판 좌표 뷰의 임시 복사본을 원본 주소 기반 캐시에 넘기지 않는다.
             let source_controls = &para.controls;
             let frame_paragraph = composed.paragraph_with_frame_geometry(para);

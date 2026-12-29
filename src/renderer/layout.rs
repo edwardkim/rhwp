@@ -6523,6 +6523,7 @@ impl LayoutEngine {
                 if an.number_type == crate::model::control::AutoNumberType::Page)
         }) {
             self.substitute_page_auto_numbers_in_composed(para, &mut comp, page_number);
+            paragraph_layout::right_tab_fields::realign_page_number_tab(para, &mut comp);
         }
         if para.controls.iter().any(|ctrl| {
             matches!(ctrl, Control::AutoNumber(an)

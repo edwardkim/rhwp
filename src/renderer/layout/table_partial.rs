@@ -3356,6 +3356,10 @@ impl LayoutEngine {
             });
             for cp_idx in loop_start..loop_end_excl {
                 let para = &cell.paragraphs[cp_idx];
+                // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다(온전한 칸과 같은 규칙).
+                let inner_area = single_column_flow.as_ref().map_or(inner_area, |flow| {
+                    flow.column_area(cp_idx, &inner_area, self.dpi)
+                });
                 let no_overlap_square_stack = if deferred_opening_picture_height.is_some() {
                     crate::renderer::float_placement::cell_no_overlap_square_stack(
                         &para.controls,
@@ -4784,11 +4788,17 @@ impl LayoutEngine {
                                         );
                                     // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
                                     let (page_body_rect, paper_rect) = self.page_reference_rects();
+                                    let object_area = super::table_cell_content::cell_object_area(
+                                        &pic.common,
+                                        para,
+                                        &cell_area,
+                                        styles,
+                                    );
                                     let (pic_x, pic_y) = self.compute_object_position(
                                         square_flow_common.as_ref().unwrap_or(&pic.common),
                                         picture_box.map_or(pic_w, |frame| frame.width),
                                         picture_box.map_or(pic_h, |frame| frame.height),
-                                        &cell_area,
+                                        &object_area,
                                         &inner_area,
                                         &page_body_rect,
                                         &paper_rect,

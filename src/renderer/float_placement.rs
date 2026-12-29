@@ -208,8 +208,8 @@ pub(crate) fn stored_plain_closed_cell_ink_height(
     let padded_end = i64::from(ink_end) + i64::from(padding);
     // 한 칸짜리 인라인 표는 셀 선언이 더 작아도 표 자체의 선언과
     // 마지막 저장 줄의 끝이 같은 본체를 독립적으로 나타낼 수 있다.
+    // 글자처럼 취급하는 표는 쪽에서 나뉘지 않으므로 쪽 나눔 속성은 이 판정과 무관하다.
     let closes_table = table.common.treat_as_char
-        && table.page_break == crate::model::table::TablePageBreak::None
         && table.row_count == 1
         && table.col_count == 1
         && table.cells.len() == 1
@@ -10896,40 +10896,70 @@ pub(crate) struct StoredBlockCellFlow {
     pub(crate) table_between_text_lines: bool,
 }
 
-/// Stored text rows in successive single-column bands share a cell frame.
-/// A new band starts after the preceding occupied line box plus the section's
+/// Stored text rows in successive column bands share a cell frame.
+/// A new band starts after the preceding occupied line box plus the
 /// inter-band space, rather than that line's ordinary trailing line spacing.
 /// Object rows, explicit page/column breaks and incomplete saved ladders keep
 /// their existing composition and fragment contracts.
 pub(crate) struct StoredSingleColumnCellFlow {
     pub(crate) line_origins_hu: Vec<Vec<i32>>,
     pub(crate) content_end_hu: i32,
+    line_ends_hu: Vec<Vec<i32>>,
+    /// 여러 단으로 나눈 띠에 있는 문단의 단 상자(칸 안쪽 왼쪽부터의 거리, 폭).
+    columns_hu: Vec<Option<(i32, i32)>>,
 }
 
 impl StoredSingleColumnCellFlow {
+    /// 줄 순서로 센 세로 전진. 둘째 단의 줄은 앞 단이 이미 차지한 높이를 다시 세지 않는다.
     pub(crate) fn line_advances_hu(&self) -> Vec<(usize, usize, i32)> {
         let lines: Vec<_> = self
             .line_origins_hu
             .iter()
+            .zip(&self.line_ends_hu)
             .enumerate()
-            .flat_map(|(pi, lines)| {
-                lines
-                    .iter()
+            .flat_map(|(pi, (tops, ends))| {
+                tops.iter()
+                    .zip(ends)
                     .enumerate()
-                    .map(move |(li, &top)| (pi, li, top))
+                    .map(move |(li, (&top, &end))| (pi, li, top, end))
             })
             .collect();
+        let mut covered = 0;
         lines
             .iter()
             .enumerate()
-            .map(|(index, &(pi, li, top))| {
-                let next = lines
-                    .get(index + 1)
-                    .map_or(self.content_end_hu, |line| line.2);
-                (pi, li, next - top + if index == 0 { top } else { 0 })
+            .map(|(index, &(pi, li, top, end))| {
+                let reach = match lines.get(index + 1) {
+                    None => self.content_end_hu,
+                    Some(next) if next.2 > top => next.2,
+                    Some(_) => end,
+                };
+                let advance = (reach - covered).max(0);
+                covered += advance;
+                (pi, li, advance)
             })
             .collect()
     }
+
+    /// 문단이 놓이는 단의 가로 상자. 한 단인 띠는 칸 안쪽 전체를 그대로 쓴다.
+    pub(crate) fn column_area(&self, paragraph: usize, inner: &LayoutRect, dpi: f64) -> LayoutRect {
+        match self.columns_hu.get(paragraph).copied().flatten() {
+            Some((x, width)) => LayoutRect {
+                x: inner.x + hwpunit_to_px(x, dpi),
+                width: hwpunit_to_px(width, dpi),
+                ..*inner
+            },
+            None => *inner,
+        }
+    }
+}
+
+/// 띠 하나의 단 모양과 지금 채우는 단.
+struct StoredCellBand {
+    first_paragraph: usize,
+    spacing_hu: i32,
+    columns: u16,
+    column: u16,
 }
 
 pub(crate) fn stored_single_column_cell_flow(
@@ -10937,6 +10967,14 @@ pub(crate) fn stored_single_column_cell_flow(
     section_column_spacing_hu: i32,
 ) -> Option<StoredSingleColumnCellFlow> {
     use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let definitions = || {
+        paragraphs.iter().flat_map(|para| {
+            para.controls.iter().filter_map(|control| match control {
+                Control::ColumnDef(columns) => Some(columns),
+                _ => None,
+            })
+        })
+    };
     if section_column_spacing_hu < 0
         || !paragraphs.iter().skip(1).any(|para| {
             para.controls
@@ -10946,11 +10984,22 @@ pub(crate) fn stored_single_column_cell_flow(
     {
         return None;
     }
+    let multi_column = definitions().any(|columns| columns.column_count > 1);
+    // 칸은 구역의 단을 물려받지 않는다. 단 정의가 없는 첫 띠는 간격 없는 한 단이다.
+    let mut band = StoredCellBand {
+        first_paragraph: 0,
+        spacing_hu: 0,
+        columns: 1,
+        column: 0,
+    };
+    let mut paragraph_columns = Vec::with_capacity(paragraphs.len());
+    let mut columns_hu = vec![None; paragraphs.len()];
     let mut band_origin = 0_i64;
     let mut occupied_end = 0_i64;
     let mut previous_top = None;
     let mut has_transition = false;
     let mut origins = Vec::with_capacity(paragraphs.len());
+    let mut ends = Vec::with_capacity(paragraphs.len());
     for (pi, para) in paragraphs.iter().enumerate() {
         if para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
@@ -10964,7 +11013,7 @@ pub(crate) fn stored_single_column_cell_flow(
             return None;
         }
         let positions = para.control_utf16_positions();
-        let mut defines_band = false;
+        let mut defines_band = None;
         for (ci, control) in para.controls.iter().enumerate() {
             // 값이 문단의 실제 글자로 저장된 누름틀은 별도 줄 상자를 차지하지 않는다.
             // 빈 필드, 개체를 감싼 필드, 숨긴 안내문까지 담은 저장 줄(#9005)은 제외한다.
@@ -10981,17 +11030,42 @@ pub(crate) fn stored_single_column_cell_flow(
             let Control::ColumnDef(columns) = control else {
                 return None;
             };
-            if defines_band || columns.column_count != 1 || positions.get(ci).copied() != Some(0) {
+            if defines_band.is_some()
+                || columns.column_count == 0
+                || (columns.column_count > 1 && !columns.same_width)
+                || positions.get(ci).copied() != Some(0)
+            {
                 return None;
             }
-            defines_band = true;
+            defines_band = Some(columns);
         }
-        if defines_band && pi > 0 {
-            band_origin = occupied_end.checked_add(i64::from(section_column_spacing_hu))?;
-            has_transition = true;
+        if let Some(columns) = defines_band {
+            let spacing_hu = i32::from(columns.spacing);
+            if multi_column && spacing_hu < 0 {
+                return None;
+            }
+            if pi > 0 {
+                // 단 수가 바뀌는 띠 사이는 앞뒤 띠의 단 간격을 절반씩 더한 만큼 벌어진다
+                // (문서 #862 96쪽: 1단 0·2단 2268·1단 0, 한/글 2020 Print 의 띠 사이 1134).
+                let gap = if multi_column {
+                    (band.spacing_hu + spacing_hu) / 2
+                } else {
+                    section_column_spacing_hu
+                };
+                close_stored_cell_band(&band, paragraphs, &paragraph_columns, &mut columns_hu)?;
+                band_origin = occupied_end.checked_add(i64::from(gap))?;
+                has_transition = true;
+            }
+            band = StoredCellBand {
+                first_paragraph: pi,
+                spacing_hu,
+                columns: columns.column_count,
+                column: 0,
+            };
         }
         let mut lines = Vec::with_capacity(para.line_segs.len());
-        for line in &para.line_segs {
+        let mut line_ends = Vec::with_capacity(para.line_segs.len());
+        for (li, line) in para.line_segs.iter().enumerate() {
             if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
                 || line.vertical_pos < 0
                 || line.line_height <= 0
@@ -11000,21 +11074,57 @@ pub(crate) fn stored_single_column_cell_flow(
             }
             let top = band_origin.checked_add(i64::from(line.vertical_pos))?;
             if previous_top.is_some_and(|previous| top <= previous) {
-                return None;
+                // 다음 단은 문단 경계에서 띠의 시작 높이로 되돌아간다.
+                if li > 0 || line.vertical_pos != 0 || band.column + 1 >= band.columns {
+                    return None;
+                }
+                band.column += 1;
             }
-            occupied_end = occupied_end.max(top.checked_add(i64::from(line.line_height))?);
+            let end = top.checked_add(i64::from(line.line_height))?;
+            occupied_end = occupied_end.max(end);
             previous_top = Some(top);
             lines.push(i32::try_from(top).ok()?);
+            line_ends.push(i32::try_from(end).ok()?);
         }
+        paragraph_columns.push(band.column);
         origins.push(lines);
+        ends.push(line_ends);
     }
     if !has_transition {
         return None;
     }
+    close_stored_cell_band(&band, paragraphs, &paragraph_columns, &mut columns_hu)?;
     Some(StoredSingleColumnCellFlow {
         line_origins_hu: origins,
         content_end_hu: i32::try_from(occupied_end).ok()?,
+        line_ends_hu: ends,
+        columns_hu,
     })
+}
+
+/// 여러 단 띠가 끝나면 저장 줄이 쓴 단 폭과 단 간격으로 각 문단의 단 상자를 정한다.
+fn close_stored_cell_band(
+    band: &StoredCellBand,
+    paragraphs: &[Paragraph],
+    paragraph_columns: &[u16],
+    columns_hu: &mut [Option<(i32, i32)>],
+) -> Option<()> {
+    if band.columns <= 1 {
+        return Some(());
+    }
+    let members = band.first_paragraph..paragraph_columns.len();
+    let width = paragraphs[members.clone()]
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .map(|line| line.column_start.saturating_add(line.segment_width))
+        .max()
+        .filter(|&width| width > 0)?;
+    for index in members {
+        let left =
+            i32::from(paragraph_columns[index]).checked_mul(width.checked_add(band.spacing_hu)?)?;
+        columns_hu[index] = Some((left, width));
+    }
+    Some(())
 }
 
 pub(crate) fn stored_block_cell_flow(
@@ -14288,12 +14398,14 @@ pub(crate) fn topbottom_float_outer_margin_left_hu(table: &Table) -> Option<i32>
 
 /// 오른쪽 정렬 자리차지 표는 기준 영역의 오른끝에서 바깥여백 상자를 닫는다.
 /// 본문/단 기준의 동일 정렬 계약이며 글줄 참여·어울림·가운데 정렬은 별도다.
+/// 쪽(본문) 기준도 같다: 문서 #875의 장 표지 차례 표(오른쪽 여백 140HU)는 본문 오른끝에서
+/// 그 여백만큼 안쪽에 선다(33쪽 한/글 2020 Print 353px).
 pub(crate) fn topbottom_float_outer_margin_right_hu(table: &Table) -> Option<i32> {
     if table.common.treat_as_char
         || table.common.text_wrap != TextWrap::TopAndBottom
         || !matches!(
             table.common.horz_rel_to,
-            HorzRelTo::Para | HorzRelTo::Column
+            HorzRelTo::Para | HorzRelTo::Column | HorzRelTo::Page
         )
         || !matches!(
             table.common.horz_align,

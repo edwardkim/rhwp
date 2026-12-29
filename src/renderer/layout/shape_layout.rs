@@ -721,6 +721,21 @@ pub(crate) fn measure_composed_text_range_width_with_storage<S: crate::storage::
     })
 }
 
+/// 글자처럼 취급하는 개체가 줄에서 차지하는 자리(바깥 여백 포함).
+fn inline_object_slot_px(common: &crate::model::shape::CommonObjAttr, dpi: f64) -> (f64, f64) {
+    let margin = &common.margin;
+    (
+        hwpunit_to_px(
+            common.width as i32 + margin.left as i32 + margin.right as i32,
+            dpi,
+        ),
+        hwpunit_to_px(
+            common.height as i32 + margin.top as i32 + margin.bottom as i32,
+            dpi,
+        ),
+    )
+}
+
 fn textbox_tac_space_advance_override(
     para: &Paragraph,
     composed: &ComposedParagraph,
@@ -5020,6 +5035,29 @@ impl LayoutEngine {
             // 문단 시작 위치로 inline_y 갱신 (이전 문단보다 앞으로 가지 않도록)
             inline_y = inline_y.max(para_start_y);
 
+            // 인라인 개체도 글자처럼 문단 여백·첫 줄 들여쓰기 안에서 정렬한다.
+            let line_frame = |line: usize| -> (f64, f64) {
+                let (left, right) = styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map(|style| {
+                        (
+                            crate::renderer::layout::table_layout::effective_margin_left_line(
+                                style.margin_left,
+                                style.indent,
+                                line,
+                            ),
+                            style.margin_right,
+                        )
+                    })
+                    .unwrap_or_default();
+                (
+                    inner_area.x + left,
+                    (inner_area.width - left - right).max(0.0),
+                )
+            };
+            let (first_x, first_width) = line_frame(inline_line_idx);
+
             // 인라인(treat_as_char) 컨트롤의 총 너비를 먼저 계산하여 정렬에 사용
             let mut total_inline_width = 0.0f64;
             let mut max_inline_height = 0.0f64;
@@ -5028,17 +5066,16 @@ impl LayoutEngine {
                     Control::Shape(shape) => {
                         let child_common = shape.as_ref().common();
                         if child_common.treat_as_char {
-                            total_inline_width +=
-                                hwpunit_to_px(child_common.width as i32, self.dpi);
-                            max_inline_height = max_inline_height
-                                .max(hwpunit_to_px(child_common.height as i32, self.dpi));
+                            let (width, height) = inline_object_slot_px(child_common, self.dpi);
+                            total_inline_width += width;
+                            max_inline_height = max_inline_height.max(height);
                         }
                     }
                     Control::Picture(pic) => {
                         if pic.common.treat_as_char {
-                            total_inline_width += hwpunit_to_px(pic.common.width as i32, self.dpi);
-                            max_inline_height = max_inline_height
-                                .max(hwpunit_to_px(pic.common.height as i32, self.dpi));
+                            let (width, height) = inline_object_slot_px(&pic.common, self.dpi);
+                            total_inline_width += width;
+                            max_inline_height = max_inline_height.max(height);
                         }
                     }
                     Control::Equation(eq) => {
@@ -5130,10 +5167,10 @@ impl LayoutEngine {
             let total_line_width = total_inline_width + first_line_text_width - trailing_ws_width;
             let mut inline_x = match para_alignment {
                 Alignment::Center | Alignment::Distribute => {
-                    inner_area.x + (inner_area.width - total_line_width).max(0.0) / 2.0
+                    first_x + (first_width - total_line_width).max(0.0) / 2.0
                 }
-                Alignment::Right => inner_area.x + (inner_area.width - total_line_width).max(0.0),
-                _ => inner_area.x,
+                Alignment::Right => first_x + (first_width - total_line_width).max(0.0),
+                _ => first_x,
             };
 
             let space_advance_override = if pi < composed_paras.len() {
@@ -5165,16 +5202,11 @@ impl LayoutEngine {
                 let tac_width = |ctrl: &Control| -> Option<(f64, f64)> {
                     match ctrl {
                         Control::Shape(shape) if shape.as_ref().common().treat_as_char => {
-                            let c = shape.as_ref().common();
-                            Some((
-                                hwpunit_to_px(c.width as i32, self.dpi),
-                                hwpunit_to_px(c.height as i32, self.dpi),
-                            ))
+                            Some(inline_object_slot_px(shape.as_ref().common(), self.dpi))
                         }
-                        Control::Picture(pic) if pic.common.treat_as_char => Some((
-                            hwpunit_to_px(pic.common.width as i32, self.dpi),
-                            hwpunit_to_px(pic.common.height as i32, self.dpi),
-                        )),
+                        Control::Picture(pic) if pic.common.treat_as_char => {
+                            Some(inline_object_slot_px(&pic.common, self.dpi))
+                        }
                         Control::Equation(eq) => Some((
                             hwpunit_to_px(
                                 crate::renderer::equation::flow_width_hwp(eq) as i32,
@@ -5286,12 +5318,13 @@ impl LayoutEngine {
                             0.0
                         };
                     let total = w + text_w - trailing_ws_width;
+                    let (line_x, line_width) = line_frame(li);
                     start_x.push(match para_alignment {
                         Alignment::Center | Alignment::Distribute => {
-                            inner_area.x + (inner_area.width - total).max(0.0) / 2.0
+                            line_x + (line_width - total).max(0.0) / 2.0
                         }
-                        Alignment::Right => inner_area.x + (inner_area.width - total).max(0.0),
-                        _ => inner_area.x,
+                        Alignment::Right => line_x + (line_width - total).max(0.0),
+                        _ => line_x,
                     });
                     let y = para
                         .line_segs
@@ -5356,9 +5389,10 @@ impl LayoutEngine {
                         let (child_x, child_y) = if child_common.treat_as_char {
                             // 인라인 도형: 텍스트 내 삽입 위치까지의 advance를 반영하여 배치
                             advance_to_control(&mut inline_x);
-                            let x = inline_x;
-                            inline_x += child_w;
-                            (x, inline_obj_y)
+                            let margin = &child_common.margin;
+                            let x = inline_x + hwpunit_to_px(margin.left as i32, self.dpi);
+                            inline_x += inline_object_slot_px(child_common, self.dpi).0;
+                            (x, inline_obj_y + hwpunit_to_px(margin.top as i32, self.dpi))
                         } else if paper_anchored {
                             let x = if matches!(
                                 child_common.horz_rel_to,
@@ -5517,11 +5551,18 @@ impl LayoutEngine {
                                         / f64::from(line.line_height)
                                 })
                                 .unwrap_or(1.0);
+                            // 바깥 여백은 개체 자리에 든다. 저장 줄 높이도 위아래 여백을 더한 값이다.
+                            let margin = &pic.common.margin;
+                            let margin_top = hwpunit_to_px(margin.top as i32, self.dpi);
+                            let slot_h = clamped_h
+                                + margin_top
+                                + hwpunit_to_px(margin.bottom as i32, self.dpi);
                             let pic_container = LayoutRect {
-                                x: inline_x,
+                                x: inline_x + hwpunit_to_px(margin.left as i32, self.dpi),
                                 // [#6465] 개체가 뒤 줄에 배정됐으면 그 줄의 y 를 쓴다.
                                 y: inline_obj_y
-                                    + (max_inline_height - clamped_h).max(0.0) * baseline_fraction,
+                                    + margin_top
+                                    + (max_inline_height - slot_h).max(0.0) * baseline_fraction,
                                 width: clamped_w,
                                 height: clamped_h,
                             };
@@ -5540,7 +5581,8 @@ impl LayoutEngine {
                                 Some(&pic_cell_ctx),
                                 styles,
                             );
-                            inline_x += clamped_w;
+                            inline_x += clamped_w
+                                + hwpunit_to_px(margin.left as i32 + margin.right as i32, self.dpi);
                         } else {
                             // 절대 위치 이미지
                             let pic_container = LayoutRect {

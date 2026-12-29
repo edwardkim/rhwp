@@ -92,6 +92,18 @@ impl SVGPlayer {
         )
     }
 
+    /// 기울인 글자는 레코드가 적은 기준점을 중심으로 돈다.
+    ///
+    /// 세로 정렬로 구한 기준선은 돌기 전 좌표의 값이므로 회전 중심으로 쓰지 않는다.
+    /// `TA_UPDATECP`는 레코드의 좌표를 쓰지 않아 여기서 정하지 않는다.
+    fn rotation_pivot(&self, y: i16) -> Option<i16> {
+        (!self.context_current.text_align_update_cp).then(|| {
+            self.context_current
+                .point_s_to_absolute_point(&PointS { x: 0, y })
+                .y
+        })
+    }
+
     #[inline]
     fn issue_definition_id(&self) -> String {
         format!("defs{}", self.definitions.len())
@@ -1223,7 +1235,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
             }
         }
 
-        let (mut text, mut styles) = self.object_selected.font.set_props(text, &point);
+        let pivot = PointS {
+            x: point.x,
+            y: self.rotation_pivot(record.y).unwrap_or(point.y),
+        };
+        let (mut text, mut styles) = self.object_selected.font.set_props(text, &pivot);
         text = self.with_device_font_size(text);
 
         if let Some(shape_inside) = shape_inside {
@@ -1866,7 +1882,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("y", point.y)
             .set("fill", self.context_current.text_color_as_css_color())
             .add(Node::new_text(text_content));
-        let (text, styles) = self.object_selected.font.set_props(text, &point);
+        let pivot = PointS {
+            x: point.x,
+            y: self.rotation_pivot(record.y_start).unwrap_or(point.y),
+        };
+        let (text, styles) = self.object_selected.font.set_props(text, &pivot);
         let text = self.with_device_font_size(text);
         let text = text.set("style", styles.join(""));
 
