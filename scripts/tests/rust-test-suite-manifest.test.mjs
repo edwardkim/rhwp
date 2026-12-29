@@ -5,6 +5,8 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
@@ -23,7 +25,9 @@ import {
 import {
   assignSources,
   deriveManifest,
+  generateArtifacts,
   loadManifest,
+  prepareManifest,
   renderCargoTestBlock,
   renderHarness,
   validateAddedSourcePlacement,
@@ -99,6 +103,61 @@ function writeRepositoryFixture(root) {
   runGit(root, ['commit', '--quiet', '-m', 'base']);
   return manifest;
 }
+
+function prepareSuiteFixture(root) {
+  const manifest = prepareManifest(loadManifest(root), root, { report: false });
+  generateArtifacts(manifest, root);
+  const result = validateRepository(root);
+  assert.deepEqual(result.errors, []);
+  return result;
+}
+
+test('같은 suite를 다시 준비해도 파생 파일의 수정 시각과 바이트를 유지한다', t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-suite-repeat-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeRepositoryFixture(root);
+  prepareSuiteFixture(root);
+  const paths = [
+    path.join(root, 'tests/generated/regression_suite_001.rs'),
+    path.join(root, 'tests/suites/manifest.json'),
+    path.join(root, 'Cargo.toml'),
+  ];
+  for (const p of paths) utimesSync(p, 1000000000, 1000000000);
+  const snapshot = () => paths.map(p => [statSync(p, { bigint: true }).mtimeNs, readFileSync(p)]);
+  const first = snapshot();
+  assert.equal(prepareSuiteFixture(root).sourceCount, 1);
+  assert.deepEqual(snapshot(), first);
+});
+
+test('파생 파일 갱신은 오염과 누락을 복구하고 추가·삭제한 source를 반영한다', t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-suite-refresh-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeRepositoryFixture(root);
+  prepareSuiteFixture(root);
+  const harness = path.join(root, 'tests/generated/regression_suite_001.rs');
+  const manifest = path.join(root, 'tests/suites/manifest.json');
+  const original = [readFileSync(harness), readFileSync(manifest)];
+  const stale = path.join(root, 'tests/generated/regression_suite_999.rs');
+  writeFileSync(stale, 'obsolete');
+  const broken = Buffer.from(original[0]);
+  broken[0] ^= 1;
+  writeFileSync(harness, broken);
+  rmSync(manifest);
+  prepareSuiteFixture(root);
+  assert.deepEqual([readFileSync(harness), readFileSync(manifest)], original);
+  assert.throws(() => readFileSync(stale), /ENOENT/);
+
+  const added = path.join(root, 'tests/cases/added.rs');
+  writeFileSync(added, '#[test]\nfn added() {}\n');
+  assert.equal(prepareSuiteFixture(root).sourceCount, 2);
+  assert.match(readFileSync(harness, 'utf8'), /mod added;/);
+  assert.match(readFileSync(manifest, 'utf8'), /added\.rs/);
+  rmSync(added);
+  rmSync(harness);
+  writeFileSync(manifest, 'invalid');
+  assert.equal(prepareSuiteFixture(root).sourceCount, 1);
+  assert.deepEqual([readFileSync(harness), readFileSync(manifest)], original);
+});
 
 test('Cargo CRLF 블록은 허용하지만 실제 target drift는 거절한다', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-cargo-crlf-'));

@@ -481,7 +481,9 @@ manifest `--check`는 아래처럼 파생 상태를 준비한 review worktree에
 정상 PR checkout에서는 manifest 누락을 보고한다. Cargo는 이 원본 파일을 개별 binary로 자동 발견하지
 않으므로, **PR review 전용 worktree에서만** 다음 준비 단계를 실행한다. 이 단계는 삭제·이름변경을
 동기화하고 신규 source를 현재 weight가 가장 낮은 suite에 배정한 뒤 harness를 작업 checkout에만 만든다.
-기본 `--prepare`는 `Cargo.toml` registry를 바꾸지 않는다.
+기본 `--prepare`는 `Cargo.toml` registry를 바꾸지 않는다. 매번 원본을 조사해 manifest와
+harness를 다시 계산하고 검사한다. 기존 파일과 바이트가 같을 때만 쓰기를 생략해 수정 시각을
+유지한다. 원본·의존성이 달라졌을 때의 재컴파일은 기존대로 Cargo가 판정한다.
 
 ~~~bash
 node scripts/rust-test-suite-manifest.mjs --prepare
