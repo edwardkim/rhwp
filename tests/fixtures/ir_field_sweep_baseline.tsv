@@ -42,6 +42,10 @@ hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_widt
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.fill.solid	1
+hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	1
+hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	1
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
