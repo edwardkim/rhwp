@@ -194,6 +194,40 @@ impl LayoutEngine {
         })
     }
 
+    /// 글자처럼 취급한 그림으로 시작하는 저장 칸이 이 컷에 한 유닛도 두지 못하는가.
+    ///
+    /// 그림은 그 칸 첫 줄의 글자이므로 줄과 함께만 옮겨진다. 이웃 칸의 글만 앞 쪽에
+    /// 남기는 컷은 저장본에 되감김이 없는 한 한/글이 만든 경계가 아니다.
+    pub(crate) fn row_cut_strands_inline_picture(
+        &self,
+        table: &Table,
+        row: usize,
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        Self::row_cut_cell_order(table, row)
+            .into_iter()
+            .zip(end_cut)
+            .filter(|(_, end)| **end == 0)
+            .any(|(index, _)| {
+                let cell = &table.cells[index];
+                let units = self.cell_units(cell, table, styles);
+                let Some(para) = units
+                    .first()
+                    .and_then(|unit| cell.paragraphs.get(unit.para_idx))
+                else {
+                    return false;
+                };
+                cell.row_span == 1
+                    && !crate::renderer::para_has_no_stored_line_segs(para)
+                    && !crate::renderer::layout::para_has_non_whitespace_text(para)
+                    && para.controls.iter().any(|control| {
+                        matches!(control, Control::Picture(picture)
+                            if picture.common.treat_as_char)
+                    })
+            })
+    }
+
     /// The selected cut can finish one cell's text while a sibling cell's
     /// indivisible picture and empty anchor both belong to the next page.
     pub(crate) fn row_cut_separates_text_from_unstored_picture(
