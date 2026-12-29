@@ -219,9 +219,24 @@ impl LayoutEngine {
         }
         let first = units.first()?;
         let last = units.last()?;
+        let block = |unit: &CellUnit| {
+            unit.nested_table_fragment
+                .as_ref()
+                .and_then(|fragment| fragment.block)
+        };
+        let start_cut_is_block = block(first).is_some()
+            && first
+                .nested_table_fragment
+                .as_ref()
+                .is_some_and(|fragment| fragment.start_cut.iter().any(|&cut| cut > 0));
+        let is_block_split = block(last).is_some()
+            && last
+                .nested_table_fragment
+                .as_ref()
+                .is_some_and(|fragment| !fragment.terminal);
         Some(NestedTableCut {
-            start_row: first.nested_row?,
-            end_row: last.nested_row? + 1,
+            start_row: block(first).map_or(first.nested_row?, |range| range.0),
+            end_row: block(last).map_or(last.nested_row? + 1, |range| range.1),
             start_cut: first
                 .nested_table_fragment
                 .as_ref()
@@ -234,8 +249,8 @@ impl LayoutEngine {
                 .filter(|fragment| !fragment.terminal)
                 .map(|fragment| fragment.end_cut.clone())
                 .unwrap_or_default(),
-            is_block_split: false,
-            start_cut_is_block: false,
+            is_block_split,
+            start_cut_is_block,
         })
     }
 

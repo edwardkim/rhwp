@@ -8824,6 +8824,25 @@ impl LayoutEngine {
                 row_heights[last] = limit.max(0.0);
             }
         }
+        // 중첩 표의 병합 묶음 컷은 유닛 생산자가 예약한 행별 높이로 그린다.
+        if measured_table.is_none() {
+            let pieces = [
+                start_cut_is_block.then_some((start_row, start_cut, &[] as &[usize])),
+                is_block_split.then_some((end_row.saturating_sub(1), &[] as &[usize], end_cut)),
+            ];
+            for (row, start, end) in pieces.into_iter().flatten() {
+                if let Some((first, rows)) = self.stored_nested_block_fragment_rows(
+                    table,
+                    row,
+                    &resolved_row_heights,
+                    start,
+                    end,
+                    styles,
+                ) {
+                    row_heights[first..first + rows.len()].copy_from_slice(&rows);
+                }
+            }
+        }
         // 반복 제목행 바로 뒤의 가운데 정렬 rowspan 셀이 두 물리 쪽을 소유하면
         // 컷 유닛 높이의 합보다 저장 셀 높이가 클 수 있다. 첫 조각 상자는 쪽
         // 하단까지, 마지막 조각은 선언 셀 높이의 잔여분까지 연다. 그래야 두
