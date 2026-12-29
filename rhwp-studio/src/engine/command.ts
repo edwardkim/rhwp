@@ -2570,6 +2570,8 @@ function moveSetProps(
  * 입력은 합산 거리가 0이어도 경로가 달라지므로 각 교환을 기록 순서대로 유지한다.
  */
 export class MoveConnectedObjectCommand implements EditCommand {
+  // 변환 ID는 이력 축출 전에 발급된다. 1,000명령 × 4개 + 새 ID 하나가 코어 한도 4,096개 안에 든다.
+  private static readonly maxMergedIds = 4;
   readonly type = 'moveConnectedObject';
   constructor(
     private sec: number,
@@ -2603,6 +2605,7 @@ export class MoveConnectedObjectCommand implements EditCommand {
 
   mergeWith(other: EditCommand): EditCommand | null {
     if (!(other instanceof MoveConnectedObjectCommand)
+      || this.ids.length + other.ids.length > MoveConnectedObjectCommand.maxMergedIds
       || this.sec !== other.sec || this.ppi !== other.ppi || this.ci !== other.ci
       || other.timestamp - this.timestamp > 500) return null;
     return new MoveConnectedObjectCommand(this.sec, this.ppi, this.ci,

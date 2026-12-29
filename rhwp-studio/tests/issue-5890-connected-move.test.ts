@@ -1,5 +1,5 @@
 // 관계형 — #5890 방향키 이동의 저널 순서와 소유권. 화면 좌표를 판정하지 않는다.
-// 주석 갱신 2026-12-30T07:07:33+09:00. 대응 실물 검사 tests/cases/issue_5890_connected_move_undo.rs.
+// 주석 갱신 2026-12-30T07:54:34+09:00. 대응 실물 검사 tests/cases/issue_5890_connected_move_undo.rs.
 // 선행 측정 2026-12-02 한컴 2020 Print 96 DPI, 2px 이웃 raw 실루엣.
 // 꺾은선 및 곡선 HWP·HWPX 각각 1쪽, 1쪽·전쪽 최저 Native 100.00%, fresh WASM 100.00%.
 // mydocs/pr/assets/turbobit-20261202/pr-9745/comparison.tsv
@@ -118,5 +118,54 @@ test('#5890 연결된 도형의 방향키 이동은 위치와 경로를 한 이�
   const last = current;
   assert.throws(() => history.undo(wasm), /anchor changed/);
   assert.deepEqual(current, last);
+  assert.equal(ids.size, 0);
+});
+
+test('#5890 연결 개체를 5,000회 옮겨도 오래된 이력의 변환 ID를 한도 전에 회수한다', async t => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  t.after(() => vite.close());
+  const { MoveConnectedObjectCommand } = await vite.ssrLoadModule('/src/engine/command.ts');
+  const { CommandHistory } = await vite.ssrLoadModule('/src/engine/history.ts');
+  const history = new CommandHistory();
+
+  // reserve_transform_id의 4,096개 보관 한도를 모사한다. 값은 각 이동 직전의 상태다.
+  const ids = new Map<number, number>();
+  let current = 0;
+  let peak = 0;
+  const wasm = {
+    snapshotCapacity: () => 100,
+    runInBatch: (fn: () => void) => fn(),
+    swapPictureTransform(id: number) {
+      const saved = ids.get(id);
+      assert.ok(saved !== undefined);
+      ids.set(id, current);
+      current = saved;
+    },
+    discardPictureTransform(id: number) { assert.ok(ids.delete(id)); },
+  };
+  for (let id = 1; id <= 5000; id++) {
+    // 이동을 적용하고 ID를 받은 다음에 이력이 병합·축출된다.
+    assert.ok(ids.size < 4096, id + '번째 이동 전 변환 ID 보관 한도 초과');
+    ids.set(id, current);
+    current = id;
+    peak = Math.max(peak, ids.size);
+    history.recordWithoutExecute(new MoveConnectedObjectCommand(0, 0, 2, [id], id * 100), wasm);
+  }
+  assert.equal(peak, 4001);
+  assert.equal(ids.size, 4000);
+  for (let expected = 4996; expected >= 1000; expected -= 4) {
+    assert.ok(history.undo(wasm));
+    assert.equal(current, expected);
+  }
+  assert.equal(history.canUndo(), false);
+  for (let expected = 1004; expected <= 5000; expected += 4) {
+    assert.ok(history.redo(wasm));
+    assert.equal(current, expected);
+  }
+  assert.equal(history.canRedo(), false);
+  history.clear(wasm);
   assert.equal(ids.size, 0);
 });
