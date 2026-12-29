@@ -1,0 +1,52 @@
+# #11046 3단계 구현계획 — table_partial.rs 초대형 함수 분해
+
+2026-12-29, base `00760157ba`(#11133 병합 devel 선두, 로컬·origin·upstream 동기 확인).
+
+## 1. 착수 시점 측정
+
+- `layout_partial_table_cells`: 1101–7365, **6,265줄**
+- `layout_partial_table_resolved`: 7561–10370, **2,810줄**
+- 두 함수가 파일(10,495줄)의 86%. 상호 재귀(cells↔resolved)는 0단계 기록과 동일하게
+  유지된다 — 순수 이동으로 호출 관계를 바꾸지 않는다.
+
+구조: cells는 셀 루프(1167~) → 문단 루프(3351–7133, 3,783줄) →
+`if !is_repeated_header_cell`(4085–6886) → **컨트롤 match 루프(4227–6779, 2,553줄)**.
+arm 크기: Picture 936 · Shape 245 · Equation 67 · Table 1,300. 2단계
+`layout_horizontal_cell_paragraphs`와 동형 구조다.
+
+## 2. 3A 범위 — 컨트롤 arm 4종 추출
+
+2단계와 같은 계약으로 진행한다: 순수 코드 이동 + 상태 시그니처화, 커밋당 추출 1건,
+커밋별 clippy·debug 785쪽 해시 대조(기준 `baseline-s3-hashes.tsv`, base에서 생성).
+
+- 자유 변수 합집합 97개(쓰기 23개) 스캔 결과로 설계: 공유 읽기(~45)는
+  `PartialArmContext<'a>`, 공유 &mut 커서(~13: para_y·inline_x·has_preceding_text·
+  rendered_top_and_bottom_non_inline·inline_line_start·inline_tac_line·inline_tac_y·
+  empty_tac_{current_line,seq_index,x,y}·wrapped_tac_flow_bottom·first_new_child)는
+  `PartialArmCursors<'a>`. **arm 한 곳만 쓰는 값(특히 Table 전용 nested_*·stored_*와
+  Picture 전용 slot류)은 구조체에 넣지 않고 해당 메서드의 명시 파라미터로 둔다.**
+- 커밋 순서(작은 arm부터): S1 Equation(+구조체 도입) → S2 Shape → S3 Picture →
+  S4 Table. 이름은 `layout_partial_cell_inline_equation` 등 2단계 명명을 따른다.
+- 세부 경계·파라미터는 컴파일러 반복(E0425/E0308)으로 확정하고, 타입이 불확실한
+  파라미터는 자리표시 `()` 한 라운드로 실제 타입을 묻는다(2단계 §3h 기법).
+
+함정 점검표(§3h 카탈로그 적용): ① arm 말미 continue의 조건부 여부를 들여쓰기로
+확인 — 조건부면 bool 신호 반환, 전 경로 continue면 호출부 무조건 continue.
+② 깊이 스캐너의 `} else {` 통과 주의 — arm은 match 분기라 해당 없음을 재확인.
+③ 문자열 마스킹·guard regex·주석 오염 정정은 2단계 스크립트 절차 재사용.
+
+## 3. 3B·3C — 후속 국면 (이번 PR 비범위 가능)
+
+- 3B: cells의 셀 루프 전반부(1168–3350, ~2,183줄) 판정·설정 블록 추출. 3A 후 재측정으로
+  경계 확정.
+- 3C: `layout_partial_table_resolved`(2,810줄) 지도화 후 분해. 상호 재귀 보존.
+- 4단계(두 경로 공통 규칙 통합, 중복 287줄)는 별도 라운드.
+
+작은 단위 회전 원칙에 따라 3A가 끝나면 게이트를 돌려 PR 후보로 만들고, 3B·3C는
+분량을 보아 같은 PR 또는 후속 PR로 나눈다.
+
+## 4. 검증·중단 조건
+
+2단계와 동일: 기준 원장 생성 중 소스 동결, 커밋별 like-for-like 해시, 단계말 게이트
+(base 재생성 2종 → head 양 프로필 785쪽+mtime → lint·정책 → 전체 회귀, 빌드 잡 6).
+원인 불명 해시 불일치 시 중단, 조건 복제가 필요해지면 해당 국면 이동 포기.
