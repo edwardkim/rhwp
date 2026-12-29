@@ -1,0 +1,26 @@
+{
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-848",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "명조": "NotoSerifKRExtraLight-Bold",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}
