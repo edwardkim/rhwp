@@ -135,7 +135,8 @@ impl XorMask {
                 .zip(&elements[masks.end..end])
                 .all(|(first, second)| first.paints_same_as(second))
             // 띠끼리 겹치면 겹친 곳의 색이 서로 XOR된 값이라 자르기만으로는 같지 않다.
-            && band_boxes(&elements[bands.clone()]).is_some();
+            && (band_boxes(&elements[bands.clone()]).is_some()
+                || slanted_stack(&elements[bands.clone()]));
         valid.then_some(Self { bands, masks, end })
     }
 }
@@ -145,6 +146,37 @@ fn run_length(elements: &[Node], role: &str) -> usize {
         .iter()
         .take_while(|node| node.attr(ROLE) == Some(role))
         .count()
+}
+
+/// 같은 가로 구간 위에 차례로 그린 기울어진 띠는 외접 사각형이 서로 겹친다.
+/// 양쪽 끝에서 높이가 같고 이전 아래 변과 다음 위 변이 일치하면 띠 내부는 겹치지 않는다.
+/// 외접 사각형의 모서리까지 칠한 것은 아니므로 `bands_cover`에는 사용하지 않는다.
+fn slanted_stack(bands: &[Node]) -> bool {
+    let mut edge = None;
+    let mut has_area = false;
+    for band in bands {
+        let Some(points) = polygon_points(band) else {
+            return false;
+        };
+        let [a, b, c, d] = points[..] else {
+            return false;
+        };
+        let height = d[1] - a[1];
+        if !band.has_name("polygon")
+            || a[0] >= b[0]
+            || a[1] == b[1]
+            || a[0] != d[0]
+            || b[0] != c[0]
+            || height < 0.0
+            || height != c[1] - b[1]
+            || edge.is_some_and(|previous| previous != [a, b])
+        {
+            return false;
+        }
+        edge = Some([d, c]);
+        has_area |= height > 0.0;
+    }
+    has_area
 }
 
 /// 넓이가 있는 띠의 사각형을 준다. 축에 나란하지 않은 띠나 서로 겹치는 띠가 있으면 없다.

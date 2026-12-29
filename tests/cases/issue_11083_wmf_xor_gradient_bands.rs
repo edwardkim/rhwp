@@ -148,7 +148,7 @@ fn invert_band(brush: i16, [x, y, width, height]: [i16; 4]) -> Vec<u8> {
 }
 
 /// 여는 띠 묶음, 검은 삼각형, 닫는 띠 묶음을 차례로 적은 그림이다.
-fn picture(open: &[[i16; 4]], close: &[[i16; 4]]) -> String {
+fn masked_picture(open: &[u8], close: &[u8]) -> String {
     let mut bytes = 0x9AC6_CDD7_u32.to_le_bytes().to_vec();
     for value in [0i16, 0, 0, 100, 100, 96, 0, 0, 0] {
         bytes.extend(value.to_le_bytes());
@@ -162,16 +162,69 @@ fn picture(open: &[[i16; 4]], close: &[[i16; 4]]) -> String {
     bytes.extend(record(0x02FC, &[0, 0, 0, 0]));
     bytes.extend(record(0x02FA, &[5, 0, 0, 0, 0]));
     bytes.extend(record(0x012D, &[3]));
-    for (index, band) in open.iter().enumerate() {
-        bytes.extend(invert_band(index as i16 % 2, *band));
-    }
+    bytes.extend(open);
     bytes.extend(record(0x012D, &[2]));
     bytes.extend(record(0x0324, &[3, 10, 10, 50, 10, 10, 50]));
-    for (index, band) in close.iter().enumerate() {
-        bytes.extend(invert_band(index as i16 % 2, *band));
-    }
+    bytes.extend(close);
     bytes.extend(record(0, &[]));
     to_svg(&bytes)
+}
+
+fn picture(open: &[[i16; 4]], close: &[[i16; 4]]) -> String {
+    let encode = |bands: &[[i16; 4]]| {
+        bands
+            .iter()
+            .enumerate()
+            .flat_map(|(i, b)| invert_band(i as i16 % 2, *b))
+            .collect::<Vec<_>>()
+    };
+    masked_picture(&encode(open), &encode(close))
+}
+
+/// 빗금 방향의 XOR 띠를 그린 뒤 검정 마스크용 COPYPEN으로 되돌린다.
+fn slanted_bands(bands: &[[i16; 8]]) -> Vec<u8> {
+    let mut bytes = record(0x0104, &[7]);
+    for (i, points) in bands.iter().enumerate() {
+        bytes.extend(record(0x012D, &[i as i16 % 2]));
+        bytes.extend(record(0x0324, &[&[4][..], points].concat()));
+    }
+    bytes.extend(record(0x0104, &[13]));
+    bytes
+}
+
+#[test]
+fn issue_11083_slanted_xor_bands_share_edges_but_not_painted_area() {
+    // 평행사변형의 외접 사각형은 겹치지만 실제 띠는 맞닿는다. 마지막 띠의 높이는 0이다.
+    let bands = [
+        [10, 20, 60, 10, 60, 30, 10, 40],
+        [10, 40, 60, 30, 60, 50, 10, 60],
+        [10, 60, 60, 50, 60, 50, 10, 60],
+    ];
+    let open = slanted_bands(&bands);
+    let svg = masked_picture(&open, &open);
+    let found = clipped_gradients(&svg);
+    assert_eq!(found.len(), 1);
+    assert_eq!((found[0].0, found[0].1.len()), (1, bands.len()));
+    // 첫 띠 위로 나온 삼각형 꼭짓점은 XOR 색이 닿지 않으므로 원래 검정이 남는다.
+    let xml = roxmltree::Document::parse(&svg).unwrap();
+    assert!(xml
+        .root_element()
+        .children()
+        .any(|node| node.has_tag_name("polygon") && node.attribute("fill") == Some("#000000")));
+
+    for invalid in [
+        [10, 39, 60, 29, 60, 50, 10, 60], // 한 단위 겹침
+        [10, 41, 60, 31, 60, 50, 10, 60], // 한 단위 틈
+        [10, 40, 60, 30, 60, 51, 10, 60], // 기울기가 달라짐
+        [10, 40, 60, 30, 60, 20, 10, 30], // 역방향 겹침
+    ] {
+        let other = slanted_bands(&[bands[0], invalid]);
+        assert!(clipped_gradients(&masked_picture(&other, &other)).is_empty());
+    }
+    let empty = slanted_bands(&[bands[2], bands[2]]);
+    assert!(clipped_gradients(&masked_picture(&empty, &empty)).is_empty());
+    let short = slanted_bands(&bands[..2]);
+    assert!(clipped_gradients(&masked_picture(&open, &short)).is_empty());
 }
 
 /// 네 변의 띠와 가운데 사각형이 겹치지 않고 외곽을 채우는 틀이다.
