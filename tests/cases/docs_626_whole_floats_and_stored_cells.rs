@@ -381,3 +381,30 @@ fn collect_leaves<'a>(node: &'a LayoutBox, origin: f64, out: &mut Vec<(&'a Layou
         _ => out.push((node, x)),
     }
 }
+
+/// HY그래픽에 없는 한점 리더는 한컴바탕의 좁은 점으로 전진한다.
+#[test]
+fn docs_610_graphic_face_borrows_a_narrow_leader() {
+    let core = open(HANJA, 65);
+    let tree = page(&core, 59);
+    let line = |start: &str| {
+        let found = pick(&tree.root, |node| {
+            (matches!(node.node_type, RenderNodeType::TextLine(_))
+                && shown(node).starts_with(start))
+            .then_some(node)
+        });
+        assert_eq!(found.len(), 2, "{start}");
+        found
+    };
+    for node in line("자를혼․병용하여") {
+        let points = pick(node, |child| match &child.node_type {
+            RenderNodeType::TextRun(run) if run.text == "․" => {
+                Some((child.bbox.width, run.style.font_size))
+            }
+            _ => None,
+        });
+        // 인쇄본의 전진은 178/1024em이다.
+        assert_eq!(points.len(), 1, "{points:?}");
+        assert!(points[0].0 < points[0].1 * 0.25, "{points:?}");
+    }
+}
