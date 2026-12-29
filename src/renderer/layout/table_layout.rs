@@ -3033,6 +3033,183 @@ fn stored_plain_text_line_frame_reset(
             })
 }
 
+
+/// 저장 줄 기록의 물리 컷 판정 묶음(#11046 2단계 2B U2 승격).
+/// `cell_units_uncached`의 클로저 가족을 명명 메서드로 올린 것으로,
+/// 판정 규칙 자체는 이동 전과 같다.
+struct StoredCellFrameProbe<'a> {
+    engine: &'a LayoutEngine,
+    cell: &'a crate::model::table::Cell,
+    table: &'a crate::model::table::Table,
+    styles: &'a ResolvedStyleSet,
+    text_reflowed: bool,
+    reflow_start: Option<usize>,
+    direct_hwpx_stored_frame_cell: bool,
+    before_space_proves_local_origin: bool,
+    declared_opening_reset: Option<usize>,
+    joint_zero_origin_boundary: Option<(usize, usize)>,
+    cell_uses_overlapping_line_boxes: bool,
+    pad_top: f64,
+    pad_bottom: f64,
+}
+
+/// 저장 줄 조각이 구현 속성(합성) 줄인지 판정한다(U2 승격, 캡처 없음).
+fn line_seg_is_synthetic(seg: &crate::model::paragraph::LineSeg) -> bool {
+    seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+}
+
+impl<'a> StoredCellFrameProbe<'a> {
+    /// 해당 문단 index가 재조판 이전의 저장 줄 기록을 그대로 쓰는지.
+    fn stored_line_at(&self, index: usize) -> bool {
+        !self.text_reflowed || self.reflow_start.is_some_and(|start| index < start)
+    }
+
+    /// 저장 줄 기록 사이의 물리 컷(프레임 되감기) 판정.
+    fn is_stored_frame_rewind(
+        &self,
+        prev: &crate::model::paragraph::LineSeg,
+        cur: &crate::model::paragraph::LineSeg,
+        current_para: usize,
+        source_line: usize,
+    ) -> bool {
+        // 현재 문자 줄 소속으로 갱신된 표의 원본 vpos는 현재 물리 컷을
+        // 인증하지 않는다. 같은 현재 유닛을 측정·수용·배치에서 사용한다.
+        if !self.stored_line_at(current_para) {
+            return false;
+        }
+        let profile = self.engine.profile.get();
+        // 생성 줄은 원점 해석에 남길 수 있어도 원본 쪽 컷의 증거가 아니다.
+        // 보조 인증이 먼저 반환해 이 출처 검사를 우회하지 않게 한다.
+        if line_seg_is_synthetic(prev) || line_seg_is_synthetic(cur) {
+            return false;
+        }
+        // 공통 판별자가 원본 줄의 물리 경계를 입증했다면 직접 HWPX의
+        // 선언 셀 span 휴리스틱과 무관하게 같은 경계를 유닛에 전달한다.
+        // 원점0으로 시작하는 짧은 첫 프레임도 이어받는 줄을 소유한다.
+        if self.engine.stored_zero_origin_text_frame_break(self.table, self.cell, prev, cur) {
+            return true;
+        }
+        if self.cell.paragraphs.get(current_para).is_some_and(|para| {
+            self.engine.stored_plain_zero_origin_line_boundary(self.cell, self.table, para, source_line)
+        }) {
+            return true;
+        }
+        if self.joint_zero_origin_boundary == Some((current_para, source_line)) {
+            return true;
+        }
+        if source_line == 0 && self.declared_opening_reset == Some(current_para) {
+            return true;
+        }
+        if self.engine.stored_cell_reset_closes_body(self.cell, self.table, current_para, source_line, self.styles) {
+            return true;
+        }
+        // Positive before-space is a valid local origin. A rewind from that
+        // origin is a physical break only when the closing ink fits and the
+        // successor's first line cannot fit the same body budget.
+        let before_origin_frame_break = self.before_space_proves_local_origin
+            && profile.hwpx_stored_layout()
+            && self.cell.paragraphs.get(current_para).is_some_and(|para| {
+                (para.controls.is_empty()
+                    || self.engine.stored_cell_paragraph_has_zero_before_origin(
+                        self.cell,
+                        current_para,
+                        self.styles,
+                    ))
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+            })
+            && (cur.vertical_pos == 0
+                || (source_line == 0
+                    && self.engine.stored_cell_paragraph_has_zero_before_origin(
+                        self.cell,
+                        current_para,
+                        self.styles,
+                    )))
+            && {
+                let closing =
+                    hwpunit_to_px(prev.vertical_pos.saturating_add(prev.line_height), self.engine.dpi)
+                        + self.pad_top
+                        + self.pad_bottom;
+                let successor =
+                    hwpunit_to_px(cur.vertical_pos.saturating_add(cur.line_height), self.engine.dpi);
+                let body = self.engine.current_body_area.get().3;
+                body > 0.0 && closing <= body && closing + successor > body
+            };
+        if !profile.hwp5_stored_pagination_layout()
+            && !profile.hwp5_origin_hwpx()
+            && !self.direct_hwpx_stored_frame_cell
+            && !before_origin_frame_break
+        {
+            return false;
+        }
+        let prev_end = prev.vertical_pos.saturating_add(prev.line_height);
+        if cur.vertical_pos < 0 || prev_end <= 0 || cur.vertical_pos >= prev_end {
+            return false;
+        }
+        // 음수 저장 줄 간격의 전진(줄 높이 + 줄 간격)에 정확히 놓인 다음 줄은 앞 줄이
+        // 스스로 저장한 평범한 한 걸음이다. 문단 안 줄(`line_reset_before`, #9353)과
+        // 같은 계약을 문단 경계에도 적용한다.
+        if stored_line_advance_is_negative_step(prev, cur) {
+            return false;
+        }
+        // [#5585] 줄 상자가 겹치는 사다리에서는 앞 줄 바닥보다 앞선 vpos 가 평범한
+        // 한 걸음이다. 되감김은 앞 줄의 시작보다 뒤로 갈 때뿐이며, `line_reset_before`
+        // 와 같은 계약을 저장 프레임 경계에도 적용한다(#7840: 148738070 p64→p65).
+        if self.cell_uses_overlapping_line_boxes && cur.vertical_pos >= prev.vertical_pos {
+            return false;
+        }
+        if before_origin_frame_break {
+            return cur.vertical_pos < prev.vertical_pos;
+        }
+        // 원본의 쪽·단 시작 표지는 양수 원점에서도 물리 경계를 명시한다.
+        if cur.vertical_pos < prev.vertical_pos
+            && (cur.is_first_line_of_page() || cur.is_first_line_of_column())
+        {
+            return true;
+        }
+        if self.direct_hwpx_stored_frame_cell {
+            // 선언 object frame이 없는 synthetic 표의 vpos reset은 물리 쪽
+            // 경계를 증명하지 못한다. 실제 저장 표는 선언 높이가 있으므로
+            // 기존 direct HWPX frame 계약을 그대로 따른다.
+            // 안내 줄과 그림 줄의 상자는 겹칠 수 있다. 물리 쪽 경계는
+            // 줄 상자의 끝이 아닌 저장 원점 자체가 되감길 때만 생긴다.
+            return self.table.common.height > 0 && cur.vertical_pos < prev.vertical_pos;
+        }
+        // 한 쪽 중간에 시작한 1×1 저장 표는 첫 조각이 본문 절반보다
+        // 작아도 물리 경계를 갖는다. 선언 상자가 직전 저장 줄의 잉크와
+        // 상하 여백에서 정확히 끝나면 다음 reset은 그 상자의 이어받기다.
+        // 정상 86712: 26188 + 1300 + 141 + 141 = 27770 HU.
+        // 임의의 비율 대신 선언 frame과 실제 저장 끝의 동일성을 사용한다.
+        // 컷이 실제 사용하는 패딩으로 동일성을 확인한다. 최소 셀 높이로
+        // 패딩이 축소된 경로의 원시 선언만으로 frame을 승격하면 예약과
+        // paint가 달라져 이어받기 뒤 문단과 겹친다(rowbreak p8).
+        let stored_frame_end = hwpunit_to_px(prev_end, self.engine.dpi) + self.pad_top + self.pad_bottom;
+        if self.engine.profile.get().hwp5_stored_pagination_layout()
+            && self.table.row_count == 1
+            && self.table.col_count == 1
+            && self.table.common.height > 0
+            && (hwpunit_to_px(self.table.common.height as i32, self.engine.dpi) - stored_frame_end).abs()
+                <= hwpunit_to_px(2, self.engine.dpi)
+        {
+            return true;
+        }
+        if self.engine.stored_row_reset_closes_declared_frame(self.cell, self.table, prev) {
+            return true;
+        }
+        // HWPX 저장 lineseg의 reset은 중첩 셀 로컬 좌표계일 수 있다
+        // (#3637). HWP5 저장 계약 안에서도 작은 내부 표의 로컬 reset
+        // (rowbreak-problem-pages.hwp: 9600→0HU)을 페이지 경계로 올리지
+        // 않도록 직전 줄이 body 하단 절반에 도달한 경우만 인정한다.
+        let body_height = self.engine.current_body_area.get().3;
+        let frame_floor = if body_height > 0.0 {
+            body_height * 0.5
+        } else {
+            450.0
+        };
+        hwpunit_to_px(prev_end, self.engine.dpi) >= frame_floor
+    }
+}
+
 impl LayoutEngine {
     /// Parallel cell cursors can restart at zero even when a page cuts after
     /// their first line. An in-paragraph restart of two distinct text ranges
@@ -19192,9 +19369,6 @@ impl LayoutEngine {
         // 그래서 shrink 와 달리 `cell_inner_text_width` 안에서 여기에도 적용된다.
         let inner_width =
             crate::renderer::composer::cell_inner_text_width(cell_w, pad_left, pad_right, self.dpi);
-        let line_seg_is_synthetic = |seg: &crate::model::paragraph::LineSeg| {
-            seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-        };
         let is_block_rowbreak_table = matches!(
             table.layout_page_break(),
             crate::model::table::TablePageBreak::RowBreak
@@ -19207,8 +19381,6 @@ impl LayoutEngine {
             .render_normalization
             .borrow()
             .cell_text_reflow_start(table, cell);
-        let stored_line_at =
-            |index| !text_reflowed || reflow_start.is_some_and(|start| index < start);
         let direct_hwpx_stored_frame_cell =
             self.direct_hwpx_cell_has_declared_stored_frame(cell, table);
         let original_text_frame_cell = self.original_stored_text_frame_cell(cell, table, styles);
@@ -19222,146 +19394,20 @@ impl LayoutEngine {
         let joint_zero_origin_boundary = self.stored_joint_zero_origin_boundary(cell, table);
         let cell_uses_overlapping_line_boxes =
             crate::renderer::cell_uses_overlapping_line_boxes(&cell.paragraphs);
-        let is_stored_frame_rewind = |prev: &crate::model::paragraph::LineSeg,
-                                      cur: &crate::model::paragraph::LineSeg,
-                                      current_para: usize,
-                                      source_line: usize|
-         -> bool {
-            // 현재 문자 줄 소속으로 갱신된 표의 원본 vpos는 현재 물리 컷을
-            // 인증하지 않는다. 같은 현재 유닛을 측정·수용·배치에서 사용한다.
-            if !stored_line_at(current_para) {
-                return false;
-            }
-            let profile = self.profile.get();
-            // 생성 줄은 원점 해석에 남길 수 있어도 원본 쪽 컷의 증거가 아니다.
-            // 보조 인증이 먼저 반환해 이 출처 검사를 우회하지 않게 한다.
-            if line_seg_is_synthetic(prev) || line_seg_is_synthetic(cur) {
-                return false;
-            }
-            // 공통 판별자가 원본 줄의 물리 경계를 입증했다면 직접 HWPX의
-            // 선언 셀 span 휴리스틱과 무관하게 같은 경계를 유닛에 전달한다.
-            // 원점0으로 시작하는 짧은 첫 프레임도 이어받는 줄을 소유한다.
-            if self.stored_zero_origin_text_frame_break(table, cell, prev, cur) {
-                return true;
-            }
-            if cell.paragraphs.get(current_para).is_some_and(|para| {
-                self.stored_plain_zero_origin_line_boundary(cell, table, para, source_line)
-            }) {
-                return true;
-            }
-            if joint_zero_origin_boundary == Some((current_para, source_line)) {
-                return true;
-            }
-            if source_line == 0 && declared_opening_reset == Some(current_para) {
-                return true;
-            }
-            if self.stored_cell_reset_closes_body(cell, table, current_para, source_line, styles) {
-                return true;
-            }
-            // Positive before-space is a valid local origin. A rewind from that
-            // origin is a physical break only when the closing ink fits and the
-            // successor's first line cannot fit the same body budget.
-            let before_origin_frame_break = before_space_proves_local_origin
-                && profile.hwpx_stored_layout()
-                && cell.paragraphs.get(current_para).is_some_and(|para| {
-                    (para.controls.is_empty()
-                        || self.stored_cell_paragraph_has_zero_before_origin(
-                            cell,
-                            current_para,
-                            styles,
-                        ))
-                        && !para.stored_text_partition_is_dirty()
-                        && !para.cell_format_vpos_dirty
-                })
-                && (cur.vertical_pos == 0
-                    || (source_line == 0
-                        && self.stored_cell_paragraph_has_zero_before_origin(
-                            cell,
-                            current_para,
-                            styles,
-                        )))
-                && {
-                    let closing =
-                        hwpunit_to_px(prev.vertical_pos.saturating_add(prev.line_height), self.dpi)
-                            + pad_top
-                            + pad_bottom;
-                    let successor =
-                        hwpunit_to_px(cur.vertical_pos.saturating_add(cur.line_height), self.dpi);
-                    let body = self.current_body_area.get().3;
-                    body > 0.0 && closing <= body && closing + successor > body
-                };
-            if !profile.hwp5_stored_pagination_layout()
-                && !profile.hwp5_origin_hwpx()
-                && !direct_hwpx_stored_frame_cell
-                && !before_origin_frame_break
-            {
-                return false;
-            }
-            let prev_end = prev.vertical_pos.saturating_add(prev.line_height);
-            if cur.vertical_pos < 0 || prev_end <= 0 || cur.vertical_pos >= prev_end {
-                return false;
-            }
-            // 음수 저장 줄 간격의 전진(줄 높이 + 줄 간격)에 정확히 놓인 다음 줄은 앞 줄이
-            // 스스로 저장한 평범한 한 걸음이다. 문단 안 줄(`line_reset_before`, #9353)과
-            // 같은 계약을 문단 경계에도 적용한다.
-            if stored_line_advance_is_negative_step(prev, cur) {
-                return false;
-            }
-            // [#5585] 줄 상자가 겹치는 사다리에서는 앞 줄 바닥보다 앞선 vpos 가 평범한
-            // 한 걸음이다. 되감김은 앞 줄의 시작보다 뒤로 갈 때뿐이며, `line_reset_before`
-            // 와 같은 계약을 저장 프레임 경계에도 적용한다(#7840: 148738070 p64→p65).
-            if cell_uses_overlapping_line_boxes && cur.vertical_pos >= prev.vertical_pos {
-                return false;
-            }
-            if before_origin_frame_break {
-                return cur.vertical_pos < prev.vertical_pos;
-            }
-            // 원본의 쪽·단 시작 표지는 양수 원점에서도 물리 경계를 명시한다.
-            if cur.vertical_pos < prev.vertical_pos
-                && (cur.is_first_line_of_page() || cur.is_first_line_of_column())
-            {
-                return true;
-            }
-            if direct_hwpx_stored_frame_cell {
-                // 선언 object frame이 없는 synthetic 표의 vpos reset은 물리 쪽
-                // 경계를 증명하지 못한다. 실제 저장 표는 선언 높이가 있으므로
-                // 기존 direct HWPX frame 계약을 그대로 따른다.
-                // 안내 줄과 그림 줄의 상자는 겹칠 수 있다. 물리 쪽 경계는
-                // 줄 상자의 끝이 아닌 저장 원점 자체가 되감길 때만 생긴다.
-                return table.common.height > 0 && cur.vertical_pos < prev.vertical_pos;
-            }
-            // 한 쪽 중간에 시작한 1×1 저장 표는 첫 조각이 본문 절반보다
-            // 작아도 물리 경계를 갖는다. 선언 상자가 직전 저장 줄의 잉크와
-            // 상하 여백에서 정확히 끝나면 다음 reset은 그 상자의 이어받기다.
-            // 정상 86712: 26188 + 1300 + 141 + 141 = 27770 HU.
-            // 임의의 비율 대신 선언 frame과 실제 저장 끝의 동일성을 사용한다.
-            // 컷이 실제 사용하는 패딩으로 동일성을 확인한다. 최소 셀 높이로
-            // 패딩이 축소된 경로의 원시 선언만으로 frame을 승격하면 예약과
-            // paint가 달라져 이어받기 뒤 문단과 겹친다(rowbreak p8).
-            let stored_frame_end = hwpunit_to_px(prev_end, self.dpi) + pad_top + pad_bottom;
-            if self.profile.get().hwp5_stored_pagination_layout()
-                && table.row_count == 1
-                && table.col_count == 1
-                && table.common.height > 0
-                && (hwpunit_to_px(table.common.height as i32, self.dpi) - stored_frame_end).abs()
-                    <= hwpunit_to_px(2, self.dpi)
-            {
-                return true;
-            }
-            if self.stored_row_reset_closes_declared_frame(cell, table, prev) {
-                return true;
-            }
-            // HWPX 저장 lineseg의 reset은 중첩 셀 로컬 좌표계일 수 있다
-            // (#3637). HWP5 저장 계약 안에서도 작은 내부 표의 로컬 reset
-            // (rowbreak-problem-pages.hwp: 9600→0HU)을 페이지 경계로 올리지
-            // 않도록 직전 줄이 body 하단 절반에 도달한 경우만 인정한다.
-            let body_height = self.current_body_area.get().3;
-            let frame_floor = if body_height > 0.0 {
-                body_height * 0.5
-            } else {
-                450.0
-            };
-            hwpunit_to_px(prev_end, self.dpi) >= frame_floor
+        let probe = StoredCellFrameProbe {
+            engine: self,
+            cell,
+            table,
+            styles,
+            text_reflowed,
+            reflow_start,
+            direct_hwpx_stored_frame_cell,
+            before_space_proves_local_origin,
+            declared_opening_reset,
+            joint_zero_origin_boundary,
+            cell_uses_overlapping_line_boxes,
+            pad_top,
+            pad_bottom,
         };
         let has_visible_text_with_nested_table =
             self.table_has_visible_text_with_nested_table(table);
@@ -19373,7 +19419,7 @@ impl LayoutEngine {
             .unwrap_or(-1);
         // 첫 저장 줄의 문단 위 간격은 셀 좌표계의 이동이 아니다. 배치가 사용하는
         // 같은 원점에서 이 간격을 분리해, 뒤의 실제 저장 되감김도 보존한다.
-        let cell_has_local_vpos_origin = stored_line_at(0)
+        let cell_has_local_vpos_origin = probe.stored_line_at(0)
             && (direct_hwpx_stored_frame_cell
                 || before_space_proves_local_origin
                 || cell_first_vpos == 0
@@ -19405,7 +19451,7 @@ impl LayoutEngine {
             && table.col_count == 1
             && (table.common.vertical_offset as i32).unsigned_abs() <= 141
             && cell_first_vpos >= 0;
-        let use_vpos_unit_positions = stored_line_at(0)
+        let use_vpos_unit_positions = probe.stored_line_at(0)
             && is_block_rowbreak_table
             && ((table.row_count > 1 && has_visible_text_with_nested_table)
                 || preserve_linear_single_cell_vpos);
@@ -19466,7 +19512,7 @@ impl LayoutEngine {
                         seg.vertical_pos < prev.vertical_pos
                             && (self.native_intra_paragraph_source_restart(
                                 table, cell, para_idx, line_idx,
-                            ) || is_stored_frame_rewind(prev, seg, para_idx, line_idx))
+                            ) || probe.is_stored_frame_rewind(prev, seg, para_idx, line_idx))
                     }) {
                         // 내용 좌표의 새 원점을 이전 프레임의 누적 유닛 뒤에 잇는다.
                         // 이 변환은 물리 쪽 나눔을 강제하지 않는다. 실제 쪽 수용은
@@ -19481,7 +19527,7 @@ impl LayoutEngine {
             Vec::new()
         };
         let snaps_to_stored_frame = |para_idx: usize, line_idx: usize| -> bool {
-            stored_line_at(para_idx) && use_vpos_unit_positions
+            probe.stored_line_at(para_idx) && use_vpos_unit_positions
                 || (resumed_stored_frame_cell
                     && stored_vpos_frames
                         .iter()
@@ -19814,7 +19860,7 @@ impl LayoutEngine {
             }
         };
         for (pi, p) in cell.paragraphs.iter().enumerate() {
-            let text_reflowed = !stored_line_at(pi);
+            let text_reflowed = !probe.stored_line_at(pi);
             let cell_has_local_vpos_origin = cell_has_local_vpos_origin && !text_reflowed;
             let use_vpos_unit_positions = use_vpos_unit_positions && !text_reflowed;
             let para_unit_start = units.len();
@@ -19996,7 +20042,7 @@ impl LayoutEngine {
                                     .and_then(|next| next.line_segs.first()),
                             )
                             .is_some_and(|(line, next)| {
-                                is_stored_frame_rewind(line, next, pi + 1, 0)
+                                probe.is_stored_frame_rewind(line, next, pi + 1, 0)
                             }),
                         styles,
                     )
@@ -20379,7 +20425,7 @@ impl LayoutEngine {
                 || source_text_frame_reset
                 || deferred_picture_source_reset
                 || paragraph_origin_rewind.is_some_and(|(previous, current)| {
-                    current.vertical_pos == 0 || is_stored_frame_rewind(previous, current, pi, 0)
+                    current.vertical_pos == 0 || probe.is_stored_frame_rewind(previous, current, pi, 0)
                 });
             // #2430 p14의 비선형 부모 셀에는 한컴이 무시하는 빈 Enter가 있고,
             // 그 단일 lineseg도 다음 저장 좌표 0으로 rewind한다. 이를 프레임
@@ -20404,7 +20450,7 @@ impl LayoutEngine {
                     {
                         next.line_segs
                             .first()
-                            .is_some_and(|cur| is_stored_frame_rewind(prev, cur, pi + 1, 0))
+                            .is_some_and(|cur| probe.is_stored_frame_rewind(prev, cur, pi + 1, 0))
                     }
                     _ => false,
                 }
@@ -20422,7 +20468,7 @@ impl LayoutEngine {
                 {
                     let prev_para = &cell.paragraphs[pi - 1];
                     match (prev_para.line_segs.last(), p.line_segs.first()) {
-                        (Some(prev), Some(cur)) => is_stored_frame_rewind(prev, cur, pi, 0),
+                        (Some(prev), Some(cur)) => probe.is_stored_frame_rewind(prev, cur, pi, 0),
                         _ => false,
                     }
                 } else {
@@ -20504,7 +20550,7 @@ impl LayoutEngine {
                 };
                 // 42065 p10의 같은 문단 58620→0HU도 위의 HWP5 저장 프레임
                 // 판정과 같은 계약을 사용한다.
-                is_stored_frame_rewind(prev, cur, pi, li)
+                probe.is_stored_frame_rewind(prev, cur, pi, li)
             };
             // [Task #993] 줄 높이는 렌더러(layout_composed_paragraph)와 동일하게
             // corrected_line_height 를 적용한다 — raw line_height 가 폰트보다
@@ -23259,7 +23305,7 @@ impl LayoutEngine {
                     // 순방향으로 겹치는 줄 상자는 새 프레임이 아니다.
                     // 실제 컷과 같은 원본 되감김 판정을 소비한다.
                     let reset = previous_segment
-                        .is_some_and(|previous| is_stored_frame_rewind(previous, seg, pi, si));
+                        .is_some_and(|previous| probe.is_stored_frame_rewind(previous, seg, pi, si));
                     if reset {
                         if let Some((s, fv, ev, host)) = cur.take() {
                             // 다음 줄이 위로 되감겼다 = 이 구간은 여기서 닫혔다.
