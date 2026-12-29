@@ -183,6 +183,8 @@ hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[
 hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
 hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	issue11083/task_order.hwp	sections[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	issue11083/task_order.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
