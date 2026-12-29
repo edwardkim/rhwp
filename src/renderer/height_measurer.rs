@@ -5892,21 +5892,22 @@ let body_height=match nested_body_heights
                     .unwrap_or(content_height);
 
                 // 닫힌 원본 프레임의 빈 마지막 줄은 그림 띠와 별도의 실제 공간이다.
-                let text_height = if (self.is_native_hwp5 || self.hwpx_stored_layout)
+                let empty_picture_height = ((self.is_native_hwp5 || self.hwpx_stored_layout)
                     && !self.session_edited
-                    && !self.render_normalization.cell_frame_reflowed(table, cell)
-                {
+                    && !self.render_normalization.cell_frame_reflowed(table, cell))
+                .then(|| {
                     crate::renderer::float_placement::stored_empty_picture_cell_frame(
                         cell,
                         table,
                         self.hwpx_stored_layout.then_some(styles),
                         self.dpi,
                     )
-                    .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
-                    .unwrap_or(text_height)
-                } else {
-                    text_height
-                };
+                })
+                .flatten()
+                .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi));
+                let text_height = empty_picture_height.unwrap_or(text_height);
+                let content_height = empty_picture_height
+                    .map_or(content_height, |height| content_height.max(height));
 
                 let picture_frame = crate::renderer::float_placement::reflow_picture_cell_frame(
                     cell,

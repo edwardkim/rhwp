@@ -4,8 +4,10 @@ mod block_host_lines;
 mod broken_cell_ladder;
 mod cut_alignment;
 mod declared_first_frame;
+mod declared_frame_empty_restart;
 mod deferred_flow_units;
 mod empty_line_flow;
+mod inline_picture_caption;
 mod nested_empty_line_flow;
 mod nested_header_frame;
 mod nested_row_page_band;
@@ -7238,33 +7240,7 @@ impl LayoutEngine {
         }
         let mut prefix = 0i64;
         for row in 0..cell.row {
-            let mut row_height = None;
-            for prior in self
-                .cells_starting_on_row(table, usize::from(row))
-                .filter(|c| c.row_span == 1)
-            {
-                if !Self::cell_has_stored_line_segs(prior)
-                    || prior.paragraphs.iter().any(|p| !p.controls.is_empty())
-                {
-                    return false;
-                }
-                let mut previous_vpos = None;
-                let mut ink_end = 0i64;
-                for seg in prior.paragraphs.iter().flat_map(|p| &p.line_segs) {
-                    if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-                        || previous_vpos.is_some_and(|vpos| seg.vertical_pos < vpos)
-                    {
-                        return false;
-                    }
-                    previous_vpos = Some(seg.vertical_pos);
-                    ink_end = ink_end.max(i64::from(seg.vertical_pos) + i64::from(seg.line_height));
-                }
-                let padding = prior.effective_padding(&table.padding);
-                let height = (ink_end + i64::from(padding.top) + i64::from(padding.bottom))
-                    .max(i64::from(prior.height));
-                row_height = Some(row_height.unwrap_or(0i64).max(height));
-            }
-            let Some(height) = row_height else {
+            let Some(height) = self.stored_plain_declared_row_height(table, row) else {
                 return false;
             };
             prefix += height + i64::from(table.cell_spacing);
@@ -10311,7 +10287,20 @@ impl LayoutEngine {
                     actx.cell_context.as_ref(),
                 )
                 .is_some();
-            if !will_render_inline {
+            if will_render_inline {
+                self.layout_line_owned_cell_picture_caption(
+                    tree,
+                    cell_node,
+                    pic,
+                    actx.inner_area,
+                    actx.bin_data_content,
+                    actx.section_index,
+                    actx.cp_idx,
+                    ctrl_idx,
+                    actx.cell_context.as_ref(),
+                    actx.styles,
+                );
+            } else {
                 // PARA_LINE_SEG는 글줄의 위치를 정의한다(사양 표 62).
                 // 조판이 문단 앞 간격까지 반영한 원점을 분할 셀과 공유한다.
                 // 조판 전 para_y로 되돌리면 글줄과 그림의 원점이 갈라진다.
@@ -11431,8 +11420,7 @@ impl LayoutEngine {
                 .stored_empty_picture_frame
                 .map(|frame| {
                     actx.text_y_start - hwpunit_to_px(frame.line_offset_hu, self.dpi)
-                        + hwpunit_to_px(frame.picture_band_origin_hu, self.dpi)
-                        + hwpunit_to_px(pic.common.vertical_offset as i32, self.dpi)
+                        + hwpunit_to_px(frame.picture_top_offset_hu(&pic.common), self.dpi)
                 })
                 .unwrap_or(pic_y);
             let planned_picture_origin = self.stored_partitioned_picture_origin(
@@ -30678,7 +30666,11 @@ impl LayoutEngine {
                     && self.profile.get().hwp5_stored_pagination_layout()
                     && u.empty_spacer
                     && Self::cell_has_stored_line_segs(cell)
-                    && Self::cut_has_shared_stored_frame(cell, table, &units, j);
+                    && (Self::cut_has_shared_stored_frame(cell, table, &units, j)
+                        || (start == 0
+                            && self.empty_restart_exceeds_declared_first_frame(
+                                table, cell, &units, j,
+                            )));
                 // [#6923] 같은 판별을 HWP5 저장 조판에도 준다. `148738070` 은 본문 전체를
                 // 1칸 RowBreak 표로 감싼 보도자료이고, 한/글이 적어 둔 쪽 경계가 **빈 문단**
                 // 의 vpos 되감김이다(p70 끝 68190HU → p71 vpos=0). 빈 문단의 되감김은

@@ -4009,6 +4009,23 @@ impl StoredEmptyPictureCellFrame {
         };
         alignment + hwpunit_to_px(self.line_offset_hu, dpi)
     }
+
+    /// 문단 원점에서 그림 윗변까지의 거리. 본문과 함께 흐르는 글 앞·글 뒤 그림은 음수 오프셋이어도
+    /// 칸 안 여백 위로 나가지 않는다(문서 이슈 #346 24쪽: −10,529·−10,356HU 두 그림의 윗변이
+    /// 모두 칸 안쪽 위끝에 놓인다).
+    pub(crate) fn picture_top_offset_hu(self, common: &CommonObjAttr) -> i32 {
+        let offset = signed_hwpunit(common.vertical_offset);
+        let overlay = matches!(
+            common.text_wrap,
+            TextWrap::InFrontOfText | TextWrap::BehindText
+        );
+        self.picture_band_origin_hu
+            + if overlay && common.flow_with_text {
+                offset.max(0)
+            } else {
+                offset
+            }
+    }
 }
 
 /// A paragraph-relative Square float starts at the empty paragraph's origin,
@@ -4285,6 +4302,39 @@ pub(crate) fn stored_picture_cell_flow(
     })
 }
 
+/// 안 여백만 선언한 가운데 정렬 행의 실제 높이는 표의 선언 높이가 증명한다.
+/// 다른 행의 선언 높이에 저장 줄로 닫은 이 행을 더하면 표 높이와 같다
+/// (문서 이슈 #346 24쪽: 11,711 + 14,293 = 26,004HU).
+fn collapsed_picture_row_closes_table(
+    table: &Table,
+    cell: &crate::model::table::Cell,
+    framed_height: i32,
+    declared_row_height: i32,
+) -> bool {
+    let padding = cell.effective_padding(&table.padding);
+    if cell.vertical_align != crate::model::table::VerticalAlign::Center
+        || declared_row_height != i32::from(padding.top) + i32::from(padding.bottom)
+        || table.cells.iter().any(|other| other.row_span != 1)
+    {
+        return false;
+    }
+    let rest = (0..table.row_count)
+        .filter(|row| *row != cell.row)
+        .map(|row| {
+            table
+                .cells
+                .iter()
+                .filter(|other| other.row == row)
+                .map(|other| i64::from(other.height))
+                .max()
+        })
+        .try_fold(0i64, |sum, height| Some(sum + height?));
+    let gaps = i64::from(table.row_count.saturating_sub(1)) * i64::from(table.cell_spacing);
+    rest.is_some_and(|rest| {
+        rest + gaps + i64::from(framed_height) == i64::from(table.common.height)
+    })
+}
+
 pub(crate) fn stored_empty_picture_cell_frame(
     cell: &crate::model::table::Cell,
     table: &Table,
@@ -4296,10 +4346,7 @@ pub(crate) fn stored_empty_picture_cell_frame(
     if let Some(frame) = stored_empty_square_picture_cell_frame(cell, hwpx_styles, dpi) {
         return Some(frame);
     }
-    if cell.row_span != 1
-        || cell.text_direction != 0
-        || cell.vertical_align != VerticalAlign::Bottom
-    {
+    if cell.row_span != 1 || cell.text_direction != 0 || cell.vertical_align == VerticalAlign::Top {
         return None;
     }
     let [para] = cell.paragraphs.as_slice() else {
@@ -4330,11 +4377,15 @@ pub(crate) fn stored_empty_picture_cell_frame(
         .filter(|other| other.row == cell.row && other.row_span == 1)
         .map(|other| signed_hwpunit(other.height))
         .max()?;
+    let framed_height = line.vertical_pos.checked_add(tail_height)?;
     // 빈 셀의 선언 높이는 마지막 줄과 안 여백이며, 저장 줄 위치까지 더하면 행을 닫는다.
+    let closes_declared_row = cell.vertical_align == VerticalAlign::Bottom
+        && signed_hwpunit(cell.height) == tail_height
+        && framed_height == row_height;
     if padding.top < 0
         || padding.bottom < 0
-        || signed_hwpunit(cell.height) != tail_height
-        || line.vertical_pos.checked_add(tail_height)? != row_height
+        || !(closes_declared_row
+            || collapsed_picture_row_closes_table(table, cell, framed_height, row_height))
     {
         return None;
     }
@@ -4353,9 +4404,9 @@ pub(crate) fn stored_empty_picture_cell_frame(
             || common.vert_align != VertAlign::Top
             || !matches!(
                 common.text_wrap,
-                TextWrap::TopAndBottom | TextWrap::InFrontOfText
+                TextWrap::TopAndBottom | TextWrap::InFrontOfText | TextWrap::BehindText
             )
-            || offset < 0
+            || (offset < 0 && (closes_declared_row || common.text_wrap == TextWrap::TopAndBottom))
             || signed_hwpunit(common.height) <= 0
             || common.margin.top != 0
             || common.margin.bottom != 0
@@ -4363,7 +4414,11 @@ pub(crate) fn stored_empty_picture_cell_frame(
             return None;
         }
         has_flow_picture |= common.text_wrap == TextWrap::TopAndBottom;
-        picture_band_end = picture_band_end.max(offset.checked_add(signed_hwpunit(common.height))?);
+        // 글 앞·글 뒤 그림은 줄을 밀지 않는다. 선언 행으로 닫는 칸은 두 띠를 함께 담는다.
+        if closes_declared_row || common.text_wrap == TextWrap::TopAndBottom {
+            picture_band_end =
+                picture_band_end.max(offset.checked_add(signed_hwpunit(common.height))?);
+        }
     }
     if !has_flow_picture || picture_band_end > line.vertical_pos {
         return None;
@@ -14274,7 +14329,13 @@ fn rowbreak_empty_host_line_advance_hu(
             || (host_line_follows_tail && next.controls.is_empty())
             || (!leading_offset_contract
                 && matches!(next.controls.as_slice(), [Control::Table(inline)]
-                    if inline.common.treat_as_char)))
+                    if inline.common.treat_as_char))
+            // 공백 글자를 저장한 host 줄 뒤에는 글 없는 문단도 그 줄 끝에서 시작한다
+            // (문서 이슈 #360 10쪽 pi=100: 33672 = host 32608 + 1500 − 436).
+            || (!leading_offset_contract
+                && !para.text.is_empty()
+                && next.text.is_empty()
+                && next.controls.is_empty()))
     {
         return None;
     }
