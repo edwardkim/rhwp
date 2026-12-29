@@ -53,8 +53,16 @@ pub(super) fn finish(
     let mut index = 0;
     while index < elements.len() {
         let Some(XorMask { bands, masks, end }) = XorMask::at(&elements, index) else {
-            // 짝이 없는 묶음은 통째로 넘긴다. 띠마다 다시 찾으면 띠 수의 제곱이 든다.
-            let run = run_length(&elements[index..], XOR).max(1);
+            // 그림자 연산을 닫는 사각형과 다음 도형의 기울어진 띠들이 연속 XOR일 수 있다.
+            // 이때만 앞 사각형을 그대로 두고 띠 묶음에서 한 번 더 짝을 확인한다.
+            // 나머지는 통째로 넘겨 긴 묶음을 띠마다 다시 훑지 않는다.
+            let mut run = run_length(&elements[index..], XOR).max(1);
+            if run > 1
+                && upright_box(&elements[index]).is_some()
+                && slanted_stack(&elements[index + 1..index + run])
+            {
+                run = 1;
+            }
             result.extend(
                 elements[index..index + run]
                     .iter()

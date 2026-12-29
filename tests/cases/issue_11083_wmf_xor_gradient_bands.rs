@@ -212,6 +212,18 @@ fn issue_11083_slanted_xor_bands_share_edges_but_not_painted_area() {
         .children()
         .any(|node| node.has_tag_name("polygon") && node.attribute("fill") == Some("#000000")));
 
+    // 직전 그림자의 마지막 XOR 사각형은 이 마스크의 띠가 아니다.
+    let shadow = slanted_bands(&[[12, 12, 72, 12, 72, 48, 12, 48]]);
+    let adjacent = [shadow, open.clone()].concat();
+    let svg = masked_picture(&adjacent, &open);
+    assert_eq!(clipped_gradients(&svg), found);
+    let xml = roxmltree::Document::parse(&svg).unwrap();
+    let shadows = xml.root_element().children().filter(|node| {
+        node.attribute("points") == Some("12,12 72,12 72,48 12,48")
+            && node.attribute("clip-path").is_none()
+    });
+    assert_eq!(shadows.count(), 1);
+
     for invalid in [
         [10, 39, 60, 29, 60, 50, 10, 60], // 한 단위 겹침
         [10, 41, 60, 31, 60, 50, 10, 60], // 한 단위 틈
@@ -225,6 +237,7 @@ fn issue_11083_slanted_xor_bands_share_edges_but_not_painted_area() {
     assert!(clipped_gradients(&masked_picture(&empty, &empty)).is_empty());
     let short = slanted_bands(&bands[..2]);
     assert!(clipped_gradients(&masked_picture(&open, &short)).is_empty());
+    assert!(clipped_gradients(&masked_picture(&adjacent, &short)).is_empty());
 }
 
 /// 네 변의 띠와 가운데 사각형이 겹치지 않고 외곽을 채우는 틀이다.
