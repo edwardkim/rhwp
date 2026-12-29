@@ -4,7 +4,7 @@ import { isBodyControl } from './picture-hit-policy';
 /** input-handler table methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { MoveTableCommand, MovePictureCommand, MoveShapeCommand } from './command';
+import { MoveTableCommand, MovePictureCommand, MoveShapeCommand, MoveConnectedObjectCommand } from './command';
 import { getObjectProperties, setObjectProperties } from './input-handler-picture';
 import type { CellBbox } from '@/core/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
@@ -768,11 +768,26 @@ export function moveSelectedPicture(this: any, key: 'ArrowUp' | 'ArrowDown' | 'A
   // 다중 선택: 모든 선택된 개체를 동일 delta만큼 이동
   const targets = refs.length > 1 ? refs : [ref];
   try {
+    let movedWithConnectors = false;
     for (const r of targets) {
       const props = getObjectProperties.call(this, r);
       if (props.treatAsChar) continue; // treat_as_char 개체는 이동 불가
       const newHorzOffset = props.horzOffset + deltaH;
       const newVertOffset = props.vertOffset + deltaV;
+      // 다중 이동은 두 끝을 함께 옮긴 뒤 한 번 갱신해야 로컬 경로가 보존된다.
+      if (targets.length === 1 && !r.cellPath?.length && !r.headerFooter
+          && (r.type === 'shape' || r.type === 'group' || r.type === 'image')
+          // 그림 속성 JSON에는 instanceId가 없다. 실제 연결은 코어의 CTRL_HEADER에서 판정한다.
+          && (r.type === 'image' || props.instanceId || props.scInstId)) {
+        const id = this.wasm.moveConnectedObject(r.sec, r.ppi, r.ci, newHorzOffset, newVertOffset, r.type === 'image');
+        if (id !== undefined) {
+          movedWithConnectors = true;
+          this.executeOperation({ kind: 'record', meta: { refresh: 'none' }, command:
+            new MoveConnectedObjectCommand(r.sec, r.ppi, r.ci, [id]),
+          });
+          continue;
+        }
+      }
       setObjectProperties.call(this, r, {
         horzOffset: newHorzOffset,
         vertOffset: newVertOffset,
@@ -783,7 +798,9 @@ export function moveSelectedPicture(this: any, key: 'ArrowUp' | 'ArrowDown' | 'A
       });
     }
     // 연결선 자동 추적
-    try { this.wasm.updateConnectorsInSection(targets[0].sec); } catch { /* ignore */ }
+    if (!movedWithConnectors) {
+      try { this.wasm.updateConnectorsInSection(targets[0].sec); } catch { /* ignore */ }
+    }
     this.eventBus.emit('document-changed');
     this.renderPictureObjectSelection();
   } catch (err) {
