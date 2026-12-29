@@ -34,6 +34,15 @@ pub mod parser;
 pub mod patch;
 pub mod renderer;
 
+/// `c:plotArea/c:layout/c:manualLayout` — 차트 상자에 대한 비율로 저장한 그림 영역 상자.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct PlotLayout {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
 /// OOXML 차트 데이터 모델
 #[derive(Debug, Clone, Default)]
 pub struct OoxmlChart {
@@ -83,6 +92,8 @@ pub struct OoxmlChart {
     /// 코퍼스: 값축(l)만 격자, 눈금은 전부 `out`, 주식형은 격자 없음. 선언이 없으면(축 없는
     /// 원형, 축 요소를 안 쓴 문서) 렌더러가 코퍼스 기본(값축 격자·눈금 out)을 쓴다.
     pub axes: Vec<OoxmlAxis>,
+    /// 저장된 그림 영역 상자. 가장자리 기준(`xMode`·`yMode`=`edge`)이고 네 값이 모두 있을 때만 둔다.
+    pub plot_layout: Option<PlotLayout>,
     /// [#6624] `c:plotArea > c:spPr > a:ln` — 플롯 영역 테두리. 코퍼스는 전건 `a:noFill`.
     pub plot_area_line: LineSpec,
     /// [#6624] `c:chartSpace > c:spPr > a:ln` — 차트 바깥 테두리. 코퍼스는 전건 미지정이라
@@ -460,6 +471,10 @@ pub struct OoxmlSeries {
     pub data_label_separator: Option<String>,
     /// 점별 `c:dLbls/c:dLbl` — 해당 점에서 계열 설정을 대신한다.
     pub data_label_points: Vec<DataLabelPoint>,
+    /// 점별 `c:dLbl/c:dLblPos@val`. 없는 점은 계열 위치(`data_label_position`)를 따른다.
+    pub data_label_point_positions: std::collections::BTreeMap<usize, String>,
+    /// 점별 `c:dLbl/c:layout/c:manualLayout` 의 x·y — 기본 자리에서 옮긴 거리(차트 상자 비율).
+    pub data_label_point_offsets: std::collections::BTreeMap<usize, (f64, f64)>,
     /// 계열 내부 `<c:marker>` 상태 — 주식형 종가와 꺾은선의 표식 판정에 사용한다. (C2a #2277)
     pub marker_symbol: SeriesMarker,
     /// 계열 레벨 `<c:explosion val>` (%) — 쪼개진원형: 전 슬라이스를 중심각

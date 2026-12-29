@@ -955,6 +955,9 @@ impl TypesetEngine {
                 st.place_stored_overlay_guide_successor(
                     paragraphs, styles, para_idx, self.dpi, storage,
                 )?;
+                st.place_stored_row_tail_successor(
+                    paragraphs, styles, para_idx, self.dpi, storage,
+                )?;
             }
             let picture_host_origin = (
                 st.pages.len(),

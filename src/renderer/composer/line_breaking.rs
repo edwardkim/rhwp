@@ -2751,11 +2751,22 @@ fn fill_one_interval(
                 } else {
                     condense_space_budget(to_hwp(*condense_base), condense_min_space)
                 };
+                // 공백 최소값은 낱말을 더 담으려고 쓴다. 거듭 친 공백은 줄이지 않은 폭으로 줄 끝을
+                // 넘는지 보고, 넘친 뒤 남은 공백은 다음 줄 앞에 둔다(문서 이슈 #520 2쪽, 공백
+                // 최소값 25%: 낱말 사이 공백 6~9칸 가운데 자연 폭에 드는 만큼만 앞줄에 건다).
+                let repeated = !leading
+                    && *inline_width == 0.0
+                    && text_chars.get(*idx) == Some(&' ')
+                    && text_chars.get(*idx - 1) == Some(&' ');
                 if let Some(cut) = overflowing_space_cut(
                     cursor.line_start_idx,
                     *idx,
                     cursor.lw + space_hwp,
-                    whole_space_savings_hwp(cursor.line_condense_budget + space_budget),
+                    if repeated {
+                        0
+                    } else {
+                        whole_space_savings_hwp(cursor.line_condense_budget + space_budget)
+                    },
                     eff_w(cursor.is_first_line),
                     (*inline_width > 0.0).then(|| {
                         (

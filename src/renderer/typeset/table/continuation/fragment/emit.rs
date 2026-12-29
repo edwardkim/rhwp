@@ -1351,6 +1351,7 @@ impl TypesetEngine {
                     straddle_page_bands,
                     styles,
                 )
+                && !self.stored_successor_owns_terminal_fragment(st, &input, partial_height)
                 && (cursor_row..end_row).all(|r| {
                     let su: &[usize] = if r == cursor_row { &start_cut } else { &[] };
                     !layout_engine.row_cut_range_has_visible_content(
@@ -4099,6 +4100,48 @@ impl TypesetEngine {
         }
 
         TableContinuationIteration::Emitted
+    }
+
+    /// 다음 쪽으로 되감긴 뒤 문단의 저장 줄이 이 끝 조각의 상자와 바깥 여백 바로 아래에서
+    /// 시작하는가. 그러면 글자가 없는 조각도 한/글이 실제로 그린 행이다(문서 이슈 #342
+    /// 10쪽: 저장 2028HU = 바깥 여백 141×2 + 빈 줄 1300 + 칸 여백 223×2).
+    fn stored_successor_owns_terminal_fragment(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        fragment_height: f64,
+    ) -> bool {
+        let table = input.source.table;
+        if !st.profile.hwp5_stored_pagination_layout()
+            || st.profile.session_edited()
+            || self.render_normalization.table_text_reflowed(table)
+        {
+            return false;
+        }
+        let Some(next) = input.source.paragraphs_all.get(input.source.para_index + 1) else {
+            return false;
+        };
+        let (Some(host), Some(line)) = (
+            input.source.paragraph.line_segs.first(),
+            next.line_segs.first(),
+        ) else {
+            return false;
+        };
+        if next.stored_text_partition_is_dirty()
+            || is_synthetic_line_seg(line)
+            || line.vertical_pos >= host.vertical_pos
+        {
+            return false;
+        }
+        let before = input
+            .source
+            .styles
+            .para_styles
+            .get(next.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        let stored = hwpunit_to_px(line.vertical_pos - margins, self.dpi) - before;
+        (stored - fragment_height).abs() <= hwpunit_to_px(2, self.dpi)
     }
 
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.
