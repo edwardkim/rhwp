@@ -1094,6 +1094,90 @@ impl LayoutEngine {
         blocked
     }
 
+    /// 분할 표 셀 컨트롤 루프의 수식(Equation) arm(#11046 3단계 이동).
+    /// 항상 글자처럼 인라인 배치하며, return은 이동 전 continue와 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn layout_partial_cell_inline_equation(
+        &self,
+        tree: &mut PageLayoutContext,
+        cell_node: &mut RenderNode,
+        eq: &crate::model::control::Equation,
+        section_index: usize,
+        para_index: usize,
+        cell_idx: usize,
+        cp_idx: usize,
+        ctrl_idx: usize,
+        cell_context_opt: &Option<CellContext>,
+        para_y_before_compose: f64,
+        inline_x: &mut f64,
+    ) {
+        // 분할 표 내 수식: 항상 글자처럼 인라인 배치
+        let eq_w = hwpunit_to_px(
+            crate::renderer::equation::inline_box::horizontal_metrics(eq)
+                .occupied_width_hwp(),
+            self.dpi,
+        );
+        let eq_h = hwpunit_to_px(
+            crate::renderer::equation::flow_height_hwp(eq) as i32,
+            self.dpi,
+        );
+
+        // 빈 runs 셀 + TAC 수식: paragraph_layout(Task #287 경로)이
+        // layout_composed_paragraph 안에서 이미 렌더 후
+        // set_inline_shape_position 호출. 중복 emit 방지
+        // (Issue #301 의 분할 표 경로 보강 — Task #318).
+        let already_rendered_inline = tree
+            .get_inline_shape_position(
+                section_index,
+                cp_idx,
+                ctrl_idx,
+                cell_context_opt.as_ref(),
+            )
+            .is_some();
+        if already_rendered_inline {
+            (*inline_x) += eq_w;
+            return;
+        }
+
+        let (eq_x, eq_y) = {
+            let x = *inline_x;
+            (*inline_x) += eq_w;
+            (x, para_y_before_compose)
+        };
+
+        let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
+        let super::super::equation::PaintParts {
+            layout_box,
+            color_str,
+            svg_content,
+        } = super::super::equation::paint_parts(eq, self.dpi);
+
+        let eq_node = RenderNode::new(
+            tree.next_id(),
+            RenderNodeType::Equation(EquationNode {
+                svg_content,
+                layout_box,
+                color_str,
+                color: eq.color,
+                font_size: font_size_px,
+                script: eq.script.clone(),
+                section_index: Some(section_index),
+                para_index: Some(para_index),
+                control_index: Some(ctrl_idx),
+                cell_index: Some(cell_idx),
+                cell_para_index: Some(cp_idx),
+                note_ref: None,
+            }),
+            BoundingBox::new(
+                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_origin_x(eq_x, self.dpi),
+                    eq_y,
+                    hwpunit_to_px(crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp, self.dpi),
+                    eq_h,
+                ),
+        );
+        cell_node.children.push(eq_node);
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -5438,71 +5522,19 @@ cell_y + pad_top + match cell.vertical_align {
                                 }
                             }
                             Control::Equation(eq) => {
-                                // 분할 표 내 수식: 항상 글자처럼 인라인 배치
-                                let eq_w = hwpunit_to_px(
-                                    crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                                        .occupied_width_hwp(),
-                                    self.dpi,
+                                self.layout_partial_cell_inline_equation(
+                                    tree,
+                                    &mut cell_node,
+                                    eq,
+                                    section_index,
+                                    para_index,
+                                    cell_idx,
+                                    cp_idx,
+                                    ctrl_idx,
+                                    &cell_context_opt,
+                                    para_y_before_compose,
+                                    &mut inline_x,
                                 );
-                                let eq_h = hwpunit_to_px(
-                                    crate::renderer::equation::flow_height_hwp(eq) as i32,
-                                    self.dpi,
-                                );
-
-                                // 빈 runs 셀 + TAC 수식: paragraph_layout(Task #287 경로)이
-                                // layout_composed_paragraph 안에서 이미 렌더 후
-                                // set_inline_shape_position 호출. 중복 emit 방지
-                                // (Issue #301 의 분할 표 경로 보강 — Task #318).
-                                let already_rendered_inline = tree
-                                    .get_inline_shape_position(
-                                        section_index,
-                                        cp_idx,
-                                        ctrl_idx,
-                                        cell_context_opt.as_ref(),
-                                    )
-                                    .is_some();
-                                if already_rendered_inline {
-                                    inline_x += eq_w;
-                                    continue;
-                                }
-
-                                let (eq_x, eq_y) = {
-                                    let x = inline_x;
-                                    inline_x += eq_w;
-                                    (x, para_y_before_compose)
-                                };
-
-                                let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-                                let super::super::equation::PaintParts {
-                                    layout_box,
-                                    color_str,
-                                    svg_content,
-                                } = super::super::equation::paint_parts(eq, self.dpi);
-
-                                let eq_node = RenderNode::new(
-                                    tree.next_id(),
-                                    RenderNodeType::Equation(EquationNode {
-                                        svg_content,
-                                        layout_box,
-                                        color_str,
-                                        color: eq.color,
-                                        font_size: font_size_px,
-                                        script: eq.script.clone(),
-                                        section_index: Some(section_index),
-                                        para_index: Some(para_index),
-                                        control_index: Some(ctrl_idx),
-                                        cell_index: Some(cell_idx),
-                                        cell_para_index: Some(cp_idx),
-                                        note_ref: None,
-                                    }),
-                                    BoundingBox::new(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_origin_x(eq_x, self.dpi),
-                    eq_y,
-                    hwpunit_to_px(crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp, self.dpi),
-                    eq_h,
-                ),
-                                );
-                                cell_node.children.push(eq_node);
                             }
                             Control::Table(nested_table) => {
                                 // 현재 컷이 글줄에서 끝나면 자식 표는 다음 조각이 배치한다.
