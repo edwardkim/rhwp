@@ -15389,7 +15389,32 @@ pub(crate) fn table_cell_lines_exceed_frame(table: &Table) -> bool {
     })
 }
 
-/// [#8756] 칸 문단의 자리차지 표가 자기 앵커 줄을 아래로 민 저장 형상(`stored_cell_picture_line_origin_from_top_hu`)
+/// [#11059, #6787] 음수 이동을 문단 위끝에서 멈춘 높이가 저장 첫 줄과
+/// 맞아도, 같은 문단의 다른 자리차지 표까지 그 줄 위에 들어간다는 보장은 없다.
+pub(crate) fn stored_cell_table_pushed_line_origin_hu(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    common: &CommonObjAttr,
+) -> Option<i32> {
+    let origin = stored_cell_picture_line_origin_from_top_hu(paragraphs, para_index, common)?;
+    if signed_hwpunit(common.vertical_offset) < 0
+        && paragraphs
+            .get(para_index)?
+            .controls
+            .iter()
+            .filter(|control| {
+                matches!(control, Control::Table(table)
+                if !table.common.treat_as_char && table.common.text_wrap == TextWrap::TopAndBottom)
+            })
+            .nth(1)
+            .is_some()
+    {
+        return None;
+    }
+    Some(origin)
+}
+
+/// [#8756] 칸 문단의 자리차지 표가 자기 앵커 줄을 아래로 민 저장 형상(`stored_cell_table_pushed_line_origin_hu`)
 /// 이면 칸 내용의 저장 끝(HWPUNIT)을 돌려준다.
 ///
 /// 한/글은 이 표를 문단 시작에 두고 밀린 줄을 그 아래에 둔 채 저장하므로, 칸이 차지하는 내용은
@@ -15400,8 +15425,7 @@ pub(crate) fn stored_cell_pushed_line_block_extent_hu(paragraphs: &[Paragraph]) 
     let pushed = paragraphs.iter().enumerate().any(|(index, para)| {
         para.controls.iter().any(|control| match control {
             Control::Table(table) => {
-                stored_cell_picture_line_origin_from_top_hu(paragraphs, index, &table.common)
-                    .is_some()
+                stored_cell_table_pushed_line_origin_hu(paragraphs, index, &table.common).is_some()
             }
             _ => false,
         })

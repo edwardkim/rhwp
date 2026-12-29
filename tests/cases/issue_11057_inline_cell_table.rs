@@ -1,5 +1,6 @@
 //! [#11057] 고정형·관계형 회귀. 저장 줄이 없는 HWP 칸 문단의 중첩 표 배치.
-//! 주석 갱신 2026-12-30 03:51 KST.
+//! 주석 갱신 2026-12-30 04:29 KST. 직전 파일 변경 2026-12-30 03:51:25 KST
+//! `946b2ab425285b00881eda299cedc68eb49997ac`.
 //! 입력은 `samples/issue11057/*.hwp`, 독립 기준은 `pdf/issue11057/*-2020.pdf`이다.
 //! 한글 2020 인쇄 결과 세 문서는 각각 한 쪽이다. 수정 전 `95ea033f49`는
 //! 10050929에서 표 위 바깥 여백 283HU를 빼고 22068865의 공백 두 칸·네 칸 뒤
@@ -148,4 +149,33 @@ fn seal_overlay_preserves_inline_table_height_and_the_following_row() {
     // 한글 2020 인쇄본에서 7행 높이는 약 252.4px이다.
     assert!((next.bbox.y - owner.bbox.y - 252.4).abs() <= 1.0);
     assert!((next.bbox.y - (owner.bbox.y + owner.bbox.height)).abs() <= 0.5);
+}
+
+#[test]
+fn seal_in_the_senders_terminal_spacing_is_not_a_text_collision() {
+    use rhwp::diagnostics::layout_anomaly::{scan_page, AnomalyOptions};
+
+    fn move_seal(node: &mut RenderNode) -> bool {
+        if matches!(&node.node_type, RenderNodeType::TextRun(run)
+            if run.display_or_text().trim() == "직인")
+        {
+            node.bbox.x -= 10.0;
+            return true;
+        }
+        node.children.iter_mut().any(move_seal)
+    }
+
+    let doc = open("20359421");
+    let mut root = doc.build_page_render_tree(0).unwrap().root;
+    let options = AnomalyOptions::default();
+    let page = scan_page(0, &root, 1, &options);
+    assert!(page.text_overlap.is_empty(), "{:?}", page.text_overlap);
+    // 한컴 인쇄본에서도 용지 규격이 본문 아래에 있다. 표 전체는 용지 안에 남는다.
+    assert!(page.off_canvas.is_empty());
+    let table = outer_table(&root).unwrap();
+    assert!((table.bbox.height - 68700.0 / 75.0).abs() <= 1.0);
+
+    // ‘의’와 ‘직인’ 사이의 약 5px보다 더 옮기면 본래 자간을 빼도 글자가 겹친다.
+    assert!(move_seal(&mut root));
+    assert_eq!(scan_page(0, &root, 1, &options).text_overlap.len(), 1);
 }

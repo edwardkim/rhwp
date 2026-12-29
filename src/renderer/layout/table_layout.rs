@@ -11964,7 +11964,7 @@ impl LayoutEngine {
                 || self.profile.get().hwpx_stored_layout()))
         .then(|| {
             // [#11059] 음수 이동도 칸 문단 맨 위에서 멈춘 표의 바깥 높이로 대조한다.
-            crate::renderer::float_placement::stored_cell_picture_line_origin_from_top_hu(
+            crate::renderer::float_placement::stored_cell_table_pushed_line_origin_hu(
                 &actx.cell.paragraphs,
                 actx.cp_idx,
                 &nested_table.common,
@@ -12197,7 +12197,7 @@ impl LayoutEngine {
                     && actx.para.controls.iter().any(|control| {
                         let common = match control {
                             Control::Table(t) => {
-                                return crate::renderer::float_placement::stored_cell_picture_line_origin_from_top_hu(
+                                return crate::renderer::float_placement::stored_cell_table_pushed_line_origin_hu(
                                     &actx.cell.paragraphs,
                                     actx.cp_idx,
                                     &t.common,
