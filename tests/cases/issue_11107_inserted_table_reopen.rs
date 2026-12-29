@@ -220,3 +220,36 @@ fn text_above_an_offset_table_does_not_move_below_it_after_reopening() {
         HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
     assert_eq!(reopened.page_count(), 2);
 }
+
+/// 아래로 떨어진 첫 표 위의 틈에 둘째 표의 문단이 있고, 그 뒤 글은 첫 표 아래에 있다. 한글 2024 인쇄는
+/// 두 표를 겹쳐 둔다(둘째 표 310px, 뒤 글 627px). 첫 표의 높이가 빠지면 둘째 표가 첫 표 아래로 밀린다.
+#[test]
+fn text_below_an_offset_table_keeps_the_table_height_after_reopening() {
+    for name in [
+        "float-table-crosses-band-first-allows-overlap",
+        "float-table-crosses-band-next-page",
+        "float-table-crosses-band-not-restricted",
+        "float-tables-side-by-side",
+    ] {
+        let path = format!(
+            "{}/samples/issue10691/{name}.hwpx",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        doc.insert_equation_native(0, 0, 1, "a+b", 1000, 0).unwrap();
+        let reopened =
+            HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+        assert_eq!(
+            first_line_positions(&reopened),
+            first_line_positions(&doc),
+            "{name}"
+        );
+        for page in 0..doc.page_count() {
+            assert_eq!(
+                reopened.get_page_control_layout_native(page).unwrap(),
+                doc.get_page_control_layout_native(page).unwrap(),
+                "{name} {page}쪽"
+            );
+        }
+    }
+}

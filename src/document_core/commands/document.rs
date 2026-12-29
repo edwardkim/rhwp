@@ -1952,11 +1952,6 @@ impl DocumentCore {
                     let previous_stored_end = pi
                         .checked_sub(1)
                         .map_or(Some(0), |prev| orig_span[prev].map(|(_, end)| end));
-                    let next_stored_first = orig_span
-                        .get(pi + 1)
-                        .copied()
-                        .flatten()
-                        .map(|(first, _)| first);
                     for ctrl in para.controls.iter() {
                         if owns_float_bands {
                             // 저장 줄 사이의 띠와 그 뒤 줄을 이미 한 번 예약했다.
@@ -2000,7 +1995,7 @@ impl DocumentCore {
                                                 t,
                                                 previous_stored_end,
                                                 orig_span[pi].map(|(first, _)| first),
-                                                next_stored_first,
+                                                orig_span.get(pi + 1..).unwrap_or(&[]),
                                             ))) =>
                             {
                                 (
