@@ -150,7 +150,7 @@ impl EqLayout {
             EqNode::Symbol(text) | EqNode::MathSymbol(text)
                 if super::super::hancom_glyphs::is_operator(text)
                     || super::super::symbols::is_binary_symbol(text)
-                    || matches!(text.as_str(), "=" | "≠" | "<" | ">" | "≤" | "≥")
+                    || matches!(text.as_str(), "=" | "≡" | "≠" | "<" | ">" | "≤" | "≥")
                     || (!self.legacy_hft_metrics && is_dot_or_set_operator(text)) =>
             {
                 Some(text)
