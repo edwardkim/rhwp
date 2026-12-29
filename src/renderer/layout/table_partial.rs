@@ -1412,7 +1412,33 @@ impl LayoutEngine {
                     stored_before_visible_host
                         .map(|frame| frame.with_cell_host_line_origin(para_y_before_lines))
                 })
-                .map(|frame| {
+                .map(|mut frame| {
+                    // [#11078] 저장 배제 프레임의 문단 오프셋은 첫 조각에서
+                    // 소비했다. 자식 표를 이어받으면 바깥여백과 가로 원점은
+                    // 보존하고 표 위끝 및 점유 끝에서 그 거리만 제외한다.
+                    if !owns_paragraph_entry
+                        && frame.flow
+                            == crate::renderer::float_placement::ParagraphFloatFlow::Exclusion
+                        && is_para_topbottom_float(&nested_table.common)
+                        && (nested_cut_rows.is_some_and(|(start, _)| start > 0)
+                            || mixed_nested_split
+                                .as_ref()
+                                .or(nested_cursor_split.as_ref())
+                                .is_some_and(|split| {
+                                    split.start_row > 0
+                                        || split.content_offset > 0.0
+                                        || split.recursive_cut.as_ref().is_some_and(|cut| {
+                                            cut.start_cut.iter().any(|&units| units > 0)
+                                        })
+                                }))
+                    {
+                        let lead = super::table_layout::para_relative_float_table_lead(
+                            nested_table,
+                            self.dpi,
+                        );
+                        frame.table_top -= lead;
+                        frame.occupied_bottom -= lead;
+                    }
                     frame.with_cell_column_anchor(
                         nested_table,
                         &pctx.inner_area,
