@@ -12,6 +12,7 @@ use crate::renderer::{
 pub(super) fn resolve(
     input: BlockTableInput<'_>,
     origin: f64,
+    flow_bottom: f64,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
     let BlockTableInput {
@@ -19,6 +20,9 @@ pub(super) fn resolve(
         table,
         ft,
         fmt,
+        styles,
+        para_idx,
+        paragraphs_all,
         ..
     } = input;
     // 실제 저장 줄의 원점은 다른 소유자가 검증한다. 계산 줄을 지우거나
@@ -28,7 +32,19 @@ pub(super) fn resolve(
     // 그 줄은 글자처럼 취급한 표 경로가 먼저 전진했으므로, 자리차지 표 뒤에 다시
     // 쌓지 않고 표의 바깥 상자와 줄 끝 중 아래쪽에서 문단을 닫는다.
     let inline_line_host = !empty_host && computed_inline_line_float_host(para, table);
-    if !empty_host && !inline_line_host {
+    // 저장 줄이 증명한 빈 호스트도 자기 줄만 전진하고 표 상자를 띠로 남긴다. 뒤 글을 표 위
+    // 틈에 먼저 채우는 순서([#8859])가 맡는 문단은 그 경로에 둔다.
+    let stored_lines_above = !empty_host
+        && !inline_line_host
+        && paragraphs_all.get(para_idx + 1).is_some_and(|next| {
+            crate::renderer::float_placement::stored_lines_fit_above_empty_host_table(
+                para, next, table, styles, dpi,
+            ) && crate::renderer::float_placement::empty_offset_float_deferred_text_ladder_hu(
+                para, table, next,
+            )
+            .is_none()
+        });
+    if !empty_host && !inline_line_host && !stored_lines_above {
         return None;
     }
     let table_top = origin
@@ -41,6 +57,11 @@ pub(super) fn resolve(
         .iter()
         .all(|value| value.is_finite())
     {
+        return None;
+    }
+    // 이 단에 다 들어가지 않는 표의 바깥 아래끝은 이 단의 좌표가 아니다. 나뉘는 표는 저장
+    // 줄을 표 위에 싣는 분할 경로가 맡는다(#3637 문단 128: 표 높이 61602, 오프셋 7700).
+    if stored_lines_above && table_end > flow_bottom + 0.5 {
         return None;
     }
     let flow = if inline_line_host {
@@ -58,7 +79,7 @@ pub(super) fn resolve(
         stored_successor_line_origin: None,
         table_left: None,
         table_top,
-        // 같은 호스트의 계산 줄과 표는 병렬 점유다. 둘의 높이를 합산하지 않는다.
+        // 같은 호스트의 줄과 표는 병렬 점유다. 둘의 높이를 합산하지 않는다.
         occupied_bottom: table_end.max(line_end),
     })
 }

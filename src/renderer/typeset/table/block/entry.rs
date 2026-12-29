@@ -849,8 +849,16 @@ impl TypesetEngine {
             });
         if is_rowbreak_para_topbottom_block {
             if let Some(first_seg) = para.line_segs.first() {
+                // 저장 줄 위치는 문단 앞 간격을 이미 지났다. 세로 오프셋은 문단 위끝에서 재므로
+                // 오프셋이 있는 표는 그 간격을 뺀 자리로 맞춘다(문서 이슈 #837 60쪽).
+                let spacing_before = if signed_hwpunit(table.common.vertical_offset) > 0 {
+                    fmt.spacing_before
+                } else {
+                    0.0
+                };
                 let target_y =
-                    crate::renderer::hwpunit_to_px(first_seg.vertical_pos as i32, self.dpi);
+                    crate::renderer::hwpunit_to_px(first_seg.vertical_pos as i32, self.dpi)
+                        - spacing_before;
                 let previous_item_is_continued_paragraph = matches!(
                     st.current_items.last(),
                     Some(PageItem::PartialParagraph { start_line, .. }) if *start_line > 0
@@ -2090,7 +2098,7 @@ impl TypesetEngine {
                 && !preceding_host_tail_is_free
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
-                && st.current_items.iter().any(|item| {
+                && st.current_items.iter().enumerate().any(|(position, item)| {
                     let (PageItem::Table {
                         para_index,
                         control_index,
@@ -2106,7 +2114,24 @@ impl TypesetEngine {
                     // 흐름 커서에는 표 뒤의 글줄·간격도 포함된다. 이미 확정한
                     // 표의 점유 끝을 넘는 저장 원점은 앞 표와 충돌하지 않는다.
                     // 배치 계획이 없는 표는 기존의 보수적인 이월 판정을 유지한다.
+                    // 앞 표 아래에 놓인 글이 모두 저장 원점 위에서 끝났으면 그 글보다 위에 있는
+                    // 표(배치 계획이 없는 이어받은 조각 포함)도 저장 원점과 만나지 않는다.
+                    let text_below_clears = preceding_text_clears
+                        && st.current_items[position + 1..].iter().any(|below| {
+                            let (PageItem::FullParagraph { para_index: below }
+                            | PageItem::PartialParagraph {
+                                para_index: below, ..
+                            }) = below
+                            else {
+                                return false;
+                            };
+                            *below > *para_index
+                                && paragraphs_all
+                                    .get(*below)
+                                    .is_some_and(para_has_non_whitespace_text)
+                        });
                     *para_index != para_idx
+                        && !text_below_clears
                         && !(preceding_text_clears
                             && st
                                 .paragraph_float_placements
@@ -2763,10 +2788,14 @@ impl TypesetEngine {
             });
         // 저장 줄 없는 문단과 계산 줄은 같은 format 결과를 소비한다. 뒤의
         // 저장 호스트 복원 경로가 계산한 빈 줄 높이를 덮어쓰지 않게 한다.
-        let unconstrained_host_placement =
-            super::computed_host_frame::resolve(input, placement_para_start_height, self.dpi)
-                .or(source_table_before_line)
-                .or(unconstrained_host_placement);
+        let unconstrained_host_placement = super::computed_host_frame::resolve(
+            input,
+            placement_para_start_height,
+            st.available_height(),
+            self.dpi,
+        )
+        .or(source_table_before_line)
+        .or(unconstrained_host_placement);
         // 줄 나눔 뒤 줄에 앵커된 글자 없는 host 의 표는 앵커 줄 자리(앞 줄들의 끝)에서
         // 시작한다. 앞 줄은 글자가 없어도 자기 줄 높이와 줄간격을 점유한다.
         let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
@@ -2907,9 +2936,19 @@ impl TypesetEngine {
                         table,
                         // 검증된 저장 단의 줄 원점은 앞 간격 뒤에 있다.
                         // 표 프레임은 그 간격 전 원점을 fit·점유·paint가 공유한다.
-                        source_host_origin.map_or(placement_para_start_height, |origin| {
-                            origin - fmt.spacing_before
-                        }),
+                        source_host_origin.map_or_else(
+                            || {
+                                placement_para_start_height
+                                    - crate::renderer::spacing_before_absorbed_by_previous_band_px(
+                                        para_idx
+                                            .checked_sub(1)
+                                            .and_then(|previous| paragraphs_all.get(previous)),
+                                        para,
+                                        fmt.spacing_before,
+                                    )
+                            },
+                            |origin| origin - fmt.spacing_before,
+                        ),
                         // 저장 vpos는 문단 앞 간격 뒤의 줄 원점이다. 표 바깥
                         // 여백을 빼면 같은 프레임을 다른 원점으로 인증하게 된다.
                         fmt.spacing_before,

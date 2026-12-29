@@ -17,6 +17,8 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
     let mut depth = 0usize;
     let mut style_depth = 0usize;
     let mut elements = 0usize;
+    let mut tspan_depth = None;
+    let mut tiles = 0;
     let mut dimensions = None;
     let mut closed = false;
     loop {
@@ -31,6 +33,16 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                 let qualified_name = element.name();
                 let name = qualified_name.as_ref().rsplit(':').next()?;
                 let lower_name = name.to_ascii_lowercase();
+                // WMF 단색 브러시가 만든 8×8 RGB 타일만 허용한다. 다른 image와
+                // 중첩 SVG에 일반 그림 디코더를 재귀 호출하지 않는다.
+                if name == "image" && !empty && depth > 0 && style_depth == 0 {
+                    tiles += 1;
+                    if tiles > 64 || !is_brush_tile(element.as_ref()) {
+                        return None;
+                    }
+                    depth += 1;
+                    continue;
+                }
                 if matches!(
                     lower_name.as_str(),
                     "script" | "set" | "foreignobject" | "image" | "feimage"
@@ -49,9 +61,13 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                     let attribute = attribute.ok()?;
                     let key = attribute.key.as_ref();
                     let local_key = key.rsplit(':').next()?.to_ascii_lowercase();
-                    // The browser's bounded static-image gate rejects XML
-                    // references before decoding; keep preflight equally strict.
-                    if attribute.value.contains('&') {
+                    // WMF 글꼴 목록의 따옴표만 예외로 한다. CSS와 URI의
+                    // 숫자 참조, 일반 속성의 엔티티는 계속 차단한다.
+                    if attribute.value.contains('&')
+                        && !(name == "text"
+                            && key == "font-family"
+                            && !attribute.value.replace("&apos;", "").contains('&'))
+                    {
                         return None;
                     }
                     let value = quick_xml::escape::unescape(attribute.value.as_ref()).ok()?;
@@ -94,6 +110,9 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                     closed = root;
                 } else {
                     depth += 1;
+                    if name == "tspan" && style_depth == 0 {
+                        tspan_depth = Some(depth);
+                    }
                     if lower_name == "style" {
                         style_depth += 1;
                     }
@@ -108,6 +127,9 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                     .eq_ignore_ascii_case("style")
                 {
                     style_depth = style_depth.checked_sub(1)?;
+                }
+                if tspan_depth == Some(depth) {
+                    tspan_depth = None;
                 }
                 depth = depth.checked_sub(1)?;
                 closed = depth == 0;
@@ -133,6 +155,9 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                 {
                     return None;
                 }
+            }
+            Event::GeneralRef(entity)
+                if tspan_depth == Some(depth) && matches!(entity.as_ref(), "amp" | "lt" | "gt") => {
             }
             Event::DocType(_) | Event::GeneralRef(_) | Event::PI(_) => return None,
             Event::Decl(_) if elements != 0 => return None,
@@ -221,4 +246,28 @@ fn resolve_dimensions(
         return None;
     }
     Some((width.ceil() as u32, height.ceil() as u32))
+}
+
+// src/wmf/converter/svg/util.rs와 Studio svg-image-header.ts가 공유하는 형식.
+// 허용된 단일 RGB IDAT 이외의 청크(APNG, 별도 메타데이터 포함)는 받지 않는다.
+fn is_brush_tile(tag: &str) -> bool {
+    use base64::Engine;
+    let Some(data) = tag
+        .strip_prefix(r#"image height="8" href="data:image/png;base64,"#)
+        .and_then(|s| s.strip_suffix(r#"" width="8" x="0" y="0""#))
+    else {
+        return false;
+    };
+    if data.len() > 512 {
+        return false;
+    }
+    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) else {
+        return false;
+    };
+    bytes.len() > 57
+        && super::parse_png_header(&bytes).is_some_and(|p| p.width == 8 && p.height == 8)
+        && bytes[24..29] == [8, 2, 0, 0, 0]
+        && bytes[37..41] == *b"IDAT"
+        && super::read_be_u32(&bytes, 33) == Some((bytes.len() - 57) as u32)
+        && bytes.ends_with(b"\0\0\0\0IEND\xaeB\x60\x82")
 }

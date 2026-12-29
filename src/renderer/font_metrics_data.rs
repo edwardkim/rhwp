@@ -159,6 +159,9 @@ pub(crate) fn declared_old_hangul_fallback(
 #[path = "font_metric_symbol_slot_chars.rs"]
 mod symbol_slot_chars;
 
+#[path = "font_metric_seoul_hangang_08.rs"]
+mod seoul_hangang_08;
+
 #[path = "font_metric_nimbus_roman.rs"]
 mod nimbus_roman;
 
@@ -292,6 +295,8 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     match (metric.name, metric.em_size, metric.bold, metric.italic, ch) {
         ("Gulim", 1024, false, false, '\u{2218}') => Some(0),
         ("Haansoft Dotum", 1024, false, false, '\u{2218}') => Some(512), // HDOTUM.ttf 63738010
+        // 같은 HDOTUM의 한점 리더. 문서 #875 33쪽 제목에서 휴먼모음T의 결측을 채운다.
+        ("Haansoft Dotum", 1024, false, false, '\u{2024}') => Some(178),
         // 한글 2024 Print의 음각 고딕 원문자. HANBatang.ttf 0dbeb7b1과
         // HANBatangB.ttf 91da0dde의 cmap과 hmtx가 모두 970/1000이다.
         ("HCR Batang", 1000, _, false, '\u{278A}'..='\u{2793}') => Some(970),
@@ -329,6 +334,15 @@ pub(crate) fn verified_named_program_has_glyph(
         .or_else(|| cjk_punctuation::primary_has_glyph(family, bold, italic, ch))
         .or_else(|| supplementary_pictographs::primary_has_glyph(family, bold, italic, ch))
         .or_else(|| contextual_scripts::primary_has_glyph(family, bold, italic, ch))
+        .or_else(|| (is_moeum_t(family) && !bold && !italic && ch == '\u{2024}').then_some(false))
+}
+
+/// HMFMMUEX.TTC(be52401e…f7b7) 제0 face 휴먼모음T. cmap에 U+2024가 없고, 문서 #875
+/// 33쪽 제목의 한컴 2020 Print는 이 글자만 Haansoft Dotum(178/1024em)으로 그린다.
+fn is_moeum_t(face: &str) -> bool {
+    // 측정은 선언한 글꼴 체인 전체를 넘긴다. 공급 근거는 첫 face에만 있다.
+    let primary = super::style_resolver::primary_font_name(face);
+    matches!(primary, "휴먼모음T" | "MoeumT R" | "MoeumTR-HM")
 }
 
 /// 확인한 원 프로그램의 결측 글리프 공급 체인. 기본 face의 폭 계약은 바꾸지 않는다.
@@ -336,6 +350,9 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     // HMKMM.TTF의 cmap에는 U+2024가 없고 HBATANG.TTF에는 있다.
     // 독립 개인정보 Print의 같은 제목도 휴먼명조 사이에서 이 기호만
     // Haansoft Batang으로 출력한다. 이름 별칭은 기존 메트릭 선택기가 해소한다.
+    if is_moeum_t(face) {
+        return &["Haansoft Dotum"];
+    }
     match find_metric(face, false, false).map(|found| found.metric.name) {
         Some(
             "HumanMyeongJo"
@@ -424,6 +441,10 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 대조군의 독립 한컴2020 Print는 두 문자 모두 HBATANG으로 출력한다.
         // Arial의 다른 문자나 다른 weight/style의 공급자는 변경하지 않는다.
         ("Arial", 2048, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // times.ttf(7.13)의 cmap에는 U+223C가 없다. docs#565 51쪽의 한컴 2020 Print는
+        // 기호 슬롯이 Times New Roman인 `15∼24`의 이 글자만 HBATANG으로 1024/1024em
+        // 전진시킨다. 같은 문서의 굵은·기울인 대조가 없어 보통 글꼴에만 적용한다.
+        ("Times New Roman", 2048, false, false, '\u{223C}') => Some("Haansoft Batang"),
         // gulim.TTC의 DotumChe cmap에는 U+2024가 없다(SHA ed750275…776c).
         // 근린생활시설 표의 독립 Print는 HBATANG의 0.173em 글리프로 출력하며,
         // HBATANG.TTF의 hmtx 178/1024도 같은 자연 전진을 확인한다.
@@ -459,7 +480,7 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 맑은 고딕 Regular에서 빠진 한점 리더는 국민임대 안내문 8쪽의
         // 한컴 Print에서 함초롬돋움의 288/1000em으로 전진한다. 이 공급은
         // 맑은 고딕에만 적용한다. KoPub돋움체 Light의 한컴 Print는 한컴바탕을 쓴다.
-        ("Malgun Gothic", 2048, false, false, '\u{2024}') => Some("HCR Dotum"),
+        ("Malgun Gothic", 2048, _, false, '\u{2024}') => Some("HCR Dotum"),
         // 맑은 고딕 Regular에는 U+21B3가 없다. 76076의 독립 한컴 2020·2024
         // Print는 모두 함초롬돋움의 화살표를 사용하고 970/1000em으로 전진한다.
         ("Malgun Gothic", 2048, false, false, '\u{21B3}') => Some("HCR Dotum"),
@@ -976,6 +997,7 @@ impl FontMetrics {
             .chain(han_santteut::METRICS.iter())
             .chain(legacy_faces::METRICS.iter())
             .chain(hci_poppy::METRICS.iter())
+            .chain(seoul_hangang_08::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())

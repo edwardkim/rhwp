@@ -185,22 +185,23 @@ impl Catalogue {
                 let enhanced =
                     crate::parser::ole_container::emf_from_wmf_comment_chunks(&usage.data);
                 let player = crate::renderer::image_resolver::wmf_svg_player(enhanced.as_deref());
-                let converted =
-                    WMFConverter::new(usage.data.as_ref(), player.with_source_contract())
-                        .run()
-                        .ok()
-                        .filter(|svg| {
-                            enhanced.as_ref().is_none_or(|emf| {
-                                // EMF+는 재생에 성공한 경로가 소유한다. 바깥 WMF를 쓰는
-                                // 그림은 장치 재생 가능 여부와 별개로 source 순서를 보존한다.
-                                crate::renderer::metafile_geometry::svg_viewport(svg).is_some_and(
-                                    |viewport| {
-                                        crate::emf::emfplus::convert_supported(emf, viewport)
-                                            .is_none()
-                                    },
-                                )
-                            })
-                        });
+                let converted = WMFConverter::new(
+                    usage.data.as_ref(),
+                    player.with_source_contract().with_print_bitmap_clipping(),
+                )
+                .run()
+                .ok()
+                .filter(|svg| {
+                    enhanced.as_ref().is_none_or(|emf| {
+                        // EMF+는 재생에 성공한 경로가 소유한다. 바깥 WMF를 쓰는
+                        // 그림은 장치 재생 가능 여부와 별개로 source 순서를 보존한다.
+                        crate::renderer::metafile_geometry::svg_viewport(svg).is_some_and(
+                            |viewport| {
+                                crate::emf::emfplus::convert_supported(emf, viewport).is_none()
+                            },
+                        )
+                    })
+                });
                 let Some(svg) = converted.filter(|svg| svg.len() <= MAX_SVG_BYTES) else {
                     preceding_polygon = None;
                     known_resources = false;

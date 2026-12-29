@@ -59,6 +59,10 @@ pub(super) fn render_fragment(
             super::legacy_percent_bar_renderer::render(chart, p, safe_w, safe_h, dpi)
                 .unwrap_or_else(|| render_body(chart, None, safe_w, safe_h, dpi))
         }
+        Some(p) if p.chart_type == 3 => {
+            super::legacy_line_renderer::render(chart, p, safe_w, safe_h, dpi)
+                .unwrap_or_else(|| render_body(chart, None, safe_w, safe_h, dpi))
+        }
         _ => render_body(chart, presentation, safe_w, safe_h, dpi),
     };
 

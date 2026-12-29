@@ -48,7 +48,22 @@ pub(crate) struct PointInk {
 
 pub(crate) fn fullwidth_onepoint_ink(style: &TextStyle, draw_font_size: f64) -> Option<PointInk> {
     let advance = super::layout::char_width_decision(&['․'], &[1], 0, style, true);
-    if advance.width_source != "heuristicFullwidth" {
+    let own_hft_glyph = advance.width_source == "measuredOriginalGlyph"
+        && style.source_font_is_hft
+        && style.hft_symbol_program == super::symbol_slot_supply::HftSymbolProgram::Wide;
+    if advance.width_source != "heuristicFullwidth" && !own_hft_glyph {
+        return None;
+    }
+    // 전각 전진과 잉크 공급은 별개다. 명시한 주 프로그램에 한점 리더가
+    // 실제로 있으면 그 윤곽을 보존하고, 글리프가 없을 때만 도형을 그린다.
+    if own_hft_glyph
+        && style.selected_primary_font_program.is_some_and(|identity| {
+            style
+                .native_otf_metrics
+                .as_ref()
+                .is_some_and(|font| font.glyph_program_matches('․', &identity))
+        })
+    {
         return None;
     }
     // 한컴 Print T1/T2의 중심(500,347.5)/1000와 대칭 cubic의 극값.

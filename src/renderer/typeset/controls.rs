@@ -666,7 +666,7 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     // [#8435] 앞 TAC 줄 뒤 줄에 앵커된 도형의 원점은 문단 첫 줄이 아니라 앵커 줄 자리다.
     let next_line_origin = match ctrl {
         Control::Shape(shape) => {
-            crate::renderer::layout::tac_next_line_shape_origin_hu(para, shape.common(), ctrl_idx)
+            crate::renderer::layout::tac_next_line_shape_origin_hu(para, shape, ctrl_idx)
         }
         _ => None,
     };

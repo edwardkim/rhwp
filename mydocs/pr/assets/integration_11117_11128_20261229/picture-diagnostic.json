@@ -1,0 +1,43 @@
+{
+  "sample": "leave-substitute-staffing",
+  "input_layers": 61,
+  "converted_wmf": 2,
+  "raw_svg": 47,
+  "raw_with_nested_png": 39,
+  "patterns": 460,
+  "comparison": "Separate browser SVG vs CanvasKit image experiment, width up to 700px. Not the document replay or the PDF acceptance score.",
+  "measurements": [
+    {
+      "sizing": "intrinsic",
+      "count": 49,
+      "ink_present": 49,
+      "abs_channel_delta_over_30": 127565,
+      "p28": {
+        "file": "28-2.svg",
+        "width": 5197,
+        "height": 2791,
+        "w": 700,
+        "h": 376,
+        "inkA": 26690,
+        "inkB": 16814,
+        "diff": 18964
+      }
+    },
+    {
+      "sizing": "target",
+      "count": 49,
+      "ink_present": 49,
+      "abs_channel_delta_over_30": 35067,
+      "p28": {
+        "file": "28-2.svg",
+        "width": 700,
+        "height": 376,
+        "w": 700,
+        "h": 376,
+        "inkA": 26690,
+        "inkB": 26597,
+        "diff": 1071
+      }
+    }
+  ]
+}

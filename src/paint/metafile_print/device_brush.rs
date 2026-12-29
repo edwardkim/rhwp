@@ -9,6 +9,9 @@ use crate::renderer::{
 };
 
 const BRUSH_DEVICE_DPI: f64 = 100.0;
+/// 96dpi 1픽셀을 나누는 합성 표본 수(384dpi).
+#[cfg(target_arch = "wasm32")]
+const PRINT_SAMPLES: f64 = 4.0;
 pub(super) const MONOCHROME_TILE: &str = "data-rhwp-wmf-pattern-bpp";
 
 pub(in crate::paint) fn place_monochrome_tiles(
@@ -36,6 +39,15 @@ pub(in crate::paint) fn place_monochrome_tiles(
     if let Some(svg) = scaled_tiles(image, frame, dpi, &payload.data) {
         payload.data = svg.into_bytes();
         payload.kind = ResolvedImageKind::OutputDevice;
+        // Native 재생기는 조각 전체를 장치 표본으로 합성하지만 브라우저는 조각마다
+        // 가장자리를 섞는다. 같은 합성 결과를 넘겨 두 출력의 색을 맞춘다.
+        #[cfg(target_arch = "wasm32")]
+        if let Some(merged) = metafile_geometry::svg_viewport(&payload.data)
+            .map(|(width, _)| (frame.width * PRINT_SAMPLES / width).ceil().clamp(1.0, 8.0) as u8)
+            .and_then(|scale| super::masks::merge_bitmap_mask_runs(&payload.data, scale))
+        {
+            payload.data = merged;
+        }
     }
 }
 

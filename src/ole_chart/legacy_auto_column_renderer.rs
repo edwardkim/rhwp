@@ -12,7 +12,7 @@ use super::svg_renderer::{
 };
 use super::OleChart;
 
-fn rgb(value: u32) -> String {
+pub(super) fn rgb(value: u32) -> String {
     format!(
         "#{:02x}{:02x}{:02x}",
         value & 255,
@@ -25,7 +25,7 @@ fn plain(font: &Font) -> bool {
     font.style == 0 && font.effects == 0
 }
 
-fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
+pub(super) fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
     let [x1, y1, x2, y2] = bounds;
     if !pen.enabled {
         return;
@@ -37,7 +37,7 @@ fn line(svg: &mut String, bounds: [f64; 4], pen: Pen, dpi: f64, axis: bool) {
     let _=write!(svg,"<path d=\"M{x1:.4} {y1:.4}L{x2:.4} {y2:.4}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{width:.4}\" shape-rendering=\"crispEdges\"/>",rgb(pen.color));
 }
 
-fn text(svg: &mut String, value: &str, x: f64, y: f64, attrs: &str, anchor: &str) {
+pub(super) fn text(svg: &mut String, value: &str, x: f64, y: f64, attrs: &str, anchor: &str) {
     let _=write!(svg,"<text x=\"{x:.4}\" y=\"{y:.4}\" {attrs} text-anchor=\"{anchor}\" dominant-baseline=\"central\" xml:space=\"preserve\">{}</text>",escape_xml_text(value));
 }
 

@@ -17,7 +17,15 @@ export function parseSvgImageHeader(bytes: Uint8Array): EncodedImageHeader | nul
   }
   const scanSource = svgCommentScanSource(source);
   if (scanSource === null) return null;
-  source = scanSource;
+  // XML 원문을 바꾸지 않고 검사할 때만 WMF의 제한된 표기를 분리한다.
+  // 참조를 URI나 CSS에서 풀거나 임의의 중첩 이미지를 허용하지 않는다.
+  let tiles = 0;
+  source = scanSource
+    .replace(/<text [^<>]*>/g, tag => tag.replace(/ font-family="[^"]*"/g,
+      family => family.replaceAll('&apos;', "'")))
+    .replace(/(<tspan x="-?\d+">)&(?:amp|lt|gt);(<\/tspan>)/g, '$1_$2')
+    .replace(/<image height="8" href="data:image\/png;base64,([A-Za-z0-9+/=]{1,512})" width="8" x="0" y="0"><\/image>/g,
+      (tag, data: string) => ++tiles <= 64 && isBrushTile(data) ? '<rect></rect>' : tag);
   if (/<\?(?!xml\s)/i.test(source)) return null;
   let elements = 0;
   let depth = 0;
@@ -298,4 +306,18 @@ function resolveSvgDimensions(
 
 function finiteSvgDimension(value: number): number | null {
   return Number.isFinite(value) && value > 0 && value <= 0xffffffff ? value : null;
+}
+
+// Rust image_header/svg.rs와 같은 8×8 RGB IHDR, 단일 IDAT 및 IEND만 받는다.
+function isBrushTile(data: string): boolean {
+  if (!data.startsWith('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSnc')) return false;
+  try {
+    const bytes = atob(data);
+    return bytes.length > 57 && bytes.slice(37, 41) === 'IDAT'
+      && bytes.endsWith('\x00\x00\x00\x00IEND\xaeB\x60\x82')
+      && bytes.slice(33, 35) === '\x00\x00'
+      && bytes.charCodeAt(35) * 256 + bytes.charCodeAt(36) === bytes.length - 57;
+  } catch {
+    return false;
+  }
 }

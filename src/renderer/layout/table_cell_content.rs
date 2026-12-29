@@ -51,6 +51,27 @@ fn commit_bounded_vertical_hwp5_table_cell(
     Ok(())
 }
 
+/// 칸 안 떠 있는 개체의 가로 기준 영역. 문단 기준 개체는 앵커 문단의 좌우 여백 안에서
+/// 놓이고, 첫 줄 들여쓰기는 기준 원점에 들지 않는다.
+///
+/// 문서 #875 183쪽 로고: 문단 왼쪽 여백 1000HU, 가로 오프셋 5573HU. 저장 줄도 그림 왼쪽
+/// 줄이 (1000, 폭 5573), 오른쪽 줄이 1000 + 5573 + 10380 = 16953에서 시작한다.
+pub(super) fn cell_object_area(
+    common: &crate::model::shape::CommonObjAttr,
+    para: &Paragraph,
+    inner_area: &LayoutRect,
+    styles: &ResolvedStyleSet,
+) -> LayoutRect {
+    let mut area = *inner_area;
+    if matches!(common.horz_rel_to, crate::model::shape::HorzRelTo::Para) {
+        if let Some(style) = styles.para_styles.get(para.para_shape_id as usize) {
+            area.x += style.margin_left;
+            area.width = (area.width - style.margin_left - style.margin_right).max(0.0);
+        }
+    }
+    area
+}
+
 impl LayoutEngine {
     /// 세로쓰기 셀의 텍스트를 수직 방향으로 배치한다.
     ///

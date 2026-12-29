@@ -44,6 +44,7 @@ pub(crate) struct ColumnFlowLocals {
     pub(super) pending_textless_equation_tail_gap_restore: Option<(EndnoteParaSource, f64)>,
     pub(super) fix_table_start_y: f64,
     pub(super) fix_table_visual_h: f64,
+    pub(super) fix_table_host: usize,
     pub(super) fix_overlay_active: bool,
     pub(super) hcursor: HeightCursor,
     pub(super) square_beside_band: Option<(f64, i32, i32)>,

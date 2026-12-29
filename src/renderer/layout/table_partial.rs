@@ -1813,8 +1813,7 @@ impl LayoutEngine {
                         styles,
                     )
                     .is_some();
-            let complete_suffix_frame = is_continuation
-                && start_row_height_override.is_none()
+            let complete_suffix_cut = is_continuation
                 && is_split_start_row
                 && cell.row_span == 1
                 && cell.text_direction == 0
@@ -1842,6 +1841,7 @@ impl LayoutEngine {
                     );
                     start > 0 && end >= units.len()
                 };
+            let complete_suffix_frame = complete_suffix_cut && start_row_height_override.is_none();
             let stored_before_nested_block_height =
                 (is_continuation && !is_block_split && !start_cut_is_block)
                     .then(|| {
@@ -2845,7 +2845,8 @@ impl LayoutEngine {
             // 상자에는 나눌 여분이 없다. 유닛 원장이 마지막 줄 뒤 간격까지 상자에
             // 넣었으므로 정렬 내용도 같은 점유를 쓴다. 줄간격만큼 짧은 가시 높이로
             // 다시 가운데 정렬하면 그 절반만큼 내용이 저장 줄 위치보다 내려간다.
-            let centered_content_height = if complete_suffix_frame
+            // 앞 조각이 넘긴 시작 상자도 유닛 점유와 같으면 여분이 없는 같은 상태다.
+            let centered_content_height = if complete_suffix_cut
                 && atomic_suffix_content_height.is_none()
                 && stored_picture_cut_frame.is_none()
             {
@@ -2853,11 +2854,16 @@ impl LayoutEngine {
                 cut_units
                     .map(|(start, end)| {
                         let (start, end) = (start.min(units.len()), end.min(units.len()));
-                        units[start..end]
+                        let occupied = units[start..end]
                             .iter()
                             .map(|unit| unit.height)
                             .sum::<f64>()
-                            + self.nested_continuation_header_height(cell, &units, start, styles)
+                            + self.nested_continuation_header_height(cell, &units, start, styles);
+                        if start_row_height_override.is_some() {
+                            occupied.max(total_content_height)
+                        } else {
+                            occupied
+                        }
                     })
                     .filter(|&occupied| occupied + 0.5 >= align_inner_height)
                     .map_or(centered_content_height, |occupied| {
@@ -3350,6 +3356,10 @@ impl LayoutEngine {
             });
             for cp_idx in loop_start..loop_end_excl {
                 let para = &cell.paragraphs[cp_idx];
+                // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다(온전한 칸과 같은 규칙).
+                let inner_area = single_column_flow.as_ref().map_or(inner_area, |flow| {
+                    flow.column_area(cp_idx, &inner_area, self.dpi)
+                });
                 let no_overlap_square_stack = if deferred_opening_picture_height.is_some() {
                     crate::renderer::float_placement::cell_no_overlap_square_stack(
                         &para.controls,
@@ -4167,9 +4177,20 @@ impl LayoutEngine {
                         .first()
                         .copied()
                         .unwrap_or(total_inline_width);
+                    let picture_lines_own_columns =
+                        single_column_flow.as_ref().is_some_and(|flow| {
+                            flow.line_area(cp_idx, 0, &inner_area, self.dpi).is_some()
+                        });
+                    let picture_line_area = |line: usize| {
+                        single_column_flow
+                            .as_ref()
+                            .and_then(|flow| flow.line_area(cp_idx, line, &inner_area, self.dpi))
+                            .unwrap_or(inner_area)
+                    };
                     let mut empty_tac_x = match para_alignment {
                         Alignment::Center | Alignment::Distribute => {
-                            inner_area.x + (inner_area.width - first_tac_width).max(0.0) / 2.0
+                            let line_area = picture_line_area(0);
+                            line_area.x + (line_area.width - first_tac_width).max(0.0) / 2.0
                         }
                         Alignment::Right => {
                             let margin_right = styles
@@ -4299,7 +4320,9 @@ impl LayoutEngine {
                                                         self.dpi,
                                                     )
                                                 })
-                                            });
+                                            })
+                                            // 줄마다 단이 다른 그림은 그 줄의 단 영역이 원점이다.
+                                            .filter(|_| !picture_lines_own_columns);
                                         if all_runs_empty && para.line_segs.len() > 1 {
                                             let target_line = cut_units
                                                 .and_then(|_| {
@@ -4321,19 +4344,20 @@ impl LayoutEngine {
                                                     para_indent,
                                                     target_line,
                                                 );
+                                                let line_area = picture_line_area(target_line);
                                                 empty_tac_x = match para_alignment {
                                                     Alignment::Center | Alignment::Distribute => {
-                                                        inner_area.x
-                                                            + (inner_area.width - line_width)
+                                                        line_area.x
+                                                            + (line_area.width - line_width)
                                                                 .max(0.0)
                                                                 / 2.0
                                                     }
                                                     Alignment::Right => {
-                                                        inner_area.x
-                                                            + (inner_area.width - line_width)
+                                                        line_area.x
+                                                            + (line_area.width - line_width)
                                                                 .max(0.0)
                                                     }
-                                                    _ => inner_area.x + line_margin,
+                                                    _ => line_area.x + line_margin,
                                                 };
                                                 let first_vpos = para
                                                     .line_segs
@@ -4778,11 +4802,17 @@ impl LayoutEngine {
                                         );
                                     // 칸은 그림의 소유 경로일 뿐 `쪽`·`종이` 기준 영역이 아니다(#9833).
                                     let (page_body_rect, paper_rect) = self.page_reference_rects();
+                                    let object_area = super::table_cell_content::cell_object_area(
+                                        &pic.common,
+                                        para,
+                                        &cell_area,
+                                        styles,
+                                    );
                                     let (pic_x, pic_y) = self.compute_object_position(
                                         square_flow_common.as_ref().unwrap_or(&pic.common),
                                         picture_box.map_or(pic_w, |frame| frame.width),
                                         picture_box.map_or(pic_h, |frame| frame.height),
-                                        &cell_area,
+                                        &object_area,
                                         &inner_area,
                                         &page_body_rect,
                                         &paper_rect,
@@ -6305,6 +6335,17 @@ cell_y + pad_top + match cell.vertical_align {
                                                     ))
                                                 .max(0.0);
                                                 Some(content + extra.min(spare))
+                                            })
+                                            // 뒤 문단의 저장 줄이 새 쪽에 남은 행 높이를 알려
+                                            // 주면 앞 조각은 그 나머지 높이를 그대로 차지한다.
+                                            .or_else(|| {
+                                                self.stored_split_row_opening_height(
+                                                    cell,
+                                                    cp_idx,
+                                                    nested_table,
+                                                    recursive_cut,
+                                                    styles,
+                                                )
                                             });
                                         let float_closing =
                                             end_row_height_override.and_then(|_| {
@@ -7309,7 +7350,7 @@ cell_y + pad_top + match cell.vertical_align {
             });
             if effective_align == VerticalAlign::Top
                 && cell.vertical_align != VerticalAlign::Top
-                && in_row_block
+                && (in_row_block || table.col_count > 1)
                 && (is_in_split_row || is_rowbreak_straddle)
                 && cut_units.is_some_and(|(start, end)| {
                     let units = self.cell_units(cell, table, styles);

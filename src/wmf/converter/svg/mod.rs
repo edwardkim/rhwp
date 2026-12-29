@@ -41,6 +41,7 @@ pub struct SVGPlayer {
     clip_rect_count: usize,
     clip_work: usize,
     source_contract: Option<source_contract::SourceContract>,
+    print_bitmap_clipping: bool,
     fixed_window: bool,
     destination_extent: Option<(f64, f64)>,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
@@ -76,6 +77,13 @@ impl SVGPlayer {
         self
     }
 
+    /// 인쇄 드라이버는 사각형 하나가 아닌 클립 영역을 비트맵 전송에 적용하지 않고 목적 사각형
+    /// 전체를 출력한다. 화면용 변환은 메타파일의 클립을 그대로 따른다.
+    pub(crate) fn with_print_bitmap_clipping(mut self) -> Self {
+        self.print_bitmap_clipping = true;
+        self
+    }
+
     /// 원본 문자 셀의 기준점을 기록한다. 실제 글꼴을 준비한 인쇄 단계에서만 소비한다.
     fn with_text_reference(&self, text: Node, y: i16) -> Node {
         if self.source_contract.is_none() || self.context_current.text_align_update_cp {
@@ -92,6 +100,18 @@ impl SVGPlayer {
         )
     }
 
+    /// 기울인 글자는 레코드가 적은 기준점을 중심으로 돈다.
+    ///
+    /// 세로 정렬로 구한 기준선은 돌기 전 좌표의 값이므로 회전 중심으로 쓰지 않는다.
+    /// `TA_UPDATECP`는 레코드의 좌표를 쓰지 않아 여기서 정하지 않는다.
+    fn rotation_pivot(&self, y: i16) -> Option<i16> {
+        (!self.context_current.text_align_update_cp).then(|| {
+            self.context_current
+                .point_s_to_absolute_point(&PointS { x: 0, y })
+                .y
+        })
+    }
+
     #[inline]
     fn issue_definition_id(&self) -> String {
         format!("defs{}", self.definitions.len())
@@ -106,8 +126,16 @@ impl SVGPlayer {
             element = element.set("id", format!("elem{record_number}"));
         }
 
-        if let Some(reference) = self.reference_current_clip() {
-            element = element.set("clip-path", reference);
+        let print_ignores_clip = self.print_bitmap_clipping
+            && element.has_name("image")
+            && self
+                .current_clip
+                .as_ref()
+                .is_some_and(|clip| clip.is_complex());
+        if !print_ignores_clip {
+            if let Some(reference) = self.reference_current_clip() {
+                element = element.set("clip-path", reference);
+            }
         }
 
         // RestoreDC는 이후 그리기의 좌표계를 복원한다. 이미 그린 비트맵의
@@ -1026,8 +1054,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         let font = &self.object_selected.font;
         let text_content =
-            record
-                .into_utf8(font.charset)
+            font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
@@ -1223,7 +1250,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
             }
         }
 
-        let (mut text, mut styles) = self.object_selected.font.set_props(text, &point);
+        let pivot = PointS {
+            x: point.x,
+            y: self.rotation_pivot(record.y).unwrap_or(point.y),
+        };
+        let (mut text, mut styles) = self.object_selected.font.set_props(text, &pivot);
         text = self.with_device_font_size(text);
 
         if let Some(shape_inside) = shape_inside {
@@ -1825,8 +1856,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
     fn text_out(mut self, record_number: usize, record: META_TEXTOUT) -> Result<Self, PlayError> {
         let font = &self.object_selected.font;
         let text_content =
-            record
-                .into_utf8(font.charset)
+            font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
@@ -1866,7 +1896,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("y", point.y)
             .set("fill", self.context_current.text_color_as_css_color())
             .add(Node::new_text(text_content));
-        let (text, styles) = self.object_selected.font.set_props(text, &point);
+        let pivot = PointS {
+            x: point.x,
+            y: self.rotation_pivot(record.y_start).unwrap_or(point.y),
+        };
+        let (text, styles) = self.object_selected.font.set_props(text, &pivot);
         let text = self.with_device_font_size(text);
         let text = text.set("style", styles.join(""));
 

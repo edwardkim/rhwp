@@ -28,6 +28,11 @@ impl DeviceClip {
     pub(super) fn id(&self) -> &str {
         &self.id
     }
+
+    /// 사각형 하나로 나타낼 수 없는 영역인지 알려준다.
+    pub(super) fn is_complex(&self) -> bool {
+        self.region.len() > 1
+    }
 }
 
 impl DeviceClipBounds {

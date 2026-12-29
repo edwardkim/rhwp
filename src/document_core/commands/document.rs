@@ -1850,7 +1850,7 @@ impl DocumentCore {
                             matches!(control, Control::Shape(shape) if matches!(
                                 crate::renderer::layout::tac_next_line_shape_origin_hu(
                                     para,
-                                    shape.common(),
+                                    shape,
                                     index,
                                 ),
                                 Some(crate::renderer::layout::TacNextLineShapeOrigin::PushedLine(_))

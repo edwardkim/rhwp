@@ -6,7 +6,8 @@ use crate::model::{
     provenance::LayoutCompatibilityProfile,
 };
 use crate::renderer::{
-    float_placement::ParagraphFloatPlacement, hwpunit_to_px, pagination::PageItem,
+    float_placement::ParagraphFloatPlacement, height_measurer::MeasuredTable, hwpunit_to_px,
+    pagination::PageItem, style_resolver::ResolvedStyleSet,
 };
 
 /// HWPX에 옮긴 저장 reset은 원본 HWP5의 쪽 원점이다. 현재 수용한 표의
@@ -504,4 +505,102 @@ pub(super) fn blank_prefix_after_stale_grid<S: crate::storage::Storage>(
         return Ok(false);
     }
     table.rows_outvote_declared_width_with_storage(storage)
+}
+
+/// 자리차지 표는 자기 문단의 글줄을 표 아래로 민다. 그래서 문단 윗변에 붙은 표가 글줄과 같은
+/// 쪽에 있으면 그 줄의 저장 vpos 는 표 높이 이상이다. vpos 0 은 표가 앞 쪽에서 끝나고 글줄만
+/// 새 쪽 맨 위로 넘어갔다는 기록이며, 표가 새 쪽에서 시작한다는 기록이 아니다.
+pub(super) fn host_line_opens_page_after_table(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    col_count: u16,
+) -> bool {
+    use crate::model::shape::VertAlign;
+    col_count == 1
+        && !profile.session_edited()
+        && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        && matches!(para.controls.as_slice(), [Control::Table(_)])
+        && super::para_has_visible_text(para)
+        && para.column_type == ColumnBreakType::None
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && para.line_segs.iter().all(|line| {
+            !super::is_synthetic_line_seg(line) && line.line_height > 0 && line.line_spacing >= 0
+        })
+        && para
+            .line_segs
+            .first()
+            .is_some_and(|line| line.vertical_pos == 0)
+        && crate::renderer::layout::control_line_seg_index(para, 0) == Some(0)
+        && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        && table.common.vert_align == VertAlign::Top
+        && table.common.vertical_offset == 0
+        && table.common.height > 0
+        && table.layout_page_break() != crate::model::table::TablePageBreak::None
+}
+
+/// 위 문단의 저장 되감김이 표가 아니라 글줄의 것인가. 글줄 끝과 다음 문단 첫 줄 사이에 표의 가장
+/// 낮은 행도 들어갈 자리가 없으면 그 쪽에는 표가 없다. 표가 남은 자리에 통째로 들어가면 쪽을 넘길
+/// 이유가 표에 없으므로 기존 판정을 그대로 둔다.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn reset_belongs_to_line_after_table(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    col_count: u16,
+    measured: Option<&MeasuredTable>,
+    remaining: f64,
+    dpi: f64,
+) -> bool {
+    let (Some(para), Some(next)) = (paragraphs.get(index), paragraphs.get(index + 1)) else {
+        return false;
+    };
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return false;
+    };
+    let Some(measured) = measured else {
+        return false;
+    };
+    if !host_line_opens_page_after_table(para, table, profile, col_count)
+        || measured.total_height <= remaining
+    {
+        return false;
+    }
+    let lowest_row = measured
+        .row_heights
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    let (Some(last), Some(next_first)) = (para.line_segs.last(), next.line_segs.first()) else {
+        return false;
+    };
+    let spacing = |p: &Paragraph, before: bool| {
+        styles
+            .para_styles
+            .get(p.para_shape_id as usize)
+            .map(|style| {
+                crate::renderer::px_to_hwpunit(
+                    if before {
+                        style.spacing_before
+                    } else {
+                        style.spacing_after
+                    },
+                    dpi,
+                )
+            })
+    };
+    let (Some(after), Some(before)) = (spacing(para, false), spacing(next, true)) else {
+        return false;
+    };
+    let line_end = i64::from(last.vertical_pos)
+        + i64::from(last.line_height)
+        + i64::from(last.line_spacing)
+        + i64::from(after)
+        + i64::from(before);
+    let gap = i64::from(next_first.vertical_pos) - line_end;
+    !super::is_synthetic_line_seg(next_first)
+        && gap >= -1
+        && gap as f64 * dpi / 7200.0 + 0.5 < lowest_row
 }

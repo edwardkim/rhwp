@@ -1,0 +1,73 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 11,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "documentSubstitutions": [
+  {
+   "fontId": 15,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "Times New Roman",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-835",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "HCI Poppy": "Gulim",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "New Gulim": "New Gulim",
+  "굴림": "Gulim",
+  "나눔명조": "NanumMyeongjo",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "명조": "NotoSerifKRExtraLight-Bold",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "NotoSansKR-Regular",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HCR Batang",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "NanumMyeongjo",
+  "New Gulim",
+  "휴먼명조"
+ ]
+}

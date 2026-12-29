@@ -884,9 +884,9 @@ pub(in crate::renderer::typeset) fn stored_page_boundary_invalidated_by_reflow(
             });
             return !boundary_matches_actual_flow;
         }
-        if !para.text.trim().is_empty() {
-            return false;
-        }
+        // 저장 줄이 있는 글 문단은 앞의 재조판을 지우지 않는다. 그 저장 위치도 옛 높이만큼
+        // 밀려 있으므로 같은 쪽의 저장 줄 없는 문단까지 거슬러 올라가 실제 흐름과 견준다
+        // (문서 이슈 #991 4쪽: 저장 끝 924px, 실제 흐름 860px).
     }
     false
 }

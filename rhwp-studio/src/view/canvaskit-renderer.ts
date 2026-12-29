@@ -1,3 +1,4 @@
+import { oleChartImage } from './canvaskit/ole-chart.ts';
 import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
@@ -1029,7 +1030,10 @@ export class CanvasKitLayerRenderer {
         else if ((node.kind === 'clipRect' || node.kind === 'clipPath')) nodes.push(node.child);
         else for (const op of node.ops) {
           if (op.type === 'image' && !this.printMetafileBytes(op)) this.imageForOp(op, pending);
-          else if (op.type === 'pageBackground' && op.image) {
+          else if (op.type === 'rawSvg') {
+            const chart = oleChartImage(op);
+            if (chart) this.imageForOp(chart, pending);
+          } else if (op.type === 'pageBackground' && op.image) {
             this.imageForOp(this.pageBackgroundImageOp(op), pending);
           }
         }
@@ -2205,9 +2209,12 @@ export class CanvasKitLayerRenderer {
           },
         });
         return;
-      case 'rawSvg':
-        this.unsupportedOps.add('rawSvg:unsupportedDirectReplay');
+      case 'rawSvg': {
+        const chart = oleChartImage(op);
+        if (chart) this.renderImage(canvas, chart, profile);
+        else this.unsupportedOps.add('rawSvg:unsupportedDirectReplay');
         return;
+      }
       case 'charOverlap':
         this.renderCharOverlap(canvas, op);
         return;
@@ -3005,7 +3012,9 @@ export class CanvasKitLayerRenderer {
         && this.drawPreparedBitmap(canvas, image, [dstX, dstY, dstW, dstH], matrix, profile, opacity)) return;
       const useMipmaps = explicitFiltering === undefined && !binaryEffectWasApplied
         && this.currentProfile !== 'fastPreview' && this.preferRasterDepth === 0
-        && (this.renderMode === 'compat' || this.currentProfile === 'print' || this.currentProfile === 'highQuality')
+        // 큰 WMF 변환 그림은 선형 표본만 취하면 1px 테두리가 사라진다.
+        && (this.renderMode === 'compat' || this.currentProfile === 'print' || this.currentProfile === 'highQuality'
+          || (this.currentProfile === 'screen' && op.mime === 'image/svg+xml'))
         && ((crop?.width ?? imageWidth) > dstW * 1.2 || (crop?.height ?? imageHeight) > dstH * 1.2
           || imageRectIsReduced(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), getDeviceMatrix));
       this.drawImageRect(canvas, image, src, this.canvasKit.XYWHRect(dstX, dstY, dstW, dstH), opacity,

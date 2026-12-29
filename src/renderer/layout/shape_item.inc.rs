@@ -746,6 +746,14 @@ impl LayoutEngine {
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
                                 } else if !has_visible_text
+                                    // 표가 뒤 저장 줄에 놓이면 앞 줄의 전진은 표 배치가 저장 줄
+                                    // 차이로 더한다. 앞 줄 상자에는 표 높이가 들어 있기도 하다.
+                                    && !((self.profile.get().hwp5_stored_pagination_layout()
+                                        || self.profile.get().hwpx_stored_layout())
+                                        && super::float_placement::later_stored_line_holds_inline_table(
+                                            para,
+                                            control_index,
+                                        ))
                                     // [#7470] host 줄이 그림 띠에 흡수된 빈 host(`sw=0`)는 더하지 않는다.
                                     && (self.column_is_endnote_flow.get()
                                         || !crate::renderer::empty_host_line_absorbed_by_topbottom_float(
@@ -1056,7 +1064,28 @@ impl LayoutEngine {
                                     self.dpi,
                                 )
                             });
-                        if !band_already_consumed {
+                        // 저장 줄이 자기 개체 띠 아래에 이미 놓였으면 개체는 문단 원점에서 시작하고
+                        // 띠를 다시 더하지 않는다(문서 #879 43쪽: 줄 20805 = 앞 문단 끝 1980 +
+                        // 오프셋 150 + 차트 18675, 한/글 2020 Print 는 차트를 앞 줄 바로 아래에 그린다).
+                        let own_line_band = (!self.profile.get().session_edited()
+                            && para.controls.len() == 1)
+                            .then(|| {
+                                let line = para.line_segs.first()?.vertical_pos;
+                                let origin = stored_own_band_first_line_origin_hu(para)?;
+                                let previous_end = crate::renderer::stored_previous_flow_end_hu(
+                                    paragraphs, para_index,
+                                )?;
+                                let host_y = para_start_y.get(&para_index)?;
+                                let placed = col_area.y + hwpunit_to_px(line, self.dpi);
+                                (origin >= previous_end && (host_y - placed).abs() <= 0.5)
+                                    .then(|| hwpunit_to_px(line - origin, self.dpi))
+                            })
+                            .flatten();
+                        if let Some(band) = own_line_band {
+                            if let Some(host_y) = para_start_y.get_mut(&para_index) {
+                                *host_y -= band;
+                            }
+                        } else if !band_already_consumed {
                             result_y = result_y.max(occupied_bottom);
                         }
                     }

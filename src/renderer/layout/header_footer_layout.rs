@@ -642,7 +642,7 @@ impl LayoutEngine {
                     area_node.children.append(shapes);
                 } else {
                     for (ci, ctrl) in para.controls.iter().enumerate() {
-                        if let Control::Shape(_) = ctrl {
+                        if let Control::Shape(shape) = ctrl {
                             self.layout_shape(
                                 tree,
                                 area_node,
@@ -658,7 +658,7 @@ impl LayoutEngine {
                                 Alignment::Left,
                                 bin_data_content,
                                 &std::collections::HashMap::new(),
-                                is_header,
+                                is_header || topbottom_offset_stops_at_origin(shape.common()),
                                 None,
                             );
                         }
@@ -766,7 +766,8 @@ impl LayoutEngine {
                             bin_data_content,
                             &std::collections::HashMap::new(),
                             // '쪽 영역 안으로 제한'이 꺼진 개체는 음수 오프셋대로 올라간다.
-                            is_header && shape.common().flow_with_text,
+                            is_header && shape.common().flow_with_text
+                                || topbottom_offset_stops_at_origin(shape.common()),
                             None,
                         );
                     }
@@ -1152,6 +1153,14 @@ fn stored_footer_overlay_advance_hu(paragraphs: &[Paragraph], band_height_hu: u3
     let picture_bottom = offset.checked_add(i32::try_from(c.height).ok()?)?;
     (picture_bottom > 0 && picture_bottom <= bottom && bottom as u32 <= band_height_hu)
         .then_some(paragraphs[1].line_segs[0].vertical_pos)
+}
+
+/// '쪽 영역 안으로 제한'인 자리차지 도형의 음수 세로 오프셋은 꼬리말에서도 문단 원점 위로
+/// 올라가지 않는다. 본문·셀과 같은 규칙이다(문서 #862 꼬리말 굵은 선 −850: 한/글 2020 Print 는
+/// 문단 원점에 두고, 저장 줄도 그 선 아래 300에서 시작한다).
+fn topbottom_offset_stops_at_origin(common: &crate::model::shape::CommonObjAttr) -> bool {
+    crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common)
+        != signed_hwpunit(common.vertical_offset)
 }
 
 /// 저장 줄을 다시 만드는 문단에서 자리차지 사각형의 바깥 상자가 차지하는 띠.

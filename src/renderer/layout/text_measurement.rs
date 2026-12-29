@@ -2608,7 +2608,7 @@ fn measure_scalar_advance<'a>(
                     // 독립 Print의 전진은 HBATANG의 474/1024em이다.
                     || (style.legacy_batang_bullet() && chars[i] == '\u{2022}'))
                     && !style.source_hwp3_hft_bold
-                    && !style.latin_slot_gulim_supply
+                    && (!style.latin_slot_gulim_supply || style.explicit_batang_symbol_supplier())
                     && (supplied_batang
                         || (chars[i] == '\u{2022}' && !style.glyph_fallback_advance_explicit))
             }
@@ -2734,6 +2734,9 @@ fn measure_scalar_advance<'a>(
         let saved_round_marker_em = (sinmyeongjo_symbol
             && round_marker
             && style.preserve_hwp2007_hft_round_marker
+            // 인쇄 환경이 이 슬롯의 공급자를 한컴바탕으로 선언하면 그 프로그램의 폭이다
+            // (문서 #879 36쪽: 11pt·장평 95%·자간 -5% 의 `∙` 6.5px).
+            && !style.explicit_batang_symbol_supplier()
             // 본문에 붙인 표지와 달리 뒤에 띄어쓰기가 있는 독립 기호는
             // 2020 인쇄의 한컴바탕 반각 폭을 따른다(기호와 공백 합계 한 칸).
             && chars.get(i + 1) != Some(&' ')
@@ -3371,8 +3374,24 @@ fn measure_scalar_advance<'a>(
     // 않는다. 특히 유형 미상 원본을 HWPX로 저장해 TTF로 표기해도 폭은 같아야 한다.
     // 굴림으로 인쇄한 한양신명조의 연속 하이픈도 단일 글자와 같은
     // 원본 전진을 쓴다. 줄 나눔과 그리기에서 같은 폭을 유지한다.
+    // 원본 HFT 한양중고딕의 연속 하이픈은 한 글자와 같은 원본 폭(518/1000em)으로
+    // 나아간다(문서 이슈 #328 22쪽 신구 조문 대비표의 줄표, 한/글 2020 Print).
+    let hanyang_gothic_hft_dash = latin
+        .map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft)
+        && character_match == "hit"
+        && width_source == "embeddedMetric"
+        && metric.is_some_and(|found| found.metric.name == "한양중고딕 (HFT)");
+    // HCI Poppy도 같다. 문서 #879 6·7쪽 목차의 11pt 연속 하이픈(장평 95%·자간 -5%)은
+    // 굴림 윤곽으로 찍히고 원점 간격은 HFT 전진 170/512em의 27.3~27.5(1/600인치)이다.
+    let poppy_gulim_leader = dash_leader
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some("HCI Poppy")
+        && css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family)) == "Gulim";
     let clamp_dash_leader = dash_leader
         && !hanyang_gulim_ascii_ink
+        && !hanyang_gothic_hft_dash
+        && !poppy_gulim_leader
         && !(style.natural_program_metrics
             && character_match == "hit"
             && width_source == "embeddedMetric");
@@ -3509,6 +3528,20 @@ fn measure_scalar_advance<'a>(
     // 원본 HFT의 굵기는 intrinsic 글리프 폭을 바꾸지 않고 약0.05em의
     // 추가 전진을 준다. 독립 Print 22행의 굵기·크기·자간 대조를 따른다.
     // 표시용 TTF의 bold 메트릭이나 배분 자간과 구분하고 원본 자간을 함께 소비한다.
+    // 꾸밈 전진을 확인한 원본 선언을 이 장비가 다른 표시 글꼴로 그려도 한글 음절의
+    // 전진은 원본 프로그램의 것이다. 한컴은 그 HFT 프로그램을 직접 가지고 있다.
+    // 환경이 이 선언의 프로그램을 신원까지 지정했거나 원본 이름으로 공급한 프로그램이면
+    // 그 프로그램의 검증 여부가 앞선다. 다른 이름으로 빌려 온 표시 글꼴은 전진을 소유하지 않는다.
+    let declared_hangul_tracking = ('가'..='힣').contains(&c)
+        && latin
+            .map_or(style.selected_primary_font_program, |slot| {
+                slot.selected_primary_font_program
+            })
+            .is_none()
+        && !otf_metrics.is_some_and(|font| font.named_as_verified_hft())
+        && latin.map_or(style.source_verified_hft_bold_tracking, |slot| {
+            slot.source_verified_hft_bold_tracking
+        });
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
             // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
@@ -3531,6 +3564,7 @@ fn measure_scalar_advance<'a>(
                     if style.source_hwp3_hft_bold
                         || source_hft_metric
                         || verified_program
+                        || declared_hangul_tracking
                         || (inferred_hft_fullwidth
                             && !latin
                                 .map_or(style.selected_primary_font_program, |slot| {
@@ -3559,6 +3593,7 @@ fn measure_scalar_advance<'a>(
                     0.0
                 }
             } else if source_hft_metric
+                || declared_hangul_tracking
                 // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
                 // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).
                 || (c == '·'
@@ -3579,7 +3614,10 @@ fn measure_scalar_advance<'a>(
                         Some("한양중고딕" | "한양중고딕 (HFT)")
                     )
                     && otf_metrics.is_some_and(|font| font.uses_h2gtrm_faux_bold()))))
-                || (style.source_font_is_hft && width_source == "heuristicFullwidth")
+                || (style.source_font_is_hft
+                    && (width_source == "heuristicFullwidth"
+                        // 넓은 기호 묶음의 한점 리더도 제 글리프라 굵기 전진을 함께 받는다.
+                        || (c == '\u{2024}' && width_source == "measuredOriginalGlyph")))
             {
                 font_size * 0.05
             } else {
