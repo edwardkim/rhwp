@@ -1,5 +1,9 @@
 //! 관계형. 문서 #806의 한 문단에 겹쳐 앉은 자리차지 그림의 순서와, 문서 #850의 쪽 기준 어울림 표가 시작하고 끝나는 자리를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 2026-12-29T05:12:45+09:00 (새 파일).
+//! 주석 갱신 2026-12-29T15:34:22+09:00. 직전 변경 2026-12-29T14:32:42+09:00, 9e4dc2a0eaf25c1b83adde9953606695870e6208.
+//! 그림 세 개의 순서 반례는 2026-12-29 한글 2024 인쇄본과 96 DPI에서 대조했다.
+//! silhouette_raw_match_percent(색상 경계 보정 전 2px) 47쪽 Native / fresh WASM은
+//! 보정 전 21.78 / 21.78%, 보정 후 99.98 / 99.98%. 전체 47쪽의 최저는 41쪽 95.10 / 95.02%.
+//! 증거는 mydocs/pr/assets/layout5-20261229/three-rust/ 및 pdf/layout5-20261229/three-rust-2024.pdf.
 //! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! creative-economy-report.hwp: 전체 65쪽, infection-newsletter-proposal.hwp: 전체 25쪽(모두 한글 2020 인쇄본과 같음).
 //!   creative-economy-report 대상 쪽 Native / fresh WASM: 47쪽 100.00 / 100.00, 64쪽 100.00 / 100.00.
@@ -59,6 +63,55 @@ fn text_lines(root: &RenderNode) -> Vec<(BoundingBox, String)> {
             (node.bbox, text.concat())
         })
     })
+}
+
+/// 먼저 배치한 그림 사이에 다음 그림이 들어가면 아래로 밀지 않는다.
+/// 같은 문단의 저장 순서가 화면의 위아래 순서와 다른 경우다.
+#[test]
+fn docs_806_disjoint_pictures_leave_room_for_a_later_picture() {
+    use rhwp::model::control::Control;
+
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(PICTURES);
+    let mut doc = rhwp::parser::parse_document(&std::fs::read(path).unwrap()).unwrap();
+    let host = doc
+        .sections
+        .iter_mut()
+        .flat_map(|section| &mut section.paragraphs)
+        .find(|para| {
+            para.controls
+                .iter()
+                .filter(|ctrl| matches!(ctrl, Control::Picture(_)))
+                .count()
+                == 37
+        })
+        .expect("원본의 그림 37개가 있는 문단");
+    let mut offsets = [0, 26_000, 13_000].into_iter();
+    host.controls.retain_mut(|ctrl| {
+        let Control::Picture(pic) = ctrl else {
+            return true;
+        };
+        let Some(offset) = offsets.next() else {
+            return false;
+        };
+        pic.common.vertical_offset = offset;
+        pic.common.height = 7_500;
+        pic.common.allow_overlap = false;
+        true
+    });
+    let bytes = rhwp::serializer::hwpx::serialize_hwpx(&doc).unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let tree = page(&core, 47);
+    let pictures = pick(&tree.root, |node| {
+        matches!(node.node_type, RenderNodeType::Image(_)).then_some(node.bbox)
+    });
+    let [first, second, third] = pictures.as_slice() else {
+        panic!("47쪽 그림 누락 또는 중복: {pictures:?}");
+    };
+    assert!(
+        bottom(first) < third.y && bottom(third) < second.y,
+        "{pictures:?}"
+    );
+    assert!(bottom(second) <= bottom(&body(&tree.root)));
 }
 
 /// 한 빈 문단에 든 자리차지 그림들은 같은 자리에 겹치지 않고 위에서 아래로 쌓인다.

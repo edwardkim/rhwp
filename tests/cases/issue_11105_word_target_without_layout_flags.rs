@@ -1,6 +1,10 @@
-//! 검사 유형: 고정형. 호환 대상이 MS 워드여도 레이아웃 호환 플래그가 0인 HWP는 빈 앵커 줄도 한/글 규칙을
-//! 따르는지 본다(#11105). 기대값은 한글 2024가 같은 파일을 인쇄한 글줄 사이 거리다.
-//! 주석 갱신 2026-12-29T06:50:00+09:00. 새 파일.
+//! 고정형. 워드 대상 HWP의 호환 플래그가 모두 0일 때 한글 2024 인쇄본의 쪽수와 글줄 위치를 검사한다.
+//! 주석 갱신 2026-12-29T15:34:22+09:00. 직전 변경 2026-12-29T14:32:44+09:00, 48dec335c91386a2e5c99330dd1e539ce18ea556.
+//! 2026-12-29 측정. 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px).
+//! 아래 세 문서는 각각 1쪽이며 1쪽의 Native / fresh WASM 값이 전쪽 최저다.
+//! word_real_layout_hwp5c.hwp에 표 두 개를 넣은 word-target-no-layout-flags.hwp는 99.65 / 99.72%.
+//! word_table_anchor_line.hwpx에서 만든 HWP는 100.00 / 100.00%, word_band.hwpx에서 만든 HWP는 100.00 / 100.00%.
+//! 증거는 mydocs/pr/assets/layout5-20261229/의 word, word_table_anchor_line, word_band 디렉터리에 있다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::parser::tags;
