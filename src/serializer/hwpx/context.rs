@@ -1330,6 +1330,7 @@ mod tests {
         const ID: u16 = 29;
         let hc = HiddenComment {
             paragraphs: paragraphs_with_table(ID),
+            ..Default::default()
         };
         let doc = doc_with_top_control(Control::HiddenComment(Box::new(hc)));
         let ctx = SerializeContext::collect_from_document(&doc);

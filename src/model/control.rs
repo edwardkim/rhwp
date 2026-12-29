@@ -408,6 +408,12 @@ crate::storage::clone_fields!(PageHide, {hide_header, hide_footer, hide_master_p
 pub struct HiddenComment {
     /// 문단 리스트
     pub paragraphs: Vec<Paragraph>,
+    /// HWP5 tcmt의 LIST_HEADER 속성. 문단 수는 저장 시 다시 계산한다.
+    #[serde(skip_serializing)]
+    pub list_attr: u32,
+    /// 16바이트 형식에서 공통 헤더 뒤에 오는 8바이트.
+    #[serde(skip_serializing)]
+    pub list_header_extension: Option<[u8; 8]>,
 }
 
 /// 초기 상태 누름틀에서 적재 정규화가 제거한 안내문 본문 run 의 원본 형상 (#3545).

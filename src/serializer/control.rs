@@ -1418,7 +1418,20 @@ fn serialize_footnote_endnote_list_header(
 
 fn serialize_hidden_comment(comment: &HiddenComment, level: u16, records: &mut Vec<Record>) {
     records.push(make_ctrl_record(tags::CTRL_HIDDEN_COMMENT, level, &[]));
-    serialize_list_header_with_paragraphs(&comment.paragraphs, level + 1, records);
+    // 새 숨은 설명은 8바이트 공통부로 쓴다. 한컴이 남긴 확장은
+    // 그 설명이 소유하고 문단 수만 다시 계산한다.
+    let mut data = (comment.paragraphs.len() as u32).to_le_bytes().to_vec();
+    data.extend_from_slice(&comment.list_attr.to_le_bytes());
+    if let Some(extension) = &comment.list_header_extension {
+        data.extend_from_slice(extension);
+    }
+    records.push(Record {
+        tag_id: tags::HWPTAG_LIST_HEADER,
+        level: level + 1,
+        size: 0,
+        data,
+    });
+    serialize_paragraph_list(&comment.paragraphs, level + 1, records);
 }
 
 // ============================================================
@@ -3347,27 +3360,7 @@ fn serialize_shape_fill<W: std::io::Write>(
     Ok(())
 }
 
-/// LIST_HEADER(간단) + 문단 목록 직렬화
-fn serialize_list_header_with_paragraphs(
-    paragraphs: &[crate::model::paragraph::Paragraph],
-    level: u16,
-    records: &mut Vec<Record>,
-) {
-    let mut w = ByteWriter::new();
-    // 독립 한컴 HWP의 tcmt LIST_HEADER: 4바이트 문단 수 슬롯과 4바이트 속성.
-    w.write_u32(paragraphs.len() as u32).unwrap();
-    w.write_u32(0).unwrap(); // list_attr
-
-    records.push(Record {
-        tag_id: tags::HWPTAG_LIST_HEADER,
-        level,
-        size: 0,
-        data: w.into_bytes(),
-    });
-
-    serialize_paragraph_list(paragraphs, level, records);
-}
-
+/// 머리말·꼬리말의 목록 머리 속성
 struct HeaderFooterListLayout {
     list_attr: u32,
     text_width: u32,
