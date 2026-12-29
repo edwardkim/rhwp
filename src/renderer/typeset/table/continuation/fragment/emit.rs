@@ -489,6 +489,48 @@ impl TypesetEngine {
                 partial_height = height;
             }
         }
+        // 가운데 조각이 있으면 첫 상자만 빼서는 종료 조각을 알 수 없다. 가운데 조각들이 쪽 전체
+        // 상자로 정확히 나뉘는 저장 표만 뒤 문단의 저장 원점으로 닫는다.
+        let paged_closing_frame = (is_continuation
+            && !st.previous_table_fragment_is_opening(para_idx, ctrl_idx)
+            && cursor_row + 1 == end_row
+            && end_row == row_count
+            && split_end_cut.is_empty()
+            && start_cut.iter().any(|&cut| cut > 0)
+            && end_row_height_override.is_none()
+            && std::ptr::eq(table, row_geometry_table)
+            && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !self.render_normalization.table_text_reflowed(table)
+            && table_footnotes.is_empty())
+        .then(|| {
+            let next = input.source.paragraphs_all.get(para_idx + 1)?;
+            let to_hu = |px: f64| (px * 7200.0 / self.dpi).round() as i64;
+            let leading_rows = table
+                .get_raw_row_heights()
+                .iter()
+                .zip(&mt.row_heights)
+                .take(cursor_row)
+                .map(|(&declared, &measured)| match declared {
+                    0 => to_hu(measured),
+                    declared => i64::from(declared),
+                })
+                .sum();
+            crate::renderer::float_placement::stored_rowbreak_paged_closing_frame_height(
+                input.source.paragraph,
+                next,
+                table,
+                leading_rows,
+                to_hu(st.layout.body_area.height),
+                self.dpi,
+            )
+        })
+        .flatten()
+        .filter(|height| *height >= partial_height && *height <= avail_for_rows);
+        if let Some(height) = paged_closing_frame {
+            end_row_height_override = Some(height);
+            partial_height = height;
+        }
         // 원본 누적 좌표가 닫는 첫 물리 프레임은 내용 컷과 별도로 소유한다.
         // 첫 조각과 이어받기 조각에 같은 행 높이 경계를 전달한다.
         let cumulative_opening_frame = (!is_continuation
