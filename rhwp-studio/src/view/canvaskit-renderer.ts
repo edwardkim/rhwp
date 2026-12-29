@@ -234,6 +234,34 @@ function isPrintableSign(ch: string): boolean {
   return ch !== '\u2800' && /^[\p{N}\p{P}\p{S}]$/u.test(ch);
 }
 
+// Rust composer/pua_surface.inc.rs의 pua_overlap_digit, pua_overlap_number_border와 같은 순서.
+// 테두리 번호 1~4는 각각 원, 반전 원, 사각형, 반전 사각형이다.
+const OVERLAP_TENS_BASES = [0xF0288, 0xF029C, 0xF02B9, 0xF02D6] as const;
+
+function decodeOverlapNumber(chars: readonly string[]): { text: string; border: number } | null {
+  const groups = ['', '', ''];
+  let border = 1;
+  for (const [index, ch] of chars.entries()) {
+    const cp = ch.codePointAt(0) ?? 0;
+    const block = OVERLAP_TENS_BASES.findIndex(base => cp > base && cp <= base + 19);
+    if (block >= 0) {
+      if (index === 0) border = block + 1;
+      const offset = cp - OVERLAP_TENS_BASES[block];
+      if (offset <= 9) groups[0] += offset;
+      else groups[1] += offset - 10;
+    } else if (cp >= 0xF0491 && cp <= 0xF0499) {
+      groups[0] += cp - 0xF0490;
+    } else if (cp >= 0xF049A && cp <= 0xF04A3) {
+      groups[1] += cp - 0xF049A;
+    } else if (cp >= 0xF04A4 && cp <= 0xF04AD) {
+      groups[2] += cp - 0xF04A4;
+    } else {
+      return null;
+    }
+  }
+  return chars.length ? { text: groups.join(''), border } : null;
+}
+
 function primaryFontFamily(value: string | null | undefined): string {
   return (value ?? '')
     .split(',')[0]
@@ -4129,38 +4157,9 @@ export class CanvasKitLayerRenderer {
     }
     const primaryTypeface = preparedTypeface?.typeface ?? this.defaultTypeface;
 
-    const overlapDigits: Array<[number, number]> = [];
-    for (const ch of chars) {
-      const codePoint = ch.codePointAt(0) ?? 0;
-      const digit = codePoint >= 0xF0289 && codePoint <= 0xF0291
-        ? [0, codePoint - 0xF0288] as [number, number]
-        : codePoint >= 0xF0292 && codePoint <= 0xF029B
-          ? [1, codePoint - 0xF0292] as [number, number]
-          : codePoint >= 0xF0491 && codePoint <= 0xF0499
-            ? [0, codePoint - 0xF0490] as [number, number]
-            : codePoint >= 0xF049A && codePoint <= 0xF04A3
-              ? [1, codePoint - 0xF049A] as [number, number]
-              : codePoint >= 0xF04A4 && codePoint <= 0xF04AD
-                ? [2, codePoint - 0xF04A4] as [number, number]
-                : null;
-      if (!digit) {
-        overlapDigits.length = 0;
-        break;
-      }
-      overlapDigits.push(digit);
-    }
-    const decodedNumber = overlapDigits.length === chars.length
-      ? overlapDigits
-          .sort(([left], [right]) => left - right)
-          .map(([, digit]) => String.fromCharCode(0x30 + digit))
-          .join('')
-      : null;
-
-    // 원문 charSz는 부호 있는 10% 단계다. 테두리가 없으면 적용하지 않는다.
-    // PUA 다자리 숫자가 실제 원 테두리를 그리는 경로도 Rust와 같은 조건을 쓴다.
-    const effectiveBorder = op.charOverlap.borderType === 0 && decodedNumber !== null
-      ? 1
-      : op.charOverlap.borderType;
+    const decodedNumber = decodeOverlapNumber(chars);
+    // 명시된 테두리를 우선하고, 테두리를 실제로 그릴 때만 charSz를 적용한다.
+    const effectiveBorder = op.charOverlap.borderType || decodedNumber?.border || 0;
     const sizeRatio = effectiveBorder === 0 ? 1 : 1 + op.charOverlap.innerCharSize * 0.1;
     const innerFontSize = Math.max(1, fontSize * sizeRatio);
 
@@ -4174,12 +4173,9 @@ export class CanvasKitLayerRenderer {
         drawShape: boolean,
         horizontalScale?: number,
       ) => {
-        const borderType = horizontalScale !== undefined && op.charOverlap.borderType === 0
-          ? 1
-          : op.charOverlap.borderType;
-        const reversed = borderType === 2 || borderType === 4;
-        const circle = borderType === 1 || borderType === 2;
-        const rectangle = borderType === 3 || borderType === 4;
+        const reversed = effectiveBorder === 2 || effectiveBorder === 4;
+        const circle = effectiveBorder === 1 || effectiveBorder === 2;
+        const rectangle = effectiveBorder === 3 || effectiveBorder === 4;
         const textColor = reversed ? '#ffffff' : style.color ?? '#000000';
         if (drawShape && (circle || rectangle)) {
           let fill: SkPaint | null = null;
@@ -4284,10 +4280,10 @@ export class CanvasKitLayerRenderer {
       };
 
       if (decodedNumber !== null) {
-        const horizontalScale = decodedNumber.length > 1
-          ? 0.7 / decodedNumber.length * 2
+        const horizontalScale = decodedNumber.text.length > 1
+          ? 0.7 / decodedNumber.text.length * 2
           : 1;
-        drawCell(decodedNumber, originX + boxSize / 2, true, horizontalScale);
+        drawCell(decodedNumber.text, originX + boxSize / 2, true, horizontalScale);
         return;
       }
       const centerX = chars.length > 1 ? originX + op.bbox.width / 2 : originX + boxSize / 2;
