@@ -540,6 +540,7 @@ impl TypesetState {
                         anchor_cs: first.column_start,
                         anchor_sw: first.segment_width,
                         band_y_range: None,
+                        host_line_start: None,
                     },
                 )
             });

@@ -1605,6 +1605,7 @@ fn square_picture_wrap_anchor_for_para(
         anchor_cs: st.wrap_around_cs,
         anchor_sw: st.wrap_around_sw,
         band_y_range: None,
+        host_line_start: None,
     })
 }
 

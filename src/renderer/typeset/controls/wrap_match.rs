@@ -167,5 +167,6 @@ pub(in crate::renderer::typeset) fn picture_anchor(band: WrapBand) -> WrapAnchor
         anchor_cs: band.cs,
         anchor_sw: band.sw,
         band_y_range: None,
+        host_line_start: None,
     }
 }

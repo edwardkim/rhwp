@@ -63,6 +63,7 @@ fn wrap_anchor(anchor_para_index: usize) -> WrapAnchorRef {
         anchor_cs: 1200,
         anchor_sw: 30000,
         band_y_range: Some((4.0, 60.0)),
+        host_line_start: None,
     }
 }
 

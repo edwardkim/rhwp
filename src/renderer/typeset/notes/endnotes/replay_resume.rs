@@ -212,7 +212,7 @@ pub(super) type Slot = (usize, usize, Option<u64>);
 
 /// 어울림 기준에서 기준 문단을 뺀 값: (글 시작, 글 너비, 줄 밴드의 위아래). 실수는 비트로 든다.
 /// 재생마다 모든 어울림 기준을 비교하므로 글로 옮기지 않는다.
-type WrapAnchorWords = (i32, i32, Option<(u64, u64)>);
+type WrapAnchorWords = (i32, i32, Option<(u64, u64)>, Option<i32>);
 
 /// 키 순으로 늘어놓은 표. 재생마다 새로 만든 `HashMap` 은 내용이 같아도 도는 순서가 다르다.
 fn in_key_order<K: Ord + Copy, V>(map: &HashMap<K, V>) -> Vec<(K, &V)> {
@@ -374,9 +374,14 @@ impl ReplayInputs {
                     anchor_cs,
                     anchor_sw,
                     band_y_range,
+                    host_line_start,
                 } = anchor;
                 let band = band_y_range.map(|(top, bottom)| (top.to_bits(), bottom.to_bits()));
-                (*para, *anchor_para_index, (*anchor_cs, *anchor_sw, band))
+                (
+                    *para,
+                    *anchor_para_index,
+                    (*anchor_cs, *anchor_sw, band, *host_line_start),
+                )
             })
             .collect();
         wrap_anchors.sort_unstable();

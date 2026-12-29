@@ -22,6 +22,31 @@ pub(super) fn tac_has_only_in_front_decoration_shapes_before(
         })
 }
 
+/// TAC 표 앞의 보이는 개체가 글앞·글뒤 그림이나 도형뿐이고 그림이 하나 이상 있는지 본다.
+/// 구역·단·머리말 같은 구조 컨트롤은 줄을 차지하지 않으므로 함께 있어도 된다.
+/// 도형만 있는 경우는 `tac_in_front_decoration_fixed_line_spacing_deduction_hu`가 처리한다.
+pub(super) fn tac_follows_overlay_picture(para: &Paragraph, control_index: usize) -> bool {
+    let overlay = |common: &crate::model::shape::CommonObjAttr| {
+        !common.treat_as_char
+            && matches!(
+                common.text_wrap,
+                TextWrap::InFrontOfText | TextWrap::BehindText
+            )
+    };
+    let before = &para.controls[..control_index.min(para.controls.len())];
+    before
+        .iter()
+        .any(|control| matches!(control, Control::Picture(_)))
+        && before.iter().all(|control| match control {
+            Control::Picture(picture) => overlay(&picture.common),
+            Control::Shape(shape) => overlay(shape.common()),
+            Control::Table(_) | Control::Equation(_) | Control::Form(_) | Control::Unknown(_) => {
+                false
+            }
+            _ => true,
+        })
+}
+
 /// TAC 표 앞 컨트롤이 모두 흐름을 전진시키지 않는 장식 개체(글앞·글뒤의 비-TAC
 /// 그림·도형)인지 판정한다. 가시성은 기준이 아니다 — 글뒤 그림은 보이지만 줄을
 /// 점유하지 않는다. 자리차지·어울림 개체와 글자처럼 개체는 흐름 참여자라 제외한다.
