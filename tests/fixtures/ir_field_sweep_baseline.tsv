@@ -43,6 +43,8 @@ hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_widt
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs674/labor_trend_proposal.hwp	sections[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
