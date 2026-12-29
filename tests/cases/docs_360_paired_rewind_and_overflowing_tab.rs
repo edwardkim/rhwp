@@ -232,3 +232,22 @@ fn docs_279_shape_led_bold_paragraph_refills_its_rows() {
         );
     }
 }
+
+/// 저장한 줄 끝에 빈칸이 겹쳐 있으면 줄 경계를 다시 구해도 빈칸을 다음 줄 머리로 옮기지 않는다.
+#[test]
+fn docs_279_refilled_rows_keep_their_trailing_blanks() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("samples/hwpx/korean-public-institutions/gumi-public-work-notice-2026.hwpx");
+    let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    let tree = page(&core, 5);
+    let rows = lines(&tree.root);
+    let first = rows
+        .iter()
+        .position(|(_, line)| line.trim_end().ends_with("공공근로사업 및 지역공동체"))
+        .unwrap_or_else(|| panic!("{rows:?}"));
+    assert!(
+        rows[first + 1].1.starts_with("일자리사업 종합지침"),
+        "{:?}",
+        rows[first + 1]
+    );
+}
