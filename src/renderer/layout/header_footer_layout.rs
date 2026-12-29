@@ -68,7 +68,8 @@ impl LayoutEngine {
             });
             let (span_x, span_w) =
                 utils::picture_caption_span(pic, caption, image.x, image.width, self.dpi);
-            let cap_y = image.y + image.height + hwpunit_to_px(caption.spacing as i32, self.dpi);
+            let cap_y = utils::picture_caption_base_y(pic, image.y, image.height)
+                + hwpunit_to_px(caption.spacing as i32, self.dpi);
             self.layout_caption(
                 tree,
                 area_node,
@@ -82,7 +83,13 @@ impl LayoutEngine {
                 Some(context),
                 None,
             );
-            bottom = bottom.max(cap_y + self.calculate_caption_height(&pic.caption, styles));
+            // 흐름은 저장 줄처럼 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
+            bottom = bottom.max(
+                image.y
+                    + image.height
+                    + hwpunit_to_px(caption.spacing as i32, self.dpi)
+                    + self.calculate_caption_height(&pic.caption, styles),
+            );
         }
         bottom
     }

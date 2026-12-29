@@ -769,7 +769,12 @@ impl LayoutEngine {
                     span_w,
                     (pic_y - caption_top_offset).max(container.y),
                 ),
-                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
+                CaptionDirection::Bottom => (
+                    span_x,
+                    span_w,
+                    super::utils::picture_caption_base_y(picture, pic_y, pic_height)
+                        + caption_spacing,
+                ),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {
@@ -1121,7 +1126,12 @@ impl LayoutEngine {
             );
             let (cap_x, cap_w, cap_y) = match caption.direction {
                 CaptionDirection::Top => (span_x, span_w, base_y + margin_top),
-                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
+                CaptionDirection::Bottom => (
+                    span_x,
+                    span_w,
+                    super::utils::picture_caption_base_y(picture, pic_y, pic_height)
+                        + caption_spacing,
+                ),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {
@@ -1140,7 +1150,13 @@ impl LayoutEngine {
                 }
             };
 
-            content_bottom = content_bottom.max(cap_y + caption_height);
+            // 흐름은 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
+            let band_y = if caption.direction == CaptionDirection::Bottom {
+                pic_y + pic_height + caption_spacing
+            } else {
+                cap_y
+            };
+            content_bottom = content_bottom.max(band_y + caption_height);
             let cell_ctx = super::CellContext {
                 in_textbox: false,
                 parent_para_index: para_index,

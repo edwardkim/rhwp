@@ -14,7 +14,6 @@
 use rhwp::document_core::PrintJobContext;
 use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile};
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType as Kind};
-use rhwp::renderer::PathCommand;
 use rhwp::DocumentCore;
 
 fn document() -> DocumentCore {
@@ -235,28 +234,29 @@ fn zero_width_picture_borders_only_use_fill_in_the_selected_print_job() {
     for op in ops {
         match op {
             PaintOp::Image { bbox, .. } => images.push(bbox),
-            PaintOp::Rectangle { rect, .. } => assert!(rect.print_picture_pen.is_none()),
-            PaintOp::Path { bbox, path }
-                if path.style.fill_color.is_some() && path.style.stroke_color.is_none() =>
-            {
-                assert_eq!(
-                    path.commands
-                        .iter()
-                        .filter(|c| matches!(c, PathCommand::ClosePath))
-                        .count(),
-                    2
-                );
-                borders.push(bbox);
+            PaintOp::Rectangle { bbox, rect } => {
+                assert!(rect.print_picture_pen.is_none());
+                if rect.picture_border
+                    && rect.style.fill_color.is_some()
+                    && rect.style.stroke_color.is_none()
+                {
+                    borders.push(bbox);
+                }
             }
             _ => {}
         }
     }
     assert_eq!(images.len(), 3);
-    assert_eq!(borders.len(), 3);
-    for (image, border) in images.into_iter().zip(borders) {
-        assert!(border.x <= image.x && border.y <= image.y);
-        assert!(border.x + border.width >= image.x + image.width);
-        assert!(border.y + border.height >= image.y + image.height);
+    // 그림마다 위·아래·왼쪽·오른쪽 띠가 그림의 변을 따라 놓이고 안쪽은 비워 둔다.
+    assert_eq!(borders.len(), 3 * 4);
+    for (image, bands) in images.into_iter().zip(borders.chunks(4)) {
+        let left = bands.iter().map(|b| b.x).fold(f64::MAX, f64::min);
+        let top = bands.iter().map(|b| b.y).fold(f64::MAX, f64::min);
+        let right = bands.iter().map(|b| b.x + b.width).fold(0.0, f64::max);
+        let bottom = bands.iter().map(|b| b.y + b.height).fold(0.0, f64::max);
+        assert!(left <= image.x && top <= image.y);
+        assert!(right >= image.x + image.width && bottom >= image.y + image.height);
+        assert!(bands.iter().all(|b| b.width.min(b.height) < 0.2));
     }
     doc.set_print_job_context(None);
     assert_eq!(print(&doc, 5), before);
