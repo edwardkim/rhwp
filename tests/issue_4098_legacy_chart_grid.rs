@@ -474,6 +474,19 @@ fn legacy_integer_chart_reads_series_and_keeps_double_patch_addresses_separate()
     let doc = rhwp::document_core::DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
     let svg = doc.render_page_svg_native(0).unwrap();
     assert!(!svg.contains("OLE 차트 미지원"));
+    // 인쇄본의 자동 눈금·오른쪽 범례와 숨긴 기본 제목을 함께 검사한다.
+    assert!(!svg.contains("차트 제목"));
+    assert!(!svg.contains("축 제목"));
+    for value in (0..=100).step_by(10) {
+        assert!(svg.contains(&format!(">{value}</text>")), "눈금 {value}");
+    }
+    for color in ["#73b1d1", "#cd6565", "#ebc452", "#90c968"] {
+        assert_eq!(
+            svg.matches(&format!("fill=\"{color}\"")).count(),
+            6,
+            "막대 다섯 개와 범례 표식"
+        );
+    }
     for label in ["행1", "행5", "열1", "열4"] {
         assert!(svg.contains(label), "차트 레이블 누락: {label}");
     }
