@@ -1,5 +1,5 @@
 //! 관계형: WMF 마스크의 색 선택과 비트 연산 계약.
-//! 주석 갱신: 2026-10-30T10:05:44+09:00; 직전 파일 커밋: 2026-10-30T02:17:47+09:00 (55d447871d).
+//! 주석 갱신: 2026-12-28T20:49:00+09:00; 직전 파일 커밋: 2026-10-30T19:50:11+09:00 (c417310cab).
 //! 합성 비트 연산과 기존 WMF 자원 관계 검사로 문서별 raw 시각 측정은 해당하지 않는다.
 //! 근거: tests/fixtures/wmf_monthly_trade_curve.wmf, src/wmf/converter/svg/ternary_raster_operator.rs.
 //! 합성 WMF와 기존 curve 바이트의 연산·자원 관계 검사이며 문서 전쪽 시각 측정은 별도다.
@@ -220,6 +220,52 @@ fn issue_6865_complete_mask_selects_brush_or_original_destination() {
     assert!(
         !curve.contains("height=\"162\" id=\"elem524\""),
         "마지막 XOR을 붉은 면으로 칠하지 않는다"
+    );
+}
+
+/// [#11082] 두 XOR 사이에 막대 도형을 따로 적은 차트는 막대마다 제 윤곽의 마스크를 갖는다.
+#[test]
+fn issue_11082_every_bar_between_two_xors_keeps_its_own_mask() {
+    let words = |values: &[i16]| values.iter().flat_map(|v| i16le(*v)).collect::<Vec<_>>();
+    let mut bytes = header();
+    for part in [
+        solid_brush((0xD9, 0xD9, 0xD9)),
+        dib_pattern_brush(1),
+        record(0x02FA, &words(&[5, 0, 0, 0, 0])), // PS_NULL 펜
+        select_object(0),
+        select_object(2),
+        brush_blit(PATINVERT),
+        record(0x0104, &u16le(9)), // R2_MASKPEN
+        select_object(1),
+        record(0x0324, &words(&[4, 12, 20, 22, 20, 22, 58, 12, 58])),
+        record(0x0538, &words(&[1, 4, 30, 30, 40, 30, 40, 58, 30, 58])),
+        record(0x0104, &u16le(13)), // R2_COPYPEN
+        select_object(0),
+        brush_blit(PATINVERT),
+        eof(),
+    ] {
+        bytes.extend_from_slice(&part);
+    }
+    let svg = to_svg(&bytes);
+    let doc = roxmltree::Document::parse(&svg).expect("SVG");
+    let hidden = |node: &roxmltree::Node| {
+        node.ancestors()
+            .any(|n| n.has_tag_name("defs") || n.has_tag_name("mask"))
+    };
+    let painted: Vec<_> = doc
+        .descendants()
+        .filter(|node| node.attribute("fill") == Some("#D9D9D9") && !hidden(node))
+        .collect();
+    let mut masks: Vec<_> = painted
+        .iter()
+        .map(|node| node.attribute("mask").expect("브러시 색은 마스크를 거친다"))
+        .collect();
+    masks.sort_unstable();
+    masks.dedup();
+    assert_eq!(
+        (painted.len(), masks.len()),
+        (2, 2),
+        "막대 둘, 마스크 둘:\n{svg}"
     );
 }
 
