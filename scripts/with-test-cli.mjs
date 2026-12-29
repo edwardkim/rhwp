@@ -111,6 +111,20 @@ function binaryIdentity(file) {
   return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
 }
 
+// On macOS, Node can silently fall back to a byte copy for COPYFILE_FICLONE.
+// The system cp can request a copy-on-write clone on the same volume.
+function copyReviewExecutable(source, destination) {
+  if (process.platform === 'darwin') {
+    if (fs.lstatSync(destination, { throwIfNoEntry: false })) {
+      throw new Error(`이미 존재하는 검토용 경로: ${destination}`);
+    }
+    const copy = spawnSync('/bin/cp', ['-c', '-n', path.resolve(source), path.resolve(destination)]);
+    if (!copy.error && copy.status === 0) return;
+  }
+  // EXCL also rejects partial files left by an interrupted cp.
+  fs.copyFileSync(source, destination, fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE);
+}
+
 // 대기열을 거치지 않은 다른 checkout의 cargo install도 공용 bin을 교체할 수 있다.
 // 한 번의 검토에만 쓰는 독립 실행 파일을 준비하고 테스트 뒤에도 내용을 대조한다.
 export function withReviewBinaries(paths, execute, parent = path.join(root, 'output', 'pr-review')) {
@@ -123,15 +137,16 @@ export function withReviewBinaries(paths, execute, parent = path.join(root, 'out
     for (const name of bins) {
       const file = path.join(dir, filename(name));
       hashes[name] = digest(paths[name]);
-      fs.copyFileSync(paths[name], file, fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE);
-      fs.accessSync(file, fs.constants.X_OK);
+      copyReviewExecutable(paths[name], file);
       pinned[name] = file;
     }
     function verify() {
       for (const name of bins) {
-        if (!fs.lstatSync(pinned[name]).isFile() || digest(pinned[name]) !== hashes[name]) {
+        const stat = fs.lstatSync(pinned[name]);
+        if (!stat.isFile() || stat.nlink !== 1 || digest(pinned[name]) !== hashes[name]) {
           throw new Error(`검토용 실행 파일이 바뀌었습니다: ${name}`);
         }
+        fs.accessSync(pinned[name], fs.constants.X_OK);
       }
     }
     for (const [name, expected] of originals) {

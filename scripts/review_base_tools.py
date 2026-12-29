@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -128,19 +129,38 @@ def check_compiled_sources(depfile, source, expected):
     return {"sources": expected, "depfile_sha256": digest(depfile)}
 
 
+def copy_build_file(source, destination):
+    """Publish independent files. macOS cp -c can clone without copying every byte."""
+    if os.path.lexists(destination):
+        raise FileExistsError(destination)
+    if sys.platform == "darwin":
+        try:
+            subprocess.run(["/bin/cp", "-c", "-p", "-n", os.path.abspath(source),
+                            os.path.abspath(destination)], check=True, capture_output=True)
+        except (OSError, subprocess.CalledProcessError):
+            if os.path.lexists(destination):
+                raise  # Never overwrite a partial result.
+        else:
+            info = os.lstat(destination)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                raise ValueError(f"Expected an independent build file: {destination}")
+            return destination
+    return shutil.copy2(source, destination)
+
+
 def copy_build(donor, stage, key):
     # A browser must observe this copy itself. Never import consumption records,
     # prior test results or other files next to the original build.
     check(donor, key)
     native = "rhwp.exe" if os.name == "nt" else "rhwp"
-    shutil.copy2(donor / native, stage / native)
-    shutil.copytree(donor / "pkg", stage / "pkg")
-    shutil.copy2(donor / "base.json", stage / "base.json")
+    copy_build_file(donor / native, stage / native)
+    shutil.copytree(donor / "pkg", stage / "pkg", copy_function=copy_build_file)
+    copy_build_file(donor / "base.json", stage / "base.json")
     (stage / "wasm").mkdir()
     for name in ("build.json", "build.log", "summary.md"):
         path = donor / "wasm" / name
         if path.is_file():
-            shutil.copy2(path, stage / "wasm" / name)
+            copy_build_file(path, stage / "wasm" / name)
 
 
 def matching_donor(args, canonical, key):

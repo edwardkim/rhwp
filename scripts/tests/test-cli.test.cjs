@@ -83,6 +83,18 @@ test('the relocated CLI set must match the archive and each original executable'
   assert.throws(() => loadBundle(dest), /아카이브 불일치/);
 });
 
+test('local CLI copies reject a replacement hard link even with identical bytes', async t => {
+  const { withReviewBinaries, selectBinaries } = await import('../with-test-cli.mjs');
+  const { dir, pkg, messages } = fixture(t);
+  const paths = selectBinaries(messages, pkg, dir);
+  assert.throws(() => withReviewBinaries(paths, pinned => {
+    fs.unlinkSync(pinned.rhwp);
+    fs.linkSync(paths.rhwp, pinned.rhwp);
+    return 0;
+  }, dir), /검토용 실행 파일/);
+  assert.equal(fs.readFileSync(paths.rhwp, 'utf8'), 'rhwp');
+});
+
 test('a local review pins three executable files and cleans up after a failed test', async t => {
   const { withReviewBinaries, selectBinaries } = await import('../with-test-cli.mjs');
   const { dir, pkg, messages } = fixture(t);

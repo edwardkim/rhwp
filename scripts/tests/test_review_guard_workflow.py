@@ -230,6 +230,33 @@ class ReviewBuildReuseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             base.prepare(self.args)
 
+    def test_mac_copy_fallback_never_overwrites_a_partial_file(self):
+        source = self.canonical / self.native
+        with patch.object(sys, "platform", "darwin"), \
+                patch.object(subprocess, "run", side_effect=FileNotFoundError()):
+            base.copy_build_file(source, self.dest)
+            self.assertFalse(self.dest.samefile(source))
+            self.assertEqual(self.dest.read_bytes(), b"native")
+            with self.assertRaises(FileExistsError):
+                base.copy_build_file(source, self.dest)
+
+        def interrupted(*args, **kwargs):
+            partial.write_bytes(b"partial")
+            raise subprocess.CalledProcessError(1, "cp")
+
+        partial = self.root / "partial"
+        with patch.object(sys, "platform", "darwin"), patch.object(subprocess, "run", side_effect=interrupted), \
+                self.assertRaises(subprocess.CalledProcessError):
+            base.copy_build_file(source, partial)
+        self.assertEqual(partial.read_bytes(), b"partial")
+
+    def test_mac_copy_rejects_a_hard_link_even_with_matching_bytes(self):
+        source = self.canonical / self.native
+        with patch.object(sys, "platform", "darwin"), \
+                patch.object(subprocess, "run", side_effect=lambda *args, **kwargs: os.link(source, self.dest)), \
+                self.assertRaisesRegex(ValueError, "independent"):
+            base.copy_build_file(source, self.dest)
+
     def test_queue_rechecks_conditions_and_uses_build_arriving_while_waiting(self):
         other = self.root / "pending"
         self.canonical.rename(other)
