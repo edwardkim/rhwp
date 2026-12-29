@@ -50,3 +50,22 @@ arm 크기: Picture 936 · Shape 245 · Equation 67 · Table 1,300. 2단계
 2단계와 동일: 기준 원장 생성 중 소스 동결, 커밋별 like-for-like 해시, 단계말 게이트
 (base 재생성 2종 → head 양 프로필 785쪽+mtime → lint·정책 → 전체 회귀, 빌드 잡 6).
 원인 불명 해시 불일치 시 중단, 조건 복제가 필요해지면 해당 국면 이동 포기.
+
+## 5. 3A 진행 기록 (2026-12-29)
+
+| 커밋 | 내용 | 결과 |
+| --- | --- | --- |
+| S1 | Equation arm(65줄) → `layout_partial_cell_inline_equation` | 명시 파라미터 11개 |
+| S2 | Shape arm(243줄) → `layout_partial_cell_inline_shape` | `PartialArmContext`(15)·`PartialArmCursors`(6) 도입 |
+| S3 | Picture arm(934줄) → `layout_partial_cell_inline_picture` | 문맥 +6·커서 +8 확장, P 전용 명시 20여 개 |
+| S4 | Table arm(1,298줄) → `layout_partial_cell_nested_table` | T 전용 명시 40여 개(자리표시 12종 타입 판명) |
+
+`layout_partial_table_cells` 6,265→**3,934줄**. 커밋마다 clippy 무경고·debug 785쪽 해시
+일치. 재발 함정과 대처: `..end_line` 범위·`..inner_area` 레코드 갱신(카탈로그 기지),
+루프 안 지역 `use`(VerticalAlign)의 미이동, DIAG 포맷 캡처 3종(지역 바인딩 삽입),
+`&mut` 파라미터의 재차용(`&mut *cell_node`), 스코프 밖 오탐 파라미터 3건(line_height·
+spacing_before·last_row — 컴파일러가 호출부 E0425로 검출, 철회). `table_layout.rs`에
+`StoredMixedOpeningCellFrame` 재수출 1줄 추가(line 67 선례).
+
+3B(셀 루프 전반부)·3C(`layout_partial_table_resolved` 2,810줄)는 작은 단위 회전
+원칙에 따라 후속 PR로 분리한다.
