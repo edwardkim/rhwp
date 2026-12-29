@@ -239,6 +239,34 @@ impl TypesetEngine {
                     end_row_height_override = Some(opening_rest);
                     return true;
                 }
+                // 같은 행의 일반 칸을 다 썼더라도 병합 칸에는 여러 쪽의 글줄이 남을 수 있다.
+                // 한 줄 이상 전진하는 경우에만 일반 칸의 완료 컷을 유지한 채 다시 나눈다.
+                if !fits
+                    && r == cursor_row
+                    && is_continuation
+                    && mt.allows_row_break_split()
+                    && can_intra_split
+                    && !start_cut_is_block
+                    && !start_cut.is_empty()
+                {
+                    if let Some(band) = layout_engine.carried_span_line_band(
+                        table,
+                        r,
+                        start_cut,
+                        start_row_height_override,
+                        &mt.row_heights,
+                        straddle_page_bands,
+                        opening_rest,
+                        styles,
+                    ) {
+                        consumed += cs_before + band;
+                        end_row = r + 1;
+                        end_row_height_override = Some(band);
+                        split_end_cut = start_cut.to_vec();
+                        split_end_limit = band;
+                        return false;
+                    }
+                }
                 if r == cursor_row || fits {
                     consumed += cs_before + h;
                     r += 1;
@@ -458,18 +486,35 @@ impl TypesetEngine {
                     if source_certified_band
                         || table::scan::row::retains_blank_tail(&probe, visible_height, rest)
                     {
-                        consumed += cs_before + rest;
+                        // 일반 칸은 한 줄이어도 이 행에서 끝나는 병합 칸은 글줄 경계에서
+                        // 끊긴다. 저장된 쪽 재시작이 있으면 원본 프레임의 수용량을 유지한다.
+                        let band = (!source_certified_band)
+                            .then(|| {
+                                layout_engine.stored_ending_span_line_band(
+                                    table,
+                                    r,
+                                    cursor_row,
+                                    start_cut,
+                                    start_row_height_override,
+                                    &mt.row_heights,
+                                    rest,
+                                    styles,
+                                )
+                            })
+                            .flatten()
+                            .filter(|height| *height >= visible_height && *height <= rest)
+                            .unwrap_or(rest);
+                        consumed += cs_before + band;
                         r += 1;
                         end_row = r;
-                        end_row_height_override = Some(rest);
-                        // 다음 조각은 같은 행의 full cut에서 재개해, 남은 빈
-                        // 밴드만 그린 뒤 다음 물리 행으로 넘어간다.
+                        end_row_height_override = Some(band);
+                        // 일반 칸은 완료 컷으로, 걸친 칸은 자기 유닛 경계로 이어받는다.
                         split_end_cut = probe.end_cut;
-                        split_end_limit = rest;
+                        split_end_limit = band;
                         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                             eprintln!(
                             "DIAG_SCAN RSPAN_BAND r={} limit={:.1} visible={:.1} declared={:.1}",
-                            r - 1, rest, visible_height, h
+                            r - 1, band, visible_height, h
                         );
                         }
                         return false;

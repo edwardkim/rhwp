@@ -946,6 +946,27 @@ fn hosts_only_tables(p: &Paragraph) -> bool {
     }) && has_table
 }
 
+/// [#11057] 줄 정보가 아예 없고 글줄에 참여하는 개체가 표 하나인 칸 문단.
+/// 글 앞·뒤의 직인 표는 중첩 높이 합산과 같이 제외한다. 자리차지 표나
+/// 다른 인라인 개체가 섞이면 한 표의 바깥 상자로 줄을 대표할 수 없다.
+pub(crate) fn single_unstored_inline_table_host(p: &Paragraph) -> bool {
+    let mut found = false;
+    p.line_segs.is_empty()
+        && p.controls.iter().all(|control| match control {
+            Control::ColumnDef(_) => true,
+            Control::Table(t) if t.common.treat_as_char && !found => {
+                found = true;
+                true
+            }
+            Control::Table(t) => {
+                crate::renderer::float_placement::nested_table_is_overlay(t)
+                    || crate::renderer::float_placement::nested_table_is_page_overlay(t)
+            }
+            _ => false,
+        })
+        && found
+}
+
 /// [#7418] 저장 줄 없는 빈 문단이 **TAC 표만** 품을 때 그 줄 뒤의 줄간격(px).
 ///
 /// TAC 표는 host 줄 안에 서서 줄 높이가 곧 표 상자다(`#2169` 가 host 몫을 0 으로 두고 표를
@@ -1037,9 +1058,10 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
         || !hosts_only_tables(p)
-        || p.controls
-            .iter()
-            .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char))
+        || (!single_unstored_inline_table_host(p)
+            && p.controls
+                .iter()
+                .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char)))
     {
         return None;
     }
@@ -4415,15 +4437,9 @@ let body_height=match nested_body_heights
                         stored_line_lead,
                         self.dpi,
                     );
-                    let bottom = if let Some(line) = group.line {
-                        let seg = &p.line_segs[line];
-                        let top =
-                            hwpunit_to_px(seg.vertical_pos.saturating_sub(para_top_hu), self.dpi);
-                        top + height
-                    } else {
-                        height
-                    };
-                    nested_h = nested_h.max(bottom);
+                    let top = group.top_hu(paragraphs, pidx, !self.session_edited && (self.is_native_hwp5 || self.hwpx_stored_layout))
+                        .map_or(0.0, |y| hwpunit_to_px(y.saturating_sub(para_top_hu), self.dpi));
+                    nested_h = nested_h.max(top + height);
                 }
     Ok(if nested_h <= 0.0 {
                     0.0

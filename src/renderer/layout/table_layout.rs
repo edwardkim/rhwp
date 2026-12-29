@@ -11963,7 +11963,8 @@ impl LayoutEngine {
             && (self.profile.get().hwp5_stored_pagination_layout()
                 || self.profile.get().hwpx_stored_layout()))
         .then(|| {
-            crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
+            // [#11059] 음수 이동도 칸 문단 맨 위에서 멈춘 표의 바깥 높이로 대조한다.
+            crate::renderer::float_placement::stored_cell_table_pushed_line_origin_hu(
                 &actx.cell.paragraphs,
                 actx.cp_idx,
                 &nested_table.common,
@@ -12195,7 +12196,14 @@ impl LayoutEngine {
                         || self.profile.get().hwpx_stored_layout())
                     && actx.para.controls.iter().any(|control| {
                         let common = match control {
-                            Control::Table(t) => &t.common,
+                            Control::Table(t) => {
+                                return crate::renderer::float_placement::stored_cell_table_pushed_line_origin_hu(
+                                    &actx.cell.paragraphs,
+                                    actx.cp_idx,
+                                    &t.common,
+                                )
+                                .is_some();
+                            }
                             Control::Picture(p) => &p.common,
                             Control::Shape(shape) => shape.common(),
                             _ => return false,
@@ -12325,6 +12333,10 @@ impl LayoutEngine {
                         hwpunit_to_px(10, self.dpi),
                     )
                     .is_some())
+                    // [#11057] 저장 줄이 없는 칸에서도 측정이 예약한 바깥
+                    // 상자의 위끝은 이미 배치된 줄 위끝이다.
+                    || (reflowed_first_unit
+                        && crate::renderer::height_measurer::single_unstored_inline_table_host(actx.para))
                     // 저장 글줄이 없는 닫힌 래퍼도 측정과 같은
                     // 원본 프레임이 TAC의 위 바깥여백을 소유한다.
                     || crate::renderer::height_measurer::unstored_tac_wrapper_shares_anchor_line(actx.table, actx.cell)
@@ -15867,12 +15879,17 @@ impl LayoutEngine {
                         stored_line_lead,
                         self.dpi,
                     );
-                    let top = if let Some(line) = group.line {
-                        let seg = &p.line_segs[line];
-                        hwpunit_to_px(seg.vertical_pos.saturating_sub(para_top_hu), self.dpi)
-                    } else {
-                        0.0
-                    };
+                    let top = group
+                        .top_hu(
+                            paragraphs,
+                            pidx,
+                            !self.profile.get().session_edited()
+                                && (self.profile.get().hwp5_stored_pagination_layout()
+                                    || self.profile.get().hwpx_stored_layout()),
+                        )
+                        .map_or(0.0, |y| {
+                            hwpunit_to_px(y.saturating_sub(para_top_hu), self.dpi)
+                        });
                     nested_h = nested_h.max(top + height);
                 }
                 if nested_h <= 0.0 {

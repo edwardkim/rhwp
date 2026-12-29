@@ -14,6 +14,8 @@ pub(crate) struct StoredLineLaneProbe {
     /// 첫 줄과 같은 `vertical_pos` 를 공유하는 저장 조각(개체 양옆 차선)의 가로 범위.
     /// 조각이 `FIRST_ROW_CAPACITY` 를 넘으면 `None` 이다.
     first_row: Option<([(i32, i32); FIRST_ROW_CAPACITY], usize)>,
+    /// 폭 0 앵커가 가리키는 문단 기준 자리차지 표의 실제 가로 범위(시작, 폭).
+    anchor_lane: Option<(i32, i32)>,
 }
 
 const FIRST_ROW_CAPACITY: usize = 4;
@@ -50,7 +52,37 @@ pub(crate) fn stored_line_lane_probe(para: &Paragraph) -> Option<StoredLineLaneP
         full_width,
         line_height: first.line_height,
         first_row: row_fits.then_some((row, row_len)),
+        anchor_lane: (first.segment_width == 0)
+            .then(|| stored_anchor_table_lane(para))
+            .flatten(),
     })
+}
+
+/// [#11059] 표가 흡수한 폭 0 줄은 글자 차선을 갖지 않는다. 이때만 앵커와
+/// 같은 문단 좌표계에 놓인 표의 바깥 상자로 옆 공간을 차지하는지 확인한다.
+fn stored_anchor_table_lane(para: &Paragraph) -> Option<(i32, i32)> {
+    use crate::model::control::Control;
+    use crate::model::shape::{HorzAlign, HorzRelTo, VertAlign};
+    let [Control::Table(table)] = para.controls.as_slice() else {
+        return None;
+    };
+    let common = &table.common;
+    if para.cell_format_vpos_dirty
+        || para.stored_text_partition_is_dirty()
+        || table.caption.is_some()
+        || !common.flow_with_text
+        || common.vert_align != VertAlign::Top
+        || common.horz_rel_to != HorzRelTo::Para
+        || common.horz_align != HorzAlign::Left
+        || !crate::renderer::empty_host_line_absorbed_by_topbottom_float(para, common)
+    {
+        return None;
+    }
+    let width = i32::try_from(common.width)
+        .ok()?
+        .checked_add(i32::from(table.outer_margin_left))?
+        .checked_add(i32::from(table.outer_margin_right))?;
+    Some((super::signed_hwpunit(common.horizontal_offset), width))
 }
 
 /// [#7548] 어울림(Square) 표 host 다음 문단의 저장 첫 줄이 표 옆 차선에서 시작하는가.
@@ -233,6 +265,13 @@ pub(crate) fn flanking_successor_host_advance_hu(
     let next = next?;
     let (row, row_len) = next.first_row?;
     let frame = StoredSquareTableBox::resolve(host, table)?;
+    if let Some((start, width)) = next.anchor_lane {
+        return (table.common.horz_rel_to == crate::model::shape::HorzRelTo::Para
+            && !host.cell_format_vpos_dirty
+            && i64::from(next.vertical_pos) == frame.host_end
+            && frame.flanked_by(next.vertical_pos, next.line_height, start, width))
+        .then_some(frame.host_advance);
+    }
     let row = &row[..row_len];
     // 한 줄이 상자 왼쪽·오른쪽 조각으로 나뉜 경우만 다룬다. 한쪽 차선만 쓰는 줄은 띠 한 칸
     // (`cs/sw`)으로 표현되어 기존 차선 흡수 경로가 저장 좌표로 놓는다.

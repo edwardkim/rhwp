@@ -122,7 +122,15 @@ pub fn build_cfb_with_root_clsid(
         root_clsid,
         &crate::storage::Unbounded,
         usize::MAX,
+        SectorLayout::DirectoryFirst,
     )
+}
+
+/// 중첩 OLE는 재포장 바이트를 유지한다. 바깥 HWP는 한컴 뷰어에서
+/// 전체 쪽이 확인된 재포장본처럼 FAT와 MiniFAT 뒤에 디렉터리를 둔다.
+pub(crate) enum SectorLayout {
+    DirectoryFirst,
+    AllocationTablesFirst,
 }
 
 pub(crate) fn build_cfb_with_storage<S: crate::storage::Storage>(
@@ -130,6 +138,7 @@ pub(crate) fn build_cfb_with_storage<S: crate::storage::Storage>(
     root_clsid: [u8; 16],
     storage: &S,
     maximum: usize,
+    layout: SectorLayout,
 ) -> Result<Vec<u8>, String>
 where
     S::Error: std::fmt::Display,
@@ -243,8 +252,26 @@ where
         difat_count = needed_difat.max(difat_count);
     }
 
-    let fat_start = non_meta_sectors;
-    let difat_start = fat_start + fat_count;
+    let (fat_start, mini_fat_start, dir_start) = match layout {
+        SectorLayout::DirectoryFirst => (non_meta_sectors, mini_fat_start, 0),
+        SectorLayout::AllocationTablesFirst => {
+            // 위에서 계산한 디렉터리·큰 스트림·루트의 상대 배치를 함께 옮긴다.
+            // 미니 스트림의 시작 번호는 루트 안의 상대 번호이므로 바꾸지 않는다.
+            let shift = fat_count + mini_fat_sector_count;
+            for entry in &mut entries {
+                if !entry.is_mini && !entry.data.is_empty() {
+                    entry.start_sector += shift;
+                }
+            }
+            let mini = if mini_fat_sector_count > 0 {
+                fat_count
+            } else {
+                ENDOFCHAIN
+            };
+            (0, mini, shift)
+        }
+    };
+    let difat_start = non_meta_sectors + fat_count;
     let total_sectors = non_meta_sectors + fat_count + difat_count;
 
     // 5. FAT 구축
@@ -265,8 +292,8 @@ where
 
     // 디렉토리 체인
     for i in 0..dir_sectors {
-        fat[i] = if i + 1 < dir_sectors {
-            (i + 1) as u32
+        fat[dir_start as usize + i] = if i + 1 < dir_sectors {
+            dir_start + (i + 1) as u32
         } else {
             ENDOFCHAIN
         };
@@ -329,6 +356,7 @@ where
     // 헤더 작성
     write_header(
         &mut output,
+        dir_start,
         fat_count,
         fat_start,
         mini_fat_start,
@@ -340,7 +368,7 @@ where
     // 디렉토리 엔트리 작성. 마지막 디렉토리 섹터의 빈 슬롯은 object type 0인
     // unallocated entry이면서 sibling/child ID가 모두 NOSTREAM이어야 한다.
     for i in entries.len()..dir_sectors * ENTRIES_PER_DIR_SECTOR {
-        let sector_idx = i / ENTRIES_PER_DIR_SECTOR;
+        let sector_idx = dir_start as usize + i / ENTRIES_PER_DIR_SECTOR;
         let entry_in_sector = i % ENTRIES_PER_DIR_SECTOR;
         let offset = 512 + sector_idx * SECTOR_SIZE + entry_in_sector * DIR_ENTRY_SIZE;
         output[offset + 68..offset + 72].copy_from_slice(&NOSTREAM.to_le_bytes());
@@ -348,7 +376,7 @@ where
         output[offset + 76..offset + 80].copy_from_slice(&NOSTREAM.to_le_bytes());
     }
     for (i, entry) in entries.iter().enumerate() {
-        let sector_idx = i / ENTRIES_PER_DIR_SECTOR;
+        let sector_idx = dir_start as usize + i / ENTRIES_PER_DIR_SECTOR;
         let entry_in_sector = i % ENTRIES_PER_DIR_SECTOR;
         let offset = 512 + sector_idx * SECTOR_SIZE + entry_in_sector * DIR_ENTRY_SIZE;
         write_dir_entry(&mut output, offset, entry);
@@ -670,6 +698,7 @@ fn build_balanced_tree(entries: &mut Vec<DirEntry>, sorted: &[usize]) -> u32 {
 /// CFB v3 헤더 (512바이트) 작성
 fn write_header(
     output: &mut [u8],
+    dir_start: u32,
     fat_count: u32,
     fat_start: u32,
     mini_fat_start: u32,
@@ -701,8 +730,8 @@ fn write_header(
     // Total FAT sectors
     output[44..48].copy_from_slice(&fat_count.to_le_bytes());
 
-    // First directory sector SID: 0 (항상 섹터 0부터)
-    output[48..52].copy_from_slice(&0u32.to_le_bytes());
+    // First directory sector SID
+    output[48..52].copy_from_slice(&dir_start.to_le_bytes());
 
     // Transaction signature: 0
     // output[52..56] — 이미 0
