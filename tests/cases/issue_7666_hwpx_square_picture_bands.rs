@@ -88,3 +88,51 @@ fn stored_rows_keep_the_same_wrap_relationships() {
         "../../samples/issue7666/hwpx_stored_lineseg_square_picture.hwpx"
     ));
 }
+
+/// 원본의 본문 폭을 두 배로 늘려 첫 단의 글줄 폭은 원래대로 둔다.
+/// 둘째 단과 간격의 비율만 바꿔 첫 단의 저장 전 투영이 안전한지 구분한다.
+fn two_column_picture(gap: u16) -> DocumentCore {
+    use std::io::{Cursor, Read, Write};
+
+    let original = include_bytes!("../../samples/issue7666/hwpx_no_lineseg_square_picture.hwpx");
+    let mut archive = zip::ZipArchive::new(Cursor::new(original)).unwrap();
+    let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for index in 0..archive.len() {
+        let mut file = archive.by_index(index).unwrap();
+        let name = file.name().unwrap().to_string();
+        if name != "Contents/section0.xml" {
+            out.raw_copy_file(file).unwrap();
+            continue;
+        }
+        let mut xml = String::new();
+        file.read_to_string(&mut xml).unwrap();
+        let old = r#"colCount="1" sameSz="1" sameGap="0"/>"#;
+        let new = format!(
+            r#"colCount="2" sameSz="0" sameGap="0"><hp:colSz width="16384" gap="{gap}"/><hp:colSz width="{}" gap="0"/></hp:colPr>"#,
+            16384 - gap
+        );
+        assert_eq!(xml.matches(old).count(), 1);
+        // 59528 HU 중 좌우 여백은 각 8504 HU. 42520 HU가 두 단의 첫 단 폭이다.
+        let xml = xml.replacen(r#"width="59528""#, r#"width="102048""#, 1);
+        let xml = xml.replace(old, &new);
+        out.start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        out.write_all(xml.as_bytes()).unwrap();
+    }
+    DocumentCore::from_bytes(&out.finish().unwrap().into_inner()).unwrap()
+}
+
+#[test]
+fn first_column_picture_rows_require_uniform_column_widths() {
+    for (gap, uniform) in [(0, true), (1024, false)] {
+        let core = two_column_picture(gap);
+        let paragraphs = &core.document().sections[0].paragraphs;
+        // 내어쓰기나 그림의 좌우 위치와 무관하게 다음 문단에 발행되는 줄만 비교한다.
+        for successor in [4, 7] {
+            assert_eq!(
+                paragraphs[successor].layout_float_band, uniform,
+                "두 단 사이 간격 {gap}, 후속 문단 {successor}"
+            );
+        }
+    }
+}

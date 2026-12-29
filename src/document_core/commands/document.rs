@@ -2776,7 +2776,13 @@ impl DocumentCore {
                 // #7666 HWPX를 열 때 만든 전폭 줄에는 아직 그림의 위치가 없다.
                 // 단 기준 어울림 그림은 문단 안과 다음 문단의 교차 줄까지 같은
                 // 배제 영역에서 계산한다. HWP의 다단 그림은 기존 조판 경로에 둔다.
+                // 단을 배정하기 전이라 첫 단 폭으로 투영한다. 단별 폭이 다르면
+                // 다음 단에 첫 단의 줄 구분을 고정하지 않는다.
                 let column_picture = hwpx_body
+                    && layout
+                        .column_areas
+                        .iter()
+                        .all(|area| area.width == column_width)
                     && host.controls.iter().any(|control| {
                         use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
                         matches!(control, Control::Picture(picture)
