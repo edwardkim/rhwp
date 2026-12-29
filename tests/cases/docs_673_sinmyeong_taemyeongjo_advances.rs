@@ -73,6 +73,20 @@ fn docs_673_text_after_a_leading_hyphen_starts_one_em_later() {
     );
 }
 
+/// 5쪽의 한점 리더가 앞의 하이픈을 기호 슬롯으로 끌어가면 첫 글자가 오른쪽으로 밀린다.
+#[test]
+fn docs_673_a_later_symbol_does_not_change_the_leading_hyphen_advance() {
+    let core = open(SCOPE);
+    let simple = at(&core, "-미생물");
+    let dotted = at(&core, "-냉․온수기");
+    let plain_gap = simple[1] - simple[0];
+    let dotted_gap = dotted[1] - dotted[0];
+    assert!(
+        (dotted_gap - plain_gap).abs() <= 0.5,
+        "기호 없는 줄 {plain_gap:.2}px, 한점 리더가 있는 줄 {dotted_gap:.2}px"
+    );
+}
+
 /// 굵은 표지 날짜도 원 글꼴의 숫자 폭에 굵기 전진을 더한다. 기대 간격은 인쇄본의 두 `2` 원점 차이다.
 #[test]
 fn docs_673_bold_cover_date_uses_the_source_digit_advances() {

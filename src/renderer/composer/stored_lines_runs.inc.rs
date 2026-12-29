@@ -672,6 +672,9 @@ pub(crate) fn find_active_char_shape_visible(
     active_id
 }
 
+/// 기호 언어 슬롯([`detect_lang_category`] 의 5).
+const SYMBOL_LANG: usize = 5;
+
 /// TextRun 목록을 언어 카테고리 경계에 따라 세분화한다.
 ///
 /// 동일 CharShape 내에서도 한글→영문 전환 시 별도 Run으로 분리하여
@@ -702,11 +705,21 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
         // The predicate is pure. Evaluate the shared all-zero condition once,
         // rather than scanning the whole run for every leading Korean scalar.
         let all_default_lang = chars.iter().all(|&c| detect_lang_category(c) == 0);
-        let initial_lang = chars
+        let first_other = chars
             .iter()
-            .map(|&c| detect_lang_category(c))
-            .find(|&lang| lang != 0 || all_default_lang)
-            .unwrap_or(0);
+            .position(|&c| all_default_lang || detect_lang_category(c) != 0);
+        let initial_lang = first_other
+            .map(|index| (index, detect_lang_category(chars[index])))
+            // 뒤쪽 기호는 한글보다 앞선 머리 구두점의 언어를 정하지 않는다. 한/글 2020 은
+            // `- 이러한 … 제․개정이` 의 `- ` 를 기호 없는 줄의 `- ` 와 같은 한글 글꼴로 놓는다
+            // (문서 이슈 #866 113쪽). 머리가 공백뿐인 줄은 확인한 인쇄본이 없어 그대로 둔다.
+            .filter(|&(index, lang)| {
+                let head = chars[..index].iter().take_while(|&&c| is_lang_neutral(c));
+                lang != SYMBOL_LANG
+                    || head.clone().count() == index
+                    || head.clone().all(|c| c.is_whitespace())
+            })
+            .map_or(0, |(_, lang)| lang);
 
         let mut current_lang = initial_lang;
         let mut current_start = 0;
