@@ -268,3 +268,45 @@ fn docs_875_reference_brackets_keep_symbol_slot_before_korean_text() {
         assert_eq!(runs[1].lang_index, if lang == 5 { 0 } else { 5 }, "{text}");
     }
 }
+
+/// 34쪽부터의 OLE 차트와 같은 단일 그림 표기 및 WMF 브러시 구조를 검사한다.
+/// 8×8 검은 RGB 무늬와 문자만 합성했다. 실제 차트의 색과 위치는 Studio에서 대조한다.
+#[test]
+fn docs_875_canvaskit_admits_only_bounded_chart_images() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
+    use rhwp::renderer::canvaskit_policy::{
+        analyze_canvaskit_replay_plan, CanvasKitReplayMode, CanvasKitReplayStatus,
+    };
+    use rhwp::renderer::render_tree::RawSvgNode;
+    let bounds = BoundingBox::new(0.0, 0.0, 100.0, 50.0);
+    let direct = |fragment: String| {
+        let op = PaintOp::raw_svg(bounds, RawSvgNode::new(fragment));
+        let tree = PageLayerTree::new(100.0, 50.0, LayerNode::leaf(bounds, None, vec![op]));
+        let plan = analyze_canvaskit_replay_plan(&tree, CanvasKitReplayMode::Default);
+        plan.items[0].status == CanvasKitReplayStatus::Direct
+    };
+    let wrap = |svg: &str| {
+        let data = base64::engine::general_purpose::STANDARD.encode(svg);
+        format!(
+            r#"<image x="0.00" y="0.00" width="100.00" height="50.00" preserveAspectRatio="none" xlink:href="data:image/svg+xml;base64,{data}" href="data:image/svg+xml;base64,{data}"/>"#
+        )
+    };
+    let tile = r#"<image height="8" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAADElEQVR4nGNgGB4AAADIAAGtQHYiAAAAAElFTkSuQmCC" width="8" x="0" y="0"></image>"#;
+    let svg = format!(
+        r#"<svg height="50" width="100" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="a">{tile}</pattern></defs><text font-family="&apos;돋움&apos;"><tspan x="7">&amp;</tspan></text></svg>"#
+    );
+    assert!(direct(wrap(&svg)));
+    assert!(!direct(wrap(&svg).replace(" href=", " transform=")));
+    assert!(!direct(wrap(&svg).replace("/>", "/><path/>")));
+    for invalid in [
+        svg.replace("data:image/png", "data:image/svg+xml"),
+        svg.replace("iVBOR", "aVBOR"),
+        svg.replace(tile, &tile.repeat(65)),
+        svg.replace(tile, r#"<image href="https://example.invalid/a"/>"#),
+        svg.replace("&apos;", "&#39;"),
+        svg.replace("&amp;", "&#x41;"),
+        svg.replace("&amp;", "<script/>"),
+    ] {
+        assert!(!direct(wrap(&invalid)));
+    }
+}
