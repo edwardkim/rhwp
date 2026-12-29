@@ -99,7 +99,7 @@ fn docs_626_unsplit_table_stays_whole_and_sends_its_notes_forward() {
     for note in [
         "주요이슈:손상은",
         "새로운관심항목으로",
-        "jointregressiongraph",
+        "절단값으로변화량을",
     ] {
         assert!(!shown(&first.root).contains(note), "{note}");
         assert_eq!(shown(&second.root).matches(note).count(), 1, "{note}");
