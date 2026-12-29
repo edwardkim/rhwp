@@ -10,6 +10,9 @@ use super::{FontMetric, LatinRange};
 #[path = "font_metric_legacy_konghan.rs"]
 mod konghan;
 
+#[path = "font_metric_legacy_graphic.rs"]
+mod graphic;
+
 #[path = "font_metric_legacy_system.rs"]
 mod system;
 
@@ -246,7 +249,7 @@ static SINMYEONG_TAEMYEONGJO: [u16; 95] = [
     500, 1000,
 ];
 
-pub(super) static METRICS: [FontMetric; 13] = [
+pub(super) static METRICS: [FontMetric; 15] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -348,6 +351,8 @@ pub(super) static METRICS: [FontMetric; 13] = [
     konghan::METRIC,
     system::METRIC,
     hollyhock::METRIC,
+    graphic::TAEGRAPHIC,
+    graphic::HANYANG,
 ];
 
 /// HFT로 해소한 선언 face에만 원본 프로그램의 메트릭 이름을 공급한다.
@@ -362,6 +367,8 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 순명조" => Some("신명 순명조 (HFT)"),
         "신명 중명조" => Some("신명 중명조 (HFT)"),
         "신명 태명조" => Some("신명 태명조 (HFT)"),
+        "신명 태그래픽" => Some("신명 태그래픽 (HFT)"),
+        "한양그래픽" => Some("한양그래픽 (HFT)"),
         "신명 신문명조" => Some("신명 신문명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
