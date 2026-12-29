@@ -110,8 +110,9 @@ fn coanchored_picture_stack_shift(
     };
     let top = own.y - hwpunit_to_px(i32::from(current.common.margin.top), dpi);
     let bottom = own.y + own.height;
-    // 앞 그림들이 이미 이룬 스택의 (위끝, 아래끝).
-    let stack = children[..first]
+    // 컨트롤 순서는 세로 위치 순서와 다를 수 있다. 띄어 놓은 두 그림 사이의
+    // 빈 공간은 점유하지 않는다. 한 그림을 피한 뒤 다음 그림과 겹치면 다시 내린다.
+    let mut bands: Vec<_> = children[..first]
         .iter()
         .filter_map(|node| {
             let sibling = stacks(owner(node).filter(|ci| *ci < control_index)?)?;
@@ -122,13 +123,18 @@ fn coanchored_picture_stack_shift(
                 + hwpunit_to_px(i32::from(sibling.common.margin.bottom), dpi);
             overlaps.then_some((node.bbox.y, end))
         })
-        .reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)));
-    match stack {
-        Some((stack_top, stack_end)) if top + 0.5 < stack_end && stack_top + 0.5 < bottom => {
-            stack_end - top
+        .collect();
+    bands.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut shift = 0.0;
+    for (start, end) in bands {
+        if start + 0.5 >= bottom + shift {
+            break;
         }
-        _ => 0.0,
+        if top + shift + 0.5 < end {
+            shift = end - top;
+        }
     }
+    shift
 }
 
 impl LayoutEngine {
