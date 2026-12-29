@@ -40,6 +40,7 @@ hwp5rb	biz_plan.hwp	sections[].paragraphs[].controls[].cells[].list_header_width
 hwp5rb	byeolpyo1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	25
 hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	142
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
+hwp5rb	docs646/aluminium-research-brief.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	14
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
