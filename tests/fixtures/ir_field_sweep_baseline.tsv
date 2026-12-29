@@ -49,6 +49,16 @@ hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].control
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	1
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].img_dim[]	2
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].img_dim[]	42
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].paragraphs[].controls[].img_dim[]	10
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].paragraphs[].controls[].raw_picture_extra.len	5
+hwp5rb	docs767/dual-use-technology-proposal.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	21
+hwp5rb	docs767/heritage-science-summary.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs767/heritage-science-summary.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs767/livestock-heritage-survey-proposal.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs767/livestock-heritage-survey-proposal.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
