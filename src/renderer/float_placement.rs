@@ -3460,6 +3460,35 @@ pub(crate) fn cell_wrap_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     }
 }
 
+/// 저장 줄이 바깥 여백 상자의 오른쪽에서 시작하는 칸 안 어울림 그림의 잉크 원점(HU).
+/// 저장 `horzOffset`·`vertOffset` 은 여백 상자의 왼쪽 위를 가리키므로 그림은 왼쪽·위
+/// 여백만큼 안쪽이다. 저장 줄 시작이 상자 너비와 맞지 않으면 `None` 이다.
+pub(crate) fn stored_cell_square_picture_margin_origin_hu(
+    para: &Paragraph,
+    common: &CommonObjAttr,
+) -> Option<(i32, i32)> {
+    if common.treat_as_char
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || !matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
+        || common.horz_align != HorzAlign::Left
+    {
+        return None;
+    }
+    let left = i32::from(common.margin.left);
+    let right = i32::from(common.margin.right);
+    if left <= 0 {
+        return None;
+    }
+    let box_right =
+        signed_hwpunit(common.horizontal_offset) + left + signed_hwpunit(common.width) + right;
+    para.line_segs
+        .first()
+        .is_some_and(|line| (line.column_start - box_right).abs() <= 4)
+        .then_some((left, i32::from(common.margin.top)))
+}
+
 /// 문단 기준 위쪽에 붙은 글 앞·뒤 개체를 쪽 영역 안으로 제한하면
 /// 음수 오프셋은 문단 위끝까지 적용한다. 자유 배치의 저장 오프셋은 보존한다.
 pub(crate) fn para_overlay_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
@@ -13373,7 +13402,21 @@ pub(crate) fn absolute_table_vertical_geometry(
     height: f64,
     dpi: f64,
 ) -> (f64, f64) {
-    let offset = hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi);
+    // 쪽 아래에 맞춘 표의 음수 오프셋은 본문 아래로 밀어내는 값이다. '쪽 영역 안으로 제한'이면
+    // 바깥 상자는 본문 아래끝을 넘지 않는다(한/글 2020: 안산시 지역보건의료계획 결과보고 1쪽
+    // 부서명 표 — 오프셋 -291HU, 바깥 상자 아래끝 = 본문 아래끝).
+    let offset_hu = signed_hwpunit(table.common.vertical_offset);
+    let keeps_inside_body = table.common.flow_with_text
+        && table.common.vert_rel_to == VertRelTo::Page
+        && table.common.vert_align == VertAlign::Bottom;
+    let offset = hwpunit_to_px(
+        if keeps_inside_body {
+            offset_hu.max(0)
+        } else {
+            offset_hu
+        },
+        dpi,
+    );
     let top_margin = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let bottom_margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let top = match table.common.vert_align {

@@ -1530,8 +1530,14 @@ impl LayoutEngine {
         // 비켜 가지 않는 배치라 조판 점유는 바뀌지 않는다.
         let overlay_offset =
             crate::renderer::float_placement::para_overlay_vertical_offset_hu(common);
-        let clamps_negative_offset =
-            clamp_negative_para_offset || overlay_offset != common.vertical_offset as i32;
+        // 자리차지 도형·묶음도 자리차지 그림(#8852)과 같은 규칙이다. 본문 흐름은 이미 오프셋을
+        // 0 으로 보고 예약하므로 그리는 자리만 앵커 줄로 맞춘다(한/글 2020: 우체국보험 노인
+        // 요양사업 검토 65쪽 그림 두 장 묶음 — 오프셋 -1330HU, 묶음 위끝 94.5px = 본문 위끝).
+        let topbottom_offset =
+            crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common);
+        let clamps_negative_offset = clamp_negative_para_offset
+            || overlay_offset != common.vertical_offset as i32
+            || topbottom_offset != common.vertical_offset as i32;
         let adjusted_common;
         let common_for_position = if self_displacement_offset
             || clamps_negative_offset

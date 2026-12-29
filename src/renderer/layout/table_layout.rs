@@ -9001,6 +9001,15 @@ impl LayoutEngine {
                     };
                     let om_l =
                         crate::renderer::float_placement::overlay_table_outer_margin_left_hu(table)
+                            // 용지 기준 표와 같이 쪽 기준 왼쪽 정렬 자리차지 표도 저장
+                            // 오프셋 안쪽에 바깥여백을 한 번 둔다(한/글 2020: 안산시 지역보건
+                            // 의료계획 결과보고 1쪽 결재 표 왼 괘선 = 본문 + 140HU).
+                            .or_else(|| {
+                                (table.common.vert_rel_to == VertRelTo::Page
+                                    && table.common.text_wrap == TextWrap::TopAndBottom
+                                    && horz_align == HorzAlign::Left)
+                                    .then_some(i32::from(table.outer_margin_left))
+                            })
                             .filter(|_| !topbottom_outer_margin_already_applied)
                             .map(|hu| hwpunit_to_px(hu, self.dpi))
                             .unwrap_or(0.0);
@@ -11218,8 +11227,28 @@ impl LayoutEngine {
                 pic_y,
                 self.dpi,
             );
-            let pic_x = pic_x + picture_box.map_or(0.0, |frame| frame.margin_left);
-            let pic_y = pic_y + picture_box.map_or(0.0, |frame| frame.margin_top);
+            // 저장 줄이 글을 그림 옆으로 밀어낸 칸의 어울림 그림도 본문 그림처럼 오프셋이
+            // 바깥 여백 상자의 원점이다. 저장 줄 시작(`오프셋 + 왼쪽 여백 + 너비 + 오른쪽
+            // 여백`)이 그 상자를 적는다(한/글 2020: 안산시 지역보건의료계획 결과보고 1쪽
+            // 로고 — 10931 + 852 + 5935 + 852 = 줄 시작 18570).
+            let square_margin = picture_box
+                .is_none()
+                .then(|| {
+                    crate::renderer::float_placement::stored_cell_square_picture_margin_origin_hu(
+                        actx.para,
+                        &pic.common,
+                    )
+                })
+                .flatten()
+                .unwrap_or((0, 0));
+            let pic_x = pic_x
+                + picture_box.map_or(hwpunit_to_px(square_margin.0, self.dpi), |frame| {
+                    frame.margin_left
+                });
+            let pic_y = pic_y
+                + picture_box.map_or(hwpunit_to_px(square_margin.1, self.dpi), |frame| {
+                    frame.margin_top
+                });
             // 글줄을 가진 저장 줄 없는 호스트의 그림은 측정·정렬과 같은 칸 프레임의
             // 자리(문단 원점 + 세로 오프셋)에 놓는다.
             let (pic_x, pic_y) = actx

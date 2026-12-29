@@ -1493,7 +1493,11 @@ pub(crate) fn stored_leading_topbottom_advance(
 /// 상한은 Task #1811 과 같은 계약이다 — 쪽-상대 증거인 `vpos ≤ spacing_before` 만 쓰고
 /// 누적축 인코딩(`vpos ≫ spacing_before`)은 쪽-상대 증거가 아니므로 종전대로 버린다.
 /// 합성 사다리(`TAG_IMPLEMENTATION_PROPERTY`)도 증거가 아니다.
-fn tac_column_top_stored_vpos_px(para: &Paragraph, spacing_before: f64, dpi: f64) -> Option<f64> {
+pub(crate) fn tac_column_top_stored_vpos_px(
+    para: &Paragraph,
+    spacing_before: f64,
+    dpi: f64,
+) -> Option<f64> {
     let seg = para.line_segs.first()?;
     if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
         return None;
@@ -4812,6 +4816,7 @@ mod note_reference;
 pub(crate) use note_reference::note_reference_advance;
 mod note_separator;
 pub(crate) mod numbering_flow;
+mod opening_tac_lead;
 mod paragraph_border;
 mod paragraph_layout;
 mod picture_border;
@@ -9420,6 +9425,19 @@ impl LayoutEngine {
 
         self.prime_column_layout_env(layout);
         self.column_is_endnote_flow.set(col_content.endnote_flow);
+        // 단을 연 글자처럼 표가 내려온 거리를 뒤 저장 줄의 확정 자리에도 반영한다.
+        let opening_tac_lead = (!self.profile.get().session_edited()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout()))
+        .then(|| opening_tac_lead::resolve(col_content, paragraphs, styles, self.dpi))
+        .flatten();
+        let (inline_placements, stored_paragraph_flow_ends) = opening_tac_lead.as_ref().map_or(
+            (
+                &col_content.inline_placements,
+                &col_content.stored_paragraph_flow_ends,
+            ),
+            |lead| (&lead.inline_placements, &lead.paragraph_flow_ends),
+        );
 
         // TopAndBottom 글상자/표/이미지의 앵커 문단별 예약 높이 목록
         let mut shape_reserved = self.calculate_shape_reserved_heights(
@@ -9699,7 +9717,7 @@ impl LayoutEngine {
         .then(|| {
             super::float_placement::restarted_tac::accepted_column_origin(
                 &col_content.items,
-                &col_content.inline_placements,
+                inline_placements,
                 paragraphs,
                 styles,
                 self.dpi,
@@ -10276,7 +10294,7 @@ impl LayoutEngine {
                         prev_tac_seg_applied,
                         column_wrap_around_paras,
                         &col_content.wrap_anchors,
-                        &col_content.inline_placements,
+                        inline_placements,
                         &col_content.inline_flow_plans,
                         &col_content.computed_paragraphs,
                         &col_content.host_compositions,
@@ -10812,8 +10830,7 @@ impl LayoutEngine {
                         else {
                             return None;
                         };
-                        let end = col_content
-                            .inline_placements
+                        let end = inline_placements
                             .get(&(*para_index, *control_index))?
                             .advance_end?;
                         let para = paragraphs.get(item_para)?;
@@ -11355,8 +11372,7 @@ impl LayoutEngine {
                         matches!(col_content.items.first(), Some(PageItem::Table {
                             para_index, control_index,
                         }) if *para_index == item_para && *control_index == frame.control)
-                            && col_content
-                                .inline_placements
+                            && inline_placements
                                 .get(&(item_para, frame.control))
                                 .is_some_and(|placement| placement.y.abs() <= self.dpi / 7200.0)
                     });
@@ -12387,7 +12403,7 @@ impl LayoutEngine {
                     item_para,
                     y_before_vpos_adjust,
                     y_offset,
-                    col_content.stored_paragraph_flow_ends.get(&item_para),
+                    stored_paragraph_flow_ends.get(&item_para),
                     col_content
                         .paragraph_float_placements
                         .iter()
@@ -12420,7 +12436,7 @@ impl LayoutEngine {
                 prev_tac_seg_applied,
                 column_wrap_around_paras,
                 &col_content.wrap_anchors,
-                &col_content.inline_placements,
+                inline_placements,
                 &col_content.inline_flow_plans,
                 &col_content.computed_paragraphs,
                 &col_content.host_compositions,
@@ -12887,7 +12903,7 @@ impl LayoutEngine {
                             | PageItem::PartialTable { .. }
                     )
                 {
-                    if let Some(&end) = col_content.stored_paragraph_flow_ends.get(&item_para) {
+                    if let Some(&end) = stored_paragraph_flow_ends.get(&item_para) {
                         // fit이 수용한 단 상대 끝이다. 분할 표 뒤에는 paint의
                         // lazy 기준이 아직 없거나 다른 기준으로 재생성될 수 있다.
                         // 그 기준으로 저장 사다리를 다시 투영하지 않는다.
@@ -13146,8 +13162,7 @@ impl LayoutEngine {
                 PageItem::Table {
                     para_index,
                     control_index,
-                } => col_content
-                    .inline_placements
+                } => inline_placements
                     .get(&(*para_index, *control_index))
                     .and_then(|placement| placement.stored_column_frame),
                 _ => None,
@@ -13273,9 +13288,7 @@ impl LayoutEngine {
                     .ladder_band_tables
                     .contains(&(*para_index, *control_index))
                     || (!line_ends_inside_table
-                        && col_content
-                            .inline_placements
-                            .contains_key(&(*para_index, *control_index)))
+                        && inline_placements.contains_key(&(*para_index, *control_index)))
                 {
                     let content_bottom = self.last_item_content_bottom.get();
                     if content_bottom.is_finite() {
@@ -13416,7 +13429,7 @@ impl LayoutEngine {
                 prev_tac_seg_applied: false,
                 wrap_around_paras: column_wrap_around_paras,
                 wrap_anchors: &col_content.wrap_anchors,
-                inline_placements: &col_content.inline_placements,
+                inline_placements,
                 inline_flow_plans: &col_content.inline_flow_plans,
                 computed_paragraphs: &col_content.computed_paragraphs,
                 host_compositions: &col_content.host_compositions,
@@ -19025,7 +19038,33 @@ impl LayoutEngine {
                                     self.dpi,
                                 )
                         );
-                    let gap = if stack_closes_at_outer_box || host_line_above_absolute_band {
+                    // 쪽·용지 기준 표의 host 줄이 표 뒤에 자기 항목으로 이어지면 줄높이와
+                    // 줄간격은 그 항목이 전진한다. 표가 줄간격을 먼저 더하면 두 번 센다
+                    // (한/글 2020: 안산시 지역보건의료계획 결과보고 1쪽 — 결재 표 띠 아래끝
+                    // 33171 = host 줄 저장 vpos, 뒤 상자 위 괘선이 종전 6.6px 낮았다).
+                    let absolute_host_line_follows = !is_tac
+                        && host_line_item_follows
+                        && matches!(
+                            para.controls.get(control_index),
+                            Some(Control::Table(table))
+                                if crate::renderer::float_placement::absolute_topbottom_table_band_bottom_px(
+                                    table,
+                                    layout.body_area.y,
+                                    layout.body_area.height,
+                                    self.current_page_height.get(),
+                                    self.dpi,
+                                )
+                                .is_some_and(|band_bottom| {
+                                    let stored_top =
+                                        col_area.y + hwpunit_to_px(seg.vertical_pos, self.dpi);
+                                    (stored_top - band_bottom).abs() <= 0.5
+                                        && (y_offset - band_bottom).abs() <= 0.5
+                                })
+                        );
+                    let gap = if stack_closes_at_outer_box
+                        || host_line_above_absolute_band
+                        || absolute_host_line_follows
+                    {
                         0
                     } else if square_reserved_above {
                         // [#4533 ⑥] 위-예약 Square: 앵커·후속 문단 vpos 가 동일
