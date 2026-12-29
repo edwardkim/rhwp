@@ -1,9 +1,10 @@
 //! 고정형·관계형. 문서 #673의 신명 태명조 영문·숫자 전진과 줄 머리 `- ` 뒤 글자 자리를 검사한다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
+//! 주석 갱신 2026-12-29T11:33:55+09:00 (새 파일).
 //! 고정형은 전체 쪽수와 한글 2020 인쇄본에서 잰 글자 간격(±2px)이고, 관계형은 글자 폭끼리의 비율이다.
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 측정 2026-12-29, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! water-dispenser-scope.hwp: 전체 8쪽(한글 2020 인쇄본과 같음).
-//!   수치는 전체 측정 뒤 채운다.
+//!   대상 쪽 Native / fresh WASM: 1쪽 99.91 / 99.91, 4쪽 100.00 / 100.00, 5쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.91(1쪽), fresh WASM 99.91(1쪽).
 //! sinmyeong-taemyeongjo-ascii.hwp는 위 문서의 네 줄을 ASCII 94자로 바꾼 글자 폭 시험 문서이며 시각 측정 대상이 아니다.
 //! 증거: mydocs/pr/assets/issue_673_sinmyeong_taemyeongjo/
 #![cfg(not(target_arch = "wasm32"))]
