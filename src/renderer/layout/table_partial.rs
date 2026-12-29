@@ -753,6 +753,36 @@ fn expand_fragment_cell_clip_for_owned_bottom_lines(
     flow_bottoms
 }
 
+/// 분할 표 셀 컨트롤 arm의 읽기 전용 공유 문맥(#11046 3단계).
+/// 2단계 `CellParaArmContext`의 분할 경로 판본으로, 값은 이동 전 지역 변수와 같다.
+struct PartialArmContext<'a> {
+    para: &'a crate::model::paragraph::Paragraph,
+    cell_context: &'a CellContext,
+    inner_area: &'a LayoutRect,
+    cut_units: Option<(usize, usize)>,
+    start_line: usize,
+    end_line: usize,
+    para_alignment: Alignment,
+    para_indent: f64,
+    para_margin_left: f64,
+    para_y_before_compose: f64,
+    picture_paragraph_origin: f64,
+    tac_line_widths: &'a [f64],
+    unstored_tac_rows: &'a [crate::renderer::TacObjectStackSlot],
+    unstored_tac_row_tops: &'a [f64],
+    visible_non_inline_controls: bool,
+}
+
+/// 분할 표 셀 컨트롤 arm이 공유하는 가변 커서 묶음(#11046 3단계).
+struct PartialArmCursors<'a> {
+    para_y: &'a mut f64,
+    inline_x: &'a mut f64,
+    inline_line_start: &'a mut f64,
+    inline_tac_line: &'a mut usize,
+    inline_tac_y: &'a mut f64,
+    rendered_top_and_bottom_non_inline: &'a mut bool,
+}
+
 impl LayoutEngine {
     /// 부모 내용 컷이 새 자식 행의 물리 경계를 가리키는 열을 반환한다.
     fn nested_row_cut_frame_columns(
@@ -1176,6 +1206,275 @@ impl LayoutEngine {
                 ),
         );
         cell_node.children.push(eq_node);
+    }
+
+    /// 분할 표 셀 컨트롤 루프의 도형(Shape) arm(#11046 3단계 이동).
+    /// return은 이동 전 continue와 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn layout_partial_cell_inline_shape(
+        &self,
+        tree: &mut PageLayoutContext,
+        table_node: &mut RenderNode,
+        cell_node: &mut RenderNode,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        bin_data_content: &[BinDataContent],
+        clamp_header_negative_para_offset: bool,
+        shape: &crate::model::shape::ShapeObject,
+        section_index: usize,
+        para_index: usize,
+        control_index: usize,
+        cell_idx: usize,
+        cp_idx: usize,
+        ctrl_idx: usize,
+        pctx: &PartialArmContext<'_>,
+        cursors: PartialArmCursors<'_>,
+        paper_owned_by_first_fragment: impl Fn(&crate::model::shape::CommonObjAttr) -> bool,
+    ) {
+        if paper_owned_by_first_fragment(shape.common()) {
+            return;
+        }
+        // TextBox를 포함한 Shape는 한 control이 여러 physical
+        // fragment에 걸쳐 내부 문단을 이어 그릴 수 있다. Picture의
+        // entry-only owner 규칙을 Shape에 적용하면 뒤 fragment의
+        // 잔여 TextBox가 통째로 사라진다(rowbreak p17).
+        // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
+        let owns_overlay_anchor = pctx.start_line == 0
+            && pctx.end_line > pctx.start_line
+            && (matches!(
+                shape.common().text_wrap,
+                crate::model::shape::TextWrap::InFrontOfText
+                    | crate::model::shape::TextWrap::BehindText
+            ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                shape.common(),
+            ));
+        // 흐름을 전진시키지 않는 겹침 개체는 첫 원본 줄에 속한다.
+        // 존재하지 않는 높이 예약에 속한 것으로 처리하지 않는다.
+        if !shape.common().treat_as_char
+            && pctx.cut_units.is_some()
+            && !pctx.visible_non_inline_controls
+            && !owns_overlay_anchor
+        {
+            return;
+        }
+        if shape.common().treat_as_char {
+            // 글줄이 예약한 위치에는 앞 텍스트, 문단 여백과
+            // 실제 소유 줄의 기준선이 포함된다. 온전한 셀과
+            // 같이 그 결과를 소비하고, 등록 없는 경로만
+            // 기존 순차 배치를 사용한다.
+            let shape_w =
+                hwpunit_to_px(shape.common().width as i32, self.dpi);
+            let occupied_width = hwpunit_to_px(
+                crate::renderer::composer::inline_shape_occupied_size_hu(
+                    shape,
+                )
+                .0,
+                self.dpi,
+            );
+            let (margin_left, _, margin_top, _) =
+                super::paragraph_layout::tac_object_outer_margins_px(
+                    shape.common(),
+                    self.dpi,
+                );
+            let unstored_slot_row = pctx.unstored_tac_rows
+                .iter()
+                .find(|slot| slot.control == ctrl_idx)
+                .map(|slot| slot.row);
+            if let Some(row) =
+                unstored_slot_row.filter(|&row| row > (*cursors.inline_tac_line))
+            {
+                (*cursors.inline_tac_line) = row;
+                let line_margin = effective_margin_left_line(
+                    pctx.para_margin_left,
+                    pctx.para_indent,
+                    *cursors.inline_tac_line,
+                );
+                let line_w = pctx.tac_line_widths
+                    .get(*cursors.inline_tac_line)
+                    .copied()
+                    .unwrap_or(occupied_width);
+                (*cursors.inline_x) = match pctx.para_alignment {
+                    Alignment::Center | Alignment::Distribute => {
+                        pctx.inner_area.x
+                            + (pctx.inner_area.width - line_w).max(0.0) / 2.0
+                    }
+                    Alignment::Right => {
+                        pctx.inner_area.x + (pctx.inner_area.width - line_w).max(0.0)
+                    }
+                    _ => pctx.inner_area.x + line_margin,
+                };
+                (*cursors.inline_line_start) = *cursors.inline_x;
+                if let Some(top) =
+                    pctx.unstored_tac_row_tops.get(*cursors.inline_tac_line)
+                {
+                    (*cursors.inline_tac_y) = pctx.picture_paragraph_origin + top;
+                }
+            }
+            let fallback_y = if unstored_slot_row.is_some() {
+                (*cursors.inline_tac_y) + margin_top
+            } else {
+                pctx.para_y_before_compose + margin_top
+            };
+            let (shape_x, shape_y) = tree
+                .get_inline_shape_position(
+                    section_index,
+                    cp_idx,
+                    ctrl_idx,
+                    Some(&pctx.cell_context),
+                )
+                .unwrap_or(((*cursors.inline_x) + margin_left, fallback_y));
+            let shape_area = LayoutRect {
+                x: shape_x,
+                y: shape_y,
+                width: shape_w,
+                height: pctx.inner_area.height,
+            };
+            // [Task #1138] 분할 표 셀 컨텍스트
+            let table_cell_ctx = Some((
+                section_index,
+                para_index,
+                control_index,
+                cell_idx,
+                cp_idx,
+                ctrl_idx,
+            ));
+            self.layout_cell_shape(
+                tree,
+                &mut *cell_node,
+                shape,
+                &shape_area,
+                shape_y,
+                Alignment::Left,
+                pctx.para.para_shape_id,
+                styles,
+                bin_data_content,
+                clamp_header_negative_para_offset,
+                table_cell_ctx,
+                Some((section_index, ctrl_idx, &pctx.cell_context)),
+            );
+            (*cursors.inline_x) = shape_x - margin_left + occupied_width;
+        } else {
+            // 비인라인 도형: 기존 동작
+            let shape_anchor_y = if matches!(
+                shape.common().vert_rel_to,
+                crate::model::shape::VertRelTo::Para
+            ) {
+                pctx.para_y_before_compose
+            } else {
+                *cursors.para_y
+            };
+            // [Task #1138] 분할 표 셀 컨텍스트
+            let table_cell_ctx = Some((
+                section_index,
+                para_index,
+                control_index,
+                cell_idx,
+                cp_idx,
+                ctrl_idx,
+            ));
+            let mut shape_for_layout = shape.clone();
+            if self.cell_cut_owns_deferred_picture_band(
+                cell, table, styles, pctx.cut_units, cp_idx,
+            ) {
+                // 이월된 띠는 새 조각의 원점에서 시작한다. 앞쪽 문단의
+                // 세로 오프셋은 그 쪽에서 소비했다(그림과 같은 규칙).
+                shape_for_layout.common_mut().vertical_offset = 0;
+            }
+            // 원본 저장 줄을 가진 자리차지 도형은 자기 가로 위치를 쓴다.
+            let keeps_stored_position = matches!(
+                shape.common().text_wrap,
+                crate::model::shape::TextWrap::TopAndBottom
+            ) && !pctx.para
+                .stored_text_partition_is_dirty()
+                && !crate::renderer::para_has_no_stored_line_segs(pctx.para);
+            if pctx.cut_units.is_some()
+                && pctx.visible_non_inline_controls
+                && !keeps_stored_position
+            {
+                shape_for_layout.common_mut().horizontal_offset = 0;
+                shape_for_layout.common_mut().horz_align =
+                    crate::model::shape::HorzAlign::Center;
+                if pctx.start_line >= pctx.end_line
+                    && matches!(
+                        shape.common().text_wrap,
+                        crate::model::shape::TextWrap::Square
+                            | crate::model::shape::TextWrap::Tight
+                            | crate::model::shape::TextWrap::Through
+                    )
+                    && matches!(
+                        shape.common().vert_rel_to,
+                        crate::model::shape::VertRelTo::Para
+                    )
+                    && (shape.common().vertical_offset as i32) > 0
+                {
+                    shape_for_layout.common_mut().vertical_offset = 0;
+                }
+            }
+            // 종이·쪽 기준 개체는 칸 clip 밖 표 노드에 싣는다(온전한 칸과 같다).
+            let detached = crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                shape.common(),
+            );
+            let shape_parent = if detached {
+                &mut *table_node
+            } else {
+                &mut *cell_node
+            };
+            let first_new_child = shape_parent.children.len();
+            self.layout_cell_shape(
+                tree,
+                shape_parent,
+                &shape_for_layout,
+                &pctx.inner_area,
+                shape_anchor_y,
+                pctx.para_alignment,
+                pctx.para.para_shape_id,
+                styles,
+                bin_data_content,
+                clamp_header_negative_para_offset,
+                table_cell_ctx,
+                Some((section_index, ctrl_idx, &pctx.cell_context)),
+            );
+            if detached {
+                for child in &shape_parent.children[first_new_child..] {
+                    tree.mark_cell_overlay_node(
+                        child.id,
+                        shape.common().text_wrap,
+                    );
+                }
+            }
+            let is_top_and_bottom_shape = matches!(
+                shape.common().text_wrap,
+                crate::model::shape::TextWrap::TopAndBottom
+            );
+            let mut shape_flow_h =
+                self.cell_non_inline_control_flow_height(shape.common());
+            if is_top_and_bottom_shape {
+                (*cursors.rendered_top_and_bottom_non_inline) = true;
+                shape_flow_h = 0.0;
+            }
+            if !is_top_and_bottom_shape && shape_flow_h <= 0.0 {
+                shape_flow_h =
+                    if pctx.cut_units.is_some() && pctx.visible_non_inline_controls {
+                        hwpunit_to_px(
+                            shape.common().height as i32,
+                            self.dpi,
+                        ) + hwpunit_to_px(
+                            (shape.common().vertical_offset as i32).max(0),
+                            self.dpi,
+                        ) + hwpunit_to_px(
+                            shape.common().margin.top as i32,
+                            self.dpi,
+                        ) + hwpunit_to_px(
+                            shape.common().margin.bottom as i32,
+                            self.dpi,
+                        )
+                    } else {
+                        0.0
+                    };
+            }
+            (*cursors.para_y) += shape_flow_h;
+        }
     }
 
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
@@ -4329,6 +4628,23 @@ impl LayoutEngine {
                             .is_some_and(|((_, end), rows)| end < rows);
 
                     let picture_slots = std::cell::OnceCell::new();
+                    let pctx = PartialArmContext {
+                        para,
+                        cell_context: &cell_context,
+                        inner_area: &inner_area,
+                        cut_units,
+                        start_line,
+                        end_line,
+                        para_alignment,
+                        para_indent,
+                        para_margin_left,
+                        para_y_before_compose,
+                        picture_paragraph_origin,
+                        tac_line_widths: &tac_line_widths,
+                        unstored_tac_rows: &unstored_tac_rows,
+                        unstored_tac_row_tops: &unstored_tac_row_tops,
+                        visible_non_inline_controls,
+                    };
                     for (ctrl_idx, ctrl) in source_controls.iter().enumerate() {
                         match ctrl {
                             Control::Picture(pic) => {
@@ -5277,249 +5593,34 @@ cell_y + pad_top + match cell.vertical_align {
                                 has_preceding_text = true;
                             }
                             Control::Shape(shape) => {
-                                if paper_owned_by_first_fragment(shape.common()) {
-                                    continue;
-                                }
-                                // TextBox를 포함한 Shape는 한 control이 여러 physical
-                                // fragment에 걸쳐 내부 문단을 이어 그릴 수 있다. Picture의
-                                // entry-only owner 규칙을 Shape에 적용하면 뒤 fragment의
-                                // 잔여 TextBox가 통째로 사라진다(rowbreak p17).
-                                // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
-                                let owns_overlay_anchor = start_line == 0
-                                    && end_line > start_line
-                                    && (matches!(
-                                        shape.common().text_wrap,
-                                        crate::model::shape::TextWrap::InFrontOfText
-                                            | crate::model::shape::TextWrap::BehindText
-                                    ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                                        shape.common(),
-                                    ));
-                                // 흐름을 전진시키지 않는 겹침 개체는 첫 원본 줄에 속한다.
-                                // 존재하지 않는 높이 예약에 속한 것으로 처리하지 않는다.
-                                if !shape.common().treat_as_char
-                                    && cut_units.is_some()
-                                    && !visible_non_inline_controls
-                                    && !owns_overlay_anchor
-                                {
-                                    continue;
-                                }
-                                if shape.common().treat_as_char {
-                                    // 글줄이 예약한 위치에는 앞 텍스트, 문단 여백과
-                                    // 실제 소유 줄의 기준선이 포함된다. 온전한 셀과
-                                    // 같이 그 결과를 소비하고, 등록 없는 경로만
-                                    // 기존 순차 배치를 사용한다.
-                                    let shape_w =
-                                        hwpunit_to_px(shape.common().width as i32, self.dpi);
-                                    let occupied_width = hwpunit_to_px(
-                                        crate::renderer::composer::inline_shape_occupied_size_hu(
-                                            shape,
-                                        )
-                                        .0,
-                                        self.dpi,
-                                    );
-                                    let (margin_left, _, margin_top, _) =
-                                        super::paragraph_layout::tac_object_outer_margins_px(
-                                            shape.common(),
-                                            self.dpi,
-                                        );
-                                    let unstored_slot_row = unstored_tac_rows
-                                        .iter()
-                                        .find(|slot| slot.control == ctrl_idx)
-                                        .map(|slot| slot.row);
-                                    if let Some(row) =
-                                        unstored_slot_row.filter(|&row| row > inline_tac_line)
-                                    {
-                                        inline_tac_line = row;
-                                        let line_margin = effective_margin_left_line(
-                                            para_margin_left,
-                                            para_indent,
-                                            inline_tac_line,
-                                        );
-                                        let line_w = tac_line_widths
-                                            .get(inline_tac_line)
-                                            .copied()
-                                            .unwrap_or(occupied_width);
-                                        inline_x = match para_alignment {
-                                            Alignment::Center | Alignment::Distribute => {
-                                                inner_area.x
-                                                    + (inner_area.width - line_w).max(0.0) / 2.0
-                                            }
-                                            Alignment::Right => {
-                                                inner_area.x + (inner_area.width - line_w).max(0.0)
-                                            }
-                                            _ => inner_area.x + line_margin,
-                                        };
-                                        inline_line_start = inline_x;
-                                        if let Some(top) =
-                                            unstored_tac_row_tops.get(inline_tac_line)
-                                        {
-                                            inline_tac_y = picture_paragraph_origin + top;
-                                        }
-                                    }
-                                    let fallback_y = if unstored_slot_row.is_some() {
-                                        inline_tac_y + margin_top
-                                    } else {
-                                        para_y_before_compose + margin_top
-                                    };
-                                    let (shape_x, shape_y) = tree
-                                        .get_inline_shape_position(
-                                            section_index,
-                                            cp_idx,
-                                            ctrl_idx,
-                                            Some(&cell_context),
-                                        )
-                                        .unwrap_or((inline_x + margin_left, fallback_y));
-                                    let shape_area = LayoutRect {
-                                        x: shape_x,
-                                        y: shape_y,
-                                        width: shape_w,
-                                        height: inner_area.height,
-                                    };
-                                    // [Task #1138] 분할 표 셀 컨텍스트
-                                    let table_cell_ctx = Some((
-                                        section_index,
-                                        para_index,
-                                        control_index,
-                                        cell_idx,
-                                        cp_idx,
-                                        ctrl_idx,
-                                    ));
-                                    self.layout_cell_shape(
-                                        tree,
-                                        &mut cell_node,
-                                        shape,
-                                        &shape_area,
-                                        shape_y,
-                                        Alignment::Left,
-                                        para.para_shape_id,
-                                        styles,
-                                        bin_data_content,
-                                        clamp_header_negative_para_offset,
-                                        table_cell_ctx,
-                                        Some((section_index, ctrl_idx, &cell_context)),
-                                    );
-                                    inline_x = shape_x - margin_left + occupied_width;
-                                } else {
-                                    // 비인라인 도형: 기존 동작
-                                    let shape_anchor_y = if matches!(
-                                        shape.common().vert_rel_to,
-                                        crate::model::shape::VertRelTo::Para
-                                    ) {
-                                        para_y_before_compose
-                                    } else {
-                                        para_y
-                                    };
-                                    // [Task #1138] 분할 표 셀 컨텍스트
-                                    let table_cell_ctx = Some((
-                                        section_index,
-                                        para_index,
-                                        control_index,
-                                        cell_idx,
-                                        cp_idx,
-                                        ctrl_idx,
-                                    ));
-                                    let mut shape_for_layout = shape.clone();
-                                    if self.cell_cut_owns_deferred_picture_band(
-                                        cell, table, styles, cut_units, cp_idx,
-                                    ) {
-                                        // 이월된 띠는 새 조각의 원점에서 시작한다. 앞쪽 문단의
-                                        // 세로 오프셋은 그 쪽에서 소비했다(그림과 같은 규칙).
-                                        shape_for_layout.common_mut().vertical_offset = 0;
-                                    }
-                                    // 원본 저장 줄을 가진 자리차지 도형은 자기 가로 위치를 쓴다.
-                                    let keeps_stored_position = matches!(
-                                        shape.common().text_wrap,
-                                        crate::model::shape::TextWrap::TopAndBottom
-                                    ) && !para
-                                        .stored_text_partition_is_dirty()
-                                        && !crate::renderer::para_has_no_stored_line_segs(para);
-                                    if cut_units.is_some()
-                                        && visible_non_inline_controls
-                                        && !keeps_stored_position
-                                    {
-                                        shape_for_layout.common_mut().horizontal_offset = 0;
-                                        shape_for_layout.common_mut().horz_align =
-                                            crate::model::shape::HorzAlign::Center;
-                                        if start_line >= end_line
-                                            && matches!(
-                                                shape.common().text_wrap,
-                                                crate::model::shape::TextWrap::Square
-                                                    | crate::model::shape::TextWrap::Tight
-                                                    | crate::model::shape::TextWrap::Through
-                                            )
-                                            && matches!(
-                                                shape.common().vert_rel_to,
-                                                crate::model::shape::VertRelTo::Para
-                                            )
-                                            && (shape.common().vertical_offset as i32) > 0
-                                        {
-                                            shape_for_layout.common_mut().vertical_offset = 0;
-                                        }
-                                    }
-                                    // 종이·쪽 기준 개체는 칸 clip 밖 표 노드에 싣는다(온전한 칸과 같다).
-                                    let detached = crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                                        shape.common(),
-                                    );
-                                    let shape_parent = if detached {
-                                        &mut *table_node
-                                    } else {
-                                        &mut cell_node
-                                    };
-                                    let first_new_child = shape_parent.children.len();
-                                    self.layout_cell_shape(
-                                        tree,
-                                        shape_parent,
-                                        &shape_for_layout,
-                                        &inner_area,
-                                        shape_anchor_y,
-                                        para_alignment,
-                                        para.para_shape_id,
-                                        styles,
-                                        bin_data_content,
-                                        clamp_header_negative_para_offset,
-                                        table_cell_ctx,
-                                        Some((section_index, ctrl_idx, &cell_context)),
-                                    );
-                                    if detached {
-                                        for child in &shape_parent.children[first_new_child..] {
-                                            tree.mark_cell_overlay_node(
-                                                child.id,
-                                                shape.common().text_wrap,
-                                            );
-                                        }
-                                    }
-                                    let is_top_and_bottom_shape = matches!(
-                                        shape.common().text_wrap,
-                                        crate::model::shape::TextWrap::TopAndBottom
-                                    );
-                                    let mut shape_flow_h =
-                                        self.cell_non_inline_control_flow_height(shape.common());
-                                    if is_top_and_bottom_shape {
-                                        rendered_top_and_bottom_non_inline = true;
-                                        shape_flow_h = 0.0;
-                                    }
-                                    if !is_top_and_bottom_shape && shape_flow_h <= 0.0 {
-                                        shape_flow_h =
-                                            if cut_units.is_some() && visible_non_inline_controls {
-                                                hwpunit_to_px(
-                                                    shape.common().height as i32,
-                                                    self.dpi,
-                                                ) + hwpunit_to_px(
-                                                    (shape.common().vertical_offset as i32).max(0),
-                                                    self.dpi,
-                                                ) + hwpunit_to_px(
-                                                    shape.common().margin.top as i32,
-                                                    self.dpi,
-                                                ) + hwpunit_to_px(
-                                                    shape.common().margin.bottom as i32,
-                                                    self.dpi,
-                                                )
-                                            } else {
-                                                0.0
-                                            };
-                                    }
-                                    para_y += shape_flow_h;
-                                }
+                                self.layout_partial_cell_inline_shape(
+                                    tree,
+                                    table_node,
+                                    &mut cell_node,
+                                    cell,
+                                    table,
+                                    styles,
+                                    bin_data_content,
+                                    clamp_header_negative_para_offset,
+                                    shape,
+                                    section_index,
+                                    para_index,
+                                    control_index,
+                                    cell_idx,
+                                    cp_idx,
+                                    ctrl_idx,
+                                    &pctx,
+                                    PartialArmCursors {
+                                        para_y: &mut para_y,
+                                        inline_x: &mut inline_x,
+                                        inline_line_start: &mut inline_line_start,
+                                        inline_tac_line: &mut inline_tac_line,
+                                        inline_tac_y: &mut inline_tac_y,
+                                        rendered_top_and_bottom_non_inline:
+                                            &mut rendered_top_and_bottom_non_inline,
+                                    },
+                                    &paper_owned_by_first_fragment,
+                                )
                             }
                             Control::Equation(eq) => {
                                 self.layout_partial_cell_inline_equation(
