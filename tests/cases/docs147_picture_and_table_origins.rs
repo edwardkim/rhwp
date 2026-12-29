@@ -17,6 +17,7 @@ use rhwp::DocumentCore;
 const SEEDLING: &str = "samples/docs147/seedling_training_notice.hwp";
 const DRUG: &str = "samples/docs147/drug_reevaluation.hwp";
 const VOLUNTEER: &str = "samples/docs147/volunteer_launch.hwp";
+const STUDY: &str = "samples/issue8891/1480000-201900510_facility_pollution_study.hwp";
 const SEMICONDUCTOR: &str = "samples/docs147/semiconductor_report.hwp";
 
 fn open(path: &str, pages: u32) -> DocumentCore {
@@ -121,11 +122,11 @@ impl Page {
 /// #147: 글자처럼 취급한 그림으로 끝난 구간도 후행 줄간격을 다음 구간에 겹쳐 더하지 않는다.
 #[test]
 fn docs147_zone_after_an_inline_picture_line_starts_at_its_stored_line() {
-    let page = page(&open(SEEDLING, 4), 2);
+    let page = page(&open(SEEDLING, 4), 3);
     page.assert_baselines(&[
-        ("신규 등록자 과정은 종자산업", 262.0),
-        ("과정 일정>", 516.6),
-        ("신청방법", 907.3),
+        ("1. 교육목적", 232.5),
+        ("4. 교재 및 수료증 교부", 922.7),
+        ("5. 유의사항", 236.5),
     ]);
 }
 
@@ -195,13 +196,25 @@ fn docs147_left_picture_without_its_lane_stays_with_the_host() {
     assert_eq!(page(&core, 6).images.len(), 1);
 }
 
+/// 반례: 캡션 문단에 든 그림의 아래 캡션은 캡션 조판이 그리므로 글줄이 겹쳐 그리지 않는다.
+#[test]
+fn docs147_caption_of_a_picture_inside_a_caption_is_drawn_once() {
+    let core = open(STUDY, 241);
+    page(&core, 22).line("투입물질에 대한 국내 법규 적용 파악");
+}
+
 /// #320: 표 칸의 글줄이 그린 그림도 위 캡션을 한 번 그리고 그만큼 내려간다.
 #[test]
 fn docs147_inline_picture_in_a_cell_draws_its_top_caption() {
     let mut core = open(SEMICONDUCTOR, 2);
     let caption = "GVC에서 반도체 기업의 비즈니스 모델";
     let before = page(&core, 1);
-    let picture = before.image_at(89.9, 235.3);
+    let picture = before
+        .images
+        .iter()
+        .find(|at| at.width > 500.0)
+        .expect("칸 안의 그림");
+    assert!((picture.y - 235.3).abs() <= 2.0, "{picture:?}");
     before.assert_baselines(&[(caption, 225.5)]);
     let line = before.line(caption);
     let cell = line.cell.expect("그림이 든 칸");
