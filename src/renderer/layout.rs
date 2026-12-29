@@ -5635,18 +5635,7 @@ impl LayoutEngine {
     /// 이미지 채우기(`render_cell_background`, 문서 Control 이 아니라 셀 스타일에서
     /// 파생된 순수 장식이라 애초에 독립된 문서 위치가 없음) 로 수렴한다.
     pub(crate) fn paper_node_sort_key(node: &RenderNode) -> (u8, i32, DocPath) {
-        // 본문 단의 떠 있는 그림은 layer 없이 자기 배치와 z-order를 노드에 싣는다(paint_order).
-        let layer = node.layer.or_else(|| match &node.node_type {
-            RenderNodeType::Image(image)
-                if matches!(
-                    image.text_wrap,
-                    Some(TextWrap::BehindText | TextWrap::InFrontOfText)
-                ) =>
-            {
-                Some(RenderLayerInfo::new(image.text_wrap, image.z_order, 0))
-            }
-            _ => None,
-        });
+        let layer = node.layer;
         let z_order = layer.map(|layer| layer.z_order).unwrap_or(0);
         let doc_path =
             crate::renderer::paint_order::document_path_for_paint(node).unwrap_or_default();

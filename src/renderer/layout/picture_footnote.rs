@@ -735,7 +735,6 @@ impl LayoutEngine {
                 contrast: picture.image_attr.contrast,
                 opacity: picture.image_attr.opacity(),
                 text_wrap: Some(picture.common.text_wrap),
-                z_order: picture.common.z_order,
                 transform: crate::renderer::image_geometry::picture_transform(picture),
                 external_path: picture.image_attr.external_path.clone(),
                 content_inset: crate::renderer::layout::utils::picture_content_inset(picture),
@@ -1064,7 +1063,6 @@ impl LayoutEngine {
                 contrast: picture.image_attr.contrast,
                 opacity: picture.image_attr.opacity(),
                 text_wrap: Some(picture.common.text_wrap),
-                z_order: picture.common.z_order,
                 transform: crate::renderer::image_geometry::picture_transform(picture),
                 external_path: picture.image_attr.external_path.clone(),
                 content_inset: crate::renderer::layout::utils::picture_content_inset(picture),
@@ -1081,10 +1079,13 @@ impl LayoutEngine {
             BoundingBox::new(adjusted_pic_x, pic_y, pic_width, pic_height),
         );
 
-        // 어울림 그림과 표가 같은 단에서 겹치면 둘 다 문서의 개체 순서로 그린다.
-        // 그림에 층 정보가 없으면 뒤에 삽입한 그림도 표보다 먼저 그려진다.
+        // 같은 단의 어울림 그림·표와 글 앞뒤 그림은 저장된 층을 공유한다.
+        // 본문 흐름에 속한 그림은 문서 순서를 유지한다.
         if !picture.common.treat_as_char
-            && picture.common.text_wrap == crate::model::shape::TextWrap::Square
+            && matches!(
+                picture.common.text_wrap,
+                TextWrap::Square | TextWrap::BehindText | TextWrap::InFrontOfText
+            )
         {
             img_node.set_layer(Self::render_layer_from_common(
                 &picture.common,
