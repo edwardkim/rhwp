@@ -50,15 +50,17 @@ rhwp 재생성본으로 바뀐다.
 | 그림 회전 저장 비트 | `refresh_picture_rotation_layout_for_save` | **해결** [#6373](https://github.com/edwardkim/rhwp/issues/6373) — 한컴 오라클로 파싱값 보존이 정답임을 확인 |
 | 표 `raw_ctrl_data` | `table_ops.rs` 0 확장 3곳 | **해결** [#6388](https://github.com/edwardkim/rhwp/issues/6388) — 길이 가드 덧쓰기 |
 | 묶음 `raw_rendering` | `set_shape_properties_native` / `apply_shape_props_inner` | **해결** [#6740](https://github.com/edwardkim/rhwp/issues/6740) — 지문 판정을 묶음에도 |
-| 커넥터 `raw_rendering` | `update_connectors_in_section` | **미판정** — 코드상 값 비교가 없으나 표본에서 재현되지 않았다(아래) |
+| 커넥터 `raw_rendering` | `update_connectors_in_section` | **평행 이동 해결** [#5890](https://github.com/edwardkim/rhwp/issues/5890) — 로컬 끝점과 크기가 같은 경우 행렬 보존 |
 
-### 커넥터 경로가 미판정인 이유
+### 연결선의 위치와 로컬 변환 구분
 
-`update_connectors_in_section` 은 재계산한 bbox 를 기존 값과 비교하지 않고 `raw_rendering` 을
-비운다. 그러나 `2025 행정업무운영 편람(최종).hwp` 의 커넥터 4개로 무변경 호출을 재현하면
-`raw_rendering` 이 그대로고 저장 바이트도 동일하다 — 이 표본의 커넥터는 subject id 가 어떤
-도형의 `inst_id` 와도 매칭되지 않아 clear 분기 전에 `continue` 된다. 분기가 실제로 발동하는
-문서를 확보하기 전에는 결함으로 단정하지 않는다.
+편람의 연결선 4개는 양끝 도형의 식별자가 맞지 않아 갱신 경로에 들어가지 않는다.
+[꺾은선 입력](../../../tests/fixtures/issue_9692/connector-stroke.hwpx)에서는 두 식별자가 모두
+맞으며 연결선의 위치만 양끝 도형에서 어긋나 있다. [#9745](../../pr/archives/pr_9745_review.md)는
+이때 제어점을 보존했지만 원본 크기와 행렬은 다시 만들었다. 위치는 공통 속성에 기록하므로
+로컬 끝점과 크기가 그대로면 생성 시 크기·회전 중심·원본 행렬도 보존한다. [회귀 검사](../../../tests/cases/issue_9692_connector_preview_cache.rs)에서
+합성하면 서로 상쇄되는 이동 성분을 사용해 저장 후 행렬 바이트까지 대조한다.
+로컬 모양이 바뀌면 이전 행렬은 여전히 무효화한다.
 
 ### 파괴의 대가가 문서마다 다르다 — 측정 시 주의
 
