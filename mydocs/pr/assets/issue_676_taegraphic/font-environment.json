@@ -1,0 +1,26 @@
+{
+ "id": "hwp2020-print-676-road",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-소망M",
+  "-윤고딕130"
+ ],
+ "substitutions": {
+  "-소망M": "Haansoft Batang",
+  "-윤고딕130": "Haansoft Batang",
+  "Arial": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "Verdana": "한컴바탕",
+  "굴림": "Gulim",
+  "산세리프": "NotoSansKR-Regular",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "Haansoft Batang",
+  "휴먼명조"
+ ]
+}
