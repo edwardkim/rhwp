@@ -857,6 +857,10 @@ impl TypesetEngine {
                 || crate::renderer::float_placement::empty_square_fragment_box(
                     input.source.paragraph,
                     table,
+                )
+                || crate::renderer::float_placement::stored_titled_square_continuation(
+                    input.source.paragraph,
+                    table,
                 ))
             // [#5585] 끝 조각 뒤 흐름을 중첩 자식의 저장 빈 엔터 줄(`terminal_host_spacing`)가
             // 소유하면 그 간격이 이미 표 아래를 닫는다. 바깥 아래 여백을 따로 열면 둘을
@@ -1125,10 +1129,15 @@ impl TypesetEngine {
                                owner_height: f64,
                                terminal: bool,
                                terminal_successor_gap: Option<f64>| {
-            let relocated_successor =
-                (terminal && !is_continuation && cursor_row == 0 && start_cut.is_empty())
-                    .then_some(input.prepared.relocated_picture_successor)
-                    .flatten();
+            let whole_first_fragment =
+                terminal && !is_continuation && cursor_row == 0 && start_cut.is_empty();
+            let relocated_square = whole_first_fragment
+                .then(|| self.relocated_square_successor(st, &input, fragment_flow_start, styles))
+                .flatten();
+            let relocated_successor = whole_first_fragment
+                .then_some(input.prepared.relocated_picture_successor)
+                .flatten()
+                .or(relocated_square);
             let wrapper_top = fragment_flow_start + host_before_overhead + vert_offset_overhead;
             let wrapper_successor = (terminal
                 && is_continuation
@@ -1278,6 +1287,11 @@ impl TypesetEngine {
                     // 오래된 상자 높이는 paint에만 남기고 흐름에 다시 더하지 않는다.
                     placement.stored_successor_line_origin = Some(top);
                     placement.occupied_bottom = end;
+                    if relocated_square.is_some() {
+                        // 다음 줄이 이 상자 아래의 확정 원점에서 저장 사다리를 새로 잇는다.
+                        placement.flow =
+                            crate::renderer::float_placement::ParagraphFloatFlow::NextLine;
+                    }
                 }
                 st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
                 st.align_flow_to(successor_flow_end.unwrap_or(
@@ -2403,7 +2417,21 @@ impl TypesetEngine {
                         row_geometry_table,
                         last_row,
                     );
-                let (band, ledger_band) = if span_rule {
+                // 내용 컷으로 나뉜 행은 걸침 칸의 선언에 남는 몫이 있을 때만 쪽 끝까지 늘어난다.
+                let exhausted_spans = plain_paragraph_cut
+                    && span_has_following_rows
+                    && crate::renderer::typeset::table::scan::row::crossing_spans_are_exhausted(
+                        row_geometry_table,
+                        cursor_row,
+                        last_row,
+                        &split_end_cut,
+                        &mt.row_heights,
+                        last_height,
+                        self.dpi,
+                    );
+                let (band, ledger_band) = if exhausted_spans {
+                    (0.0, 0.0)
+                } else if span_rule {
                     let shared = |room: f64| {
                         self.crossing_span_page_end_band(
                             st,
@@ -4211,6 +4239,48 @@ impl TypesetEngine {
         if emitted && push.is_none() {
             st.mark_pre_emitted_host(input.source.para_index);
         }
+    }
+
+    /// 행 스캔이 새 쪽 맨 위로 옮겨 통째로 놓은 어울림 표의 후속 저장 줄 원점과 흐름 끝.
+    ///
+    /// 옮긴 상자는 앞 쪽의 문단 오프셋과 호스트 줄 간격을 다시 열지 않는다. 다음 저장 줄이
+    /// 바깥 상자를 정확히 닫으면 그 줄이 흐름을 잇는다(문서 #779 38쪽: 14700 = 140 + 14420 + 140).
+    fn relocated_square_successor(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        fragment_flow_start: f64,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> Option<(f64, f64)> {
+        let table = input.source.table;
+        if st.col_count != 1
+            || fragment_flow_start != 0.0
+            || (st.pages.len(), st.current_column)
+                == (input.prepared.host_frame.0, input.prepared.host_frame.1)
+            || st.profile.session_edited()
+            || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            || !std::ptr::eq(table, input.source.row_geometry_table)
+            || self.render_normalization.table_text_reflowed(table)
+            || crate::renderer::float_placement::square_float_outer_margin_top_hu(table).is_none()
+        {
+            return None;
+        }
+        let (_, next) =
+            st.table_flow_successor(input.source.para_index, input.source.paragraphs_all)?;
+        let top =
+            crate::renderer::float_placement::stored_relocated_measured_table_successor_origin(
+                true,
+                input.source.paragraph,
+                table,
+                Some(next),
+                input.prepared.total_rows_height,
+                self.dpi,
+            )?;
+        let before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)?
+            .spacing_before;
+        (top >= before && top <= st.available_height()).then_some((top, top - before))
     }
 
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.

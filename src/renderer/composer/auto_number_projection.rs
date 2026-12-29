@@ -95,7 +95,8 @@ fn project_placeholder(
     false
 }
 
-pub(super) fn project(composed: &mut ComposedParagraph, para: &Paragraph) {
+/// 본문·표 칸 문단의 자동 번호를 투영한다. 칸은 줄을 다시 나눈 뒤 한 번 호출한다.
+pub(crate) fn project(composed: &mut ComposedParagraph, para: &Paragraph) {
     project_where(composed, para, |kind| {
         // 본문 개체 번호도 모델에서 할당한 현재 번호를 자기 자리표에 표시한다.
         // 쪽·총쪽수는 페이지 계획이 완성된 후 실제 쪽을 아는 소비자가 결정한다.

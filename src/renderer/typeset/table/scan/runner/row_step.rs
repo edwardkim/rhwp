@@ -2353,6 +2353,7 @@ impl TypesetEngine {
                         !v.has_table_footnotes
                             && (!st.profile.session_edited() || table.cells_keep_file_lines())
                             && !self.render_normalization.table_text_reflowed(table),
+                        self.dpi,
                     )
                 })
                 .flatten();

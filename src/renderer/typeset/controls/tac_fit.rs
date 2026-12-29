@@ -17,6 +17,7 @@ pub(in crate::renderer::typeset) struct TacFitPage<'a> {
     pub current_height: f64,
     pub base_column_height: f64,
     pub vpos_page_base: Option<i32>,
+    pub vpos_lazy_base: Option<i32>,
     pub vpos_col_anchor: f64,
     pub current_items: &'a [PageItem],
     /// 앞 문단이 이 쪽 맨 위로 넘긴 개체가 차지한 자리. 단을 닫을 때 항목이 되므로
@@ -304,7 +305,7 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                         owner,
                         page.profile,
                         page.current_height,
-                        page.vpos_page_base,
+                        page.vpos_page_base.or(page.vpos_lazy_base),
                         page.vpos_col_anchor,
                         dpi,
                     )

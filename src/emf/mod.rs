@@ -158,6 +158,8 @@ pub fn convert_to_sized_svg(
 pub struct EmfReplaySource {
     pub data: std::sync::Arc<[u8]>,
     pub render_rect: (f32, f32, f32, f32),
+    /// EMF를 주석으로 실은 바깥 WMF의 창 너비.
+    pub wmf_window_width: Option<f64>,
 }
 
 /// 원본 OLE 발표본이 해당 개체 크기에서 저장한 전체 장치 비트맵인지 확인한다.

@@ -1076,7 +1076,7 @@ fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
             .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
 }
 
-/// #10179: a visible text line closes the previous source frame while
+/// #10179: visible text lines close the previous source frame while
 /// the terminal TAC row starts from zero on the next page. Both pre-fit and
 /// the actual reset use the same source-owner and physical-origin check.
 fn stored_terminal_tac_reset_prefix(
@@ -1091,7 +1091,19 @@ fn stored_terminal_tac_reset_prefix(
     let Some((Control::Table(table), leading)) = para.controls.split_last() else {
         return false;
     };
-    let [text, object] = para.line_segs.as_slice() else {
+    // 글줄이 여럿이어도 마지막 줄만 표의 것이다(문서 #679 65·66쪽: 글 두 줄 + vpos 0 표 줄).
+    let Some((object, texts)) = para.line_segs.split_last() else {
+        return false;
+    };
+    let Some(first) = texts.first() else {
+        return false;
+    };
+    // 표 줄의 저장 높이는 위·아래 캡션까지 닫는다(문서 #639 56쪽 표 27: 줄 23699).
+    let Some(caption) =
+        crate::renderer::float_placement::stored_empty_host_frame::stored_vertical_caption_hu(
+            table,
+        )
+    else {
         return false;
     };
     // 문서 #727 3쪽: 앞줄이 공백뿐이어도 꼬리말과 새 쪽 번호를 소유하면 그 줄이 남은
@@ -1111,24 +1123,40 @@ fn stored_terminal_tac_reset_prefix(
         && !profile.session_edited()
         && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
-        && owner == 1
+        && owner == texts.len()
         && table.common.treat_as_char
-        && table.caption.is_none()
         && (para_has_visible_text(para) || !leading.is_empty())
-        && para.control_utf16_positions().last() == Some(&para.line_seg_text_start(1))
-        && para.control_text_positions().last() == Some(&para.text.chars().count())
-        && text.vertical_pos > 0
-        && text.line_height == text.text_height
-        && text.line_height > 0
+        // 앞줄이 쪽 컨트롤을 소유한 문단은 표 컨트롤이 글의 끝에서 표 줄을 연다.
+        && (leading.is_empty()
+            || (para.control_utf16_positions().last() == Some(&para.line_seg_text_start(owner))
+                && para.control_text_positions().last() == Some(&para.text.chars().count())))
+        // 표 앞 공백은 표 줄로 넘어가기도 한다(문서 #639 38쪽 표 7: 글 45자, 표 줄 시작 44).
+        && para
+            .text
+            .encode_utf16()
+            .skip(para.line_seg_text_start(owner) as usize)
+            .all(|unit| unit == u16::from(b' '))
+        && first.vertical_pos > 0
+        && texts.iter().all(|text| {
+            text.line_height == text.text_height
+                && text.line_height > 0
+                && !is_synthetic_line_seg(text)
+        })
+        && texts.windows(2).all(|pair| {
+            i64::from(pair[1].vertical_pos)
+                == i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+        })
         && object.vertical_pos == 0
         && i64::from(object.line_height)
             == i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom)
-        && !is_synthetic_line_seg(text)
+                + caption
         && !is_synthetic_line_seg(object)
         && source_base.is_some_and(|base| {
-            let top = column_anchor + hwpunit_to_px(text.vertical_pos.saturating_sub(base), dpi);
+            let top = column_anchor + hwpunit_to_px(first.vertical_pos.saturating_sub(base), dpi);
             (top - current_height).abs() <= dpi / 7200.0
         })
 }
@@ -5067,6 +5095,8 @@ impl TypesetEngine {
                 .map(|s| s.vertical_pos)
                 == Some(0);
         let intra_para_reset = ctrl_reset || seg_reset;
+        // 앞쪽에 남긴 글 뒤의 마지막 표 줄. 줄 뒤 간격은 표 끝 복원이 한 번 소유한다.
+        let mut carried_terminal_row = false;
         if intra_para_reset && !st.current_items.is_empty() {
             // #10179: the source may place the visible text at the end of the
             // old page and its terminal object on the next page. Consume the
@@ -5086,16 +5116,18 @@ impl TypesetEngine {
                     .current_items
                     .iter()
                     .any(|item| item.para_index() == para_idx)
-                && st.current_height + fmt.line_content_height(0..1, 0.0) <= st.available_height();
+                && st.current_height + fmt.line_content_height(0..tac_seg_idx, 0.0)
+                    <= st.available_height();
             if stored_visible_prefix {
-                st.record_host_text_fragment(para_idx, 0..1, para, fmt, self.dpi);
+                st.record_host_text_fragment(para_idx, 0..tac_seg_idx, para, fmt, self.dpi);
                 st.append_item(PageItem::PartialParagraph {
                     para_index: para_idx,
                     start_line: 0,
-                    end_line: 1,
+                    end_line: tac_seg_idx,
                 });
-                st.advance_flow_by(fmt.line_advances_sum(0..1));
+                st.advance_flow_by(fmt.line_advances_sum(0..tac_seg_idx));
                 st.mark_pre_emitted_host(para_idx);
+                carried_terminal_row = tac_seg_idx + 1 == fmt.line_count();
             }
             st.advance_column_or_new_page();
         }
@@ -5171,7 +5203,7 @@ impl TypesetEngine {
                 && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
                     |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
                 );
-            if split_float_reset || owns_last_stored_line {
+            if split_float_reset || owns_last_stored_line || carried_terminal_row {
                 fmt.line_content_height(rows, 0.0)
             } else {
                 fmt.line_advances_sum(rows)

@@ -62,6 +62,8 @@ pub struct LayerBuilder {
     print_2024_raster: Option<bool>,
     metafile_catalogue: Option<std::sync::Arc<super::metafile_print::Catalogue>>,
     shape_group_depth: usize,
+    /// 짓고 있는 묶음의 도형 그림자. 묶음 밖이나 도형의 자식을 지을 때는 `None` 이다.
+    group_shadows: Option<Vec<LayerNode>>,
     print_crop_marks: bool,
     pdf_pictures: bool,
     prior_print_alpha_order: u8,
@@ -91,6 +93,7 @@ impl LayerBuilder {
             print_2024_raster: None,
             metafile_catalogue: None,
             shape_group_depth: 0,
+            group_shadows: None,
             print_crop_marks: false,
             pdf_pictures: false,
             prior_print_alpha_order: 0,
@@ -374,6 +377,14 @@ impl LayerBuilder {
         }
         let previous_context = self.page_context;
         let previous_group_depth = self.shape_group_depth;
+        // 한/글은 묶음 안 도형의 그림자를 모두 그린 뒤 도형들을 그린다. 채운 도형이 뒤에 있으면
+        // 그 앞 도형의 그림자를 덮는다(문서 #680 7쪽: 흰 바탕 사각형의 채우기만 없애 인쇄하면
+        // 안쪽 사각형들의 그림자가 나타난다).
+        let previous_shadows = std::mem::replace(
+            &mut self.group_shadows,
+            matches!(&node.node_type, RenderNodeType::Group(group) if group.control_index.is_some())
+                .then(Vec::new),
+        );
         if matches!(&node.node_type, RenderNodeType::Group(_)) {
             self.shape_group_depth += 1;
         }
@@ -399,6 +410,12 @@ impl LayerBuilder {
                 })
             })
             .collect::<Vec<_>>();
+        if let Some(mut shadows) = std::mem::replace(&mut self.group_shadows, previous_shadows) {
+            if !shadows.is_empty() {
+                shadows.append(&mut children);
+                children = shadows;
+            }
+        }
         if self.profile == RenderProfile::Print
             && !self.hangul2024_print
             && matches!(source.node_type, RenderNodeType::Column(_))
@@ -452,10 +469,14 @@ impl LayerBuilder {
             return None;
         }
 
-        let child = self.build_unclipped(node, node, previous_text)?;
         let Some(paths) = &node.paint_clip else {
-            return Some(child);
+            return self.build_unclipped(node, node, previous_text);
         };
+        // 자르기 경로는 그림자와 본체를 함께 감싼다.
+        let group_shadows = self.group_shadows.take();
+        let child = self.build_unclipped(node, node, previous_text);
+        self.group_shadows = group_shadows;
+        let child = child?;
         Some(LayerNode {
             bounds: node.bbox,
             source_node_id: Some(node.id),
@@ -503,17 +524,20 @@ impl LayerBuilder {
             {
                 let shadow =
                     self.build_unclipped(&parts.silhouette, &parts.silhouette, previous_text)?;
+                let shadow = super::parallel_shadow::transformed(
+                    super::parallel_shadow::transformed(shadow, skew),
+                    parts.matrix,
+                );
                 let body = self.build_unclipped(&parts.body, source, previous_text)?;
+                let body = super::parallel_shadow::transformed(body, skew);
+                if let Some(shadows) = &mut self.group_shadows {
+                    shadows.push(shadow);
+                    return Some(body);
+                }
                 let mut group = LayerNode::group(
                     node.bbox,
                     Some(node.id),
-                    vec![
-                        super::parallel_shadow::transformed(
-                            super::parallel_shadow::transformed(shadow, skew),
-                            parts.matrix,
-                        ),
-                        super::parallel_shadow::transformed(body, skew),
-                    ],
+                    vec![shadow, body],
                     CacheHint::None,
                     GroupKind::Generic,
                 )
@@ -543,14 +567,16 @@ impl LayerBuilder {
         if let Some(parts) = super::parallel_shadow::split(node) {
             let shadow =
                 self.build_unclipped(&parts.silhouette, &parts.silhouette, previous_text)?;
+            let shadow = super::parallel_shadow::transformed(shadow, parts.matrix);
             let body = self.build_unclipped(&parts.body, source, previous_text)?;
+            if let Some(shadows) = &mut self.group_shadows {
+                shadows.push(shadow);
+                return Some(body);
+            }
             let mut group = LayerNode::group(
                 node.bbox,
                 Some(node.id),
-                vec![
-                    super::parallel_shadow::transformed(shadow, parts.matrix),
-                    body,
-                ],
+                vec![shadow, body],
                 CacheHint::None,
                 GroupKind::Generic,
             )

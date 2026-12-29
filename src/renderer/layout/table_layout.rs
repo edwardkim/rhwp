@@ -10267,6 +10267,51 @@ impl LayoutEngine {
                     );
             }
         }
+        // 자리차지 그림이 자기 문단의 글줄을 민 저장 형상이면 그림과 줄 묶음 전체를 칸 세로
+        // 정렬로 옮기고, 글줄은 그 묶음 안의 저장 자리에 놓는다. 그림만 묶음 원점을 쓰면
+        // 글줄이 그림 옆으로 올라간다(문서 #680 33쪽 `www.critterridders.com`: 줄 13440HU).
+        let pushed_text_top = (cp_idx == 0
+            && start_line == 0
+            && !use_top_vpos_anchor
+            && fragment_cut_units.is_none()
+            && !single_row_fragment
+            && !para.text.trim().is_empty()
+            && !self.profile.get().session_edited()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
+            && !self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            && composed.lines.len() == para.line_segs.len()
+            && source_controls.iter().any(|control| {
+                matches!(control, Control::Picture(picture)
+                    if crate::renderer::float_placement::stored_cell_pushed_picture_top_hu(
+                        &cell.paragraphs,
+                        cp_idx,
+                        &picture.common,
+                    )
+                    .is_some())
+            }))
+        .then(|| para.line_segs.first())
+        .flatten()
+        .map(|line| {
+            content_cell_y
+                + pad_top
+                + crate::renderer::float_placement::stored_cell_block_align_shift(
+                    cell.vertical_align,
+                    inner_height,
+                    &cell.paragraphs,
+                    self.dpi,
+                )
+                + hwpunit_to_px(line.vertical_pos, self.dpi)
+        });
+        let (first_para_lead_px, allow_first_para_lead) = if let Some(top) = pushed_text_top {
+            (*para_y) = top;
+            (0.0, false)
+        } else {
+            (first_para_lead_px, allow_first_para_lead)
+        };
         CellParaAnchorState {
             has_block_table_ctrl,
             local_vpos_restart_seen,
@@ -11302,14 +11347,14 @@ impl LayoutEngine {
                     .map(|seg| {
                         // [#8737] 자기 앵커 줄을 민 그림은 밀린 줄이 아니라
                         // 문단 시작이 원점이다.
-                        crate::renderer::float_placement::stored_cell_picture_line_origin_from_top_hu(
+                        crate::renderer::float_placement::stored_cell_pushed_picture_top_hu(
                             &actx.cell.paragraphs,
                             actx.cp_idx,
                             &pic.common,
                         )
                         .map_or(
-                            hwpunit_to_px(seg.vertical_pos, self.dpi),
-                            |origin| {
+                            hwpunit_to_px(seg.vertical_pos, self.dpi) + v_off,
+                            |top| {
                                 // 셀 세로 정렬은 그림과 밀린 줄을 담은 저장
                                 // 내용 묶음 전체에 적용된다.
                                 crate::renderer::float_placement::stored_cell_block_align_shift(
@@ -11317,7 +11362,7 @@ impl LayoutEngine {
                                     actx.inner_height,
                                     &actx.cell.paragraphs,
                                     self.dpi,
-                                ) + hwpunit_to_px(origin, self.dpi)
+                                ) + hwpunit_to_px(top, self.dpi)
                             },
                         )
                     });
@@ -11329,29 +11374,33 @@ impl LayoutEngine {
                     && (self.profile.get().hwp5_stored_pagination_layout()
                         || self.profile.get().hwpx_stored_layout()))
                 .then(|| {
-                    if vpos_is_this_floats_own_displacement {
-                        return crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
-                            &actx.cell.paragraphs,
-                            actx.cp_idx,
-                            &pic.common,
-                        );
-                    }
-                    (!self.profile.get().session_edited()
-                        && crate::renderer::float_placement::stored_opening_cell_picture_above_next_line(
-                            &actx.cell.paragraphs,
-                            actx.cp_idx,
-                            &pic.common,
-                        ))
-                    .then_some(0)
+                    crate::renderer::float_placement::stored_cell_pushed_picture_top_hu(
+                        &actx.cell.paragraphs,
+                        actx.cp_idx,
+                        &pic.common,
+                    )
+                    .or_else(|| {
+                        (!self.profile.get().session_edited()
+                            && crate::renderer::float_placement::stored_opening_cell_picture_above_next_line(
+                                &actx.cell.paragraphs,
+                                actx.cp_idx,
+                                &pic.common,
+                            ))
+                        .then(|| {
+                            crate::renderer::float_placement::signed_hwpunit(
+                                pic.common.vertical_offset,
+                            )
+                        })
+                    })
                 })
                 .flatten()
-                .map(|origin| {
+                .map(|top| {
                     crate::renderer::float_placement::stored_cell_block_align_shift(
                         actx.effective_valign,
                         actx.inner_height,
                         &actx.cell.paragraphs,
                         self.dpi,
-                    ) + hwpunit_to_px(origin, self.dpi)
+                    ) + hwpunit_to_px(top, self.dpi)
                 });
                 // [#5833] 문단마다 float 그림이 하나씩 놓인 **다문단** 셀은
                 // 한글이 그림을 흐름으로 직렬 적층하고 셀 valign 은 블록
@@ -11429,25 +11478,9 @@ impl LayoutEngine {
                         .unwrap_or(0.0);
                     base + vpos_px + v_off
                 } else if let Some(vpos_px) = stored_flow_vpos {
-                    // 첫 줄을 민 그림은 문단 위끝에서 멈춘다. 음수 오프셋은
-                    // 저장 줄 자리에도 들어 있지 않다(문서 이슈 #837 74쪽). 줄을 민 틀은
-                    // 위 바깥여백부터 시작하므로 그림은 그만큼 내려온다.
-                    let pushed_up = v_off < 0.0
-                        && crate::renderer::float_placement::stored_cell_picture_line_origin_from_top_hu(
-                            &actx.cell.paragraphs,
-                            actx.cp_idx,
-                            &pic.common,
-                        )
-                        .is_some();
-                    content_top
-                        + vpos_px
-                        + if pushed_up {
-                            hwpunit_to_px(i32::from(pic.common.margin.top), self.dpi)
-                        } else {
-                            v_off
-                        }
+                    content_top + vpos_px
                 } else if let Some(block_px) = pushed_line_block_origin {
-                    content_top + block_px + v_off
+                    content_top + block_px
                 } else {
                     match actx.effective_valign {
                         VerticalAlign::Top => content_top + v_off,
@@ -14496,6 +14529,9 @@ impl LayoutEngine {
                         self.profile.get().stored_geometry_policy(),
                     );
                 }
+                // 쪽 번호가 아닌 자동 번호(각주·표·그림 번호)는 본문과 같이 할당된 번호를 그린다.
+                // 문서 #791 4쪽: 칸 안 각주 종류 번호 「1)」~「5)」 가 비어 있었다.
+                crate::renderer::composer::project_auto_numbers(comp, para);
             }
         }
 
@@ -17047,6 +17083,8 @@ impl LayoutEngine {
                 if let Some(last) = previous {
                     // 첫 빈 줄과 다음 문단이 모두 0에서 시작해도, 뒤 줄의
                     // 정확한 전진과 선언된 종료 상자가 있으면 서로 다른 프레임이다.
+                    // 종료 상자는 앞 줄을 담되 다음 줄은 담지 못하는 높이여야 한다
+                    // (문서 #634 43쪽: 앞 줄 1582HU, 다음 줄까지 3662HU, 선언 상자 2629HU).
                     let zero_opening_restart = index > 0
                         && line_index == 0
                         && last.vertical_pos == 0
@@ -17070,7 +17108,9 @@ impl LayoutEngine {
                                 || (zero_opening_restart
                                     && end <= i64::from(table.common.height)
                                     && i64::from(table.common.height)
-                                        <= end + i64::from(last.line_spacing))))
+                                        < end
+                                            + i64::from(last.line_spacing)
+                                            + i64::from(line.line_height))))
                         .then_some(index);
                     }
                 }
@@ -19374,6 +19414,7 @@ impl LayoutEngine {
                 self.profile.get().stored_geometry_policy(),
             );
         }
+        crate::renderer::composer::project_auto_numbers(&mut comp, p);
         comp
     }
 
