@@ -15601,6 +15601,46 @@ pub(crate) fn stored_cell_picture_line_origin_from_top_hu(
     (frame > 0 && first.vertical_pos == para_start.checked_add(frame)?).then_some(para_start)
 }
 
+/// 칸 맨 위 자리차지 그림이 자기 빈 앵커 줄을 덮고, 그 줄의 저장 전진 끝에서 시작하는 다음
+/// 문단이 그림 아래에 놓이면 그림 원점(칸 내용 기준 0)을 돌려준다.
+///
+/// 칸 세로 정렬은 그림과 다음 문단을 담은 저장 내용 묶음 전체에 적용된다(한/글 2020: 상장 리츠
+/// 육성 보도자료 1쪽 부처 로고 칸 — 앵커 줄 0..6080HU 가 로고 5669HU 를 덮고 다음 그림이
+/// 6080HU 에서 시작한다. 로고만 가운데에 두면 다음 그림에 가려진다).
+pub(crate) fn stored_opening_cell_picture_above_next_line(
+    paragraphs: &[Paragraph],
+    para_index: usize,
+    common: &CommonObjAttr,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let (0, [host, next, ..]) = (para_index, paragraphs) else {
+        return false;
+    };
+    let ([line], Some(successor)) = (host.line_segs.as_slice(), next.line_segs.first()) else {
+        return false;
+    };
+    let offset = signed_hwpunit(common.vertical_offset);
+    let frame = i64::from(common.height)
+        + i64::from(common.margin.top)
+        + i64::from(common.margin.bottom)
+        + i64::from(offset);
+    is_para_topbottom_float(common)
+        && common.vert_align == VertAlign::Top
+        && common.flow_with_text
+        && offset >= 0
+        && host.text.trim().is_empty()
+        && host.controls.len() == 1
+        && !host.stored_text_partition_is_dirty()
+        && !next.stored_text_partition_is_dirty()
+        && (line.tag | successor.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && line.vertical_pos == 0
+        && line.line_height > 0
+        && i64::from(line.line_height) < frame
+        && i64::from(line.line_height) + i64::from(line.line_spacing)
+            == i64::from(successor.vertical_pos)
+        && frame <= i64::from(successor.vertical_pos)
+}
+
 /// 쪽·용지 기준 자리차지 표 위에 글줄 본체가 들어가면 그 줄은 위에 남는다.
 /// 줄 뒤 간격은 다음 줄 원점에는 포함하되 표와 충돌하는 본체 높이에 더하지 않는다.
 pub(crate) fn line_advance_above_page_table(

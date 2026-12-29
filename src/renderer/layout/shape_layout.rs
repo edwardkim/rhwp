@@ -7,6 +7,7 @@ mod curve_geometry;
 mod line_direction;
 mod overlay_textbox;
 mod path_stroke_arrows;
+mod quarter_arc;
 mod source_line_frame;
 mod textbox_reflow;
 
@@ -2058,6 +2059,28 @@ impl LayoutEngine {
                 let node = RenderNode::new(node_id, RenderNodeType::Path(path_node), bbox);
                 parent.children.push(node);
             }
+            ShapeObject::Arc(arc) if quarter_arc::spans_quarter(arc) => {
+                // 회전·대칭한 호: 외접 상자에서는 호가 지나는 사분면을 잃는다(한/글 2020:
+                // 알루미늄 가공산업 연구계획서 9쪽 묶음의 양방향 화살표 호 세 개).
+                let commands = quarter_arc::commands(arc, |ox, oy| {
+                    (
+                        group_origin_x + (a * ox + b * oy + tx) * self.dpi / 7200.0,
+                        group_origin_y + (c * ox + d * oy + ty) * self.dpi / 7200.0,
+                    )
+                });
+                let Some(bbox) = curve_geometry::control_bounds(&commands) else {
+                    return;
+                };
+                let (style, gradient) = drawing_to_shape_style(&arc.drawing, self.dpi);
+                let node_id = tree.next_id();
+                let mut path_node = PathNode::new(commands, style, gradient);
+                path_stroke_arrows::publish(&mut path_node, &arc.drawing);
+                path_node.section_index = Some(section_index);
+                path_node.para_index = Some(para_index);
+                path_node.control_index = Some(control_index);
+                let node = RenderNode::new(node_id, RenderNodeType::Path(path_node), bbox);
+                parent.children.push(node);
+            }
             ShapeObject::Rectangle(rect) => {
                 // 회전된 사각형: 4꼭짓점을 아핀 변환하여 다각형으로 렌더링
                 let ow = sa.original_width as f64;
@@ -2123,7 +2146,7 @@ impl LayoutEngine {
                 ));
             }
             _ => {
-                // 그 외 도형(타원, 호, 그림 등): 기본 AABB 방식 폴백
+                // 그 외 도형(그림, 축이 기운 호 등): 기본 AABB 방식 폴백
                 let (p0x, p0y) = transform_pt(0.0, 0.0);
                 let (p1x, p1y) = transform_pt(sa.original_width as f64, sa.original_height as f64);
                 let child_x = p0x.min(p1x);

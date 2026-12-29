@@ -11025,16 +11025,24 @@ impl LayoutEngine {
                 // 정렬은 그림과 밀린 줄을 담은 저장 내용 묶음 전체에 적용된다(#8737).
                 // 그림만 가운데에 두면 밀린 줄 높이의 절반만큼 내려간다(심결제도
                 // 보고서 97쪽 pi=923: 칸 안 591.8px = 그림 577.1 + 줄 14.7, 한/글은 위끝).
-                let pushed_line_block_origin = (vpos_is_this_floats_own_displacement
-                    && !closed_centered_picture
+                let pushed_line_block_origin = (!closed_centered_picture
                     && (self.profile.get().hwp5_stored_pagination_layout()
                         || self.profile.get().hwpx_stored_layout()))
                 .then(|| {
-                    crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
-                        &actx.cell.paragraphs,
-                        actx.cp_idx,
-                        &pic.common,
-                    )
+                    if vpos_is_this_floats_own_displacement {
+                        return crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
+                            &actx.cell.paragraphs,
+                            actx.cp_idx,
+                            &pic.common,
+                        );
+                    }
+                    (!self.profile.get().session_edited()
+                        && crate::renderer::float_placement::stored_opening_cell_picture_above_next_line(
+                            &actx.cell.paragraphs,
+                            actx.cp_idx,
+                            &pic.common,
+                        ))
+                    .then_some(0)
                 })
                 .flatten()
                 .map(|origin| {
