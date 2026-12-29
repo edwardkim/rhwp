@@ -5944,6 +5944,7 @@ pub(crate) fn stored_rowbreak_paged_closing_frame_height(
             .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
         || !host.text.trim().is_empty()
         || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || !successor.text.trim().is_empty()
         || !successor.controls.is_empty()
         || last_row == 0
         || cell.row_span != 1

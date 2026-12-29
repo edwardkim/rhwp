@@ -108,3 +108,17 @@ fn an_unbalanced_successor_does_not_stretch_the_fragment() {
         assert!(gap < 20.0, "{delta}: 마지막 글줄 아래 {gap:.2}");
     }
 }
+
+/// 저장 위치의 산술 관계가 같아도 뒤 문단이 본문을 담으면 빈 종료 표식이 아니다.
+#[test]
+fn successor_with_text_does_not_supply_a_closing_frame() {
+    let mut document = load().document().clone();
+    let next = &mut document.sections[0].paragraphs[NEXT_PARA];
+    assert!(next.text.trim().is_empty());
+    next.text = "글".to_owned();
+    let mut core = DocumentCore::new_empty();
+    core.set_document(document);
+    let (_, fragment, ink) = closing_fragment(&core);
+    let gap = fragment.y + fragment.height - ink;
+    assert!(gap < 20.0, "뒤 글을 빈 종료 표식으로 판단했다: {gap:.2}");
+}
