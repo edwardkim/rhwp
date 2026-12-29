@@ -37,7 +37,10 @@ def run(args, report, *, pending=False):
     save(report, command, events, "running")
     # nextest's human reporter writes to stderr. Leave stdout (including any
     # machine-readable test output) connected directly to the caller.
-    child = subprocess.Popen(command, stderr=subprocess.PIPE)
+    options = {}
+    if command[0] == "node":
+        options["env"] = {**os.environ, "RHWP_REVIEW_GUARD_ACTIVE": "1"}
+    child = subprocess.Popen(command, stderr=subprocess.PIPE, **options)
     try:
         for raw in child.stderr:
             now = time.monotonic() - start

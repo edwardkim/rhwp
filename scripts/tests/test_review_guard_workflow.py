@@ -1,6 +1,7 @@
 """Local review workflow contracts. Only disposable Git refs and files are used."""
 from argparse import Namespace
 from contextlib import nullcontext
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -8,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -90,6 +91,14 @@ class ReviewGuardTests(unittest.TestCase):
         self.assertNotEqual(waiter.returncode, 0)
         self.assertIn("refs/pull/7/head", errors)
         self.assertFalse(self.mark.exists())
+
+    def test_timed_integration_uses_copies_of_the_requested_cli(self):
+        execution = Mock(stderr=BytesIO())
+        execution.wait.return_value = 0
+        with patch.object(subprocess, "Popen", return_value=execution) as popen:
+            self.assertEqual(timing.run(["--tests", "--locked"], self.root / "run.json"), 0)
+        self.assertEqual(popen.call_args.args[0][2:], ["cargo", "nextest", "run", "--tests", "--locked"])
+        self.assertEqual(popen.call_args.kwargs["env"]["RHWP_REVIEW_GUARD_ACTIVE"], "1")
 
     def test_stale_result_cannot_leave_successful_timing(self):
         report = self.root / "events.json"

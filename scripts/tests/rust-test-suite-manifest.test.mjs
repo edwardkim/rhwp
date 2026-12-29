@@ -566,28 +566,44 @@ test('묶음은 CLI만 한 번 준비하고 기존 cargo test의 대상과 필�
   const executed = [];
   const dir = mkdtempSync(path.join(os.tmpdir(), 'rhwp-batch-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const cli = { rhwp: path.join(dir, 'rhwp') };
-  writeFileSync(cli.rhwp, 'binary');
+  const cli = {};
+  for (const name of ['rhwp', 'rhwp-q', 'rhwp-agent']) {
+    cli[name] = path.join(dir, name);
+    writeFileSync(cli[name], name, { mode: 0o755 });
+  }
   const prepare = args => { prepared.push(args); return cli; };
+  const batch = run => runReviewBatch(plans, extra, prepare, run, dir);
+  const ok = { status: 0, stdout: Buffer.from('test result: ok. 1 passed; 0 failed; 0 ignored;\n') };
+  let first;
   const run = (cmd, args, options) => {
     assert.equal(cmd, 'cargo');
-    assert.deepEqual(JSON.parse(options.env.RHWP_TEST_CLI), cli);
+    const pinned = JSON.parse(options.env.RHWP_TEST_CLI);
+    assert.deepEqual(Object.keys(pinned), Object.keys(cli));
+    if (!first) first = pinned;
+    assert.deepEqual(pinned, first);
+    // 다른 checkout에서 첫 모듈 실행 중 공용 CLI를 바꿔도 두 모듈 모두 기존 바이트를 사용한다.
+    writeFileSync(cli.rhwp, 'replacement');
+    for (const name of Object.keys(cli)) {
+      assert.notEqual(pinned[name], cli[name]);
+      assert.equal(readFileSync(pinned[name], 'utf8'), name);
+    }
     executed.push(args);
-    return { status: 0, stdout: Buffer.from('test result: ok. 1 passed; 0 failed; 0 ignored;\n') };
+    return ok;
   };
-  assert.throws(() => runReviewBatch(plans, extra, prepare, run), /review_guard/);
+  assert.throws(() => batch(run), /review_guard/);
   process.env.RHWP_REVIEW_GUARD_ACTIVE = '1';
-  assert.equal(runReviewBatch(plans, extra, prepare, run), 0);
+  assert.equal(batch(run), 0);
+  assert.throws(() => readFileSync(first.rhwp), /ENOENT/);
   const expected = plans.map(plan => cargoTestArguments(plan, extra));
   assert.deepEqual(prepared, [expected[0]]);
   assert.deepEqual(executed, expected);
-  assert.equal(runReviewBatch(plans, extra, prepare, () => ({ status: 101 })), 101);
+  assert.equal(batch(() => ({ status: 101 })), 101);
   for (const stdout of ['', 'test result: ok. 0 passed; 0 failed; 1 ignored;',
     'test result: ok. 1 passed; 0 failed;\ntest result: ok. 1 passed; 0 failed;']) {
-    assert.throws(() => runReviewBatch(plans, extra, prepare, () => ({ status: 0, stdout })), /건수/);
+    assert.throws(() => batch(() => ({ status: 0, stdout })), /건수/);
   }
-  assert.throws(() => runReviewBatch(plans, extra, prepare, (...args) => {
-    writeFileSync(cli.rhwp, 'changed binary');
-    return run(...args);
+  assert.throws(() => batch((cmd, args, { env }) => {
+    writeFileSync(JSON.parse(env.RHWP_TEST_CLI).rhwp, 'changed binary');
+    return ok;
   }), /실행 파일/);
 });

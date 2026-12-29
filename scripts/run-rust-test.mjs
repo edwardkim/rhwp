@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 
 import { spawnSync } from 'node:child_process';
-import { lstatSync } from 'node:fs';
 import { stripVTControlCharacters } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { buildBinaries, runWithCli } from './with-test-cli.mjs';
+import { buildBinaries, runWithCli, withReviewBinaries } from './with-test-cli.mjs';
 import {
   buildCaseIndex,
   deriveManifest,
@@ -58,21 +57,18 @@ export function cargoTestArguments(plan, extraArguments = []) {
   return arguments_;
 }
 
-// 대기열 밖에서 실행한 Cargo가 공용 target의 CLI를 바꾸면 결과를 채택하지 않는다.
-function binaryIdentity(file) {
-  const stat = lstatSync(file, { bigint: true });
-  if (!stat.isFile()) throw new Error(`잘못된 실행 파일: ${file}`);
-  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
-}
-
 // 같은 작업 사본과 옵션에서 CLI 준비만 공유한다. 모듈마다 원래 cargo test 필터를 실행한다.
-export function runReviewBatch(plans, extraArguments, prepare = buildBinaries, run = spawnSync) {
+export function runReviewBatch(plans, extraArguments, prepare = buildBinaries, run = spawnSync, parent) {
   if (process.env.RHWP_REVIEW_GUARD_ACTIVE !== '1') {
     throw new Error('--review-batch는 scripts/review_guard.py로 실행하세요.');
   }
   const commands = plans.map(plan => cargoTestArguments(plan, extraArguments));
-  const paths = prepare(commands[0]);
-  const identities = Object.values(paths).map(file => [file, binaryIdentity(file)]);
+  return withReviewBinaries(
+    prepare(commands[0]), paths => runPreparedCases(plans, commands, paths, run), parent,
+  );
+}
+
+function runPreparedCases(plans, commands, paths, run) {
   const env = { ...process.env, RHWP_TEST_CLI: JSON.stringify(paths) };
   for (const [i, args] of commands.entries()) {
     const { caseName, target } = plans[i];
@@ -83,9 +79,6 @@ export function runReviewBatch(plans, extraArguments, prepare = buildBinaries, r
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.error) throw result.error;
     if (result.status !== 0) return result.status ?? 1;
-    for (const [file, expected] of identities) {
-      if (binaryIdentity(file) !== expected) throw new Error(`검사 중 실행 파일이 바뀌었습니다: ${file}`);
-    }
     const output = stripVTControlCharacters(result.stdout.toString('utf8'));
     const summaries = output.split(/\r?\n/).filter(line => line.startsWith('test result:'));
     const passed = /^test result: ok\. (\d+) passed; 0 failed;/.exec(summaries[0]);

@@ -82,3 +82,21 @@ test('the relocated CLI set must match the archive and each original executable'
   fs.writeFileSync(dest, 'different');
   assert.throws(() => loadBundle(dest), /아카이브 불일치/);
 });
+
+test('a local review pins three executable files and cleans up after a failed test', async t => {
+  const { withReviewBinaries, selectBinaries } = await import('../with-test-cli.mjs');
+  const { dir, pkg, messages } = fixture(t);
+  const original = selectBinaries(messages, pkg, dir);
+  const initial = fs.readdirSync(dir);
+  assert.throws(() => withReviewBinaries(original, pinned => {
+    for (const [name, file] of Object.entries(pinned)) {
+      assert.notEqual(file, original[name]);
+      assert.equal(fs.readFileSync(file, 'utf8'), name);
+      fs.accessSync(file, fs.constants.X_OK);
+    }
+    throw new Error('fixture failure');
+  }, dir), /fixture failure/);
+  assert.deepEqual(fs.readdirSync(dir), initial);
+  fs.unlinkSync(original.rhwp);
+  assert.throws(() => withReviewBinaries(original, () => assert.fail('must not run'), dir), /ENOENT/);
+});

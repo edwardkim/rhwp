@@ -105,6 +105,47 @@ function digest(file) {
   return hash.digest('hex');
 }
 
+function binaryIdentity(file) {
+  const stat = fs.lstatSync(file, { bigint: true });
+  if (!stat.isFile()) throw new Error(`잘못된 실행 파일: ${file}`);
+  return [stat.dev, stat.ino, stat.size, stat.mtimeNs, stat.ctimeNs].join(':');
+}
+
+// 대기열을 거치지 않은 다른 checkout의 cargo install도 공용 bin을 교체할 수 있다.
+// 한 번의 검토에만 쓰는 독립 실행 파일을 준비하고 테스트 뒤에도 내용을 대조한다.
+export function withReviewBinaries(paths, execute, parent = path.join(root, 'output', 'pr-review')) {
+  fs.mkdirSync(parent, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(parent, '.review-cli-'));
+  try {
+    const originals = bins.map(name => [name, binaryIdentity(paths[name])]);
+    const pinned = {};
+    const hashes = {};
+    for (const name of bins) {
+      const file = path.join(dir, filename(name));
+      hashes[name] = digest(paths[name]);
+      fs.copyFileSync(paths[name], file, fs.constants.COPYFILE_EXCL | fs.constants.COPYFILE_FICLONE);
+      fs.accessSync(file, fs.constants.X_OK);
+      pinned[name] = file;
+    }
+    function verify() {
+      for (const name of bins) {
+        if (!fs.lstatSync(pinned[name]).isFile() || digest(pinned[name]) !== hashes[name]) {
+          throw new Error(`검토용 실행 파일이 바뀌었습니다: ${name}`);
+        }
+      }
+    }
+    for (const [name, expected] of originals) {
+      if (binaryIdentity(paths[name]) !== expected) throw new Error(`복사 중 실행 파일이 바뀌었습니다: ${name}`);
+    }
+    verify();
+    const code = execute(pinned);
+    if (code === 0) verify();
+    return code;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 export function saveBundle(archive, paths) {
   const dir = archive + '.cli';
   fs.mkdirSync(dir);
@@ -137,12 +178,17 @@ export function runWithCli(args) {
     throw new Error(`기존 실행 파일 묶음이 있습니다: ${archive}.cli`);
   }
   const paths = archive && !packing ? loadBundle(archive) : buildBinaries(args);
-  const result = spawnSync('cargo', args, {
-    cwd: root, stdio: 'inherit', env: { ...process.env, RHWP_TEST_CLI: JSON.stringify(paths) },
-  });
-  if (result.error) throw result.error;
-  if (packing && result.status === 0) saveBundle(archive, paths);
-  return result.status ?? 1;
+  const execute = binaries => {
+    const result = spawnSync('cargo', args, {
+      cwd: root, stdio: 'inherit', env: { ...process.env, RHWP_TEST_CLI: JSON.stringify(binaries) },
+    });
+    if (result.error) throw result.error;
+    if (packing && result.status === 0) saveBundle(archive, binaries);
+    return result.status ?? 1;
+  };
+  return process.env.RHWP_REVIEW_GUARD_ACTIVE === '1' && !packing
+    ? withReviewBinaries(paths, execute)
+    : execute(paths);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
