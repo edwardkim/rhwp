@@ -40,6 +40,71 @@ pub(in crate::renderer::typeset) struct EmptyFloatPlacement {
     pub resolved: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
 }
 
+/// #11068 다단 수용 높이는 문단 끝 간격을 뺀다. 단 첫 글줄부터 저장 줄이
+/// 끊김 없이 이어질 때만 실제 글줄의 끝을 다음 표의 원점으로 돌려준다.
+pub(super) fn stored_column_text_end(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    host: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<f64> {
+    if st.col_count <= 1 || st.current_items.is_empty() || st.vpos_ladder_dirty {
+        return None;
+    }
+    let frame = st.stored_tac_page(paragraphs).stored_text_column_frame?;
+    let start = host.checked_sub(st.current_items.len())?;
+    let mut expected = frame.source_origin_hu;
+    for (offset, item) in st.current_items.iter().enumerate() {
+        let index = start + offset;
+        if !matches!(item, PageItem::FullParagraph { para_index } if *para_index == index) {
+            return None;
+        }
+        let text = paragraphs.get(index)?;
+        let style = styles.para_styles.get(text.para_shape_id as usize)?;
+        if text.line_segs.is_empty()
+            || text.stored_text_partition_is_dirty()
+            || text.cell_format_vpos_dirty
+            || text.source_line_seg_vertical_pos.is_some()
+            || style.spacing_before != 0.0
+            || style.spacing_after != 0.0
+            || text
+                .controls
+                .iter()
+                .any(|control| !matches!(control, Control::SectionDef(_) | Control::ColumnDef(_)))
+        {
+            return None;
+        }
+        for line in &text.line_segs {
+            if is_synthetic_line_seg(line)
+                || line.vertical_pos != expected
+                || line.line_height <= 0
+                || line.line_spacing < 0
+            {
+                return None;
+            }
+            expected = expected
+                .checked_add(line.line_height)?
+                .checked_add(line.line_spacing)?;
+        }
+    }
+    let para = paragraphs.get(host)?;
+    let [anchor] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let origin =
+        frame.column_anchor_y + hwpunit_to_px(expected.checked_sub(frame.source_origin_hu)?, dpi);
+    (anchor.vertical_pos == expected
+        && origin > st.current_height
+        && para.source_line_seg_vertical_pos.is_none()
+        && styles
+            .para_styles
+            .get(para.para_shape_id as usize)?
+            .spacing_before
+            == 0.0)
+        .then_some(origin)
+}
+
 /// 예산 조회는 기존 수평 범위 계산 뒤에만 실행한다. 거절된 후보에는 상태 효과가 없다.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn prepare(
@@ -57,6 +122,7 @@ pub(super) fn prepare(
     page: EmptyFloatPage<'_>,
     table_reflowed: bool,
     preceding_fragment_reflowed: bool,
+    stored_text_end: impl FnOnce() -> Option<f64>,
     available_height: impl FnOnce() -> f64,
     dpi: f64,
 ) -> Option<EmptyFloatPlacement> {
@@ -173,7 +239,8 @@ pub(super) fn prepare(
                 para,
                 next_para?,
                 table,
-                rewound_host_origin.unwrap_or_else(|| {
+                // 다음 저장 줄이 표 외곽 상자를 정확히 닫을 때만 이 원점이 채택된다.
+                rewound_host_origin.or_else(stored_text_end).unwrap_or_else(|| {
                     para_start_height
                         - crate::renderer::spacing_before_absorbed_by_previous_band_px(
                             prev_para,

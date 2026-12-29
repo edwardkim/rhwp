@@ -864,6 +864,7 @@ pub(super) fn try_place_empty_para_float_table(
         st.empty_float_page(paragraphs, para_idx),
         table_reflowed,
         preceding_fragment_reflowed,
+        || empty_float::stored_column_text_end(st, paragraphs, para_idx, styles, dpi),
         || st.empty_float_available_height(ft.table_footnote_height, ft.table_footnote_count),
         dpi,
     ) else {
