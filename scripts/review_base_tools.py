@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 
+import review_guard
 from measure_render_diff_wasm import digest
 from verify_release_wasm import verify
 
@@ -127,59 +128,89 @@ def check_compiled_sources(depfile, source, expected):
     return {"sources": expected, "depfile_sha256": digest(depfile)}
 
 
+def copy_build(donor, stage, key):
+    # A browser must observe this copy itself. Never import consumption records,
+    # prior test results or other files next to the original build.
+    check(donor, key)
+    native = "rhwp.exe" if os.name == "nt" else "rhwp"
+    shutil.copy2(donor / native, stage / native)
+    shutil.copytree(donor / "pkg", stage / "pkg")
+    shutil.copy2(donor / "base.json", stage / "base.json")
+    (stage / "wasm").mkdir()
+    for name in ("build.json", "build.log", "summary.md"):
+        path = donor / "wasm" / name
+        if path.is_file():
+            shutil.copy2(path, stage / "wasm" / name)
+
+
+def matching_donor(args, canonical, key):
+    donor = getattr(args, "reuse_from", None)
+    if donor is not None:
+        return donor.resolve()
+    if args.out != canonical and (canonical / "base.json").is_file():
+        manifest = json.loads((canonical / "base.json").read_text(encoding="utf-8"))
+        if manifest.get("build") == key:
+            return canonical
+    return None
+
+
+def reuse_existing(args, key, pins):
+    check(args.out, key)
+    check_probe(args.out, args.source, args.probe)
+    review_guard.check_revisions(args.source, pins)
+    return "reused"
+
+
 def prepare(args):
-    if args.target_dir is None or args.out is None:
-        primary = primary_worktree(args.source)
+    primary = primary_worktree(args.source)
     if args.target_dir is None:
         args.target_dir = default_target(args.source, primary)
     args.target_dir = args.target_dir.resolve()
+    pins = review_guard.revisions(args)
     key = build_key(args)
-    if args.out is None:
-        args.out = primary / "output" / "pr-review" / key["source_sha"] / "base-tools"
-    args.out = args.out.resolve()
-    root = args.out
+    if pins and key["source_sha"] != args.expect_base:
+        raise ValueError("Base ref differs from the pinned devel SHA")
+    canonical = (primary / "output" / "pr-review" / key["source_sha"] / "base-tools").resolve()
+    root = args.out = (args.out or canonical).resolve()
+
+    # A private, immutable build never has to wait behind an unrelated Cargo run.
     if root.exists():
-        check(root, key)
-        check_probe(root, args.source, args.probe)
-        return "reused"
-    require_clean_base(args.source, key)
+        review_guard.check_revisions(args.source, pins)
+        return reuse_existing(args, key, pins)
+    donor = matching_donor(args, canonical, key)
+    if donor is not None:
+        review_guard.check_revisions(args.source, pins)
+        return publish(args, key, pins, donor)
+
+    with review_guard.review_slot(args.target_dir, args.source):
+        review_guard.check_revisions(args.source, pins)
+        if build_key(args) != key:
+            raise ValueError("Source or build conditions changed in the review queue")
+        # Another checkout may have published the exact build while we waited.
+        if root.exists():
+            return reuse_existing(args, key, pins)
+        return publish(args, key, pins, matching_donor(args, canonical, key))
+
+
+def publish(args, key, pins, donor):
+    root = args.out
+    if donor is None:
+        require_clean_base(args.source, key)
+    elif root.is_relative_to(donor.resolve()):
+        raise ValueError("Choose a destination outside the pinned build")
     root.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=root.parent, prefix=".base-build-") as temp:
         stage = Path(temp) / "base"
         stage.mkdir()
-        # Cargo installs the executable directly into this private destination.
-        # Never pick a previously built rhwp from the shared target directory.
-        command = ["cargo", "install", "--message-format=json-render-diagnostics", "--locked",
-                   "--path", key["cli_package"], "--bin", "rhwp", "--profile", args.profile, "--features", args.features,
-                   "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"]
-        messages = subprocess.check_output(command, cwd=args.source, text=True)
-        native, = (stage / "bin").iterdir()
-        records = map(json.loads, messages.splitlines())
-        artifacts_built = [item for item in records if item.get("reason") == "compiler-artifact"
-                           and item.get("executable") and item["target"]["name"] == "rhwp"]
-        if len(artifacts_built) != 1 or Path(artifacts_built[0]["manifest_path"]).resolve() != args.source / key["cli_package"] / "Cargo.toml":
-            raise ValueError("Cargo did not identify exactly one Native executable from the requested checkout")
-        executable = Path(artifacts_built[0]["executable"])
-        if digest(executable) != digest(native):
-            raise ValueError("Installed Native and Cargo's reported executable differ")
-        native_receipt = check_compiled_sources(executable.with_suffix(".d"), args.source,
-                                                native_sources(key))
-        native.rename(stage / native.name)
-        (stage / "bin").rmdir()
-        subprocess.run([sys.executable, str(Path(__file__).with_name("measure_render_diff_wasm.py")),
-                        "--source-dir", str(args.source), "--profile", "release", "--build-mode", "standard",
-                        "--output", str(stage / "wasm"), "--package-dir", str(stage / "pkg")],
-                       cwd=args.source, env={**os.environ, "CARGO_TARGET_DIR": str(args.target_dir)}, check=True)
-        wasm_receipt = check_compiled_sources(args.target_dir / "wasm32-unknown-unknown/release/rhwp.d",
-                                              args.source, ["src/lib.rs"])
-        require_clean_base(args.source, key)
+        if donor is None:
+            build(args, stage, key)
+        else:
+            copy_build(donor, stage, key)
         if build_key(args) != key:
             raise ValueError("Source or build conditions changed during preparation")
-        (stage / "base.json").write_text(json.dumps({"build": key, "files": artifacts(stage),
-                                                      "compiled_sources": {"native": native_receipt, "wasm": wasm_receipt}},
-                                                     indent=2) + "\n", encoding="utf-8")
         check(stage, key)
         check_probe(stage, args.source, args.probe)
+        review_guard.check_revisions(args.source, pins)
         try:
             stage.rename(root)
         except OSError:
@@ -188,11 +219,45 @@ def prepare(args):
             check(root, key)
             check_probe(root, args.source, args.probe)
             return "reused concurrent publication"
-    return "built"
+    return "built" if donor is None else "reused verified build"
+
+
+def build(args, stage, key):
+    # Cargo installs the executable directly into this private destination.
+    # Never pick a previously built rhwp from the shared target directory.
+    command = ["cargo", "install", "--message-format=json-render-diagnostics", "--locked",
+               "--path", key["cli_package"], "--bin", "rhwp", "--profile", args.profile, "--features", args.features,
+               "--target-dir", str(args.target_dir), "--root", str(stage), "--no-track"]
+    messages = subprocess.check_output(command, cwd=args.source, text=True)
+    native, = (stage / "bin").iterdir()
+    records = map(json.loads, messages.splitlines())
+    artifacts_built = [item for item in records if item.get("reason") == "compiler-artifact"
+                       and item.get("executable") and item["target"]["name"] == "rhwp"]
+    if len(artifacts_built) != 1 or Path(artifacts_built[0]["manifest_path"]).resolve() != args.source / key["cli_package"] / "Cargo.toml":
+        raise ValueError("Cargo did not identify exactly one Native executable from the requested checkout")
+    executable = Path(artifacts_built[0]["executable"])
+    if digest(executable) != digest(native):
+        raise ValueError("Installed Native and Cargo's reported executable differ")
+    native_receipt = check_compiled_sources(executable.with_suffix(".d"), args.source,
+                                            native_sources(key))
+    native.rename(stage / native.name)
+    (stage / "bin").rmdir()
+    subprocess.run([sys.executable, str(Path(__file__).with_name("measure_render_diff_wasm.py")),
+                    "--source-dir", str(args.source), "--profile", "release", "--build-mode", "standard",
+                    "--output", str(stage / "wasm"), "--package-dir", str(stage / "pkg")],
+                   cwd=args.source, env={**os.environ, "CARGO_TARGET_DIR": str(args.target_dir)}, check=True)
+    wasm_receipt = check_compiled_sources(args.target_dir / "wasm32-unknown-unknown/release/rhwp.d",
+                                          args.source, ["src/lib.rs"])
+    require_clean_base(args.source, key)
+    (stage / "base.json").write_text(json.dumps({"build": key, "files": artifacts(stage),
+                                                  "compiled_sources": {"native": native_receipt, "wasm": wasm_receipt}},
+                                                 indent=2) + "\n", encoding="utf-8")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    review_guard.add_revision_options(parser)
+    parser.add_argument("--reuse-from", type=Path, help="Use an identical verified build to populate a new --out")
     parser.add_argument("--source", type=Path, default=Path.cwd())
     parser.add_argument("--ref", default="upstream/devel", help="Expected base SHA or ref (default: upstream/devel)")
     parser.add_argument("--target-dir", type=Path,

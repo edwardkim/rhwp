@@ -184,6 +184,46 @@ Print와 100% 일치시키는 보정을 이번 PR 검증의 완료 조건으로 
 강제하는 회귀 기대값도 추가하지 않는다. 130쪽은 전쪽 TSV에 포함하고 실제 raw와
 review·overlay에서 확인한 WMF 차이를 그대로 기록한다.
 
+### 공용 빌드 대기와 검토 SHA 재확인
+
+아래에서 [공용 target](#고정-review-target과-실행-환경)을 먼저 지정한다. 같은 target에 접근하는
+모든 로컬 리뷰 작업에서 Cargo·Clippy·WASM·nextest 명령을 `python3 scripts/review_guard.py --`
+뒤에 둔다. 명령 전체가 끝나면 다음 작업 사본으로 실행 차례가 넘어간다. 프로세스 종료 시 OS가
+잠금을 회수한다. 대기 중에는 target의 `.rhwp-review.lock` 파일을 지우거나 교체하지 않는다.
+기존에 직접 실행한 명령은 이 잠금을 모르므로 사용 여부를 먼저 확인한다.
+
+검토할 커밋을 확정할 때 후보와 `upstream/devel`, 원 PR **각각**의 전체 SHA를 기록한다.
+긴 회귀·최적화 빌드·시각 검증 직전에는 이 기록으로 대조한다. 방금 조회한 값을 기대값으로
+다시 설정하지 않는다. 다음 예시는 Bash에서 원 PR 하나를 검토하는 경우다.
+
+~~~bash
+rhwp_guard_args=(--expect-head "${rhwp_review_candidate_sha:?후보 SHA}" \
+  --expect-base "${rhwp_review_base_sha:?devel SHA}" \
+  --pr "${rhwp_original_number:?원 PR 번호}=${rhwp_original_sha:?원 PR head SHA}")
+# 통합 후보라면 나머지 원 PR마다 rhwp_guard_args+=(--pr "번호=전체SHA")를 추가한다.
+python3 scripts/review_guard.py "${rhwp_guard_args[@]}" -- \
+  node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
+  --target-dir "$CARGO_TARGET_DIR" --tests --no-fail-fast
+~~~
+
+기존 실행의 격리·스레드·필터·기능 옵션을 유지한다. PowerShell에서는 같은 인자를 배열
+`$rhwpGuardArgs`에 담아 `python3 scripts/review_guard.py @rhwpGuardArgs -- ...`로 전달한다.
+원 PR이 없는 로컬 후보만 `--pr`를 생략한다. 커밋 전 개발 중에는 SHA 옵션 없이 대기열만 쓸 수 있다.
+기본 원격은 `upstream`이며 필요하면 `--remote`로 변경한다.
+
+- 실행 차례가 오면 한 번의 `git ls-remote`로 devel과 원 PR들을 조회하고 로컬 HEAD와 미커밋
+  변경도 확인한다. 성공 직후 같은 검사를 반복한다. 누락·불일치·조회 실패 시 진행을 보류한다.
+  원인을 확인해 기준과 후보를 다시 확정하고 [기능 보존](#리베이스로-반영한-pr의-기능-보존-검증)을
+  포함해 영향받은 검증을 수행한다. 실패한 명령은 종료 코드와 함께 실패로 남긴다.
+- Cargo를 쓰지 않는 시각 검증에는 시작 직전과 완료 직후
+  `python3 scripts/review_guard.py "${rhwp_guard_args[@]}" --check-only`를 실행한다.
+  결과를 채택하기 전 기존 PR 상태·CI·승인 확인은 그대로 수행한다.
+- `review_nextest.py`, `review_font_preflight.py isolated --target-dir ...`,
+  `review_base_tools.py`는 대기열을 직접 사용한다. 중첩 실행하지 않고 동일한 옵션을 해당
+  스크립트에 전달한다. 기준판의 `--expect-head`는 `--source`의 실제 HEAD이며 `--ref`가 가리키는
+  기준 SHA는 `--expect-base`와 같아야 한다. 격리 환경에서 원격 조회가 안 될 때는
+  원격 확인이 가능한 프로세스에서 guard가 격리 명령을 감싸도록 한다.
+
 ### 최신 devel 비교용 빌드 보존
 
 `git fetch upstream devel` 후 로컬 `devel`의 SHA가 `upstream/devel`과 같으면, 기본 rhwp 작업공간에서
@@ -218,6 +258,12 @@ python3 scripts/review_base_tools.py
 사용하려면 `--out output/pr-review/<검토명>/base-tools`를 지정한다. 다른 공용 target은
 `--target-dir`, 다른 기준 커밋은 `--ref`로 각각 바꿀 수 있다. 명시한 상대 경로는 실행 위치 기준이다.
 
+새 `--out`을 지정하면 기본 SHA 디렉터리에 빌드 조건이 일치하는 기준판이 있는지 먼저 확인한다.
+별도 경로의 기준판은 `--reuse-from <기준판>`으로 지정한다. 일치한 경우 Native·최적화한 WASM과
+빌드 근거만 독립 복사하고 사본의 해시·도구·선택한 probe를 다시 검사한다. 명시한 기준판이
+불일치하거나 파일이 바뀌면 중단한다. 이전 검사 결과와 브라우저 소비 증거는 가져오지 않는다.
+동일한 출력 경로에 있는 기존 기준판의 검사도 유지한다.
+
 최초 실행은 Native Skia CLI와 표준 release web 패키지를 전용 임시 위치에 빌드한 뒤 한 번에
 공개한다. Cargo가 보고한 실행 파일과 설치본의 해시, Native·WASM 의존 파일에 기록된
 소스 경로도 확인해 공용 target의 다른 checkout 산출물이 섞이면 중단한다. 같은 명령을 다시 실행하면 기준 SHA, 빌드 조건, 도구 및 고정 파일의 해시를 검사한다.
@@ -231,11 +277,14 @@ python3 scripts/review_base_tools.py
 
 #### 글꼴 환경이 바뀐 경우
 
-- **회귀 검사의 격리 환경이나 임시 폴더를 바꾼 경우**에는 전체 회귀에 사용할 동일한 격리
+- **전체 회귀를 시작하기 전과 격리 환경이나 임시 폴더가 바뀔 때** 전체 회귀에 사용할 동일한 격리
   프로세스 안에서 `python3 scripts/review_font_preflight.py isolated --binary <release-test-libtest>`로
   합성 글꼴 검사 한 건을 먼저 실행한다. 바이너리를 아직 준비하지 않았으면 `--binary` 대신
   `--target-dir <공용-target>`을 사용한다. 파일 접근을 차단하는 격리 방식은 호스트에서
-  읽히는 개인 글꼴을 `--blocked-font <파일>`로 지정해 차단을 확인할 수 있다. 실제 노출 목록과
+  읽히는 개인 글꼴을 `--blocked-font <파일>`로 지정해 차단을 확인한다. 컴파일이나 합성 검사 전에
+  Happiness Sans·Skia·통합 검사 fixture를 읽고, Rust 임시 디렉터리와
+  `output/pr-review/regression-temp`에서 TTF·하위 디렉터리의 OTF를 생성·재열기·삭제한다.
+  실제 회귀에 사용할 임시 경로를 명시하고 접근이 거절되면 해당 환경부터 바로잡는다. 실제 노출 목록과
   집중·전체 회귀는 기존 [최소 글꼴 환경 절차](#회귀-테스트의-최소-글꼴-환경)에 따라 확인한다.
 - **보호 문서의 시각 검증에 쓰는 글꼴 공급이 바뀐 경우**에는
   [대표 쪽 글꼴 진단](../verification/visual_sweep_guide.md#글꼴-공급이-바뀐-경우의-대표-쪽-진단)에 따라
@@ -244,7 +293,7 @@ python3 scripts/review_base_tools.py
 
 #### nextest 성능을 조사하는 경우
 
-평소에는 기존 `node scripts/with-test-cli.mjs cargo nextest run`을 사용한다. 단계별 시간이 필요할 때만 같은 격리 환경에서
+평소에는 [대기열](#공용-빌드-대기와-검토-sha-재확인)에서 `node scripts/with-test-cli.mjs cargo nextest run`을 실행한다. 단계별 시간이 필요할 때만 같은 격리 환경에서
 아래처럼 실행한다. `--` 뒤에는 평소 쓰던 `cargo nextest run`의 인자 전체를 그대로 넣는다.
 필터·스레드 수·프로필도 원래 실행에 맞춘다. `--timing`은 이번 실행의 새 파일 경로다.
 
@@ -254,7 +303,8 @@ python3 scripts/review_nextest.py --timing <검토-output>/nextest-time.json -- 
 
 JSON은 Cargo 완료, 목록 수집 후 실행 시작, 첫 결과, 최종 집계와 종료 시각을 기록한다.
 첫 테스트 시작은 결과 수신 시각과 개별 실행 시간에서 구한 추정값이다. 출력에서 확인할 수
-없는 경계는 생략한다.
+없는 경계는 생략한다. 대기 시간은 표준 오류에 별도로 표시한다. SHA를 지정하면 종료 후 대조까지
+완료해야 성공이며 `checking`이나 `blocked`는 통과 근거로 쓰지 않는다.
 
 ### 리베이스로 반영한 PR의 기능 보존 검증
 
@@ -981,6 +1031,10 @@ POSIX 명령을 실행한다. `sandbox-exec`를 사용한다면 `--prepare`와 C
 
 격리 환경의 저장소 루트에서 실행한다. 이 명령과 아래 Windows 명령은 현재 CI 정의에서 동일한
 통합 모듈 목록을 읽는다. CI의 실행 형식이 바뀌면 실제 명령을 확인해서 전체 목록을 실행한다.
+정식 검토에서는 [검토 SHA 배열](#공용-빌드-대기와-검토-sha-재확인)을 먼저 설정한다. 아래 Bash와
+PowerShell의 `--review-batch`는 같은 후보·옵션에서 suite 목록과 CLI만 한 번 준비한다.
+각 모듈은 종전과 같은 필터로 개별 실행하며 누락·중복 지정, 0건, 실패, CLI 교체를 통과시키지 않는다.
+라이브러리와 통합 검사의 로그는 함께 보존하고 모듈별 건수를 확인한다.
 
 ~~~bash
 (
@@ -994,11 +1048,13 @@ POSIX 명령을 실행한다. `sandbox-exec`를 사용한다면 `--prepare`와 C
   ' .github/workflows/ci.yml)"
   test -n "$rhwp_skia_cases"
   node scripts/rust-test-suite-manifest.mjs --prepare
-  cargo test --locked --profile release-test --features native-skia --lib
-  printf '%s\n' "$rhwp_skia_cases" | while IFS= read -r rhwp_skia_case; do
-    node scripts/run-rust-test.mjs --cargo-test "$rhwp_skia_case" -- \
-      --profile release-test --features native-skia || exit "$?"
-  done
+  python3 scripts/review_guard.py "${rhwp_guard_args[@]}" -- \
+    cargo test --locked --profile release-test --features native-skia --lib
+  modules=()
+  while IFS= read -r module; do modules+=("$module"); done <<< "$rhwp_skia_cases"
+  python3 scripts/review_guard.py "${rhwp_guard_args[@]}" -- \
+    node scripts/run-rust-test.mjs --cargo-test --review-batch "${modules[@]}" -- \
+    --profile release-test --features native-skia
 )
 ~~~
 
@@ -1021,13 +1077,11 @@ $modules = [regex]::Matches($releaseBlock.Groups[1].Value, $modulePattern)
 if ($modules.Count -eq 0) { throw 'Native Skia 통합 모듈을 찾지 못했습니다' }
 node scripts/rust-test-suite-manifest.mjs --prepare
 if ($LASTEXITCODE -ne 0) { throw 'Rust suite 생성 실패' }
-cargo test --locked --profile release-test --features native-skia --lib
+python3 scripts/review_guard.py @rhwpGuardArgs -- cargo test --locked --profile release-test --features native-skia --lib
 if ($LASTEXITCODE -ne 0) { throw 'Native Skia 라이브러리 검사 실패' }
-foreach ($module in $modules) {
-  $case = $module.Groups[1].Value
-  node scripts/run-rust-test.mjs --cargo-test $case -- --profile release-test --features native-skia
-  if ($LASTEXITCODE -ne 0) { throw "Native Skia 통합 검사 실패 ($case)" }
-}
+$cases = @($modules | ForEach-Object { $_.Groups[1].Value })
+python3 scripts/review_guard.py @rhwpGuardArgs -- node scripts/run-rust-test.mjs --cargo-test --review-batch @cases -- --profile release-test --features native-skia
+if ($LASTEXITCODE -ne 0) { throw 'Native Skia 통합 검사 실패' }
 ~~~
 
 fresh WASM은 아래 환경별 경로 중 하나를 완료한다. Docker 설치 여부와 관계없이 Native Skia와

@@ -17,6 +17,8 @@ import {
   nextestArguments,
   resolveCase,
   resolveCasePlan,
+  resolveCasePlans,
+  runReviewBatch,
 } from '../run-rust-test.mjs';
 import {
   assignSources,
@@ -539,4 +541,53 @@ test('CI lint checkout은 PR base 3-way diff를 위해 전체 Git 계보를 가�
     workflow,
     /git fetch --no-tags --depth=1 origin "\$RHWP_TEST_POLICY_BASE_REF"/,
   );
+});
+
+test('로컬 묶음은 중복이나 누락된 모듈을 빌드 전에 거절한다', () => {
+  assert.throws(() => resolveCasePlans([]), /목록/);
+  assert.throws(() => resolveCasePlans(['a', 'a']), /중복/);
+  assert.throws(() => resolveCasePlans(['../case']), /이름/);
+  assert.throws(() => resolveCasePlans(['no_such_rhwp_test_case']), /찾을 수 없습니다/);
+});
+
+test('묶음은 CLI만 한 번 준비하고 기존 cargo test의 대상과 필터를 모두 유지한다', t => {
+  const before = process.env.RHWP_REVIEW_GUARD_ACTIVE;
+  t.after(() => {
+    if (before === undefined) delete process.env.RHWP_REVIEW_GUARD_ACTIVE;
+    else process.env.RHWP_REVIEW_GUARD_ACTIVE = before;
+  });
+  delete process.env.RHWP_REVIEW_GUARD_ACTIVE;
+  const plans = [
+    { target: 'regression_suite_001', caseName: 'issue_8160_all_pages', grouped: true },
+    { target: 'cli_exit_codes', caseName: 'cli_exit_codes', grouped: false },
+  ];
+  const extra = ['--profile', 'release-test', '--features', 'native-skia'];
+  const prepared = [];
+  const executed = [];
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'rhwp-batch-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = { rhwp: path.join(dir, 'rhwp') };
+  writeFileSync(cli.rhwp, 'binary');
+  const prepare = args => { prepared.push(args); return cli; };
+  const run = (cmd, args, options) => {
+    assert.equal(cmd, 'cargo');
+    assert.deepEqual(JSON.parse(options.env.RHWP_TEST_CLI), cli);
+    executed.push(args);
+    return { status: 0, stdout: Buffer.from('test result: ok. 1 passed; 0 failed; 0 ignored;\n') };
+  };
+  assert.throws(() => runReviewBatch(plans, extra, prepare, run), /review_guard/);
+  process.env.RHWP_REVIEW_GUARD_ACTIVE = '1';
+  assert.equal(runReviewBatch(plans, extra, prepare, run), 0);
+  const expected = plans.map(plan => cargoTestArguments(plan, extra));
+  assert.deepEqual(prepared, [expected[0]]);
+  assert.deepEqual(executed, expected);
+  assert.equal(runReviewBatch(plans, extra, prepare, () => ({ status: 101 })), 101);
+  for (const stdout of ['', 'test result: ok. 0 passed; 0 failed; 1 ignored;',
+    'test result: ok. 1 passed; 0 failed;\ntest result: ok. 1 passed; 0 failed;']) {
+    assert.throws(() => runReviewBatch(plans, extra, prepare, () => ({ status: 0, stdout })), /건수/);
+  }
+  assert.throws(() => runReviewBatch(plans, extra, prepare, (...args) => {
+    writeFileSync(cli.rhwp, 'changed binary');
+    return run(...args);
+  }), /실행 파일/);
 });

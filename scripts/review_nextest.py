@@ -2,12 +2,18 @@
 """Time one ordinary nextest run without changing test selection or concurrency."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
 import tempfile
 import time
+
+if __package__:
+    from . import review_guard
+else:
+    import review_guard
 
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 CASE = re.compile(r"^\s*(?:PASS|FAIL|LEAK|TIMEOUT)\s+\[\s*([\d.]+)s\]\s")
@@ -22,7 +28,7 @@ def save(report, command, events, state, code=None):
     Path(tmp.name).replace(report)
 
 
-def run(args, report):
+def run(args, report, *, pending=False):
     start = time.monotonic()
     events = {}
     command = ["cargo", "nextest", "run", *args]
@@ -61,12 +67,13 @@ def run(args, report):
         child.stderr.close()
     code = child.wait()
     events["exit"] = time.monotonic() - start
-    save(report, command, events, "finished", code)
+    save(report, command, events, "checking" if pending and not code else "finished", code)
     return code if code >= 0 else 128 - code
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    review_guard.add_revision_options(parser)
     parser.add_argument("--timing", required=True, type=Path)
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -75,7 +82,27 @@ def main():
     args.timing.parent.mkdir(parents=True, exist_ok=True)
     with args.timing.open("x", encoding="utf-8") as stream:
         stream.write('{"state":"incomplete"}\n')
-    sys.exit(run(args.args[1:], args.timing))
+    command = args.args[1:]
+    try:
+        pins = review_guard.revisions(args)
+        if not os.environ.get("CARGO_TARGET_DIR") and not any(
+                arg == "--target-dir" or arg.startswith("--target-dir=") for arg in command):
+            metadata = subprocess.check_output(
+                ["cargo", "metadata", "--format-version", "1", "--no-deps", "--locked", "--offline"], text=True)
+            target = Path(json.loads(metadata)["target_directory"])
+        else:
+            target = review_guard.command_target(command)
+        with review_guard.review_slot(target, Path.cwd(), pins):
+            code = run(command, args.timing, pending=bool(pins))
+            if code:
+                sys.exit(code)
+        if pins:
+            result = json.loads(args.timing.read_text(encoding="utf-8"))
+            save(args.timing, result["command"], result["seconds_since_launch"], "finished", 0)
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        result = json.loads(args.timing.read_text(encoding="utf-8"))
+        save(args.timing, result.get("command", []), result.get("seconds_since_launch", {}), "blocked", 1)
+        parser.exit(1, f"{exc}\n")
 
 
 if __name__ == "__main__":
