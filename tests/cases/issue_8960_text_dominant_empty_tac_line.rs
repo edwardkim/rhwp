@@ -1,5 +1,5 @@
 //! 관계형·고정형 — [#8960] 글자 높이가 표보다 큰 빈 문단의 TAC 표는 기준선에 85% 비율로 걸치고 그 줄은 저장 줄 높이를 점유한다.
-//! 주석 갱신: 2026-11-12 06:00 KST (새 파일)
+//! 주석 갱신: 2026-12-30T00:50:30+09:00 (직전 파일 변경 커밋 6217d3cbed, 2026-11-13 18:31:48 +0900)
 //!
 //! 입력: 관악구의회 「후보자 등록 신청서 및 후보자 사퇴서」 공개 서식
 //! `samples/issue8960/36439173-empty-tac-line-baseline.hwpx`(한/글 2020 저장, 2쪽).
@@ -22,6 +22,12 @@
 //! - fresh WASM(`scripts/wasm-pack-locked.sh --target web`): 2쪽 / 2쪽, p1 91.35 · p2 91.62, 최저 91.35
 //! - 증거: `mydocs/pr/assets/issue_8960/`(native·wasm TSV, review·overlay PNG)
 //! - 남은 차이는 가로 글자 폭(공개 글꼴)이다. 구분선·「접수」 줄의 세로 위치는 PDF 와 겹친다.
+//!
+//! 재측정(2026-12-30, 문서 #629 기준선 비율 수정, base = devel 61eb762bc3, 96 DPI, `--compat 2022`,
+//! 한컴 인쇄 글꼴을 공급한 환경):
+//! - Native: 2쪽 / 2쪽, p1 97.90 · p2 98.69 (base: p1 90.48 · p2 91.18)
+//! - fresh WASM: 2쪽 / 2쪽, p1 97.93 · p2 98.69 (base: p1 90.47 · p2 91.13)
+//! - 증거: `mydocs/pr/assets/issue_767_saved_row_cut/tacline/`
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
