@@ -10340,6 +10340,7 @@ impl LayoutEngine {
             if comp_line.runs.is_empty() {
                 let empty_line_slots = self.layout_empty_runs_line(
                     tree,
+                    col_node,
                     &mut line_node,
                     comp_line,
                     composed,
@@ -12333,7 +12334,7 @@ impl LayoutEngine {
                                 let img_y = img_y
                                     + self.layout_cell_inline_picture_caption(
                                         tree,
-                                        line_node,
+                                        col_node,
                                         pic,
                                         styles,
                                         col_area,
@@ -14166,6 +14167,7 @@ impl LayoutEngine {
     fn layout_empty_runs_line(
         &self,
         tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
         line_node: &mut RenderNode,
         comp_line: &crate::renderer::composer::ComposedLine,
         composed: &ComposedParagraph,
@@ -14456,7 +14458,7 @@ impl LayoutEngine {
                             let img_y = img_y
                                 + self.layout_cell_inline_picture_caption(
                                     tree,
-                                    line_node,
+                                    col_node,
                                     pic,
                                     styles,
                                     col_area,

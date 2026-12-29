@@ -125,3 +125,5 @@ issue8733/original.hwpx	13
 issue8733/relative-width.hwpx	2
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
+# issue-docs #207 약효 재평가 보도자료 1쪽: 앵커에서 238.6px 위(세로 -17897 HWPUNIT)로 저장된 글 앞 그림이 종이 위쪽 밖에 있다. 한컴 2020 인쇄본에도 이 그림은 보이지 않고, 수정 전에도 같은 1건이다. 근거: mydocs/pr/assets/docs147/.
+docs147/drug_reevaluation.hwp	1

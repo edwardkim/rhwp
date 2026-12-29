@@ -36,12 +36,13 @@ impl LayoutEngine {
     ///
     /// 줄 상자([`Self::inline_picture_top`])는 이미 캡션을 품는다. 본문 그림은 뒤의 그림 항목이
     /// 캡션을 그리지만, 칸의 그림 패스는 글줄이 그린 그림을 건너뛰므로 여기서 함께 그린다.
+    /// 캡션 줄은 그림이 든 줄의 자식이 아니라 형제다. 줄 안에 줄을 넣으면 바깥 줄이 캡션 글자까지 품는다.
     /// `top`은 캡션을 품은 상자의 위끝(바깥 위 여백 안쪽), `size`는 그림의 표시 크기다.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn layout_cell_inline_picture_caption(
         &self,
         tree: &mut PageLayoutContext,
-        line_node: &mut RenderNode,
+        col_node: &mut RenderNode,
         picture: &Picture,
         styles: &ResolvedStyleSet,
         col_area: &LayoutRect,
@@ -77,7 +78,7 @@ impl LayoutEngine {
             });
         self.layout_caption(
             tree,
-            line_node,
+            col_node,
             caption,
             styles,
             col_area,
