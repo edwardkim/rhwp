@@ -2256,6 +2256,21 @@ impl TypesetEngine {
                 && !uses_source_frame_tail
                 && !rowbreak_row_has_internal_saved_vpos_reset(table, r)
                 && !row_has_stored_cross_paragraph_zero_reset(table, r);
+            // 글자처럼 취급한 그림 칸이 통째로 밀리면 저장 줄에 되감김이 없는 행은 나누지 않는다.
+            let defer_stranded_inline_picture_row = (st.profile.hwp5_stored_pagination_layout()
+                || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && mt.allows_row_break_split()
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !self.render_normalization.table_text_reflowed(table)
+                && !res.fully_consumed
+                && !res.hit_hard_break
+                && row_total <= (st.layout.body_area.height - header_overhead).max(0.0)
+                && !rowbreak_row_has_internal_saved_vpos_reset(table, r)
+                && !row_has_stored_cross_paragraph_zero_reset(table, r)
+                && layout_engine.row_cut_strands_inline_picture(table, r, &res.end_cut, styles);
             let closed_paragraph_restart_keep = row_start_cut.is_empty()
                 && layout_engine.row_cut_ends_at_closed_paragraph_restart(
                     table,
@@ -2266,6 +2281,7 @@ impl TypesetEngine {
             if r > cursor_row
                 && !repaginated_terminal_line
                 && (defer_single_unit_row_start
+                    || defer_stranded_inline_picture_row
                     || (!cellbreak_complete_unit_keep
                         && !plain_paragraph_keep_contract
                         && picture_opening_box.is_none()
