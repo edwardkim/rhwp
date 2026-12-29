@@ -1,7 +1,18 @@
 //! 관계형. 문서 #562·#598·#531·#94의 이어받은 표 조각 끝 행, 본문 위로 올린 묶음 개체, 쪽 기준 결재 표지, 쪽 첫 표 뒤 문단·표의 간격을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-30T05:22:50+09:00 (새 파일).
+//! 측정 2026-12-30, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #562 training-survey-proposal.hwp: 전체 28쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 9쪽 99.91 / 99.90, 10쪽 99.95 / 99.94.
+//!   전쪽 최저: Native 99.63(24쪽), fresh WASM 99.66(24쪽).
+//! #598 postal-elderly-care-review.hwp: 전체 86쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 65쪽 99.98 / 99.98.
+//!   전쪽 최저: Native 98.45(62쪽), fresh WASM 98.65(62쪽).
+//! #531 ansan-health-plan-report.hwp: 전체 7쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 99.99 / 99.94.
+//!   전쪽 최저: Native 99.48(4쪽), fresh WASM 99.47(4쪽).
+//! #94 graduate-employment-press-release.hwp: 전체 11쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 9쪽 99.83 / 100.00.
+//!   전쪽 최저: Native 99.26(2쪽), fresh WASM 99.29(2쪽).
 //! 증거: mydocs/pr/assets/{issue_562_closing_line,issue_598_group_top,issue_531_approval_cover,issue_94_page_lead}/
 #![cfg(not(target_arch = "wasm32"))]
 
