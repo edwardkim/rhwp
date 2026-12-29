@@ -8,6 +8,7 @@
 use std::path::Path;
 
 use rhwp::document_core::DocumentCore;
+use rhwp::renderer::font_environment::FontEnvironment;
 use rhwp::renderer::render_tree::{BoundingBox, PageRenderTree, RenderNode, RenderNodeType};
 
 const INSURANCE: &str = "samples/docs360/health-insurance-decree-briefing.hwp";
@@ -205,7 +206,13 @@ fn docs_346_inline_pictures_in_a_cell_show_their_captions() {
 /// 머리에 글자처럼 놓인 도형이 있는 문단도 좁아진 굵은 휴먼명조로 줄을 다시 채운다.
 #[test]
 fn docs_279_shape_led_bold_paragraph_refills_its_rows() {
-    let core = open(DIETARY, 26);
+    let mut core = open(DIETARY, 26);
+    // 설치된 글꼴에 기대지 않도록 인쇄본이 쓴 원본 휴먼명조를 선언으로 공급한다.
+    let environment = FontEnvironment::from_json(
+        r#"{"id":"docs279-human-ttf","substitutions":{},"trueTypeFaces":["휴먼명조"]}"#,
+    )
+    .unwrap();
+    core.set_font_environment(Some(environment)).unwrap();
     let tree = page(&core, 9);
     let rows = lines(body(&tree.root));
     let row = |text: &str| {
