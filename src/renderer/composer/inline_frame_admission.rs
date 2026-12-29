@@ -274,11 +274,35 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
             return Ok(false);
         }
     }
+    // 줄 끝 공백이 어느 줄에 붙는지는 저장한 대로 둔다. 겹친 공백(고정폭 빈칸 포함)을 다음 줄 머리로
+    // 옮기면 양쪽 정렬의 시작이 한 칸 밀린다(구미시 공공근로 공고 5쪽 `지역공동체  일자리`).
+    let blank_between = |a: u32, b: u32| {
+        let (from, to) = (a.min(b), a.max(b));
+        let at = |utf16: u32| para.char_offsets.partition_point(|&offset| offset < utf16);
+        para.text
+            .chars()
+            .skip(at(from))
+            .take(at(to) - at(from))
+            .all(|ch| matches!(ch, ' ' | '\u{2007}' | '\u{00A0}'))
+    };
+    let starts: Vec<_> = rows
+        .iter()
+        .zip(&para.line_segs)
+        .map(|(new, old)| {
+            if blank_between(new.text_start, old.text_start) {
+                old.text_start
+            } else {
+                new.text_start
+            }
+        })
+        .collect();
     // 저장한 세로 치수와 쪽 경계는 그대로 둔다.
-    for (stored, new) in para.line_segs.iter_mut().zip(rows) {
-        stored.text_start = new.text_start;
+    let mut changed = false;
+    for (stored, start) in para.line_segs.iter_mut().zip(starts) {
+        changed |= stored.text_start != start;
+        stored.text_start = start;
     }
-    Ok(true)
+    Ok(changed)
 }
 
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {
