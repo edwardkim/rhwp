@@ -5906,6 +5906,73 @@ pub(crate) fn stored_rowbreak_closing_frame_height(
         .then(|| remaining as f64 * dpi / 7200.0)
 }
 
+/// 세 쪽 이상에 이어진 마지막 행의 종료 조각 물리 높이.
+///
+/// 한/글은 행 선언 높이에서 앞 조각들이 쓴 상자를 뺀 나머지를 종료 조각에 준다. 가운데
+/// 조각은 쪽 전체 상자(본문 높이 − 바깥 위·아래 여백 − 비끝 조각 안쪽 거리)이므로,
+/// 뒤 문단의 저장 원점으로 구한 종료 조각과 첫 개체 프레임을 뺀 나머지가 그 상자의 정수
+/// 배일 때만 저장 원점을 증거로 쓴다. 배수가 아니면 뒤 문단은 이 조각에 붙어 있지 않다.
+/// 금융위 보도자료 「연금자산의 효율적 관리 방안」 1~6쪽: 582 + 354380 − 첫 프레임 21019 −
+/// 종료 34999 = 298944 = 4 × 74736, 한/글 2020 Print 의 종료 조각은 내용보다 2224HU 길다.
+///
+/// `leading_rows_hu` 는 마지막 행 앞 행들의 높이 합이다. 선언이 0 인 빈 행은 측정 높이를 쓴다.
+pub(crate) fn stored_rowbreak_paged_closing_frame_height(
+    host: &Paragraph,
+    successor: &Paragraph,
+    table: &Table,
+    leading_rows_hu: i64,
+    body_height_hu: i64,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+    let after = successor.line_segs.first()?;
+    let last_row = table.row_count.checked_sub(1)?;
+    let mut tail = table.cells.iter().filter(|cell| cell.row == last_row);
+    let (Some(cell), None) = (tail.next(), tail.next()) else {
+        return None;
+    };
+    if host.stored_text_partition_is_dirty()
+        || successor.stored_text_partition_is_dirty()
+        || host.cell_format_vpos_dirty
+        || successor.cell_format_vpos_dirty
+        || cell.dirty_flag
+        || host.line_segs.is_empty()
+        || host
+            .line_segs
+            .iter()
+            .chain(&successor.line_segs)
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || !host.text.trim().is_empty()
+        || !matches!(host.controls.as_slice(), [Control::Table(_)])
+        || !successor.text.trim().is_empty()
+        || !successor.controls.is_empty()
+        || last_row == 0
+        || cell.row_span != 1
+        || cell.height > i32::MAX as u32
+        || table.common.height == 0
+        || table.common.treat_as_char
+        || !is_para_topbottom_float(&table.common)
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let margins = i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    let closing = i64::from(after.vertical_pos) - margins;
+    let page_frame = body_height_hu - margins - i64::from(rowbreak_fragment_bottom_inset_hu(table));
+    let whole = leading_rows_hu
+        + i64::from(cell.height)
+        + i64::from(table.cell_spacing) * i64::from(last_row);
+    let middle = whole - i64::from(table.common.height) - closing;
+    if closing <= 0 || closing > page_frame || page_frame <= 0 || middle <= 0 {
+        return None;
+    }
+    let pages = (middle + page_frame / 2) / page_frame;
+    // 안쪽 거리 100 은 정본에서 101~104 로 잰 값이라 조각마다 그만큼의 오차가 남는다.
+    (pages >= 1 && (middle - pages * page_frame).abs() <= 4 * pages)
+        .then(|| closing as f64 * dpi / 7200.0)
+}
+
 /// host 문단의 글이 모두 자리차지 표 위에서 끝나는가. 글이 없거나, 저장 줄이 하나이고
 /// 그 줄 상자(`lh + ls`)가 문단 기준 세로 오프셋 안에서 닫히면 다음 문단은 표 바로 뒤에
 /// 온다 — 표 뒤로 이어지는 host 글줄이 후속 원점에 섞이지 않는다.
@@ -11027,23 +11094,24 @@ pub(crate) fn stored_single_column_cell_flow(
             })
         })
     };
+    let multi_column = definitions().any(|columns| columns.column_count > 1);
     let changes_column_between_lines = |para: &Paragraph| {
         para.line_segs
             .windows(2)
             .any(|lines| lines[1].vertical_pos <= lines[0].vertical_pos)
     };
     if section_column_spacing_hu < 0
-        || !paragraphs.iter().enumerate().any(|(index, para)| {
-            (index > 0 || changes_column_between_lines(para))
-                && para
-                    .controls
-                    .iter()
-                    .any(|control| matches!(control, Control::ColumnDef(_)))
-        })
+        || (!multi_column
+            && !paragraphs.iter().enumerate().any(|(index, para)| {
+                (index > 0 || changes_column_between_lines(para))
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::ColumnDef(_)))
+            }))
     {
         return None;
     }
-    let multi_column = definitions().any(|columns| columns.column_count > 1);
     // 칸은 구역의 단을 물려받지 않는다. 단 정의가 없는 첫 띠는 간격 없는 한 단이다.
     let mut band = StoredCellBand {
         first_paragraph: 0,
@@ -11172,7 +11240,9 @@ pub(crate) fn stored_single_column_cell_flow(
         origins.push(lines);
         ends.push(line_ends);
     }
-    if !has_transition {
+    // 첫 문단부터 여러 단인 칸은 띠가 바뀌지 않아도 저장 줄이 다음 단으로 넘어간다
+    // (문서 이슈 #137 6쪽: 2단 목록 하나가 칸 전체를 채운다).
+    if !has_transition && paragraph_columns.iter().all(|&column| column == 0) {
         return None;
     }
     close_stored_cell_band(

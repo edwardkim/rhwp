@@ -3487,8 +3487,29 @@ export class HwpCtrl {
    *
    * 본문(리스트 0) 밖에서는 아무 일도 하지 않는다 — 쪽 목록이 본문 좌표라서다.
    */
+  // 칸 안의 문단 번호는 본문 기준으로 정렬할 수 없다. 여러 쪽에 걸친 표에서도
+  // 현재 글줄이 그려진 쪽을 기준으로 삼는다.
+  #cellPageIndex() {
+    const { list, para, pos } = this.#cursor;
+    const model = this.#cursorModel();
+    if (!model.byId.get(list)?.isCell) return null;
+    const target = listToStudio(model, list, para);
+    if (!target) return null;
+    try {
+      const { sectionIndex, parentParaIndex, cellPath } = target;
+      const { charIndex } = JSON.parse(this.#doc.getCharIndexAtStreamPos(list, para, pos));
+      const rect = JSON.parse(this.#doc.getCursorRectByPath(
+        sectionIndex, parentParaIndex, JSON.stringify(cellPath), charIndex,
+      ));
+      return rect.pageIndex;
+    } catch {
+      return null;
+    }
+  }
+
   #runPageAction(action) {
-    if (this.#cursor.list !== 0) return false;
+    const inCell = this.#cursor.list !== 0;
+    if (inCell && (action.sel || this.#selectMode || this.#tableBlock || this.#selection)) return false;
     const starts = parseJson(this.#doc?.getPageCaretStarts?.() ?? '', null);
     if (!Array.isArray(starts) || !starts.length) return false;
     const { para, pos } = this.#cursor;
@@ -3497,7 +3518,8 @@ export class HwpCtrl {
     // 건너뛰지 않는다: 그리로 내려가면 **실패**해서 캐럿이 0/0 에 놓인다.
     const before = (s) =>
       s && s.list === 0 && (s.para < para || (s.para === para && s.pos <= pos));
-    const at = starts.reduce((k, s, i) => (before(s) ? i : k), 0);
+    const at = inCell ? this.#cellPageIndex() : starts.reduce((k, s, i) => (before(s) ? i : k), 0);
+    if (inCell && (!Number.isInteger(at) || !starts[at])) return false;
     const here = starts[at] ?? { para: 0, pos: 0 };
     const next = starts[at + 1];
 
@@ -3509,8 +3531,11 @@ export class HwpCtrl {
       // 수 있다(이어지는 표만 있는 쪽) — 그때는 그 칸 리스트로 들어간다.
       dest = at + 1 >= starts.length ? here : (next ?? { list: 0, para: 0, pos: 0 });
     } else if (action.to === 'up') {
-      const atStart = here.para === para && here.pos === pos;
+      const atStart = !inCell && here.para === para && here.pos === pos;
       dest = atStart ? (starts.slice(0, at).filter(Boolean).pop() ?? here) : here;
+    } else if (inCell && (!next || next.list !== 0)) {
+      // #8992 한글 2020은 다음 쪽 본문이 없으면 칸을 떠나지 않고 성공한다.
+      dest = this.#cursor;
     } else {
       // end — 다음 쪽 시작 **바로 앞**. 문단이 바뀌면 앞 문단의 끝이다.
       // 다음 쪽에 설 자리가 없으면(null) **캐럿을 그대로 둔다** — 내려가기가 0/0 으로

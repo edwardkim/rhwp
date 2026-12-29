@@ -405,11 +405,11 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
                     && !tac_controls.iter().any(|(_, _, ci)| *ci == i)
                     && !super::height_measurer::is_tac_table_inline_in_styled_para(t, seg_width, para, metric_styles) =>
             {
-                tac_positions.get(i).copied()
+                tac_positions.get(i).map(|&pos| (i, pos))
             }
             _ => None,
         });
-    if let Some(ctrl_pos) = block_tac_split_pos {
+    if let Some((control_index, ctrl_pos)) = block_tac_split_pos {
         let total_chars = para.text.chars().count();
         let chars: Vec<char> = storage.collect(para.text.chars())?;
         let line_end = |lines: &[ComposedLine], idx: usize| {
@@ -425,7 +425,18 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
             let end_inclusive = if i + 1 == lines.len() { end + 1 } else { end };
             lines[i].char_start <= ctrl_pos && ctrl_pos < end_inclusive
         });
-        if let Some(li) = host_line {
+        // 개행으로 끝난 글줄 다음 저장 줄이 `표 + 개행` 이면 그 줄의 문자 시작은 개행 뒤로
+        // 잡혀 표의 문자 위치가 앞 글줄 범위에 들어간다. 원시 슬롯으로는 표가 이미 글자 없는
+        // 자기 저장 줄을 가지므로 표 줄을 하나 더 만들지 않는다(문서 이슈 #455).
+        let owns_stored_row = |host: usize| {
+            lines.len() == para.line_segs.len()
+                && !para.stored_text_partition_is_dirty()
+                && !crate::renderer::para_has_no_stored_line_segs(para)
+                && control_slot_line_index(para, control_index).is_some_and(|owner| {
+                    owner > host && lines.get(owner).is_some_and(|line| line.runs.is_empty())
+                })
+        };
+        if let Some(li) = host_line.filter(|&li| !owns_stored_row(li)) {
             let start = lines[li].char_start.min(total_chars);
             let end = line_end(&lines, li).min(total_chars);
             // 가시 글자 판정: 공백·제어문자·오브젝트마커(U+FFFC)·한컴 PUA 필러

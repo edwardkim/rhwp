@@ -365,6 +365,12 @@ impl DocumentCore {
 
                 line.common.horizontal_offset = min_x as u32;
                 line.common.vertical_offset = min_y as u32;
+                geometry_updated = true;
+                // #5890 평행 이동은 공통 위치만 바꾼다. 로컬 끝점과 크기가 그대로면
+                // 생성 시 크기와 저장 행렬을 재구성할 이유가 없다.
+                if same_local_geometry {
+                    continue;
+                }
                 line.common.width = new_w;
                 line.common.height = new_h;
 
@@ -380,7 +386,6 @@ impl DocumentCore {
                 line.drawing.shape_attr.rotation_center.x = new_w as i32 / 2;
                 line.drawing.shape_attr.rotation_center.y = new_h as i32 / 2;
                 line.drawing.shape_attr.raw_rendering = Vec::new();
-                geometry_updated = true;
             }
         }
         // [#2698] bbox/로컬좌표를 실제로 갱신한 경우에만 구역 패스스루를 무효화한다.

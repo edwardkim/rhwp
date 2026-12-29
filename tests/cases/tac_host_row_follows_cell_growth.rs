@@ -1,3 +1,10 @@
+//! 관계형·고정형 회귀: 칸 편집 전후 표와 저장 줄의 관계, 합성 표의 서식별 저장 높이.
+//! 주석 갱신: 2026-12-29T22:26:29+09:00 (Asia/Seoul).
+//! 직전 파일 변경: dab38dd4b786a71377f93d6baf90335fdc14b8b1, 작성·커밋 2026-11-06T08:49:01+09:00.
+//! #10826은 한글 2022에서 측정한 표 높이(HU)와 저장·재열기·실행 취소 관계를 검사한다.
+//! 합성 편집의 저장값 검증이며 화면 픽셀 좌표를 고정하지 않는다. 근거는 이슈 본문과
+//! mydocs/tech/investigations/integration_11130_11146_20261229/10826.md에 있다.
+//!
 //! 관계형 회귀: 셀 내용 증가 전후 표 윗변·뒤 표·다음 쪽 내용과 저장 재열기의 일관성. 비교 문서 간 관계를 검사한다.
 //! 주석 갱신: 2026-11-06T08:25:01+09:00 (Asia/Seoul).
 //! 직전 파일 변경: 5172f2d55c73b2ed33d4d3657d81e769bc9004c2, 작성 2026-11-06T08:13:58+09:00, 커밋 2026-11-06T08:13:58+09:00.
@@ -297,4 +304,167 @@ fn page_that_takes_the_pushed_paragraph_survives_save() {
     assert_same_pages(&doc, &original, limit, "지운 뒤");
     let restored = open(&doc.export_hwp_native().expect("지운 뒤 저장"));
     assert_same_pages(&restored, &original, limit, "지운 뒤 다시 열기");
+}
+
+/// #10826 첫 표의 첫 칸에 한 줄씩 30문단을 넣는다. 두 번째 표는 편집하지 않는다.
+fn formatting_fixture() -> DocumentCore {
+    let mut doc = DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    doc.insert_text_native(0, 0, 0, "x").unwrap();
+    doc.split_paragraph_native(0, 0, 1, None).unwrap();
+    doc.delete_text_native(0, 0, 0, 1).unwrap();
+    for para in [1, 0] {
+        doc.create_table_ex_native(0, para, 0, 2, 2, true, None, None)
+            .unwrap();
+    }
+    let control = title_control(&doc);
+    for i in 0..30 {
+        if i > 0 {
+            doc.split_paragraph_in_cell_native(0, 0, control, 0, i - 1, 1, None)
+                .unwrap();
+        }
+        doc.insert_text_in_cell_native(0, 0, control, 0, i, 0, "가")
+            .unwrap();
+    }
+    doc
+}
+
+fn inline_table(doc: &DocumentCore, para: usize) -> &rhwp::model::table::Table {
+    doc.document().sections[0].paragraphs[para]
+        .controls
+        .iter()
+        .find_map(|control| match control {
+            Control::Table(t) if t.common.treat_as_char => Some(t.as_ref()),
+            _ => None,
+        })
+        .expect("글자처럼 취급한 표")
+}
+
+fn check_formatted_table(doc: &DocumentCore, original: &DocumentCore, height: u32) {
+    let table = inline_table(doc, 0);
+    let before = inline_table(original, 0);
+    assert_eq!(table.common.height, height, "한글 2022의 표 높이");
+    let cells = |table: &rhwp::model::table::Table| {
+        table
+            .cells
+            .iter()
+            .map(|cell| cell.height)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(cells(table), cells(before), "개별 칸 높이는 유지한다");
+    let band =
+        height as i32 + i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+    let paragraphs = &doc.document().sections[0].paragraphs;
+    let host = &paragraphs[0].line_segs[0];
+    assert_eq!((host.line_height, host.text_height), (band, band));
+    assert_eq!(
+        inline_table(doc, 1).common.height,
+        inline_table(original, 1).common.height
+    );
+    let next_y =
+        |core: &DocumentCore| core.document().sections[0].paragraphs[1].line_segs[0].vertical_pos;
+    assert_eq!(
+        next_y(doc) - next_y(original),
+        height as i32 - before.common.height as i32,
+        "다음 표는 첫 표 높이 변화만큼만 이동한다"
+    );
+}
+
+#[test]
+fn cell_format_updates_the_inline_table_and_its_stored_line_on_edit_reopen_and_undo() {
+    let original = formatting_fixture();
+    let before = inline_table(&original, 0);
+    assert_eq!(before.common.height, 48964);
+    let source = &before.cells[0].paragraphs;
+    let control = title_control(&original);
+    let lines = |doc: &DocumentCore| {
+        inline_table(doc, 0).cells[0]
+            .paragraphs
+            .iter()
+            .map(|para| para.line_segs[0].vertical_pos)
+            .collect::<Vec<_>>()
+    };
+    for batch in [false, true] {
+        for (font, height) in [(true, 25264), (false, 19964)] {
+            let mut doc = formatting_fixture();
+            let mut runs = Vec::new();
+            if batch {
+                doc.begin_batch_native().unwrap();
+            }
+            for i in 0..source.len() {
+                if font {
+                    runs.push(
+                        doc.get_char_shape_runs_in_cell_by_path_native(
+                            0,
+                            0,
+                            &[(control, 0, i)],
+                            0,
+                            1,
+                        )
+                        .unwrap(),
+                    );
+                    doc.apply_char_format_in_cell_native(
+                        0,
+                        0,
+                        control,
+                        0,
+                        i,
+                        0,
+                        1,
+                        r#"{"fontSize":500}"#,
+                    )
+                    .unwrap();
+                } else {
+                    doc.apply_para_format_in_cell_native(
+                        0,
+                        0,
+                        control,
+                        0,
+                        i,
+                        r#"{"lineSpacing":60,"lineSpacingType":"Percent"}"#,
+                    )
+                    .unwrap();
+                }
+            }
+            if batch {
+                doc.end_batch_native().unwrap();
+            }
+            check_formatted_table(&doc, &original, height);
+            for bytes in [
+                doc.export_hwp_native().unwrap(),
+                doc.export_hwpx_native().unwrap(),
+            ] {
+                check_formatted_table(&open(&bytes), &original, height);
+            }
+
+            if batch {
+                doc.begin_batch_native().unwrap();
+            }
+            for (i, paragraph) in source.iter().enumerate() {
+                if font {
+                    doc.set_char_shape_runs_in_cell_by_path_native(
+                        0,
+                        0,
+                        &[(control, 0, i)],
+                        0,
+                        1,
+                        &runs[i],
+                    )
+                    .unwrap();
+                } else {
+                    doc.set_cell_para_shape_id_native(0, 0, control, 0, i, paragraph.para_shape_id)
+                        .unwrap();
+                }
+            }
+            if batch {
+                doc.end_batch_native().unwrap();
+            }
+            check_formatted_table(&doc, &original, before.common.height);
+            assert_eq!(
+                lines(&doc),
+                lines(&original),
+                "실행 취소로 칸 내부의 줄 위치도 되돌린다"
+            );
+        }
+    }
 }

@@ -116,6 +116,38 @@ test('external disabled keeps local supply without external requests or deadline
 });
 
 
+test('#10820 오프라인 문서는 빠진 기본 서체의 본문 후보만 원래 이름으로 한 번 공급한다', async t => {
+  const f = await fixture(t, 'pending');
+  const offline = { disableExternalWebFonts: true };
+  await f.api.loadWebFonts([], undefined, offline);
+  assert.deepEqual(f.fetches.map(r => r.file), ['fonts/RHWPOldHangul-Regular.woff2']);
+  await f.api.loadWebFonts(['함초롬바탕'], undefined, offline);
+  assert.equal(f.api.getWebFontSupplySnapshot('Noto Serif KR').status, 'loaded');
+  assert.equal(f.api.getWebFontSupplySnapshot('Noto Sans KR').status, 'catalogued');
+  await f.api.loadWebFonts(['함초롬돋움', '함초롬바탕'], undefined, offline);
+  assert.deepEqual(f.fetches.map(r => r.file), [
+    'fonts/RHWPOldHangul-Regular.woff2', 'fonts/NotoSerifKR-Regular.woff2', 'fonts/NotoSansKR-Regular.woff2',
+  ]);
+  assert.equal(f.api.getWebFontSupplySnapshot('Noto Sans KR').status, 'loaded');
+  assert.equal(f.api.getWebFontSupplySnapshot('함초롬바탕').status, 'catalogued');
+  assert.equal(f.api.getWebFontSupplySnapshot('함초롬돋움').status, 'catalogued');
+});
+
+test('#10820 설치된 기본 서체와 설치된 본문 후보는 번들로 덮어쓰지 않는다', async t => {
+  const f = await fixture(t, 'pending');
+  t.mock.method(document.fonts, 'check', (font: string) => /함초롬바탕|Noto Sans KR/.test(font));
+  await f.api.loadWebFonts(['함초롬돋움', '함초롬바탕'], undefined, { disableExternalWebFonts: true });
+  assert.deepEqual(f.fetches.map(r => r.file), ['fonts/RHWPOldHangul-Regular.woff2']);
+});
+
+test('#10820 외부 웹폰트를 허용하면 원래 함초롬 공급을 유지한다', async t => {
+  const f = await fixture(t, 'success');
+  await f.api.loadWebFonts(['함초롬돋움', '함초롬바탕']);
+  assert.equal(f.api.getWebFontSupplySnapshot('함초롬바탕').status, 'loaded');
+  assert.equal(f.api.getWebFontSupplySnapshot('함초롬돋움').status, 'loaded');
+  assert.equal(f.fetches.some(r => r.file.startsWith('fonts/Noto')), false);
+});
+
 test('failure of a file alias removes its CSS and already-added faces consistently', async t => {
   const f = await fixture(t, 'alias-failure');
   await f.api.loadWebFonts(['함초롱바탕']);

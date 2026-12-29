@@ -1,0 +1,159 @@
+{
+  "base_source": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe",
+  "candidate_source": "9cdffc15431cea76fe4f676933be68a0993e4162",
+  "pages": 1,
+  "dpi": 96,
+  "generation": 2022,
+  "profile": "print",
+  "metric": "2px raw silhouette_raw_match_percent",
+  "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+  "input": {
+    "path": "mydocs/pr/assets/issue_11111/square-one.hwpx",
+    "sha256": "f2a88a3424f4e31e250322047024e49759704ea70dcd121f0883c266004f9785",
+    "bytes": 7591
+  },
+  "reference_pdf": {
+    "path": "mydocs/pr/assets/issue_11111/square-one-2020.pdf",
+    "sha256": "45ef2de18a0700d98dc74955b0d8a1732479e35269f343a27c3aea0e344984a0",
+    "bytes": 9462
+  },
+  "reference_metadata": {
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  "paths": [
+    {
+      "mode": "native",
+      "baseline_tsv": {
+        "path": "mydocs/pr/assets/issue_11111/native/baseline-silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "candidate_tsv": {
+        "path": "mydocs/pr/assets/issue_11111/native/silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "review": {
+        "path": "mydocs/pr/assets/issue_11111/native/p001-review.png",
+        "sha256": "796c1eaafce935f7e6aa807d704530f0c20fa0f4ed3d34521b59bf5dac37718d",
+        "bytes": 32171
+      },
+      "overlay": {
+        "path": "mydocs/pr/assets/issue_11111/native/p001-overlay.png",
+        "sha256": "1a9ebb518c60fed47622cb68fb2875ada9b8f6fcf2591d8e3be706c737136907",
+        "bytes": 23587
+      },
+      "font_supply": {
+        "mode": "direct-font-programs",
+        "source": "automatic_local_and_web",
+        "files": [
+          "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+          "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+          "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+        ]
+      },
+      "backend": "native-skia",
+      "baseline_producer": {
+        "binary_sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+      },
+      "candidate_producer": {
+        "binary_sha256": "90e7149c7df494ba06f4ac6106cd5ea827ab762b12882084aa7eb66956103c4a"
+      },
+      "minimum": "100.00",
+      "maximum_decline_pp": "0",
+      "pages": [
+        {
+          "page": 1,
+          "baseline": "100.00",
+          "candidate": "100.00",
+          "baseline_precise": "100.0",
+          "candidate_precise": "100.0",
+          "decline_pp": "0.0"
+        }
+      ]
+    },
+    {
+      "mode": "wasm",
+      "baseline_tsv": {
+        "path": "mydocs/pr/assets/issue_11111/wasm/baseline-silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "candidate_tsv": {
+        "path": "mydocs/pr/assets/issue_11111/wasm/silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "review": {
+        "path": "mydocs/pr/assets/issue_11111/wasm/p001-review.png",
+        "sha256": "45708b4d0056fc4416d78f012ba2761ed57a94e5cd70b17b75b3f2afeea8bca2",
+        "bytes": 34333
+      },
+      "overlay": {
+        "path": "mydocs/pr/assets/issue_11111/wasm/p001-overlay.png",
+        "sha256": "58d56cf612e430ca079967050fa6362ea9c0b7965f5d90d32093f2028b40624c",
+        "bytes": 25421
+      },
+      "font_supply": {
+        "mode": "direct-font-programs",
+        "source": "explicit",
+        "files": [
+          "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee"
+        ]
+      },
+      "backend": "wasm-canvas2d",
+      "baseline_producer": {
+        "files": [
+          {
+            "name": "rhwp.js",
+            "sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7"
+          },
+          {
+            "name": "rhwp_bg.wasm",
+            "sha256": "b201f2f111c9273ada706234f8523060e9d2dbecf56e24fc8cf1b1e2a5252f6e"
+          }
+        ]
+      },
+      "candidate_producer": {
+        "files": [
+          {
+            "name": "rhwp.js",
+            "sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7"
+          },
+          {
+            "name": "rhwp_bg.wasm",
+            "sha256": "7cd726e30572490baa35051bfcc1d6d4eaed6d78b35ce9eb20285a9f989a970b"
+          }
+        ]
+      },
+      "minimum": "100.00",
+      "maximum_decline_pp": "0",
+      "pages": [
+        {
+          "page": 1,
+          "baseline": "100.00",
+          "candidate": "100.00",
+          "baseline_precise": "100.0",
+          "candidate_precise": "100.0",
+          "decline_pp": "0.0"
+        }
+      ]
+    }
+  ],
+  "print_receipt": {
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_page_count": 1,
+    "pdf_print_method": 0,
+    "sha256": "45ef2de18a0700d98dc74955b0d8a1732479e35269f343a27c3aea0e344984a0"
+  },
+  "baseline_wasm_auxiliary_analysis": {
+    "native_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+    "native_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0",
+    "scope": "note-structure diagnostics only; all WASM pixels produced by the 00760157 release WASM"
+  }
+}

@@ -25,7 +25,7 @@ import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { pasteHwpJsonInCell } from './hwpjson-cell-paste';
 import { preferHtmlForCellPaste, unsupportedHwpJsonControls } from './hwpjson-paste-guard';
-import { prepareOfficeHtmlForCore } from './office-html-sanitize';
+import { isSingleTextCellGrid, prepareOfficeHtmlForCore } from './office-html-sanitize';
 import { dropInvisibleColors } from './office-html-colors';
 import { userSettings } from '@/core/user-settings';
 import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
@@ -2492,19 +2492,18 @@ export function onPaste(this: any, e: ClipboardEvent): void {
     return;
   }
 
-  // 외부 클립보드: 이미지 파일이 있으면 그림으로 삽입
-  const items = clipboardData?.items;
-  if (items) {
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
-      if (item.kind === 'file' && item.type.startsWith('image/')) {
-        const file = item.getAsFile();
-        if (file) {
-          pasteImageFile.call(this, file, hasSelection);
-          return;
-        }
-      }
-    }
+  // #7944. 칸별 붙여넣기가 가능한 첫머리에서는 표와 함께 온 PNG를 미리보기로 본다.
+  const files = Array.from(clipboardData?.items ?? []).filter(item => item.kind === 'file');
+  for (const item of files) {
+    if (!item.type.startsWith('image/')) continue;
+    const file = item.getAsFile();
+    if (!file) continue;
+    if (files.length === 1 && item.type === 'image/png' && !hasSelection &&
+        pos.parentParaIndex !== undefined && !pos.isTextBox && !isNestedCellPosition(pos) &&
+        pos.charOffset === 0 && cellParaIndexOf(pos) === 0 && !this.cursor.isInCellSelectionMode() &&
+        isSingleTextCellGrid(html)) break;
+    pasteImageFile.call(this, file, hasSelection);
+    return;
   }
 
   // 외부 클립보드: HTML이 있으면 pasteHtml로 표/서식 보존 붙여넣기

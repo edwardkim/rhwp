@@ -1,0 +1,230 @@
+{
+  "input": {
+    "path": "samples/issue10890/hwp07_chart.hwp",
+    "sha256": "6f3692569f65a654a0f29cb7fd2c6a7b0f6b1867aa0f18dfcf16e295ffa0f821"
+  },
+  "pdf": {
+    "path": "pdf/issue10890/hwp07_chart-2020.pdf",
+    "sha256": "1d6ff1f018c65811ed49f602c380f0626da2cbf18d158f57a8f4d0cbcfab01ff"
+  },
+  "renderer": "PDFium",
+  "dpi": 96,
+  "pdf_96dpi_png_sha256": "eba3f421bb8f2831c6b3e2c2f54af634017d2f63ec49a96ffbaf9a6bcc47cc09",
+  "screen_px": [
+    794,
+    1123
+  ],
+  "pdf_px": [
+    794,
+    1122
+  ],
+  "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+  "metric": "raw silhouette 2px, whole page, no exclusions, padded_pair",
+  "records": [
+    {
+      "run": "baseclean",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "raw_percent": 42.96709,
+      "raw_unmatched_pixels": 58396,
+      "content_pixels": 102190,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [],
+      "filename": "baseclean-canvas2d.png",
+      "sha256": "c58b7e16b8d39187e53d1c1204c6d39a8088f5846a7888142893a22d99754ff6"
+    },
+    {
+      "run": "baseclean",
+      "requested": "canvaskit-compat",
+      "actual": "canvaskit-compat",
+      "raw_percent": 43.3725,
+      "raw_unmatched_pixels": 57828,
+      "content_pixels": 102120,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [],
+      "filename": "baseclean-canvaskit-compat.png",
+      "sha256": "1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5"
+    },
+    {
+      "run": "baseclean",
+      "requested": "canvaskit-default",
+      "actual": "canvaskit-default",
+      "raw_percent": 43.3725,
+      "raw_unmatched_pixels": 57828,
+      "content_pixels": 102120,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [],
+      "filename": "baseclean-canvaskit-default.png",
+      "sha256": "1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5"
+    },
+    {
+      "run": "c4",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "raw_percent": 99.23875,
+      "raw_unmatched_pixels": 212,
+      "content_pixels": 26387,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [],
+      "filename": "c4-canvas2d.png",
+      "sha256": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+    },
+    {
+      "run": "c4",
+      "requested": "canvaskit-compat",
+      "actual": "canvaskit-compat",
+      "raw_percent": 0.03423,
+      "raw_unmatched_pixels": 26280,
+      "content_pixels": 217,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [
+        "rawSvg:unsupportedDirectReplay"
+      ],
+      "hard_gate": [],
+      "filename": "c4-canvaskit-compat.png",
+      "sha256": "72018a547c2197a44648e1492554aa8ca162b069aa533791418e832ef5a44f97"
+    },
+    {
+      "run": "c4",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "raw_percent": 99.23875,
+      "raw_unmatched_pixels": 212,
+      "content_pixels": 26387,
+      "fallback": "canvaskitResourcePreparationFailed",
+      "selection_error": "CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)",
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      "filename": "c4-canvaskit-default.png",
+      "sha256": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+    },
+    {
+      "run": "c5fix",
+      "requested": "canvas2d",
+      "actual": "canvas2d",
+      "raw_percent": 99.23875,
+      "raw_unmatched_pixels": 212,
+      "content_pixels": 26387,
+      "fallback": null,
+      "selection_error": null,
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [],
+      "filename": "c5fix-canvas2d.png",
+      "sha256": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+    },
+    {
+      "run": "c5fix",
+      "requested": "canvaskit-compat",
+      "actual": "canvas2d",
+      "raw_percent": 99.23875,
+      "raw_unmatched_pixels": 212,
+      "content_pixels": 26387,
+      "fallback": "canvaskitResourcePreparationFailed",
+      "selection_error": "CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)",
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      "filename": "c5fix-canvaskit-compat.png",
+      "sha256": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+    },
+    {
+      "run": "c5fix",
+      "requested": "canvaskit-default",
+      "actual": "canvas2d",
+      "raw_percent": 99.23875,
+      "raw_unmatched_pixels": 212,
+      "content_pixels": 26387,
+      "fallback": "canvaskitResourcePreparationFailed",
+      "selection_error": "CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)",
+      "font_fallback": null,
+      "unsupported_ops": [],
+      "hard_gate": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      "filename": "c5fix-canvaskit-default.png",
+      "sha256": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+    }
+  ],
+  "c4_preflight": {
+    "wasm_sha256": "f71a72ac19a5994d727750727d9d51affdcbd5fa973a9d36f053e2abfde571a6",
+    "source": "class=\"hwp-ole-chart hwp-ole-chart-rust-svg\"",
+    "raw_svg_sha256": "707e552eb575de5a75c404b4cbc2bb49e8c3568d77a76569136ce580001cf443",
+    "length": 9033,
+    "bbox": {
+      "x": 113.387,
+      "y": 132.267,
+      "width": 370,
+      "height": 270
+    },
+    "both_modes": [
+      {
+        "pageIndex": 0,
+        "code": "hiddenCanvas2dOverlayRequired",
+        "opType": "rawSvg",
+        "detail": "unsupportedDirectReplay"
+      }
+    ]
+  },
+  "c5_preflight": {
+    "wasm_sha256": "535e74b51817385b1814c395e3f18076101961e877d090e41bc30fa494b5bc99",
+    "source": "class=\"hwp-ole-chart hwp-ole-chart-rust-svg\"",
+    "raw_svg_sha256": "707e552eb575de5a75c404b4cbc2bb49e8c3568d77a76569136ce580001cf443",
+    "length": 9033,
+    "bbox": {
+      "x": 113.387,
+      "y": 132.267,
+      "width": 370,
+      "height": 270
+    },
+    "both_modes": [
+      {
+        "pageIndex": 0,
+        "code": "hiddenCanvas2dOverlayRequired",
+        "opType": "rawSvg",
+        "detail": "unsupportedDirectReplay"
+      }
+    ]
+  },
+  "c5_unavailable": "Timed out after 30000 ms while waiting for the WS endpoint URL to appear in stdout!",
+  "bundles": {
+    "baseclean": {
+      "wasm_sha256": "5b7de01054c2691efda7a98b7733a4741a7def0a5f821df331ffb2f9774ccf57",
+      "glue_sha256": "d06914f0250cf8888a6d1895bdbfc9e5c5589bfb4ab355f4ccb6e6d5dfa3d02a",
+      "local_font_faces": 1650
+    },
+    "c4": {
+      "wasm_sha256": "f71a72ac19a5994d727750727d9d51affdcbd5fa973a9d36f053e2abfde571a6",
+      "glue_sha256": "4819f9a936e968cd76532c0e74c702d6c1e2b8adf83bb3f2840cd87a4defabd8",
+      "local_font_faces": 1650
+    },
+    "c5fix": {
+      "wasm_sha256": "535e74b51817385b1814c395e3f18076101961e877d090e41bc30fa494b5bc99",
+      "glue_sha256": "4819f9a936e968cd76532c0e74c702d6c1e2b8adf83bb3f2840cd87a4defabd8",
+      "local_font_faces": 1650
+    }
+  },
+  "browser": "HeadlessChrome/160.0.8195.19"
+}

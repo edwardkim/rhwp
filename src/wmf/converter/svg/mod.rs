@@ -117,6 +117,51 @@ impl SVGPlayer {
         format!("defs{}", self.definitions.len())
     }
 
+    /// 같은 자리에 이어 찍는 OR·AND 그림 짝이면 투명 그림 하나로 바꾸고 참을 준다.
+    /// `META_DIBSTRETCHBLT`와 `META_STRETCHDIB`는 레코드만 다르고 같은 연산을 한다.
+    fn compose_source_pair(
+        &mut self,
+        record_number: usize,
+        operation: TernaryRasterOperation,
+        destination: device_context::BlitDestRect,
+        source: [i16; 4],
+        dib: &DeviceIndependentBitmap,
+    ) -> bool {
+        if !matches!(
+            operation,
+            TernaryRasterOperation::SRCPAINT | TernaryRasterOperation::SRCAND
+        ) {
+            self.source_rop_pair = None;
+            return false;
+        }
+        let bitmap = crate::wmf::converter::Bitmap::from(dib.clone());
+        let composed = source_rop_pair::PendingSourcePair::observe(
+            &mut self.source_rop_pair,
+            source_rop_pair::SourceBlit {
+                record: record_number,
+                element: self.elements.len(),
+                operation,
+                destination,
+                source,
+                bitmap: &bitmap,
+            },
+        );
+        let Some(composed) = composed else {
+            return false;
+        };
+        let Some(previous) = self.elements.get_mut(composed.previous_element) else {
+            return false;
+        };
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        *previous = Node::new("g");
+        let uri = format!("data:image/png;base64,{}", STANDARD.encode(composed.png));
+        self.push_element(
+            record_number,
+            TernaryRasterOperator::image_node(destination, uri),
+        );
+        true
+    }
+
     #[inline]
     fn push_element(&mut self, record_number: usize, mut element: Node) {
         if let Some(contract) = &mut self.source_contract {
@@ -524,37 +569,14 @@ impl crate::wmf::converter::Player for SVGPlayer {
                         .blit_dest_rect(x_dest, y_dest, dest_width, dest_height);
                 let mut operator = TernaryRasterOperator::new(raster_operation, rect);
 
-                if matches!(
+                if self.compose_source_pair(
+                    record_number,
                     raster_operation,
-                    TernaryRasterOperation::SRCPAINT | TernaryRasterOperation::SRCAND
+                    rect,
+                    [x_src, y_src, src_width, src_height],
+                    &target,
                 ) {
-                    let bitmap = crate::wmf::converter::Bitmap::from((*target).clone());
-                    let composed = source_rop_pair::PendingSourcePair::observe(
-                        &mut self.source_rop_pair,
-                        source_rop_pair::SourceBlit {
-                            record: record_number,
-                            element: self.elements.len(),
-                            operation: raster_operation,
-                            destination: rect,
-                            source: [x_src, y_src, src_width, src_height],
-                            bitmap: &bitmap,
-                        },
-                    );
-                    if let Some(composed) = composed {
-                        if let Some(previous) = self.elements.get_mut(composed.previous_element) {
-                            use base64::{engine::general_purpose::STANDARD, Engine};
-                            *previous = Node::new("g");
-                            let uri =
-                                format!("data:image/png;base64,{}", STANDARD.encode(composed.png));
-                            self.push_element(
-                                record_number,
-                                TernaryRasterOperator::image_node(rect, uri),
-                            );
-                            return Ok(self);
-                        }
-                    }
-                } else {
-                    self.source_rop_pair = None;
+                    return Ok(self);
                 }
 
                 if raster_operation.use_selected_brush() {
@@ -732,6 +754,16 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .context_current
             .blit_dest_rect(x_dst, y_dst, dest_width, dest_height);
         let mut operator = TernaryRasterOperator::new(raster_operation, rect);
+
+        if self.compose_source_pair(
+            record_number,
+            raster_operation,
+            rect,
+            [x_src, y_src, src_width, src_height],
+            &dib,
+        ) {
+            return Ok(self);
+        }
 
         if raster_operation.use_selected_brush() {
             operator = operator.brush(self.selected_brush().clone());

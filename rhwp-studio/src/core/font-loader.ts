@@ -63,6 +63,13 @@ export const REGISTERED_FONTS = new Set(FONT_LIST.map(f => f.name));
 /** 문서 기본 서체와 Canvas 옛한글 paint가 직접 요청하는 공급 자원. */
 const CRITICAL_FONTS = new Set(['함초롬바탕', '함초롬돋움', 'RHWP Old Hangul']);
 
+// 새 문서의 두 기본 서체에 대해 Canvas2D 본문 체인에 이미 있는 번들 후보를 공급한다.
+// 원본 이름에 별칭으로 등록하면 설치 여부와 실제 사용 글꼴을 구분할 수 없다.
+const OFFLINE_BODY_FALLBACKS = new Map([
+  ['함초롬바탕', 'Noto Serif KR'],
+  ['함초롬돋움', 'Noto Sans KR'],
+]);
+
 /** CSS @font-face에 등록한 글꼴 (문서 요청 단위로 누적) */
 const registeredFontFaces: FontEntry[] = [];
 const registeredFontFaceKeys = new Set<string>();
@@ -426,6 +433,13 @@ export async function loadWebFonts(
   // 1) 문서에서 요청한 글꼴과 초기 필수 글꼴만 대상으로 삼는다.
   // 시스템 글꼴이 감지되면 CSS 규칙도 추가하지 않아 원격 face가 이를 덮어쓰지 않는다.
   const targetSet = new Set(targetNames.map(normalizeFontFamily));
+  if (options?.disableExternalWebFonts) {
+    // 시작 시점의 필수 목록만으로 본문 파일을 미리 읽지 않는다.
+    for (const name of docFonts ?? []) {
+      const fallback = OFFLINE_BODY_FALLBACKS.get(normalizeFontFamily(name));
+      if (fallback && !isDetectedOSFont(name)) targetSet.add(normalizeFontFamily(fallback));
+    }
+  }
   const requestedEntries = selectableFontList(options).filter(entry => (
     !failedFontFiles.has(entry.file) && targetSet.has(normalizeFontFamily(entry.name)) && !isDetectedOSFont(entry.name)
   ));

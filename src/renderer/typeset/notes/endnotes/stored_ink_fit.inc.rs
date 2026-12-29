@@ -603,7 +603,11 @@ impl TypesetEngine {
         // 한 줄 후보까지 두 항목의 선행 확인 범위에 넣으면, 그 문단이 그대로
         // 방출된 다음 재생은 앞 항목 하나를 덜 놓는다. 후보의 판이나 소유자,
         // 분할·단 배치가 달라지면 기존 resume_from 판정이 이어 가기를 거부한다.
-        let stable_len = if single_line_before_note_tail(st, paragraphs, extra_item) {
+        // 그림 어울림은 잉크 판정 뒤에 후보 문단의 기준을 등록한다. 이때는
+        // 후보를 뺀 확정 구간까지만 선행 검사에 써야 같은 앞부분을 이어 갈 수 있다.
+        let stable_len = if !st.following_wrap_active()
+            && single_line_before_note_tail(st, paragraphs, extra_item)
+        {
             local_items.len()
         } else {
             local_items.len() - candidate_count

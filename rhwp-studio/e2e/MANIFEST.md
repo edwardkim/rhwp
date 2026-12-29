@@ -202,6 +202,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `pdf-page-progress-issue8413.test.mjs` | 상시 | active | #8413 실제 PDF 쪽 진행률·취소·기존 문서 보존 | pdf/issue8413/resource-policy/resource-8k.pdf | 수동 | RHWP_PDF_PROGRESS_INPUT/PAGES로 37쪽 실물 검증도 수행 |
 | `pdf-password-issue8415.test.mjs` | 상시 | active | #8415 암호 입력·재시도·취소 | pdf/issue8415/authentication/password-r6.pdf | 수동 | 실제 Worker 인증·기존 문서 보존 |
 | `pdf-render-diff-report.mjs` | 상시 | active | Report-only visual diff between browser Canvas output and SVG-deri | — | npm+CI | legacy-name |
+| `picture-corner-resize-ratio-issue10851.test.mjs` | 상시 | active | #10851 그림 모서리 조절점의 비율 유지, 가운데 조절점의 한 방향 조절, 넘겨 끌기·최소 크기·Undo | 새 문서 | npm e2e:picture-corner-resize | 실제 마우스 드래그, run-with-vite.mjs |
 | `plugin-lifecycle.test.mjs` | 상시 | active | 플러그인 호스트 — allowlist·트랜잭션 1스냅샷·롤백·unload 회수 | — | npm e2e:plugin-lifecycle |  |
 | `print-pdf-issue3126.test.mjs` | 상시 | active | #3126 same-origin iframe 인쇄/PDF UX, 상태 불변, #2524/#2525 browser PDF 회귀 | render-p35-font-native-bitmap.hwpx, hwpx/hwpx-02.hwpx | 수동 | native dialog는 Chrome/Edge 수동 절차 병행 |
 | `equation-host-glyph-replay.mjs` | 상시 | active | 수식 글꼴 공급 여부에 따른 Canvas2D 화면·인쇄·복원, 독립 SVG와 CanvasKit 대조 | eq-01.hwp | 수동 | legacy-name · HYHWPEQ.TTF 1.13 공급 시 추가 검사 |

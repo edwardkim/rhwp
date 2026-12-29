@@ -2065,7 +2065,7 @@ impl SkiaLayerRenderer {
                                 let legacy_non_realpic_watermark = !matches!(
                                     image.effect,
                                     crate::model::image::ImageEffect::RealPic
-                                ) && image.is_watermark();
+                                ) && image.is_watermark_preset();
                                 let needs_watermark_opacity =
                                     preserve_color_watermark || legacy_non_realpic_watermark;
                                 if needs_watermark_opacity {

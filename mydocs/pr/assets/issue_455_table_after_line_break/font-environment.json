@@ -1,0 +1,21 @@
+{
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-472-waste",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "신명조 약자": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "DotumChe",
+  "Gulim"
+ ]
+}

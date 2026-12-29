@@ -1,0 +1,44 @@
+{
+  "bin_data_inventory": {
+    "hwp": {
+      "bin_data": 40,
+      "by_image_header": {
+        "BMP": 26,
+        "PNG": 13,
+        "JPEG": 1
+      },
+      "wmf": 0
+    },
+    "hwpx": {
+      "bin_data": 40,
+      "by_image_header": {
+        "BMP": 26,
+        "PNG": 13,
+        "JPEG": 1
+      },
+      "wmf": 0
+    },
+    "nov": {
+      "bin_data": 39,
+      "by_image_header": {
+        "BMP": 25,
+        "PNG": 10,
+        "JPEG": 4
+      },
+      "wmf": 0
+    }
+  },
+  "native_and_wasm_changed_source_files": [
+    "src/wmf/converter/svg/xor_mask.rs"
+  ],
+  "source_diff_base": "7f5733bd4d",
+  "source_diff_c4_sha256": "a3e53317f11db9354dda4cbeea2c68d768650195e534c22fa26e261b6907f04b",
+  "source_diff_c5_sha256": "9fd8a98b7bfe87c3a8832f4283c27d57336f362d69e10cc42a46961cca4124f0",
+  "c5_binaries": {
+    "native_binary": "2c48c2da9cdf70c3b02493ef94e2feb7be62a78b79bb7e78dfc5e7aff5072825",
+    "wasm": {
+      "rhwp.js": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7",
+      "rhwp_bg.wasm": "535e74b51817385b1814c395e3f18076101961e877d090e41bc30fa494b5bc99"
+    }
+  }
+}

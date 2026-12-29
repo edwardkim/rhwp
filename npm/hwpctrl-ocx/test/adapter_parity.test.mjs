@@ -366,3 +366,38 @@ test('표 블록의 종류에 따라 확장과 줄 삭제를 구분한다 (#8992
     doc.free();
   }
 });
+
+test('표 칸 안의 쪽 이동은 마지막 쪽과 다음 쪽이 있을 때를 구분한다 (#8992)', {
+  skip: !hasWasm && 'pkg WASM 없음',
+}, async () => {
+  const wasm = await loadWasm();
+  for (const hasNext of [false, true]) {
+    const doc = wasm.HwpDocument.createEmpty();
+    try {
+      doc.createBlankDocument();
+      doc.createTable(0, 0, 0, 2, 2);
+      if (hasNext) doc.insertPageBreak(0, 0, 1);
+      const ctrl = createHwpCtrl({ wasm, doc });
+      const cell = { list: 2, para: 0, pos: 0 };
+      const first = { list: 0, para: 0, pos: 24 };
+      const second = { list: 0, para: 1, pos: 0 };
+      const original = doc.exportHwpx();
+      // 한글 2020 11.0.0.9172 COM에서 같은 2×2 표로 관찰한 쪽별 도착점.
+      for (const [action, expected] of [
+        ['MovePageBegin', first], ['MovePageUp', first],
+        ['MovePageDown', hasNext ? second : first],
+        ['MovePageEnd', hasNext ? first : cell],
+        ['MoveSelPageDown', cell],
+      ]) {
+        ctrl.SetPos(cell.list, cell.para, cell.pos);
+        let ok;
+        ctrl.Run(action, (_, result) => { ok = result; });
+        assert.equal(ok, action !== 'MoveSelPageDown', action);
+        assert.deepEqual(ctrl.GetPos(), expected, action);
+      }
+      assert.deepEqual(doc.exportHwpx(), original);
+    } finally {
+      doc.free();
+    }
+  }
+});

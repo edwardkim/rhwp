@@ -1,0 +1,98 @@
+{
+  "source": "f03abe846985e78789bd5e01d53982329dcc611f",
+  "native": "2c48c2da9cdf70c3b02493ef94e2feb7be62a78b79bb7e78dfc5e7aff5072825",
+  "wasm": "535e74b51817385b1814c395e3f18076101961e877d090e41bc30fa494b5bc99",
+  "#10890_direct_PDF": {
+    "silhouette_method": "threshold_boundary_color_support_v1",
+    "silhouette_raw_match_percent": 100.0,
+    "silhouette_raw_unmatched_pixels": 0,
+    "silhouette_boundary_reconciled_pixels": 0,
+    "silhouette_color_tolerance": 32,
+    "silhouette_content_union_pixels": 26985,
+    "tolerant_content_match_percent": 100.0
+  },
+  "#11145_linux_source": "cf9cb8f55ae66d9eb0f91146c333db8f8098e0d3",
+  "#11145_linux": {
+    "embedded": {
+      "png_sha256": "85ce894ef9687aa88389108a1c4b251c093bb5e675e0101098c6218070d9bb51",
+      "symbols2_embedded": true,
+      "u1f53e_count": 2,
+      "png_symbol_font_opens": 0,
+      "pdf_symbol_font_opens": 0
+    },
+    "explicit": {
+      "png_sha256": "85ce894ef9687aa88389108a1c4b251c093bb5e675e0101098c6218070d9bb51",
+      "symbols2_embedded": true,
+      "u1f53e_count": 2,
+      "png_symbol_font_opens": 5,
+      "pdf_symbol_font_opens": 6
+    }
+  },
+  "#11140": [
+    "PASS issue10425 hwp 319.9 319.9",
+    "PASS issue10425 hwp2 319.9 319.9",
+    "PASS issue10425 hwpx 319.9 319.9",
+    "PASS issue10691offset hwp 732.7 732.7",
+    "PASS issue10691offset hwp2 732.7 732.7",
+    "PASS issue10691offset hwpx 732.7 732.7",
+    "PASS task2093 hwp 255.3 255.3",
+    "PASS task2093 hwp2 255.3 255.3",
+    "PASS task2093 hwpx 255.3 255.3",
+    "PASS issue3751 hwp 241.9 241.9",
+    "PASS issue3751 hwp2 241.9 241.9",
+    "PASS issue3751 hwpx 241.9 241.9",
+    "PASS docs1269 hwp 0:1@87.7+39.5 0:2@134.7+39.5 1:4@56.7+894.8",
+    "PASS docs1269 hwp2 0:1@87.7+39.5 0:2@134.7+39.5 1:4@56.7+894.8",
+    "PASS docs1269 hwpx 0:1@87.7+39.5 0:2@134.7+39.5 1:4@56.7+894.8"
+  ],
+  "#11144": [
+    "c5 sha256 535e74b51817385b1814c395e3f18076101961e877d090e41bc30fa494b5bc99",
+    "original [[\"□1\"],[\"□1\"],[\"□1\"],[\"□1\"],[\"□1\"]]",
+    "native [[\"□1\"],[\"□1\"],[\"□1\"],[\"□1\"],[\"□1\"]]",
+    "circle [[\"◯1\",\"□1\"],[\"◯1\",\"□1\"],[\"◯1\",\"□1\"],[\"◯1\",\"□1\"],[\"◯1\",\"□1\"]]",
+    "square [[\"□1\",\"□1\"],[\"□1\",\"□1\"],[\"□1\",\"□1\"],[\"□1\",\"□1\"],[\"□1\",\"□1\"]]",
+    "digit [[\"1\",\"□1\"],[\"1\",\"□1\"],[\"1\",\"□1\"],[\"1\",\"□1\"],[\"1\",\"□1\"]]",
+    "original",
+    "composeText=\"□1\"",
+    "native",
+    "composeText=\"□1\"",
+    "circle",
+    "composeText=\"◯1\"",
+    "composeText=\"□1\"",
+    "square",
+    "composeText=\"□1\"",
+    "composeText=\"□1\"",
+    "digit",
+    "composeText=\"1\"",
+    "composeText=\"□1\""
+  ],
+  "#5890": [
+    "state\tx\ty\torigW\torigH\ttx\tscale_tx\tsx\tsy",
+    "shifted\t11300\t7725\t9500\t8500\t10\t-10\t2\t2",
+    "before\t11300\t7725\t9500\t8500\t10\t-10\t2\t2",
+    "after\t11000\t7250\t9500\t8500\t10\t-10\t2\t2",
+    "hwp-then-hwpx\t11000\t7250\t9500\t8500\t10\t-10\t2\t2",
+    "round-before\t11300\t7725\t9500\t8500\t10\t-10\t2\t2",
+    "round-after\t11000\t7250\t9500\t8500\t10\t-10\t2\t2",
+    "hwp-after-second\t11000\t7250\t9500\t8500\t10\t-10\t2\t2",
+    "hwpx-after-second\t11000\t7250\t9500\t8500\t10\t-10\t2\t2"
+  ],
+  "#10797": [
+    "base native overlapping_pictures-hwp-2020 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "base native overlapping_pictures-hwp-2024 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "base native overlapping_pictures-hwpx-2020 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "base wasm overlapping_pictures-hwp-2020 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "base wasm overlapping_pictures-hwp-2024 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "base wasm overlapping_pictures-hwpx-2020 [(30858, 21540, 21429), (26296, 35497, 26296)] reversed 8970",
+    "c5 native overlapping_pictures-hwp-2020 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0",
+    "c5 native overlapping_pictures-hwp-2024 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0",
+    "c5 native overlapping_pictures-hwpx-2020 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0",
+    "c5 wasm overlapping_pictures-hwp-2020 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0",
+    "c5 wasm overlapping_pictures-hwp-2024 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0",
+    "c5 wasm overlapping_pictures-hwpx-2020 [(30858, 30588, 30399), (26296, 26449, 26218)] reversed 0"
+  ],
+  "#10825": {
+    "values_identical_to_2a1be2736b_series": true,
+    "samples": 324
+  }
+}

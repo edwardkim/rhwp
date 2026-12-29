@@ -6,6 +6,7 @@ use skia_safe::{FontMgr, FontStyle, Typeface};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 use super::font_catalog::TypefaceCatalog;
+use crate::renderer::composer::MAPPED_SYMBOL_FONT;
 use crate::renderer::{
     base_family_without_weight_suffix, generic_fallback_for_weight, installed_render_font_aliases,
     internal_font_family_members,
@@ -459,7 +460,9 @@ fn typeface_candidates_for_families_for_source(
         }
     };
     for (family_order, family) in families.iter().enumerate() {
-        for typeface in custom_typefaces.candidates(family, style) {
+        let custom = custom_typefaces.candidates(family, style);
+        let has_custom = !custom.is_empty();
+        for typeface in custom {
             push(typeface, "custom", family_order);
         }
         // 원 face의 system 프로그램보다 뒤 face의 custom 프로그램을 먼저
@@ -501,7 +504,24 @@ fn typeface_candidates_for_families_for_source(
             }
             push(typeface, "system", family_order);
         }
-        for typeface in bundled_typefaces.candidates(family, style) {
+        let bundled = bundled_typefaces.candidates(family, style);
+        if family.eq_ignore_ascii_case(MAPPED_SYMBOL_FONT)
+            && !has_custom
+            && installed.is_none()
+            && bundled.is_empty()
+        {
+            // 매핑된 표시 기호는 실행 위치에 관계없이 Noto 기호 프로그램을 쓴다.
+            static PACKAGED: OnceLock<Option<Typeface>> = OnceLock::new();
+            if let Some(typeface) = PACKAGED.get_or_init(|| {
+                FontMgr::default().new_from_bytes(
+                    include_bytes!("../../../assets/fonts/NotoSansSymbols2-Regular.ttf"),
+                    None,
+                )
+            }) {
+                push(typeface.clone(), "bundled", family_order);
+            }
+        }
+        for typeface in bundled {
             push(typeface, "bundled", family_order);
         }
     }
