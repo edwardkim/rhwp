@@ -565,7 +565,10 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
-    if (declared_frame::retains_unpositioned_host_frame(equation)
+    let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
+    if ((declared_frame::retains_unpositioned_host_frame(equation)
+        && (is_simple_box_expression(&result)
+            || logical_font_frame::metrics_at_dpi(&result, fs, dpi).is_some()))
         || ((declared_frame::has_unpositioned_source_frame(equation)
             // 독립 한컴 재저장·Print의 작은 4·6px 글줄도 선언 상자 안에서
             // 자연 원점부터 표시한다. 원본 줄이 이미 계산된 경우에도 동일하다.
@@ -583,7 +586,6 @@ pub(crate) fn layout_for_paint(
         // 호스트 예약은 그대로 두고 일반 기준선 투영으로 표시만 정렬한다.
         return result;
     }
-    let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
     if uses_legacy_hft_metrics(equation) && layout::legacy_logical_frame(&result, fs).is_some() {
         // HFT 논리 글줄은 layout이 이미 내부 표시 원점을 확정했다.
         // 저장 기준선 비율은 바깥 호스트 상자가 소비하므로 이를 내부 glyph에
