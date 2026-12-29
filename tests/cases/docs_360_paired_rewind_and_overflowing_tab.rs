@@ -1,8 +1,8 @@
-//! 관계형. 문서 #360·#346의 두 칸이 함께 되감긴 행, 표 뒤 빈 문단, 넘치는 오른쪽 탭, 그림만 있는 칸의 높이와 그림 캡션을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
+//! 관계형. 문서 #360·#346·#279의 두 칸이 함께 되감긴 행, 표 뒤 빈 문단, 넘치는 오른쪽 탭, 그림만 있는 칸의 높이와 그림 캡션, 머리 도형이 있는 문단의 줄 경계를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
 //! 주석 갱신 @@STAMP@@ (새 파일).
 //! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! @@MEASURE@@
-//! 증거: mydocs/pr/assets/issue_360_paired_rewind/{insurance,weather}/
+//! 증거: mydocs/pr/assets/issue_360_paired_rewind/{insurance,weather,dietary}/
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -12,6 +12,8 @@ use rhwp::renderer::render_tree::{BoundingBox, PageRenderTree, RenderNode, Rende
 
 const INSURANCE: &str = "samples/docs360/health-insurance-decree-briefing.hwp";
 const WEATHER: &str = "samples/docs360/weather-act-amendment-briefing.hwp";
+
+const DIETARY: &str = "samples/docs360/dietary-education-basic-plan.hwp";
 
 /// 96 DPI 에서 HWPUNIT 을 px 로 바꾼다.
 fn px(hu: i32) -> f64 {
@@ -196,6 +198,30 @@ fn docs_346_inline_pictures_in_a_cell_show_their_captions() {
                 (picture.x - caption.x).abs() < 0.5 && bottom(picture) <= caption.y
             }),
             "{name}: {caption:?}"
+        );
+    }
+}
+
+/// 머리에 글자처럼 놓인 도형이 있는 문단도 좁아진 굵은 휴먼명조로 줄을 다시 채운다.
+#[test]
+fn docs_279_shape_led_bold_paragraph_refills_its_rows() {
+    let core = open(DIETARY, 26);
+    let tree = page(&core, 9);
+    let rows = lines(body(&tree.root));
+    let row = |text: &str| {
+        rows.iter()
+            .position(|(_, line)| line.trim_end().ends_with(text))
+            .unwrap_or_else(|| panic!("{text}: {rows:?}"))
+    };
+    for (end, next) in [
+        ("추진하기 위한 예산은 절", "대적으로 부족"),
+        ("체계적이고 표준화된 식", "생활교육 콘텐츠"),
+    ] {
+        let first = row(end);
+        assert!(
+            rows[first + 1].1.trim_start().starts_with(next),
+            "{:?}",
+            rows[first + 1]
         );
     }
 }
