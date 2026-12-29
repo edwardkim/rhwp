@@ -286,18 +286,49 @@ fn textbox_child_shape_vertical_offset_hu(shape: &ShapeObject, para: &Paragraph)
     }
 }
 
-/// 글상자 안 떠 있는 그림의 세로 자리(HWPUNIT, 앵커 문단 첫 저장 줄 기준).
-///
-/// 한/글은 '쪽 영역 안으로 제한'한 문단 기준 그림의 음수 오프셋을 문단 위끝까지만 적용한다.
-/// 자리차지 그림이 자기 문단의 첫 줄을 밀었으면 저장 줄은 그림 아래에 있고 문단 위끝은 앞 문단
-/// 끝(첫 문단이면 글상자 글 영역 위끝)이다. 저장 밀림이 그림 띠와 정확히 같을 때만 그 증거로
-/// 쓴다(156664528 문단 17 글상자: 그림 높이 3721, 오프셋 −261, 첫 줄 vpos 3721).
-/// 세로 정렬의 내용 높이와 실제 그림 배치가 이 값을 함께 쓴다.
-fn textbox_floating_picture_offset_hu(
-    paragraphs: &[Paragraph],
-    index: usize,
-    common: &CommonObjAttr,
-) -> i32 {
+/// 글상자 안에서 문단 첫 줄을 밀 수 있는 자리차지 그림.
+fn textbox_picture_pushes_first_line(common: &CommonObjAttr) -> bool {
+    !common.treat_as_char
+        && common.text_wrap == TextWrap::TopAndBottom
+        && common.vert_rel_to == VertRelTo::Para
+        && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
+}
+
+/// 같은 문단의 자리차지 그림은 가장 아래에 닿는 그림까지 한 번만 줄을 민다.
+/// 저장 첫 줄이 그 경계와 정확히 일치할 때만 모든 그림의 문단 위끝을 복원한다.
+fn textbox_picture_band_lift_hu(paragraphs: &[Paragraph], index: usize) -> i32 {
+    let bottom = paragraphs[index]
+        .controls
+        .iter()
+        .filter_map(|control| {
+            let Control::Picture(pic) = control else {
+                return None;
+            };
+            let common = &pic.common;
+            if !textbox_picture_pushes_first_line(common) {
+                return None;
+            }
+            let offset =
+                crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common);
+            Some(
+                i64::from(offset)
+                    + i64::from(common.margin.top)
+                    + i64::from(common.height)
+                    + i64::from(common.margin.bottom),
+            )
+        })
+        .max();
+    let Some(bottom) = bottom else { return 0 };
+    let lift = textbox_first_line_push_hu(paragraphs, index);
+    if lift > 0 && i64::from(lift) == bottom {
+        lift
+    } else {
+        0
+    }
+}
+
+/// 세로 정렬의 내용 높이와 실제 그림 배치가 같은 문단 원점을 사용한다.
+fn textbox_floating_picture_offset_hu(common: &CommonObjAttr, band_lift: i32) -> i32 {
     use crate::renderer::float_placement::{
         body_para_topbottom_vertical_offset_hu, para_overlay_vertical_offset_hu,
     };
@@ -305,17 +336,8 @@ fn textbox_floating_picture_offset_hu(
         return para_overlay_vertical_offset_hu(common);
     }
     let offset = body_para_topbottom_vertical_offset_hu(common);
-    let lift = textbox_first_line_push_hu(paragraphs, index);
-    let band = i64::from(offset)
-        + i64::from(common.margin.top)
-        + i64::from(common.margin.bottom)
-        + i64::from(common.height);
-    let pushed = common.vert_rel_to == VertRelTo::Para
-        && matches!(common.vert_align, VertAlign::Top | VertAlign::Inside)
-        && lift > 0
-        && i64::from(lift) == band;
-    if pushed {
-        offset - lift
+    if textbox_picture_pushes_first_line(common) {
+        offset.saturating_sub(band_lift)
     } else {
         offset
     }
@@ -4705,14 +4727,14 @@ impl LayoutEngine {
                                 normalize_textbox_vpos_hu(ls.vertical_pos, textbox_vpos_origin_hu)
                             })
                             .unwrap_or(0);
+                        let picture_lift = textbox_picture_band_lift_hu(
+                            &textbox_paragraphs[..para_count],
+                            para_idx,
+                        );
                         for ctrl in &para.controls {
                             let child_frame = match ctrl {
                                 Control::Picture(pic) if !pic.common.treat_as_char => Some((
-                                    textbox_floating_picture_offset_hu(
-                                        &textbox_paragraphs[..para_count],
-                                        para_idx,
-                                        &pic.common,
-                                    ),
+                                    textbox_floating_picture_offset_hu(&pic.common, picture_lift),
                                     pic.common.height,
                                 )),
                                 Control::Shape(shape)
@@ -5328,6 +5350,7 @@ impl LayoutEngine {
                 Some((ctrl_line, start_x, line_y, line_h))
             });
             let mut plan_line: Option<usize> = None;
+            let picture_lift = textbox_picture_band_lift_hu(&textbox_paragraphs[..para_count], pi);
 
             for (ctrl_idx_in_para, ctrl) in para.controls.iter().enumerate() {
                 if let Some((ctrl_line, start_x, line_y, line_h)) = tac_line_plan.as_ref() {
@@ -5567,18 +5590,19 @@ impl LayoutEngine {
                         } else {
                             // 절대 위치 이미지
                             // 그림 배치는 저장 오프셋을 더하므로 유효 자리와의 차이만 원점에 싣는다.
-                            let effective_offset = textbox_floating_picture_offset_hu(
-                                &textbox_paragraphs[..para_count],
-                                pi,
-                                &pic.common,
-                            );
+                            let effective_offset =
+                                textbox_floating_picture_offset_hu(&pic.common, picture_lift);
                             let origin_shift = effective_offset.saturating_sub(
                                 crate::renderer::float_placement::signed_hwpunit(
                                     pic.common.vertical_offset,
                                 ),
                             );
                             // 줄을 민 그림은 그 줄이 아니라 문단 위끝부터 남은 높이를 쓴다.
-                            let frame_top = if origin_shift < 0 {
+                            // 원본 음수 오프셋이 줄 밀림보다 크면 원점 보정량이 양수여도
+                            // 그림이 차지하는 영역은 여전히 저장 줄 위에서 시작한다.
+                            let frame_top = if picture_lift > 0
+                                && textbox_picture_pushes_first_line(&pic.common)
+                            {
                                 inline_y + hwpunit_to_px(effective_offset, self.dpi)
                             } else {
                                 inline_y
@@ -5600,7 +5624,11 @@ impl LayoutEngine {
                             };
                             let pic_container = LayoutRect {
                                 x: inner_area.x + hwpunit_to_px(margin_x, self.dpi),
-                                y: inline_y + hwpunit_to_px(origin_shift + margin_y, self.dpi),
+                                y: inline_y
+                                    + hwpunit_to_px(
+                                        origin_shift.saturating_add(margin_y),
+                                        self.dpi,
+                                    ),
                                 width: inner_area.width,
                                 height: (inner_area.height - (frame_top - inner_area.y)).max(0.0),
                             };

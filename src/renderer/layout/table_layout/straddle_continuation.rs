@@ -183,11 +183,18 @@ impl LayoutEngine {
                     let line_cut = carry.and_then(|carry| carry.next_unit).filter(|unit| {
                         *unit > 0
                             && *unit < unit_count
-                            && self.stored_plain_text_span_frame(table, cell)
-                            && (self.cell_cut_visible_height(cell, table, styles, 0, *unit)
-                                - before)
-                                .abs()
-                                <= 0.1
+                            && ((self.stored_plain_text_span_frame(table, cell)
+                                && (self.cell_cut_visible_height(cell, table, styles, 0, *unit)
+                                    - before)
+                                    .abs() <= 0.1)
+                                // 두 번 이상 끊어지면 이미 접힌 줄 간격만큼 누적 상자와
+                                // 단일 조각의 높이가 달라진다. 남은 줄을 그대로 이어받은
+                                // 완료 컷에는 그 간격을 되살리지 않는다.
+                                || (row == start_row
+                                    && !start_cut_is_block
+                                    && start_row_height_override.is_some_and(|height| (height - content).abs() <= 0.1)
+                                    && self.row_cut_consumes_all_ordinary_units(table, row, start_cut, styles)
+                                    && cell.paragraphs.iter().all(|para| para.controls.is_empty())))
                     });
                     if let Some(unit) = line_cut {
                         return (declared - before).max(

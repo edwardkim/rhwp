@@ -1344,6 +1344,11 @@ impl TypesetEngine {
                 && mt.allows_row_break_split()
                 && caption_overhead <= 0.5
                 && partial_height < MIN_TOP_KEEP_PX
+                && !layout_engine.carried_span_has_visible_content(
+                    row_geometry_table,
+                    straddle_page_bands,
+                    styles,
+                )
                 && (cursor_row..end_row).all(|r| {
                     let su: &[usize] = if r == cursor_row { &start_cut } else { &[] };
                     !layout_engine.row_cut_range_has_visible_content(
