@@ -2584,16 +2584,52 @@ impl TypesetEngine {
                             + hwpunit_to_px(table.cell_spacing as i32, self.dpi)
                                 * band_row.saturating_sub(b_start) as f64
                     });
+                // 걸침 칸의 내용이 상자를 정한 머리도 그 칸의 선언이 뒤 행까지 남으면 쪽 끝까지 닫는다.
+                // 뒤 행은 자기 상자를 다음 조각에서 온전히 연다(문서 #884 160쪽: 세 행을 걸친 칸이
+                // 두 줄 뒤에서 나뉘고, 한/글 2020 Print 는 머리 상자를 본문 아래 − 바깥 여백까지 긋는다).
+                // 스캔이 저장 표 끝까지 이미 예약한 몫은 다시 더하지 않고 그대로 그 행의 상자로 넘긴다.
+                let block_box = if start_cut.is_empty() && b_start >= cursor_row {
+                    let before = cut_row_h[cursor_row..b_start].iter().sum::<f64>()
+                        + hwpunit_to_px(table.cell_spacing as i32, self.dpi)
+                            * (b_start - cursor_row) as f64;
+                    (partial_height - header_overhead - before).max(split_end_limit)
+                } else {
+                    split_end_limit
+                };
+                let span_box = band_row
+                    .filter(|_| split_end_limit > rows_content + 0.5)
+                    .and_then(|(row, content)| {
+                        let declared = cells
+                            .iter()
+                            .filter(|cell| {
+                                usize::from(cell.row) == b_start
+                                    && b_start + usize::from(cell.row_span) > row + 1
+                                    && cell.height <= i32::MAX as u32
+                            })
+                            .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
+                            .reduce(f64::max)?;
+                        (declared > split_end_limit + 0.5).then_some((
+                            row,
+                            block_box - (rows_content - content),
+                            declared - block_box,
+                        ))
+                    });
                 let band_row = band_row.filter(|_| split_end_limit <= rows_content + 0.5);
                 let band_row_cut = band_row
                     .and_then(|(row, _)| row_end_cut(row))
                     .map(|(_, end)| end);
-                if let Some((row, content)) = band_row {
+                let reserved = span_box.is_some() && block_box > split_end_limit + 0.5;
+                // 끝 행의 (행, 이번 상자, 선언에 남은 몫).
+                let end_box = span_box.or_else(|| {
+                    let (row, content) = band_row?;
                     let declared = table
                         .get_raw_row_heights()
                         .get(row)
                         .filter(|height| **height <= i32::MAX as u32)
                         .map_or(0.0, |height| hwpunit_to_px(*height as i32, self.dpi));
+                    Some((row, content, declared - content))
+                });
+                if let Some((row, content, remaining)) = end_box {
                     let outer_bottom =
                         (hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
                             - fragment_outer_bottom_overhead)
@@ -2608,15 +2644,15 @@ impl TypesetEngine {
                             self.dpi,
                         ))
                     .max(0.0);
-                    if content > 0.5 && declared > content + 0.5 && room > 0.5 {
-                        let band = room.min(declared - content);
+                    if content > 0.5 && (reserved || remaining > 0.5 && room > 0.5) {
+                        let band = room.min(remaining).max(0.0);
                         end_row_height_override = Some(content + band);
                         partial_height += band;
                         block_band_row = Some(row);
                         block_band_row_cut = band_row_cut.clone();
                         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                             eprintln!(
-                                "DIAG_BLOCK_END_BAND row={row} content={content:.3} declared={declared:.3} band={band:.3} fragment_after={partial_height:.3}"
+                                "DIAG_BLOCK_END_BAND row={row} content={content:.3} remaining={remaining:.3} band={band:.3} fragment_after={partial_height:.3}"
                             );
                         }
                     }

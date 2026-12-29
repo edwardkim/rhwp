@@ -4559,10 +4559,11 @@ impl LayoutEngine {
                         },
                     };
                     let is_last_para = tb_para_idx + 1 == composed_paras.len();
+                    let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
                     para_y = self.layout_composed_paragraph(
                         tree,
                         &mut textbox_node,
-                        composed,
+                        bulleted.as_ref().unwrap_or(composed),
                         styles,
                         &para_col_area,
                         para_y,
@@ -4860,10 +4861,11 @@ impl LayoutEngine {
             };
             let is_last_para = tb_para_idx + 1 == composed_paras.len();
             let para_first_child = textbox_node.children.len();
+            let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
             para_y = self.layout_composed_paragraph(
                 tree,
                 &mut textbox_node,
-                composed,
+                bulleted.as_ref().unwrap_or(composed),
                 styles,
                 &para_col_area,
                 para_y,
