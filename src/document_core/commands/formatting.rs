@@ -1379,6 +1379,20 @@ impl DocumentCore {
         }
     }
 
+    /// #10826 배치는 문단 표시를 유지한 채 마지막에 표를 잰다. 개별 적용에서는
+    /// 구역 전체 재조합으로 그 표시가 사라지므로 편집한 표 하나의 직전 높이를 보존한다.
+    pub(super) fn rebuild_formatted_cell(&mut self, section: usize, parent: usize, control: usize) {
+        let owner = if !self.batch_mode && self.pending_cell_format_vpos {
+            self.tac_host_row_candidate(section, parent, control)
+        } else {
+            None
+        };
+        self.rebuild_section_deferred_in_batch(section);
+        if self.sync_tac_host_rows(owner.as_slice()) {
+            self.paginate();
+        }
+    }
+
     /// 본문 문단 서식 뮤테이터의 꼬리 — `rebuild_section_deferred_in_batch` 와 같되,
     /// 배치 중에는 그 문단을 바로 다시 조합한다.
     ///
@@ -1489,7 +1503,7 @@ impl DocumentCore {
         }
 
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, control_idx);
         self.event_log.push(DocumentEvent::CharFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
@@ -1569,7 +1583,7 @@ impl DocumentCore {
         let outer_ctrl = path[0].0;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_ctrl);
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, outer_ctrl);
         self.event_log.push(DocumentEvent::CharFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
@@ -1648,7 +1662,7 @@ impl DocumentCore {
         let outer_ctrl = path[0].0;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, outer_ctrl);
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, outer_ctrl);
         self.event_log.push(DocumentEvent::CharFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
@@ -1711,7 +1725,7 @@ impl DocumentCore {
         self.pending_cell_format_vpos = true;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, control_idx);
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, control_idx);
         self.event_log.push(DocumentEvent::CharFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
@@ -2092,7 +2106,7 @@ impl DocumentCore {
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, control_idx);
 
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, control_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
@@ -2181,7 +2195,7 @@ impl DocumentCore {
         self.pending_cell_format_vpos |= affects_vpos;
         self.mark_cell_control_dirty(sec_idx, parent_para_idx, control_idx);
         self.document.sections[sec_idx].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec_idx);
+        self.rebuild_formatted_cell(sec_idx, parent_para_idx, control_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {
             section: sec_idx,
             para: parent_para_idx,
