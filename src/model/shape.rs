@@ -1048,6 +1048,10 @@ pub struct RectangleShape {
     pub x_coords: [i32; 4],
     /// 꼭짓점 Y 좌표 (4개)
     pub y_coords: [i32; 4],
+    /// 글맵시(`$tat`) 전용 레코드 원문. 아직 그리지 못해 사각형 자리로 읽지만, 저장할 때 글맵시로
+    /// 되돌려 써야 글자가 파일에서 없어지지 않는다. 있으면 이 도형은 사각형이 아니라 글맵시다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_art_record: Option<Vec<u8>>,
 }
 
 /// 사각형 기하의 구조적 컨트롤 종류. 글자·그림·채움·선 속성과 독립적이다.

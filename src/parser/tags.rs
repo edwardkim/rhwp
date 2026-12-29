@@ -156,6 +156,8 @@ pub const SHAPE_PICTURE_ID: u32 = ctrl_id(b"$pic");
 pub const SHAPE_OLE_ID: u32 = ctrl_id(b"$ole");
 /// 사각형 (SHAPE_COMPONENT 내부 ctrl_id)
 pub const SHAPE_RECT_ID: u32 = ctrl_id(b"$rec");
+/// 글맵시 (SHAPE_COMPONENT 내부 ctrl_id)
+pub const SHAPE_TEXT_ART_ID: u32 = ctrl_id(b"$tat");
 /// 직선 (SHAPE_COMPONENT 내부 ctrl_id)
 pub const SHAPE_LINE_ID: u32 = ctrl_id(b"$lin");
 /// 타원 (SHAPE_COMPONENT 내부 ctrl_id)
