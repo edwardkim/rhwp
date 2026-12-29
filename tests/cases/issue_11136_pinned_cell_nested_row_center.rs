@@ -1,5 +1,5 @@
 //! 관계형(칸 안쪽 상자의 위·아래 여유, 행 보존) — 중첩 표의 행 사이에서 나뉜 가운데 정렬 칸(#11136).
-//! 주석 갱신: 2026-12-29 19:51 KST
+//! 주석 갱신: 2026-12-29 23:23 KST
 //!
 //! 측정일 2026-12-29, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
 //! 판정값 `silhouette_raw_match_percent`. 기준은 MCP 한컴 2020 11.0.0.9172 Print 다.
@@ -13,7 +13,8 @@
 //!
 //! 원본은 하이퍼링크 주소의 짝 없는 `)` 때문에 한컴이 문법이 깨진 PDF 를 만든다. 기준 PDF 는
 //! 그 주소만 같은 길이로 고친 사본 `mydocs/pr/assets/issue_11136/weekly_plan-print-input.hwp` 를
-//! 인쇄한 것이다. 두 파일의 rhwp SVG 출력은 바이트까지 같다.
+//! 인쇄한 것이다. 통합 검증에서 두 파일의 Native 출력은 전쪽 픽셀이 같다.
+//! 7쪽 SVG에는 클릭 영역의 href 두 곳에 주소 차이가 남아 있다.
 //!
 //! 증거: `mydocs/pr/assets/issue_11136/{devel,native,wasm}/weekly_plan_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
