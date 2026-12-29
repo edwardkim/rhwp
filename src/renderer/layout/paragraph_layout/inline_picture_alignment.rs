@@ -54,6 +54,10 @@ impl LayoutEngine {
         let (Some(cell_ctx), Some(caption)) = (cell_ctx, picture.caption.as_ref()) else {
             return 0.0;
         };
+        // 캡션 문단 안 그림의 아래 캡션은 캡션 조판이 그린다.
+        if super::is_caption_cell_context(Some(cell_ctx)) {
+            return 0.0;
+        }
         let spacing = hwpunit_to_px(i32::from(caption.spacing), self.dpi);
         let (caption_top, picture_shift) = match caption.direction {
             CaptionDirection::Top => (
