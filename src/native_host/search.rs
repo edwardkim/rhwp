@@ -251,10 +251,17 @@ impl NativeDocumentSession {
         let core = self.document();
         for (position, text) in &index.paragraphs {
             let remaining = request.max_matches - result.matches.len();
-            let spans = pattern
-                .find_matches_limited(text, skip.saturating_add(remaining + 1).min(text.len()));
+            let limit = skip.saturating_add(remaining + 1).min(text.len());
+            let mut spans = pattern.find_matches_limited(text, limit);
             if spans.is_empty() {
                 continue;
+            }
+            // The index keeps text only. Control boundaries come from the paragraph.
+            if let Ok(paragraph) = core.native_text_paragraph(position) {
+                spans = pattern.find_matches_in_limited(paragraph, limit);
+                if spans.is_empty() {
+                    continue;
+                }
             }
             let start = NativeTextSelection {
                 anchor: position.clone(),

@@ -359,7 +359,7 @@ impl DocumentCore {
                         .or(page)
                 };
 
-                for (offset, length) in pattern.find_matches(&para.text) {
+                for (offset, length) in pattern.find_matches_in(para) {
                     out.push(make(&para.text, offset, length, None, None, None));
                     if limit.is_some_and(|n| out.len() >= n) {
                         return out;
@@ -412,7 +412,7 @@ impl DocumentCore {
                                         } else {
                                             None
                                         };
-                                        for (offset, length) in pattern.find_matches(&cp.text) {
+                                        for (offset, length) in pattern.find_matches_in(cp) {
                                             let mut hit = make_at(
                                                 match_page,
                                                 &cp.text,
@@ -490,7 +490,7 @@ impl DocumentCore {
                                         }
                                         None => (None, None),
                                     };
-                                    for (offset, length) in pattern.find_matches(&tp.text) {
+                                    for (offset, length) in pattern.find_matches_in(tp) {
                                         out.push(make_at(
                                             page,
                                             &tp.text,
@@ -587,7 +587,7 @@ impl DocumentCore {
                                                                 None
                                                             };
                                                             for (offset, length) in
-                                                                pattern.find_matches(&cp.text)
+                                                                pattern.find_matches_in(cp)
                                                             {
                                                                 let mut hit = make_at(
                                                                     match_page,
