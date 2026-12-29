@@ -19526,6 +19526,171 @@ impl LayoutEngine {
             })
     }
 
+    /// 빈 spacer 문단의 저장 전진 보존 판정 사다리(#11046 2단계 2B U4 전반 이동).
+    /// 판정 규칙은 이동 전과 같다.
+    #[allow(clippy::too_many_arguments)]
+    fn preserve_forward_stored_empty_spacer(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        pi: usize,
+        p: &crate::model::paragraph::Paragraph,
+        is_empty_spacer_para: bool,
+        is_block_rowbreak: bool,
+        stored_frame_empty_advance: Option<f64>,
+        stored_empty_successor_advance: Option<f64>,
+        cell_has_page_scale_frame_reset: bool,
+        cell_ladder_uniform_exact: bool,
+    ) -> bool {
+        let profile = self.profile.get();
+        // [#5880] 직접 HWPX 는 여러 쪽에 걸쳐 조각나는 1×1 RowBreak 본문
+        // 칸(쪽 스케일 프레임 리셋 실재 + 사다리 전체 선형-정확)으로 한정해
+        // 보존한다 — 2737927 의 빈 Enter(lh=1400, 사다리 +2800 정확)를
+        // 0높이로 접으면 컷 회계가 조각당 빈 줄 합(~100px)만큼 과적재해
+        // 조각 말미 줄·표가 clip 소실된다(-125자, 쪽수 7 vs 한글 8).
+        // 말미 빈 문단 run 은 제외(뒤에 가시 내용이 남은 빈 줄만) —
+        // 한글에 없는 빈 쪽이 생긴다.
+        (profile.hwp5_stored_pagination_layout()
+            || profile.hwp5_origin_hwpx()
+            || stored_frame_empty_advance.is_some()
+            || (profile.hwpx_stored_layout()
+                && is_block_rowbreak
+                && table.row_count == 1
+                && table.col_count == 1
+                && cell_has_page_scale_frame_reset
+                && cell_ladder_uniform_exact
+                && cell.paragraphs[pi + 1..]
+                    .iter()
+                    .any(|q| !q.text.trim().is_empty() || !q.controls.is_empty())))
+            && is_empty_spacer_para
+            && matches!(p.line_segs.as_slice(), [seg] if !line_seg_is_synthetic(seg))
+            && match (p.line_segs.first(), cell.paragraphs.get(pi + 1)) {
+                // [#7086] 다음 문단이 **저장 LINE_SEG 를 아예 갖지 않으면** 그
+                // vpos 로는 이 빈 줄을 판정할 수 없다(비교할 좌표가 없다). 대신
+                // **앞 문단의 저장 슬롯**이 이 문단의 vpos 에 정확히 닿는지 본다 —
+                // 156060125 2쪽: p[16](vpos=0 lh=2982 ls=752) 의 슬롯 끝 3734 가
+                // p[17].vpos 와 일치하고, p[18] 은 seg 가 없다. 이 빈 줄을 0 으로
+                // 접으면 그 아래 쪽 전체가 11.8px 위로 올라간다(정본 대비 −21px 중
+                // 큰 성분). 앞 슬롯이 어긋나면 종전대로 접는다.
+                (Some(seg), Some(next_para))
+                    if next_para.line_segs.is_empty() && pi > 0 =>
+                {
+                    let prev_slot_lands_here = cell.paragraphs[pi - 1]
+                        .line_segs
+                        .last()
+                        .is_some_and(|prev| {
+                            !line_seg_is_synthetic(prev) && prev.line_height > 0 && {
+                                let slot = i64::from(prev.vertical_pos)
+                                    + i64::from(prev.line_height)
+                                    + i64::from(prev.line_spacing.max(0));
+                                (slot - i64::from(seg.vertical_pos)).abs() <= 2
+                            }
+                        });
+                    seg.line_height > 0 && prev_slot_lands_here
+                }
+                // [#6925] 다음 문단이 개체를 품으면 그 vpos 는 개체 배치 좌표라
+                // 빈 줄의 독립 줄박스 증거로 쓰지 않는다 — 다만 **전진이 이 빈 줄의
+                // 슬롯과 정확히 같으면**(±2HU) 그 좌표가 곧 빈 줄 다음 자리다.
+                // 148751598 p[8](lh=800 ls=392, 전진 1192)이 그 경우이며, 접으면
+                // 뒤의 표가 15.9px 위로 올라간다.
+                (Some(seg), Some(next_para))
+                    if !next_para.controls.is_empty()
+                        && profile.hwp5_stored_pagination_layout()
+                        && seg.line_height > 0 =>
+                {
+                    next_para.line_segs.first().is_some_and(|next| {
+                        !line_seg_is_synthetic(next) && {
+                            let forward =
+                                i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
+                            let slot = i64::from(seg.line_height)
+                                + i64::from(seg.line_spacing.max(0));
+                            (forward - slot).abs() <= 2
+                                || (!next_para.text.trim().is_empty()
+                                    && stored_empty_successor_advance.is_some())
+                                // 다음 앵커의 호스트 줄이 `이 빈 줄 슬롯 + 표 상자`에
+                                // 놓이면 표는 이 빈 줄 아래에서 시작한다.
+                                || crate::renderer::float_placement::stored_empty_anchor_line_follows_block_table(
+                                    &cell.paragraphs,
+                                    pi + 1,
+                                )
+                                .is_some()
+                        }
+                    })
+                }
+                (Some(seg), Some(next_para)) if next_para.controls.is_empty() => {
+                    match next_para.line_segs.first() {
+                        Some(next) if !line_seg_is_synthetic(next) => {
+                            let full_line_box = seg.line_height > 0
+                                && next.line_height > 0
+                                && i64::from(seg.line_height) * 4
+                                    >= i64::from(next.line_height) * 3;
+                            // [#5880] 직접 HWPX 는 이 빈 줄의 저장 슬롯이
+                            // 정확히 lh+ls 인 경우만(±2HU) 인정한다 —
+                            // 사다리가 접힌 빈 줄을 걸러 한 쪽에 들어가는
+                            // 문서의 쪽수를 지킨다.
+                            let forward =
+                                i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
+                            let slot = i64::from(seg.line_height)
+                                + i64::from(seg.line_spacing.max(0));
+                            let hwpx_exact_slot = !profile.hwpx_stored_layout()
+                                || profile.hwp5_origin_hwpx()
+                                || (forward - slot).abs() <= 2;
+                            // [#6925] `full_line_box` 는 **다음 문단 높이의 75%**
+                            // 라는 대리 지표다 — 빈 줄 자신이 얼마를 차지하는지는
+                            // 사다리가 직접 말한다. 저장 전진이 이 문단의 슬롯
+                            // (lh+ls)과 정확히 같으면(±2HU) 그 빈 줄은 자기 줄박스를
+                            // 온전히 점유한 것이다. 148751598 1쪽의 빈 문단 다섯은
+                            // 전부 정확히 일치하는데(1492/896/1788/1192/884), 그중
+                            // 둘은 다음 줄이 커서(1000 vs 1500 · 600 vs 1500) 75%
+                            // 규칙에 걸려 접혔고 그만큼 뒤 문단이 위로 당겨졌다
+                            // (표에 이르러 정본 대비 −67.3px).
+                            //
+                            // 접힌 빈 줄은 이 검사를 통과하지 못한다 — 사다리가
+                            // 자기 슬롯보다 덜 전진하기 때문이다. HWPX 는 종전
+                            // `hwpx_exact_slot` 계약을 그대로 둔다.
+                            let stored_slot_exact = profile.hwp5_stored_pagination_layout()
+                                && seg.line_height > 0
+                                && (forward - slot).abs() <= 2;
+                            (full_line_box || stored_slot_exact)
+                                && hwpx_exact_slot
+                                && next.vertical_pos
+                                    >= seg.vertical_pos.saturating_add(seg.line_height)
+                        }
+                        _ => false,
+                    }
+                }
+                // 칸의 마지막 빈 줄은 견줄 다음 문단이 없다. 앞 문단의 저장 슬롯이
+                // 이 줄의 vpos 에 정확히 닿으면 한/글이 그 줄 상자를 조판한 것이다
+                // (1490000-200800034 설문지 칸 끝: 54291 + 1400 + 840 = 56531).
+                // 접으면 마지막 조각에 줄 하나만큼 여분이 생겨 가운데 정렬이
+                // 내용을 아래로 민다.
+                (Some(seg), None)
+                    if pi > 0
+                        && profile.hwp5_stored_pagination_layout()
+                        && seg.line_height > 0 =>
+                {
+                    let previous = &cell.paragraphs[pi - 1];
+                    (previous.controls.is_empty()
+                        && previous.line_segs.last().is_some_and(|prev| {
+                            !line_seg_is_synthetic(prev)
+                                && prev.line_height > 0
+                                && prev.line_spacing >= 0
+                                && i64::from(prev.vertical_pos)
+                                    + i64::from(prev.line_height)
+                                    + i64::from(prev.line_spacing)
+                                    == i64::from(seg.vertical_pos)
+                        }))
+                        // [#10555] 앞 문단이 문단 기준 자리차지 표 하나를 품으면, 그 표
+                        // 바깥 상자(문단 위끝 + 세로 오프셋 + 바깥 여백·높이)가 이 줄의
+                        // vpos 에서 정확히 닫힐 때 한/글이 표 아래에 이 줄 상자를 조판한
+                        // 것이다(예술인권리보장법 3단 비교 pi=7: 13512 + 1562 + 141 +
+                        // 13525 + 141 = 28881, 한/글 2020 표 아래 선이 그 줄만큼 아래).
+                        || stored_float_box_closes_at_line(previous, seg)
+                }
+                _ => false,
+            }
+    }
+
     fn cell_units_uncached(
         &self,
         cell: &crate::model::table::Cell,
@@ -20129,155 +20294,19 @@ impl LayoutEngine {
             } else {
                 None
             };
-            let preserve_forward_stored_empty_spacer = {
-                let profile = self.profile.get();
-                // [#5880] 직접 HWPX 는 여러 쪽에 걸쳐 조각나는 1×1 RowBreak 본문
-                // 칸(쪽 스케일 프레임 리셋 실재 + 사다리 전체 선형-정확)으로 한정해
-                // 보존한다 — 2737927 의 빈 Enter(lh=1400, 사다리 +2800 정확)를
-                // 0높이로 접으면 컷 회계가 조각당 빈 줄 합(~100px)만큼 과적재해
-                // 조각 말미 줄·표가 clip 소실된다(-125자, 쪽수 7 vs 한글 8).
-                // 말미 빈 문단 run 은 제외(뒤에 가시 내용이 남은 빈 줄만) —
-                // 한글에 없는 빈 쪽이 생긴다.
-                (profile.hwp5_stored_pagination_layout()
-                    || profile.hwp5_origin_hwpx()
-                    || stored_frame_empty_advance.is_some()
-                    || (profile.hwpx_stored_layout()
-                        && is_block_rowbreak
-                        && table.row_count == 1
-                        && table.col_count == 1
-                        && cell_has_page_scale_frame_reset
-                        && cell_ladder_uniform_exact
-                        && cell.paragraphs[pi + 1..]
-                            .iter()
-                            .any(|q| !q.text.trim().is_empty() || !q.controls.is_empty())))
-                    && is_empty_spacer_para
-                    && matches!(p.line_segs.as_slice(), [seg] if !line_seg_is_synthetic(seg))
-                    && match (p.line_segs.first(), cell.paragraphs.get(pi + 1)) {
-                        // [#7086] 다음 문단이 **저장 LINE_SEG 를 아예 갖지 않으면** 그
-                        // vpos 로는 이 빈 줄을 판정할 수 없다(비교할 좌표가 없다). 대신
-                        // **앞 문단의 저장 슬롯**이 이 문단의 vpos 에 정확히 닿는지 본다 —
-                        // 156060125 2쪽: p[16](vpos=0 lh=2982 ls=752) 의 슬롯 끝 3734 가
-                        // p[17].vpos 와 일치하고, p[18] 은 seg 가 없다. 이 빈 줄을 0 으로
-                        // 접으면 그 아래 쪽 전체가 11.8px 위로 올라간다(정본 대비 −21px 중
-                        // 큰 성분). 앞 슬롯이 어긋나면 종전대로 접는다.
-                        (Some(seg), Some(next_para))
-                            if next_para.line_segs.is_empty() && pi > 0 =>
-                        {
-                            let prev_slot_lands_here = cell.paragraphs[pi - 1]
-                                .line_segs
-                                .last()
-                                .is_some_and(|prev| {
-                                    !line_seg_is_synthetic(prev) && prev.line_height > 0 && {
-                                        let slot = i64::from(prev.vertical_pos)
-                                            + i64::from(prev.line_height)
-                                            + i64::from(prev.line_spacing.max(0));
-                                        (slot - i64::from(seg.vertical_pos)).abs() <= 2
-                                    }
-                                });
-                            seg.line_height > 0 && prev_slot_lands_here
-                        }
-                        // [#6925] 다음 문단이 개체를 품으면 그 vpos 는 개체 배치 좌표라
-                        // 빈 줄의 독립 줄박스 증거로 쓰지 않는다 — 다만 **전진이 이 빈 줄의
-                        // 슬롯과 정확히 같으면**(±2HU) 그 좌표가 곧 빈 줄 다음 자리다.
-                        // 148751598 p[8](lh=800 ls=392, 전진 1192)이 그 경우이며, 접으면
-                        // 뒤의 표가 15.9px 위로 올라간다.
-                        (Some(seg), Some(next_para))
-                            if !next_para.controls.is_empty()
-                                && profile.hwp5_stored_pagination_layout()
-                                && seg.line_height > 0 =>
-                        {
-                            next_para.line_segs.first().is_some_and(|next| {
-                                !line_seg_is_synthetic(next) && {
-                                    let forward =
-                                        i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
-                                    let slot = i64::from(seg.line_height)
-                                        + i64::from(seg.line_spacing.max(0));
-                                    (forward - slot).abs() <= 2
-                                        || (!next_para.text.trim().is_empty()
-                                            && stored_empty_successor_advance.is_some())
-                                        // 다음 앵커의 호스트 줄이 `이 빈 줄 슬롯 + 표 상자`에
-                                        // 놓이면 표는 이 빈 줄 아래에서 시작한다.
-                                        || crate::renderer::float_placement::stored_empty_anchor_line_follows_block_table(
-                                            &cell.paragraphs,
-                                            pi + 1,
-                                        )
-                                        .is_some()
-                                }
-                            })
-                        }
-                        (Some(seg), Some(next_para)) if next_para.controls.is_empty() => {
-                            match next_para.line_segs.first() {
-                                Some(next) if !line_seg_is_synthetic(next) => {
-                                    let full_line_box = seg.line_height > 0
-                                        && next.line_height > 0
-                                        && i64::from(seg.line_height) * 4
-                                            >= i64::from(next.line_height) * 3;
-                                    // [#5880] 직접 HWPX 는 이 빈 줄의 저장 슬롯이
-                                    // 정확히 lh+ls 인 경우만(±2HU) 인정한다 —
-                                    // 사다리가 접힌 빈 줄을 걸러 한 쪽에 들어가는
-                                    // 문서의 쪽수를 지킨다.
-                                    let forward =
-                                        i64::from(next.vertical_pos) - i64::from(seg.vertical_pos);
-                                    let slot = i64::from(seg.line_height)
-                                        + i64::from(seg.line_spacing.max(0));
-                                    let hwpx_exact_slot = !profile.hwpx_stored_layout()
-                                        || profile.hwp5_origin_hwpx()
-                                        || (forward - slot).abs() <= 2;
-                                    // [#6925] `full_line_box` 는 **다음 문단 높이의 75%**
-                                    // 라는 대리 지표다 — 빈 줄 자신이 얼마를 차지하는지는
-                                    // 사다리가 직접 말한다. 저장 전진이 이 문단의 슬롯
-                                    // (lh+ls)과 정확히 같으면(±2HU) 그 빈 줄은 자기 줄박스를
-                                    // 온전히 점유한 것이다. 148751598 1쪽의 빈 문단 다섯은
-                                    // 전부 정확히 일치하는데(1492/896/1788/1192/884), 그중
-                                    // 둘은 다음 줄이 커서(1000 vs 1500 · 600 vs 1500) 75%
-                                    // 규칙에 걸려 접혔고 그만큼 뒤 문단이 위로 당겨졌다
-                                    // (표에 이르러 정본 대비 −67.3px).
-                                    //
-                                    // 접힌 빈 줄은 이 검사를 통과하지 못한다 — 사다리가
-                                    // 자기 슬롯보다 덜 전진하기 때문이다. HWPX 는 종전
-                                    // `hwpx_exact_slot` 계약을 그대로 둔다.
-                                    let stored_slot_exact = profile.hwp5_stored_pagination_layout()
-                                        && seg.line_height > 0
-                                        && (forward - slot).abs() <= 2;
-                                    (full_line_box || stored_slot_exact)
-                                        && hwpx_exact_slot
-                                        && next.vertical_pos
-                                            >= seg.vertical_pos.saturating_add(seg.line_height)
-                                }
-                                _ => false,
-                            }
-                        }
-                        // 칸의 마지막 빈 줄은 견줄 다음 문단이 없다. 앞 문단의 저장 슬롯이
-                        // 이 줄의 vpos 에 정확히 닿으면 한/글이 그 줄 상자를 조판한 것이다
-                        // (1490000-200800034 설문지 칸 끝: 54291 + 1400 + 840 = 56531).
-                        // 접으면 마지막 조각에 줄 하나만큼 여분이 생겨 가운데 정렬이
-                        // 내용을 아래로 민다.
-                        (Some(seg), None)
-                            if pi > 0
-                                && profile.hwp5_stored_pagination_layout()
-                                && seg.line_height > 0 =>
-                        {
-                            let previous = &cell.paragraphs[pi - 1];
-                            (previous.controls.is_empty()
-                                && previous.line_segs.last().is_some_and(|prev| {
-                                    !line_seg_is_synthetic(prev)
-                                        && prev.line_height > 0
-                                        && prev.line_spacing >= 0
-                                        && i64::from(prev.vertical_pos)
-                                            + i64::from(prev.line_height)
-                                            + i64::from(prev.line_spacing)
-                                            == i64::from(seg.vertical_pos)
-                                }))
-                                // [#10555] 앞 문단이 문단 기준 자리차지 표 하나를 품으면, 그 표
-                                // 바깥 상자(문단 위끝 + 세로 오프셋 + 바깥 여백·높이)가 이 줄의
-                                // vpos 에서 정확히 닫힐 때 한/글이 표 아래에 이 줄 상자를 조판한
-                                // 것이다(예술인권리보장법 3단 비교 pi=7: 13512 + 1562 + 141 +
-                                // 13525 + 141 = 28881, 한/글 2020 표 아래 선이 그 줄만큼 아래).
-                                || stored_float_box_closes_at_line(previous, seg)
-                        }
-                        _ => false,
-                    }
-            };
+            let preserve_forward_stored_empty_spacer = self
+                .preserve_forward_stored_empty_spacer(
+                    cell,
+                    table,
+                    pi,
+                    p,
+                    is_empty_spacer_para,
+                    is_block_rowbreak,
+                    stored_frame_empty_advance,
+                    stored_empty_successor_advance,
+                    cell_has_page_scale_frame_reset,
+                    cell_ladder_uniform_exact,
+                );
             let preserve_vpos_empty_spacer = is_empty_spacer_para
                 && ((preserve_linear_single_cell_vpos
                     && p.line_segs.len() == 1
