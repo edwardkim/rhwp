@@ -220,12 +220,18 @@ fn try_refresh_rows<S: crate::storage::Storage>(
                     && source.text_height > 0
                     && source.baseline_distance
                         == (f64::from(source.text_height) * 0.85).round() as i32
+                    // 줄 첫 글자가 아니라 줄 안의 탭·공백이 가장 큰 글자모양일 수도 있다.
                     && para
                         .char_shape_id_at(line.char_start)
-                        .and_then(|id| styles.char_styles.get(id as usize))
-                        .is_some_and(|style| {
-                            px_to_hwpunit(style.font_size, dpi) == source.text_height
-                        })
+                        .into_iter()
+                        .chain(
+                            line.runs
+                                .iter()
+                                .filter(|run| !run.text.is_empty())
+                                .map(|run| run.char_style_id),
+                        )
+                        .filter_map(|id| styles.char_styles.get(id as usize))
+                        .any(|style| px_to_hwpunit(style.font_size, dpi) == source.text_height)
             })
             .map_or(0, |source| source.text_height);
         // A visible paragraph number is also text occupying the first line.

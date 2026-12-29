@@ -760,6 +760,8 @@ impl LayoutEngine {
                             crate::model::control::Control::Header(_)
                                 | crate::model::control::Control::Footer(_)
                         ) || crate::renderer::cell_control_is_text_metadata(control)
+                            // 글자 겹침은 자기 줄 상자 안의 한 글자다(문서 #554 17쪽).
+                            || matches!(control, crate::model::control::Control::CharOverlap(_))
                             || (inline_objects
                                 && control.is_treat_as_char_object()
                                 && !matches!(control, crate::model::control::Control::Table(_)))

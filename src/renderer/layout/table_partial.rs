@@ -3441,14 +3441,14 @@ impl LayoutEngine {
                     .map(|seg| {
                         // [#8737] 자기 앵커 줄을 민 그림은 밀린 줄이
                         // 아니라 문단 시작이 원점이다.
-                        crate::renderer::float_placement::stored_cell_picture_pushed_line_origin_hu(
+                        crate::renderer::float_placement::stored_cell_pushed_picture_top_hu(
                             &cell.paragraphs,
                             cp_idx,
                             &pic.common,
                         )
                         .map_or(
-                            hwpunit_to_px(seg.vertical_pos, self.dpi),
-                            |origin| {
+                            hwpunit_to_px(seg.vertical_pos, self.dpi) + v_off,
+                            |top| {
                                 let shift = if pctx.cut_units.is_none() {
                                     crate::renderer::float_placement::stored_cell_block_align_shift(
                                         effective_align,
@@ -3459,12 +3459,12 @@ impl LayoutEngine {
                                 } else {
                                     0.0
                                 };
-                                shift + hwpunit_to_px(origin, self.dpi)
+                                shift + hwpunit_to_px(top, self.dpi)
                             },
                         )
                     });
                 if let Some(vpos_px) = stored_flow_vpos {
-                    content_top + vpos_px + v_off
+                    content_top + vpos_px
                 } else {
                     // [#6782] **음수** 세로 오프셋이 그림을 칸 내용
                     // 영역 **위로 통째로** 밀어내면 한/글은 그 오프셋을

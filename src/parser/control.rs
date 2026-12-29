@@ -1019,7 +1019,9 @@ fn parse_equation_control(ctrl_data: &[u8], child_records: &[Record]) -> Control
         // 옛 표시 계약으로 받아들이지 않고 필수 필드를 모두 읽은 경우만 보존한다.
         equation.implicit_legacy_font = data.get(4..6).is_some_and(|length| {
             let script_units = usize::from(u16::from_le_bytes([length[0], length[1]]));
-            data.len() == 18 + script_units * 2 && r.remaining() == 0
+            // 더 옛 저장본은 글자 색에서 끝나 기준선과 그 뒤 예약값도 없다
+            // (문서 #639 64쪽 `bar{X}`: 스크립트 뒤 8바이트).
+            matches!(data.len().checked_sub(script_units * 2), Some(14 | 18)) && r.remaining() == 0
         });
 
         // version_info: WCHAR 문자열

@@ -1241,7 +1241,12 @@ impl LayoutEngine {
             let composed_paras: Vec<_> = cell
                 .paragraphs
                 .iter()
-                .map(|p| crate::renderer::composer::compose_paragraph_in_context(p, styles))
+                .map(|p| {
+                    let mut comp =
+                        crate::renderer::composer::compose_paragraph_in_context(p, styles);
+                    crate::renderer::composer::project_auto_numbers(&mut comp, p);
+                    comp
+                })
                 .collect();
 
             // 텍스트 오버플로우 시 좌우 패딩 축소

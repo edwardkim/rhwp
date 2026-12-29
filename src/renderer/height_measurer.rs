@@ -3480,6 +3480,32 @@ impl HeightMeasurer {
         (left, right, height)
     }
 
+    /// 문단의 자리차지 그림이 모두 칸 안너비 안에서 서로 떨어져 있는가. 그런 그림은 줄을
+    /// 따로 요구하지 않고 한 띠에 나란히 놓인다(문서 #680 32쪽). 칸 밖으로 밀린 그림이 있으면
+    /// 나란히 놓일 자리가 없다(#7333 38쪽: 가로 오프셋 5532HU 가 안너비 5247HU 밖).
+    pub(crate) fn pictures_sit_side_by_side(para: &Paragraph, inner_width: i64) -> bool {
+        let bands = para.controls.iter().filter_map(|control| match control {
+            Control::Picture(picture)
+                if !picture.common.treat_as_char
+                    && matches!(picture.common.text_wrap, TextWrap::TopAndBottom) =>
+            {
+                let (left, right, _) =
+                    Self::object_horizontal_band(&picture.common, inner_width, 0.0);
+                Some((left, right))
+            }
+            _ => None,
+        });
+        bands
+            .clone()
+            .all(|(left, right)| left >= 0 && right <= inner_width)
+            && bands.clone().enumerate().all(|(index, (left, right))| {
+                bands
+                    .clone()
+                    .skip(index + 1)
+                    .all(|(other_left, other_right)| right <= other_left || other_right <= left)
+            })
+    }
+
     /// 가로로 겹치는 개체끼리만 세로로 쌓인다. 겹침 묶음 안에서는 높이를 더하고,
     /// 서로 떨어진 묶음 사이에서는 가장 높은 묶음이 그 문단의 개체 높이다.
     fn stacked_band_height(bands: &mut [(i64, i64, f64)]) -> f64 {
@@ -5528,7 +5554,10 @@ let body_height=match nested_body_heights
                         && cell.paragraphs.len() == 1
                         && cell.paragraphs[0].text.trim().is_empty()
                         && !unstored_multi_flow_picture_cell
-                    {
+                        && !Self::pictures_sit_side_by_side(
+                            &cell.paragraphs[0],
+                            i64::from(crate::renderer::px_to_hwpunit(cell_inner_width, self.dpi)),
+                        ) {
                         let picture_heights: Vec<f64> =
                             storage.collect(cell.paragraphs[0].controls.iter().filter_map(
                                 |control| match control {

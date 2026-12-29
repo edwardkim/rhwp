@@ -29,6 +29,7 @@ mod fraction_sup_frame;
 mod hancom_eqn_metrics;
 mod hancom_frame;
 pub mod hancom_glyphs;
+mod horizontal_brace_outline;
 pub(crate) mod inline_box;
 pub(crate) mod integral_outline;
 pub(crate) mod multiplication_outline;
@@ -541,6 +542,28 @@ pub(crate) fn inline_baseline_px(
                 intrinsic.height,
                 super::hwpunit_to_px(equation.font_size as i32, dpi),
             )
+    }
+}
+
+/// 글꼴 이름·버전·기준선이 모두 없는 옛 수식인지 판정한다. 한/글은 이 상자 위끝을 글줄
+/// 기준선에 걸고, 줄 기준선은 줄 상자 비율이 아니라 글자 어센트로 정한다.
+pub(crate) fn hangs_from_text_baseline(equation: &crate::model::control::Equation) -> bool {
+    equation.common.treat_as_char && equation.baseline == 0 && equation.uses_implicit_legacy_font()
+}
+
+/// 글줄 기준선에서 수식 상자 위끝까지의 거리.
+/// 글꼴 이름과 버전이 없는 옛 수식이 기준선 0을 저장했으면 한/글은 상자 위끝을 글 기준선에
+/// 그대로 놓는다(문서 #639 64쪽 `bar{X}`: 글 기준선 273.6px, 막대 276.3px). 상자 안의 글자
+/// 자리는 바뀌지 않으므로 paint 원점은 [`inline_baseline_px`] 를 계속 쓴다.
+pub(crate) fn inline_box_ascent_px(
+    equation: &crate::model::control::Equation,
+    intrinsic: &layout::LayoutBox,
+    dpi: f64,
+) -> f64 {
+    if hangs_from_text_baseline(equation) {
+        0.0
+    } else {
+        inline_baseline_px(equation, intrinsic, dpi)
     }
 }
 

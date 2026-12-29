@@ -706,7 +706,24 @@ impl TypesetEngine {
                     })
                     .unwrap_or(0.0);
                 let avail = st.available_height() - st.current_height;
-                if empty_h_px > avail {
+                // 저장 줄 상자가 본문 바닥을 넘어도 저장 원점이 이 쪽이면 한/글은 그 줄을 앞 쪽에
+                // 둔다(한/글 2020: 문서 #798 2쪽 — 저장 원점 69434HU + 줄 600HU > 본문 69450HU,
+                // 쪽 나누기 앞에 빈 쪽이 없다). 흐름 높이만 보면 들어가는 것으로 보이지만 뒤의 fit
+                // 판정은 저장 위치로 넘침을 보므로 여기서 같은 근거로 거둔다.
+                let stored_box_overflows_body = st.col_count == 1
+                    && para
+                        .line_segs
+                        .iter()
+                        .find(|seg| !is_synthetic_line_seg(seg))
+                        .is_some_and(|seg| {
+                            let body_h_hu = crate::renderer::px_to_hwpunit(
+                                st.layout.body_area.height,
+                                self.dpi,
+                            );
+                            seg.vertical_pos <= body_h_hu
+                                && seg.vertical_pos.saturating_add(seg.line_height) > body_h_hu
+                        });
+                if empty_h_px > avail || stored_box_overflows_body {
                     // [#1706] 빈 paragraph 가 fit 안 됨.
                     // 종전엔 drop(continue) → 문단이 모델에서 사라져 한글 대비 매핑이
                     // 어긋났다(rhwp_pNone). 한컴은 이 빈 문단을 현재 page 하단의 빈 줄로

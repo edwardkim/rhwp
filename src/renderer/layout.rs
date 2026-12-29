@@ -19536,6 +19536,28 @@ impl LayoutEngine {
                     raw_top,
                     reserved_height,
                 );
+                // 쪽 맨 위 빈 앵커 표는 저장 줄이 표 상자(오프셋·바깥 여백 포함) 바로 아래에 있다.
+                // 조판 `host_spacing` 과 같은 상자 높이와 줄 전진을 문단 시작점부터 센다.
+                let page_top_host_line_flow_px = match para.controls.get(control_index) {
+                    Some(Control::Table(table)) => {
+                        let profile = self.profile.get();
+                        crate::renderer::float_placement::stored_page_top_empty_host_line_advance_hu(
+                            (profile.hwp5_stored_pagination_layout()
+                                || profile.hwpx_stored_layout())
+                                && !profile.session_edited(),
+                            para,
+                            table,
+                            paragraphs.get(para_index + 1),
+                            styles,
+                            self.dpi,
+                        )
+                        .zip(para.line_segs.first())
+                        .map(|(advance, line)| {
+                            hwpunit_to_px(line.vertical_pos.saturating_add(advance), self.dpi)
+                        })
+                    }
+                    _ => None,
+                };
                 let single_positive_empty_float_before_plain_text = para
                     .controls
                     .get(control_index)
@@ -19552,7 +19574,8 @@ impl LayoutEngine {
                 // [#6147] #2439 의 특수형이 아닌 빈 앵커 밴드도 저장 사다리가
                 // host 줄 advance 만 증언하면 그 줄을 흐름에 계상한다.
                 let stored_empty_anchor_band_host_tail_px =
-                    (single_positive_empty_float_before_plain_text.is_none())
+                    (single_positive_empty_float_before_plain_text.is_none()
+                        && page_top_host_line_flow_px.is_none())
                         .then(|| {
                             stored_empty_anchor_band_host_line_advance_hu(
                                 self.profile.get().hwp5_stored_pagination_layout()
@@ -19616,6 +19639,8 @@ impl LayoutEngine {
                     // 실제 표 하단과 바깥 아래 여백까지 흐름을 진행해야 다음 문단이 표와
                     // 겹치지 않는다.
                     bottom
+                } else if let Some(flow) = page_top_host_line_flow_px {
+                    global_y_before + flow
                 } else if let Some((table, line_advance)) =
                     single_positive_empty_float_before_plain_text
                 {

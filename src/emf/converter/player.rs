@@ -62,6 +62,8 @@ pub struct Player {
     root_xform: super::device_stroke::Matrix,
     device_pixel_width: Option<f64>,
     reference_print_dpi: Option<f64>,
+    /// 바깥 WMF 창 한 칸의 출력 길이. 인쇄는 EMF 주석이 아니라 이 창의 펜을 쓴다.
+    reference_pen_unit: Option<f64>,
 
     // 패스 상태
     path_active: bool,
@@ -85,6 +87,7 @@ impl Player {
             root_xform: super::device_stroke::IDENTITY,
             device_pixel_width: None,
             reference_print_dpi: None,
+            reference_pen_unit: None,
             path_active: false,
             path_d: String::new(),
             clip_ids: std::collections::BTreeMap::new(),
@@ -108,6 +111,10 @@ impl Player {
         let records = crate::emf::parse_emf(&source.data).ok()?;
         let mut player = Self::new(source.render_rect);
         player.reference_print_dpi = Some(layout_dpi);
+        player.reference_pen_unit = source
+            .wmf_window_width
+            .map(|width| f64::from(source.render_rect.2) / width)
+            .filter(|unit| unit.is_finite() && *unit > 0.0);
         player.play(&records).ok()?;
         Some(player.svg.into_string())
     }
@@ -522,7 +529,17 @@ impl Player {
                 f64::from(dc.brush_origin.0),
                 f64::from(dc.brush_origin.1),
             ];
-            let transform = super::device_stroke::compose(inverse, origin);
+            let transform = if let Some(dpi) = self.reference_print_dpi {
+                // 인쇄 드라이버는 무늬 픽셀을 차트 배율과 무관한 0.5pt로, 쪽 원점부터 깐다.
+                let pixel = dpi / 144.0;
+                let output = super::device_stroke::compose(self.root_xform, matrix);
+                super::device_stroke::compose(
+                    super::device_stroke::inverse(output)?,
+                    [pixel, 0.0, 0.0, pixel, 0.0, 0.0],
+                )
+            } else {
+                super::device_stroke::compose(inverse, origin)
+            };
             // 같은 SVG 안에 여러 OLE fragment가 있어도 다른 타일의 ID가 충돌하지 않는다.
             let mut hash = std::collections::hash_map::DefaultHasher::new();
             pattern.hash(&mut hash);
@@ -804,9 +821,25 @@ impl Player {
         }
     }
 
+    /// 바깥 WMF는 같은 펜을 자기 창의 정수 폭으로 적는다. 한 칸보다 가는 펜은 한 칸이다.
+    fn reference_pen_width(
+        &self,
+        stroke: &StrokeSpec,
+        dc_matrix: super::device_stroke::Matrix,
+    ) -> Option<f64> {
+        let unit = self.reference_pen_unit?;
+        if stroke.width_kind == PenWidthKind::DevicePixel {
+            return Some(unit);
+        }
+        let output = super::device_stroke::compose(self.root_xform, dc_matrix);
+        let width = f64::from(stroke.width) * output[0].hypot(output[1]);
+        Some((width / unit).round().max(1.0) * unit)
+    }
+
     /// 기하 선은 기존 변환을 사용하고 장치 선은 변환된 경로에 폭을 적용한다.
     fn push_stroked(&mut self, node: &str, stroke: &StrokeSpec) {
-        let normalized = if stroke.width_kind == PenWidthKind::DevicePixel && stroke.color.is_some()
+        let normalized = if stroke.color.is_some()
+            && (stroke.width_kind == PenWidthKind::DevicePixel || self.reference_pen_unit.is_some())
         {
             let dc = self.dc_stack.current();
             let page = page_xform(dc)
@@ -817,6 +850,7 @@ impl Player {
             let dc_matrix = super::device_stroke::compose(page, world);
             let width = self
                 .device_pixel_width
+                .or_else(|| self.reference_pen_width(stroke, dc_matrix))
                 .or_else(|| self.reference_print_dpi.map(|_| self.root_xform[0].abs()));
             let matrix = if width.is_some() {
                 super::device_stroke::compose(self.root_xform, dc_matrix)

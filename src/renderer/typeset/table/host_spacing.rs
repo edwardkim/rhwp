@@ -130,6 +130,17 @@ pub(super) fn resolve(
         table,
         next_para,
     )
+    .or_else(|| {
+        crate::renderer::float_placement::stored_page_top_empty_host_line_advance_hu(
+            (profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout())
+                && !profile().session_edited(),
+            para,
+            table,
+            next_para,
+            styles,
+            dpi,
+        )
+    })
     .map(|line_advance| {
         hwpunit_to_px(line_advance, dpi)
             + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), dpi)

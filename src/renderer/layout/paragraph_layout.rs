@@ -6869,7 +6869,7 @@ impl LayoutEngine {
                         layout_box.height
                     };
                     let eq_baseline =
-                        crate::renderer::equation::inline_baseline_px(eq, &layout_box, self.dpi);
+                        crate::renderer::equation::inline_box_ascent_px(eq, &layout_box, self.dpi);
                     let tac_row = tac_row_for(tac_k).min(row_inline_x.len() - 1);
                     let row_y = (y + tac_row as f64 * (line_height + line_spacing_px)
                         - zero_endnote_boundary_result_shift)
@@ -8463,6 +8463,21 @@ impl LayoutEngine {
                 }
                 (None, Some(size)) if word_text_line => size * 0.75,
                 _ => baseline,
+            };
+            // 기준선이 없는 옛 수식은 글줄 기준선 아래에 걸린다. 저장 줄 기준선은 수식 높이의
+            // 비율(1350 × 0.85)이지만 한/글은 글자 어센트에 글을 둔다(문서 #639 64쪽: 칸 가운데
+            // 271.1px, 줄 높이 18px, 글 기준선 273.6px = 줄 위끝 + 글자 크기 × 0.85).
+            let baseline = if !runs_all_whitespace
+                && max_fs > 0.0
+                && para.is_some_and(|p| {
+                    line_tac_offsets_for_width.iter().any(|&(_, _, control)| {
+                        matches!(p.controls.get(control), Some(Control::Equation(equation))
+                            if crate::renderer::equation::hangs_from_text_baseline(equation))
+                    })
+                }) {
+                max_fs * 0.85
+            } else {
+                baseline
             };
             // 들여쓰기/내어쓰기: 문단 여백은 무조건 적용
             // - 보통(ind=0): 모든 줄 margin_left
@@ -12599,7 +12614,7 @@ impl LayoutEngine {
                             } else {
                                 layout_box.height
                             };
-                            let eq_baseline = crate::renderer::equation::inline_baseline_px(
+                            let eq_baseline = crate::renderer::equation::inline_box_ascent_px(
                                 eq,
                                 &layout_box,
                                 self.dpi,

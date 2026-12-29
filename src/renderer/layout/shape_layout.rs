@@ -3484,6 +3484,7 @@ impl LayoutEngine {
                                                         render_w as f32,
                                                         render_h as f32,
                                                     ),
+                                                    wmf_window_width: None,
                                                 });
                                         }
                                     }
@@ -3602,6 +3603,10 @@ impl LayoutEngine {
                                                             emf_bytes.as_slice(),
                                                         ),
                                                         render_rect,
+                                                        wmf_window_width: container
+                                                            .preview_wmf
+                                                            .as_deref()
+                                                            .and_then(crate::parser::ole_container::wmf_window_width),
                                                     });
                                             }
                                         }
@@ -3849,6 +3854,7 @@ impl LayoutEngine {
                                                                 contents_emf,
                                                             ),
                                                             render_rect,
+                                                            wmf_window_width: None,
                                                         });
                                                 }
                                             }

@@ -224,6 +224,17 @@ impl EqParser {
                 let body = self.parse_single_or_group();
                 self.finish_command_atom(body, attach_scripts)
             }
+            EqCommandClass::UnderBrace if self.document_terms => {
+                let label = self.parse_single_or_group();
+                let body = self.parse_single_or_group();
+                let node = EqNode::Rel {
+                    arrow: symbols::UNDER_BRACE.to_owned(),
+                    over: Box::new(body),
+                    under: Some(Box::new(label)),
+                };
+                self.finish_command_atom(node, attach_scripts)
+            }
+            EqCommandClass::UnderBrace => self.parse_command_fallback(cmd, attach_scripts),
             EqCommandClass::Fallback => self.parse_command_fallback(cmd, attach_scripts),
         }
     }

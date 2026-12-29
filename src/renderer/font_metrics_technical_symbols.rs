@@ -228,6 +228,14 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
     {
         return Some(false);
     }
+    // batang.ttc 51d9a8d4…c9d8 제0 face(Batang)의 cmap에도 U+2981이 없다. 공급자는 문서
+    // #635 3쪽의 독립 한컴 2020 Print(Haansoft Batang, 1em)로 확인했다.
+    if ch == '\u{2981}'
+        && (metric.name, metric.em_size, metric.bold, metric.italic)
+            == ("Batang", 1024, false, false)
+    {
+        return Some(false);
+    }
     // 같은 등록 프로그램의 cmap 결측이다. 폭 표에 없다는 사실만으로
     // 결측을 추정하지 않으며, 다른 weight/style 프로그램에는 적용하지 않는다.
     // U+2027도 같은 원 프로그램에서 결측이고 Haansoft Batang이 공급한다.

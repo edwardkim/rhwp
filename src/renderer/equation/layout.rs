@@ -17,6 +17,7 @@ mod fraction_geometry;
 mod glyph_advances;
 mod hancom_decoration;
 mod hancom_sum;
+mod horizontal_brace;
 mod implicit_legacy;
 mod implicit_nested_fraction;
 mod integral_placement;
@@ -254,7 +255,8 @@ impl EqLayout {
 
     /// AST를 레이아웃 박스로 변환
     pub fn layout(&self, node: &EqNode) -> LayoutBox {
-        let implicit = self.implicit_legacy_font && implicit_legacy::supports(node, true);
+        let implicit = self.implicit_legacy_font
+            && (implicit_legacy::supports(node, true) || implicit_legacy::is_barred_atom(node));
         let root = Self {
             implicit_legacy_font: implicit,
             implicit_nested_fraction: implicit && implicit_nested_fraction::supports(node),
@@ -929,6 +931,9 @@ impl EqLayout {
         under: &Option<Box<EqNode>>,
         fs: f64,
     ) -> LayoutBox {
+        if arrow == super::symbols::UNDER_BRACE {
+            return self.layout_under_brace(over, under.as_deref(), fs);
+        }
         if let Some(relation) =
             self.layout_hyhwpeq_arrow_relation(arrow, over, under.as_deref(), fs)
         {
