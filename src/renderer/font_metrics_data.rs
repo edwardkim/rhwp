@@ -264,6 +264,7 @@ impl FontMetric {
             .or_else(|| math_symbols::width(self, ch))
             .or_else(|| math_alphabet::width(self, ch))
             .or_else(|| math_symbol_blocks::width(self, ch))
+            .or_else(|| hcr_symbol_advance(self, ch))
             .or_else(|| supplementary_pictographs::width(self, ch))
             .or_else(|| contextual_scripts::width(self, ch))
             .or_else(|| {
@@ -305,6 +306,32 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
     }
 }
 
+/// 함초롬바탕·돋움 일반/굵은체의 cmap과 hmtx에서 공통으로 확인한
+/// 화살표·원문자·도형·단위 기호. 서로 폭이 다른 ㊞ 등은 포함하지 않는다.
+fn hcr_symbol_advance(metric: &FontMetric, ch: char) -> Option<u16> {
+    if metric.em_size != 1000
+        || metric.italic
+        || !matches!(
+            metric.name,
+            "HCR Batang" | "HCR Dotum" | "함초롬바탕" | "함초롬돋움"
+        )
+    {
+        return None;
+    }
+    match ch as u32 {
+        0x2190..=0x21FF
+        | 0x2460..=0x24FF
+        | 0x25A0..=0x25FF
+        | 0x3200..=0x321E
+        | 0x3220..=0x3243
+        | 0x3250..=0x3298
+        | 0x32B1..=0x32FE
+        | 0x3300..=0x3306
+        | 0x3308..=0x33FF => Some(970),
+        _ => None,
+    }
+}
+
 /// 실제 프로그램에서 확인한 cmap. DB의 미수집 범위를 glyph 결측으로 취급하지 않는다.
 pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option<bool> {
     if nimbus_roman_metric_source(metric).is_some() {
@@ -318,6 +345,7 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         .or_else(|| math_alphabet::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| cjk_punctuation::primary_has_glyph(metric.name, metric.bold, metric.italic, ch))
         .or_else(|| math_symbol_blocks::entry(metric, ch).map(|(present, _)| present))
+        .or_else(|| hcr_symbol_advance(metric, ch).map(|_| true))
         .or_else(|| supplementary_pictographs::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| contextual_scripts::entry(metric, ch).map(|(present, _)| present))
         .or_else(|| verified_symbol_slot_glyph(metric, ch))
