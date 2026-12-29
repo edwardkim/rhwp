@@ -2,7 +2,7 @@
 //! 주석 갱신 @@STAMP@@ (새 파일).
 //! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! @@MEASURE@@
-//! 증거: mydocs/pr/assets/issue_472_split_table_tail/
+//! 증거: mydocs/pr/assets/{issue_472_split_table_tail,issue_137_cell_columns,issue_455_table_after_line_break}/
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
