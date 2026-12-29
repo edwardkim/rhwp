@@ -1,0 +1,1784 @@
+{
+  "base": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 29,
+    "local_fonts": {
+      "faces": 1650,
+      "names": 1316,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bc7adb6a4cec7be670e604d7d983b787870953ae5a91625d23f098730c2195c7"
+      },
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f3474739bea6a3e50c1b76bf2b211fd5b2445bed396e77c4cf635990287a5759"
+      },
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 2 image (resolved=formatConverted;unsupportedEncodedImage;wrap=topAndBottom)",
+        "missing": null,
+        "png": "bc7adb6a4cec7be670e604d7d983b787870953ae5a91625d23f098730c2195c7"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dfd84969d9ba1ed7af3b6cec6d445149a813380018fc634b9f030e90f85f2796"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b1961b0ef9ec3b319a38a6576d8368e29849e782ca994cebea262b2c23d05f2f"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5a7f821ce911bd2bc6b04c992c5e5899ec1195c1bb26e38d92e5c2bd61703542"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ddfe8109bf146ddb0ecd0ab14132f72ad048be25cb033195c9f2c5a825acd29"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c93923b2e9151abe9e9d6aede523a41d53b7ddc89e641b6966102a2ae39641d"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c93923b2e9151abe9e9d6aede523a41d53b7ddc89e641b6966102a2ae39641d"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4e3e5cc519c687e8ce8365e53076dddecd193ee20465513ea223034958745000"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b6cf8d440804d08cca7ac68f7d6b4a5830a053a40563aba175ee8220fe1cc6d"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b6cf8d440804d08cca7ac68f7d6b4a5830a053a40563aba175ee8220fe1cc6d"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "97ecdde89aa6f35c00b5ec78be4669fdf3b0bfae330d5419f5ecd7ec371020cf"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "019f37bf516861bb68d1f2646584e385142b4db36126e24ec0a0b9c427b29c91"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cad60d957867de54019de00024c224e852967ccfae041c95ff6bee9ee47f58b4"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: Calibri",
+        "missing": [
+          "Calibri"
+        ],
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: Calibri",
+        "missing": [
+          "Calibri"
+        ],
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "638afdd410084bc0bd1cd48b7362ba1135009c42632dac248dde6804e183e183"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e8589db75199049b578f822713d711538cc6e6df6ad004c8b52bb5d7ee067680"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e8589db75199049b578f822713d711538cc6e6df6ad004c8b52bb5d7ee067680"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 12 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ccc93b90473df2b6788de040c46264e7814386c18ef6057d31cae61d90fc54a6"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "ccc93b90473df2b6788de040c46264e7814386c18ef6057d31cae61d90fc54a6"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 12 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "ccc93b90473df2b6788de040c46264e7814386c18ef6057d31cae61d90fc54a6"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c68239388ab430cd489575585bd7aa71b970c6dd27c8440fe94dc3f615a1414"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eecc5d9aadd05fc9d513521a5e5fe42e39009a448fcb8721793ef694c8ef0540"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eecc5d9aadd05fc9d513521a5e5fe42e39009a448fcb8721793ef694c8ef0540"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa0d4c5d33aa505045dc5fcc6960d04c4fac64ec94c5ab39180b761f72475f40"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9eb05cd313d695902fdb4c390280669491b06aef24ea1d739dfbbbec75c9b57"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9eb05cd313d695902fdb4c390280669491b06aef24ea1d739dfbbbec75c9b57"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "071974a4febd87cf65a0e276cccf7d7d0b99b68a4f080edf0e17b6eea1e63a92"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "93d4c8501bfa3788b57a16e2a16765f7d504942879c0eb0315cb7e40a79c6393"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "93d4c8501bfa3788b57a16e2a16765f7d504942879c0eb0315cb7e40a79c6393"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "07df69e88ab193f8e2c4f0f18ff1a9f9ea81a544635f5fe26427e84091ff66aa"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1506c56a4c1545f7736fd9dbfb28e504f8701540b30b79cac0b6b81200798b2a"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "20038f50566bddf6e3444b182f7423c1ba701be58fa3c3d8d050bead43ae31db"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4bfa97c680053e4e5eab0bfe574cdf247a491e20daccf137cbfe62307e095582"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다",
+        "missing": null,
+        "png": "4bfa97c680053e4e5eab0bfe574cdf247a491e20daccf137cbfe62307e095582"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit 문서 글꼴 요구 목록이 완전하지 않습니다",
+        "missing": null,
+        "png": "4bfa97c680053e4e5eab0bfe574cdf247a491e20daccf137cbfe62307e095582"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "11a73da183cf234e8dc138cf533a52ae7ce03132e233582bb8ff39a8f9ba9208"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "34b075869ec35e7698cb73d7a40229bf212c1c668813157f0b149f2a7555d905"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 39 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "11a73da183cf234e8dc138cf533a52ae7ce03132e233582bb8ff39a8f9ba9208"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "aadbcc0bb1e815058c77217e53f6805091a848560ba479e922e411668380310e"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "891978f8599567781f5e891eb63f539abc0813cd3c0ac3b99d636d57385bb18a"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 39 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "aadbcc0bb1e815058c77217e53f6805091a848560ba479e922e411668380310e"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "26339903cec0639f061d74030bc3a8dafcc44a4708b5d1c59427135547693aee"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e79ed594fe934511bbbdcf5e8fc43ba8c08cf67dcb5c31bbd57cc874bce7cb1"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e79ed594fe934511bbbdcf5e8fc43ba8c08cf67dcb5c31bbd57cc874bce7cb1"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7206b39b74e2f18958354c7fa11b876131f8bd2734844b0020984e91f8cb16d3"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "869ecd9a8c0a5e902b309e3c31b881634bce7839a600724e3ebbaa1b0c34ad1e"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "869ecd9a8c0a5e902b309e3c31b881634bce7839a600724e3ebbaa1b0c34ad1e"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "142131d8ccac8dd29a900e7191684978e2cb0cbb180256238c060edb1672513a"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b39a0677b13ff0ee1e22a2c5761588e25233c1fa2167dc6e5f58e26af7927939"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b39a0677b13ff0ee1e22a2c5761588e25233c1fa2167dc6e5f58e26af7927939"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b920bbd413fa83e0550fbd60eb5276358ee1d265e8ce9bd589364d6d3b6c36e8"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b920bbd413fa83e0550fbd60eb5276358ee1d265e8ce9bd589364d6d3b6c36e8"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "89e984e125b69a1d113df2ab5ab0f69a87db3d2ac2b151138bdb725193136497"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87f9afdd6486cac38b83b98d00d2605fec0b3cd6fc7dce1b6bf59616358c9ef5"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87f9afdd6486cac38b83b98d00d2605fec0b3cd6fc7dce1b6bf59616358c9ef5"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "af63ebee030a6c3f02e561d47ce2430dcd7be7c93e6d716476771b9a5a47a057"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4e9a9892d726159c251ff9313ee61aad64383b720a8df78fb3b3c8dbe2d2faa4"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4e9a9892d726159c251ff9313ee61aad64383b720a8df78fb3b3c8dbe2d2faa4"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2ad594f4b05f9c464a0a8fc3cd34ba5fba60cb069731666048b7fa2a3d73a58e"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "05169070939be59979812739197ae396e4b3ff7ff42bf59d2b2a46541d918175"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "05169070939be59979812739197ae396e4b3ff7ff42bf59d2b2a46541d918175"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09a5addc5d3cf4915cbbf10f503ab3ebff99a5b76750fbcbbed5056b1a35e6ac"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83148fd7831faa02bf3a9f88b18e1305fe06aca1c64c35973c938fb9522fc3cc"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83148fd7831faa02bf3a9f88b18e1305fe06aca1c64c35973c938fb9522fc3cc"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "878e337efdd92d38eceae25a7da7466ca3ee79ffdf05b03c89fdd2a929fc8e9e"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c449964af2c2368a8598f829332addbca7ffe758e67e688256ea98794ec607ea"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c449964af2c2368a8598f829332addbca7ffe758e67e688256ea98794ec607ea"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "29b30df178935d9a8b23821ca068feb748d9db40535757778661b3aa99c466c0"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "542cd2075069df9ae4c8d31b8db102e89fc231c6ba46be7a9b8478cb5d161825"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "542cd2075069df9ae4c8d31b8db102e89fc231c6ba46be7a9b8478cb5d161825"
+      }
+    ],
+    "violations": [
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-compat",
+        "runtimeImageReplayFailure"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "leave-substitute-staffing-p2",
+        "canvaskit-compat",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "leave-substitute-staffing-p2",
+        "canvaskit-compat",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "leave-substitute-staffing-p2",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "leave-substitute-staffing-p2",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "mid-sized-enterprise-traits-p12",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "mid-sized-enterprise-traits-p12",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "mid-sized-enterprise-traits-p6",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "mid-sized-enterprise-traits-p6",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "volunteer-network-research-p6",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "volunteer-network-research-p6",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "volunteer-network-research-p7",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "volunteer-network-research-p7",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    ],
+    "wasm_sha256": "6212bb492b650b0e18c9595bbecf7a70c429c48794fa72f99e45c90bb7a1e40b",
+    "native_sha256": "bef82e6ecf6936f48a332b0c632ead30431a9c07e289f34d3e8507c6c8c2f5c1",
+    "source": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe"
+  },
+  "candidate": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 29,
+    "local_fonts": {
+      "faces": 1650,
+      "names": 1316,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "79b64f913eddf8171bbdd68381931dc765d526d4230705daa433219258335ea2"
+      },
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "628ba3490b1023ac19790193e12e9718232235d89a1897814f0c05e735283c5a"
+      },
+      {
+        "sample": "edcf_youth_supporters-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 2 image (resolved=formatConverted;unsupportedEncodedImage;wrap=topAndBottom)",
+        "missing": null,
+        "png": "79b64f913eddf8171bbdd68381931dc765d526d4230705daa433219258335ea2"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dfd84969d9ba1ed7af3b6cec6d445149a813380018fc634b9f030e90f85f2796"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b1961b0ef9ec3b319a38a6576d8368e29849e782ca994cebea262b2c23d05f2f"
+      },
+      {
+        "sample": "environmental_health_salus-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5a7f821ce911bd2bc6b04c992c5e5899ec1195c1bb26e38d92e5c2bd61703542"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ddfe8109bf146ddb0ecd0ab14132f72ad048be25cb033195c9f2c5a825acd29"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c93923b2e9151abe9e9d6aede523a41d53b7ddc89e641b6966102a2ae39641d"
+      },
+      {
+        "sample": "maritime_busan_event-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c93923b2e9151abe9e9d6aede523a41d53b7ddc89e641b6966102a2ae39641d"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ff2187114469f0c3b0ee8e5eb04041e60b1fb606bc06c980fc27df404328a688"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "413e7122fd5dbd94db8300f4c1855873de065c78228813f72052ebf4307a9062"
+      },
+      {
+        "sample": "property_tax_july-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7626d161f49a8922750264daa5004f4d9157ec88eddb40b12fae4d85cb928442"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bdcae3e77498d54e43a10d7cb1503791c0205736a6d9097c6820f6528c1fbb22"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "446ac12e334afff905a1c6e424be58209d60522418044dc40d60180753cf92b0"
+      },
+      {
+        "sample": "saemangeum_plan-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0a3a8f5fdac8aad613440ffd3527f80d27cedbd3233533373c49b863a7b604aa"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: Calibri",
+        "missing": [
+          "Calibri"
+        ],
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "short_form_report-p11",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: Calibri",
+        "missing": [
+          "Calibri"
+        ],
+        "png": "a66692da407e10c590df7619455cbf65a653a38e4f3ca3c29c87b77cfb615e1e"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9f758d2ba70c93134ce01596e1ca82a3ca44257bb6f3795820d2e9e3f7ee8c5f"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "801241eeca0c1d50291f5dea309142f2a8cfcc8111702e89037a5502fad9f94d"
+      },
+      {
+        "sample": "water-dispenser-scope-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "801241eeca0c1d50291f5dea309142f2a8cfcc8111702e89037a5502fad9f94d"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 12 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "5db41ec4cdf6c3e22c11042370036a9f5edb62e33e10713ec830c8b387666c74"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ab530ed533daaf6ca78925e5f0a539fd23bf4402d98418f676c3ce5f144593e8"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "ab530ed533daaf6ca78925e5f0a539fd23bf4402d98418f676c3ce5f144593e8"
+      },
+      {
+        "sample": "mid-sized-enterprise-traits-p12",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 12 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "ab530ed533daaf6ca78925e5f0a539fd23bf4402d98418f676c3ce5f144593e8"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c68239388ab430cd489575585bd7aa71b970c6dd27c8440fe94dc3f615a1414"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eecc5d9aadd05fc9d513521a5e5fe42e39009a448fcb8721793ef694c8ef0540"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p12",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eecc5d9aadd05fc9d513521a5e5fe42e39009a448fcb8721793ef694c8ef0540"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa0d4c5d33aa505045dc5fcc6960d04c4fac64ec94c5ab39180b761f72475f40"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9eb05cd313d695902fdb4c390280669491b06aef24ea1d739dfbbbec75c9b57"
+      },
+      {
+        "sample": "hiv-cohort-review-report-p36",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9eb05cd313d695902fdb4c390280669491b06aef24ea1d739dfbbbec75c9b57"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1cb85347038630e20b76fd0feeea904c98b969030fd6bc23254da60a476cdbd4"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "311c071842a240d04a16c64af50de489770df2dab66169240db525c864a162a0"
+      },
+      {
+        "sample": "refugee-adjustment-program-manual-p96",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "311c071842a240d04a16c64af50de489770df2dab66169240db525c864a162a0"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "496654d74c636641768d915460821efd0bfff71d48acfde17f6f6b877eec7e6a"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "de1d1c40de9a1fd977f7b6551192c975d1b892948556d83ef8d79bf22512e7eb"
+      },
+      {
+        "sample": "notice-to-mariners-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0f57fad4abeb67fcc060168bf2ce4bd80e2f197ae478a26d97c32aa12906011e"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4bfa97c680053e4e5eab0bfe574cdf247a491e20daccf137cbfe62307e095582"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "52ba65989acfe44fb08fa07bbd428e6b497f23f4b22fcc611a0b6e644a488248"
+      },
+      {
+        "sample": "leave-substitute-staffing-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "52ba65989acfe44fb08fa07bbd428e6b497f23f4b22fcc611a0b6e644a488248"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "11a73da183cf234e8dc138cf533a52ae7ce03132e233582bb8ff39a8f9ba9208"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "34b075869ec35e7698cb73d7a40229bf212c1c668813157f0b149f2a7555d905"
+      },
+      {
+        "sample": "volunteer-network-research-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 43 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "11a73da183cf234e8dc138cf533a52ae7ce03132e233582bb8ff39a8f9ba9208"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "aadbcc0bb1e815058c77217e53f6805091a848560ba479e922e411668380310e"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "891978f8599567781f5e891eb63f539abc0813cd3c0ac3b99d636d57385bb18a"
+      },
+      {
+        "sample": "volunteer-network-research-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 43 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "aadbcc0bb1e815058c77217e53f6805091a848560ba479e922e411668380310e"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "bar-on-top-aligned-line-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "26339903cec0639f061d74030bc3a8dafcc44a4708b5d1c59427135547693aee"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e79ed594fe934511bbbdcf5e8fc43ba8c08cf67dcb5c31bbd57cc874bce7cb1"
+      },
+      {
+        "sample": "contents-and-stacked-tables-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e79ed594fe934511bbbdcf5e8fc43ba8c08cf67dcb5c31bbd57cc874bce7cb1"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7206b39b74e2f18958354c7fa11b876131f8bd2734844b0020984e91f8cb16d3"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "869ecd9a8c0a5e902b309e3c31b881634bce7839a600724e3ebbaa1b0c34ad1e"
+      },
+      {
+        "sample": "float-below-inline-table-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "869ecd9a8c0a5e902b309e3c31b881634bce7839a600724e3ebbaa1b0c34ad1e"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "142131d8ccac8dd29a900e7191684978e2cb0cbb180256238c060edb1672513a"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b39a0677b13ff0ee1e22a2c5761588e25233c1fa2167dc6e5f58e26af7927939"
+      },
+      {
+        "sample": "nested-rows-over-page-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b39a0677b13ff0ee1e22a2c5761588e25233c1fa2167dc6e5f58e26af7927939"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "one-dot-leaders-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신명조",
+        "missing": [
+          "#신명조"
+        ],
+        "png": "73281be43a9e78dddcfae333184910747a09b9b7ce37d73f1f404e3e08899524"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b920bbd413fa83e0550fbd60eb5276358ee1d265e8ce9bd589364d6d3b6c36e8"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "picture-raised-in-cell-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b920bbd413fa83e0550fbd60eb5276358ee1d265e8ce9bd589364d6d3b6c36e8"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-ending-above-thin-band-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "960fa9e8317c9c8f5031b24784f5b2643cbc6fe47a3d76a35a52f849bc393c29"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "89e984e125b69a1d113df2ab5ab0f69a87db3d2ac2b151138bdb725193136497"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87f9afdd6486cac38b83b98d00d2605fec0b3cd6fc7dce1b6bf59616358c9ef5"
+      },
+      {
+        "sample": "row-split-in-empty-band-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87f9afdd6486cac38b83b98d00d2605fec0b3cd6fc7dce1b6bf59616358c9ef5"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "af63ebee030a6c3f02e561d47ce2430dcd7be7c93e6d716476771b9a5a47a057"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4e9a9892d726159c251ff9313ee61aad64383b720a8df78fb3b3c8dbe2d2faa4"
+      },
+      {
+        "sample": "rows-with-unequal-widths-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4e9a9892d726159c251ff9313ee61aad64383b720a8df78fb3b3c8dbe2d2faa4"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2ad594f4b05f9c464a0a8fc3cd34ba5fba60cb069731666048b7fa2a3d73a58e"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "05169070939be59979812739197ae396e4b3ff7ff42bf59d2b2a46541d918175"
+      },
+      {
+        "sample": "text-after-continued-table-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "05169070939be59979812739197ae396e4b3ff7ff42bf59d2b2a46541d918175"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09a5addc5d3cf4915cbbf10f503ab3ebff99a5b76750fbcbbed5056b1a35e6ac"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83148fd7831faa02bf3a9f88b18e1305fe06aca1c64c35973c938fb9522fc3cc"
+      },
+      {
+        "sample": "text-between-picture-bands-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83148fd7831faa02bf3a9f88b18e1305fe06aca1c64c35973c938fb9522fc3cc"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c69f80b7d95ad5ff77117b13ee57974c8e9f8807ceb021bdb36de44fa5bdf7a3"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e2fd72bbf229071d43eb79278842cd92e84ba1d62a437611eeaf530e7231b11"
+      },
+      {
+        "sample": "postal_rule_amendment-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e2fd72bbf229071d43eb79278842cd92e84ba1d62a437611eeaf530e7231b11"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6c6f75cade54ddb20e87fb819658cdb57610d5114e5c68303950efa12261a3d9"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "124b9c954dfe1ed568aad3775c6b5db6eb4b1bf75d02b5b6894dc4f63aec565f"
+      },
+      {
+        "sample": "postal_rule_amendment-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "124b9c954dfe1ed568aad3775c6b5db6eb4b1bf75d02b5b6894dc4f63aec565f"
+      }
+    ],
+    "violations": [
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-compat",
+        "runtimeImageReplayFailure"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "edcf_youth_supporters-p2",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "mid-sized-enterprise-traits-p12",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "mid-sized-enterprise-traits-p12",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "mid-sized-enterprise-traits-p6",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "mid-sized-enterprise-traits-p6",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "volunteer-network-research-p6",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "volunteer-network-research-p6",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "volunteer-network-research-p7",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "volunteer-network-research-p7",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    ],
+    "wasm_sha256": "5b7de01054c2691efda7a98b7733a4741a7def0a5f821df331ffb2f9774ccf57",
+    "native_sha256": "5d608a69e26d3cf0d3eac3634e8bf9dcd0a7fe27ed18b423b822e84737f5463c",
+    "source": "56ff248701d05bdbc2c2b958cfc1c25feb8d7bfc"
+  }
+}
