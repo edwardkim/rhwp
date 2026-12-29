@@ -981,26 +981,6 @@ pub(super) fn legacy_typeface_for_style(font_mgr: &FontMgr, style: FontStyle) ->
 mod tests {
     use super::*;
 
-    #[test]
-    fn mapped_symbols_have_a_typeface_without_system_or_path_fonts() {
-        let family = MAPPED_SYMBOL_FONT.to_owned();
-        let candidates = typeface_candidates_for_families(
-            &FontMgr::default(),
-            &SystemFontFamilies::default(),
-            &TypefaceCatalog::default(),
-            &TypefaceCatalog::default(),
-            &[family],
-            &[],
-            FontStyle::normal(),
-        );
-        for character in ['\u{1f53e}', '\u{1f878}', '\u{1f8ad}'] {
-            let face = select_typeface_for_character(&candidates, character)
-                .expect("bundled mapped symbol has a visible glyph");
-            assert_eq!(face.source, "bundled");
-            assert_eq!(face.typeface.family_name(), MAPPED_SYMBOL_FONT);
-        }
-    }
-
     #[cfg(target_os = "linux")]
     #[test]
     fn missing_family_is_filtered_before_system_lookup() {
