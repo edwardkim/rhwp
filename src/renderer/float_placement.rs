@@ -587,6 +587,7 @@ pub(crate) fn same_host_rowbreak_suffix_start(
 mod topbottom_stack;
 pub(crate) use topbottom_stack::cell_text_host_topbottom_stack;
 mod empty_successor;
+pub(crate) use empty_successor::StoredEmptySuccessorGeometry;
 pub(crate) use empty_successor::{
     stored_empty_host_line_after_band, stored_empty_successor_advance,
     stored_empty_successor_geometry,
