@@ -196,7 +196,7 @@ fn docs147_left_picture_without_its_lane_stays_with_the_host() {
     assert_eq!(page(&core, 6).images.len(), 1);
 }
 
-/// 반례: 캡션 문단에 든 그림의 아래 캡션은 캡션 조판이 그리므로 글줄이 겹쳐 그리지 않는다.
+/// 반례: 캡션 문단에 든 그림의 아래 캡션도 글줄이 한 번만 그린다.
 #[test]
 fn docs147_caption_of_a_picture_inside_a_caption_is_drawn_once() {
     let core = open(STUDY, 241);
@@ -241,7 +241,7 @@ fn docs147_inline_picture_in_a_cell_draws_its_top_caption() {
             }
         }
     }
-    assert_eq!(removed, 1);
+    assert_eq!(removed, 2);
     core.set_document(document);
     let after = page(&core, 1);
     assert!(after.lines.iter().all(|line| !line.text.contains(caption)));
