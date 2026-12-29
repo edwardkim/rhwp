@@ -11027,23 +11027,17 @@ pub(crate) fn stored_single_column_cell_flow(
             })
         })
     };
-    let changes_column_between_lines = |para: &Paragraph| {
-        para.line_segs
-            .windows(2)
-            .any(|lines| lines[1].vertical_pos <= lines[0].vertical_pos)
-    };
+    let multi_column = definitions().any(|columns| columns.column_count > 1);
     if section_column_spacing_hu < 0
-        || !paragraphs.iter().enumerate().any(|(index, para)| {
-            (index > 0 || changes_column_between_lines(para))
-                && para
-                    .controls
+        || !(multi_column
+            || paragraphs.iter().skip(1).any(|para| {
+                para.controls
                     .iter()
                     .any(|control| matches!(control, Control::ColumnDef(_)))
-        })
+            }))
     {
         return None;
     }
-    let multi_column = definitions().any(|columns| columns.column_count > 1);
     // 칸은 구역의 단을 물려받지 않는다. 단 정의가 없는 첫 띠는 간격 없는 한 단이다.
     let mut band = StoredCellBand {
         first_paragraph: 0,
@@ -11172,7 +11166,9 @@ pub(crate) fn stored_single_column_cell_flow(
         origins.push(lines);
         ends.push(line_ends);
     }
-    if !has_transition {
+    // 첫 문단부터 여러 단인 칸은 띠가 바뀌지 않아도 저장 줄이 다음 단으로 넘어간다
+    // (문서 이슈 #137 6쪽: 2단 목록 하나가 칸 전체를 채운다).
+    if !has_transition && paragraph_columns.iter().all(|&column| column == 0) {
         return None;
     }
     close_stored_cell_band(
