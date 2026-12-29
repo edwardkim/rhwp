@@ -190,7 +190,8 @@ review·overlay에서 확인한 WMF 차이를 그대로 기록한다.
 모든 로컬 리뷰 작업에서 Cargo·Clippy·WASM·nextest 명령을 `python3 scripts/review_guard.py --`
 뒤에 둔다. 명령 전체가 끝나면 다음 작업 사본으로 실행 차례가 넘어간다. 프로세스 종료 시 OS가
 잠금을 회수한다. 대기 중에는 target의 `.rhwp-review.lock` 파일을 지우거나 교체하지 않는다.
-기존에 직접 실행한 명령은 이 잠금을 모르므로 사용 여부를 먼저 확인한다.
+기존에 직접 실행한 명령은 이 잠금을 모르므로 사용 여부를 먼저 확인한다. 뒤의 OS별 예시 등에서
+실행 옵션만 보여 주는 원래 명령도 정식 검토에서는 아래처럼 감싼다.
 
 대기열을 거치는 로컬 통합 검사에서는 Cargo가 보고한 세 CLI의 실행 파일을
 `output/pr-review/` 아래에 해당 명령 전용으로 복사한다. 복사 중 원본 교체, 사본의 실행 권한과
@@ -199,11 +200,26 @@ SHA-256을 검사한다. 검사가 성공하면 사본 해시를 다시 대조�
 macOS에서는 같은 볼륨의 파일 복제를 먼저 시도한다. 복제를 지원하지 않는 환경에서는 일반 복사를
 사용한다. 공용 실행 파일과 하드 링크로 연결하지 않으며 사본 검사는 동일하다.
 
+대기열을 거치는 `with-test-cli.mjs cargo nextest run --locked ... --tests`의 로컬 빌드도
+실행 중에 다른 사본이 바꿀 수 있다. 따라서 [nextest의 빌드 재사용 절차](https://nexte.st/docs/ci-features/archiving/)로
+이번 명령의 테스트 실행 파일도 고정한다.
+
+- `cargo metadata`와 `cargo nextest list --list-type binaries-only`에 `--locked`를 적용한다.
+  Cargo 프로필·대상·기능은 목록을 빌드할 때 전달한다. 공용 target을 하나만 사용한다.
+- 이번 실행 전용 폴더로 테스트 실행 파일을 독립 복사한다. 원본 경로와 교체 여부, 사본의 SHA-256·
+  실행 권한을 검사하고 새 목록의 실행 경로만 바꾼다. `nextest run`은 같은 작업 사본에서 필터,
+  스레드, `--no-fail-fast` 등을 유지해 검사를 새로 실행한다. 기존 테스트 결과는 가져오지 않는다.
+  사본·목록 변경은 성공으로 처리하지 않는다. 명령 종료 시 전용 폴더를 정리한다.
+- 외부 아카이브와 이미 제공한 메타데이터의 실행은 기존 경로를 유지한다.
+  단일 `--test`나 `--lib`를 지정한 경우에도 공용 target은 순차 사용한다.
+
 검토할 커밋을 확정할 때 후보와 `upstream/devel`, 원 PR **각각**의 전체 SHA를 기록한다.
 긴 회귀·최적화 빌드·시각 검증 직전에는 이 기록으로 대조한다. 방금 조회한 값을 기대값으로
-다시 설정하지 않는다. 다음 예시는 Bash에서 원 PR 하나를 검토하는 경우다.
+다시 설정하지 않는다. 다음 예시는 Bash에서 원 PR 하나를 검토하는 경우다. 아래 전체 회귀는
+[최소 글꼴 환경](#회귀-테스트의-최소-글꼴-환경)에서 사전 검사를 통과한 뒤 실행한다.
 
 ~~~bash
+export CARGO_TARGET_DIR="${rhwp_review_target_dir:?공용 target 경로}"
 rhwp_guard_args=(--expect-head "${rhwp_review_candidate_sha:?후보 SHA}" \
   --expect-base "${rhwp_review_base_sha:?devel SHA}" \
   --pr "${rhwp_original_number:?원 PR 번호}=${rhwp_original_sha:?원 PR head SHA}")
@@ -229,7 +245,9 @@ python3 scripts/review_guard.py "${rhwp_guard_args[@]}" -- \
   `review_base_tools.py`는 대기열을 직접 사용한다. 중첩 실행하지 않고 동일한 옵션을 해당
   스크립트에 전달한다. 기준판의 `--expect-head`는 `--source`의 실제 HEAD이며 `--ref`가 가리키는
   기준 SHA는 `--expect-base`와 같아야 한다. 격리 환경에서 원격 조회가 안 될 때는
-  원격 확인이 가능한 프로세스에서 guard가 격리 명령을 감싸도록 한다.
+  원격 확인이 가능한 프로세스에서 `review_guard.py`로 격리 명령과 그 안의 원래 실행 명령
+  (예를 들어 `node scripts/with-test-cli.mjs cargo nextest run ...`)을 함께 감싼다.
+  대기열이 내장된 계측 도구를 이 안에 다시 넣지 않는다.
 
 ### 최신 devel 비교용 빌드 보존
 
@@ -304,11 +322,15 @@ python3 scripts/review_base_tools.py
 아래처럼 실행한다. `--` 뒤에는 평소 쓰던 `cargo nextest run`의 인자 전체를 그대로 넣는다.
 필터·스레드 수·프로필도 원래 실행에 맞춘다. `--timing`은 이번 실행의 새 파일 경로다.
 
-~~~sh
-python3 scripts/review_nextest.py --timing <검토-output>/nextest-time.json -- --locked --cargo-profile release-test --target-dir <공용-target> --tests --no-fail-fast
+~~~bash
+python3 scripts/review_nextest.py "${rhwp_guard_args[@]}" \
+  --timing "${rhwp_review_output:?이번 검토의 출력 디렉터리}/nextest-time.json" -- \
+  --locked --cargo-profile release-test --target-dir "${rhwp_review_target_dir:?공용 target 경로}" \
+  --tests --no-fail-fast
 ~~~
 
 JSON은 Cargo 완료, 목록 수집 후 실행 시작, 첫 결과, 최종 집계와 종료 시각을 기록한다.
+전체 통합 회귀에서 Cargo 완료부터 실행 시작까지는 실행 파일 고정과 테스트 목록 수집이 포함된다.
 첫 테스트 시작은 결과 수신 시각과 개별 실행 시간에서 구한 추정값이다. 출력에서 확인할 수
 없는 경계는 생략한다. 대기 시간은 표준 오류에 별도로 표시한다. SHA를 지정하면 종료 후 대조까지
 완료해야 성공이며 `checking`이나 `blocked`는 통과 근거로 쓰지 않는다.
@@ -932,8 +954,9 @@ bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlin
 ~~~bash
 mkdir -p output/pr-review/minimal-font
 system_profiler SPFontsDataType -json > output/pr-review/minimal-font/macos-fonts.json
-env -u RHWP_FONT_PATH node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
-  --target-dir target/pr-review --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast \
+env -u RHWP_FONT_PATH python3 scripts/review_guard.py "${rhwp_guard_args[@]}" -- \
+  node scripts/with-test-cli.mjs cargo nextest run --locked --cargo-profile release-test \
+  --target-dir "${rhwp_review_target_dir:?공용 target 경로}" --tests --test-threads <현재_환경에_맞는_값> --no-fail-fast \
   > output/pr-review/minimal-font/macos-nextest.log 2>&1
 ~~~
 

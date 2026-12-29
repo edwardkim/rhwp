@@ -65,6 +65,87 @@ test('only a unique compiler output of the requested package, bin and profile is
   assert.throws(() => select(messages), /ENOENT/);
 });
 
+test('the review runner preserves Cargo build inputs, nextest options and arguments after --', async () => {
+  const { reviewNextestPlan } = await import('../with-test-cli.mjs');
+  const build = ['--locked', '--cargo-profile=release-test', '--target-dir', 'a b', '--tests',
+    '--features', 'native-skia', '-p', 'rhwp'];
+  const run = ['--profile', 'ci', '--no-fail-fast', '--test-threads', '5', '-E', 'test(=my_case)'];
+  const trailing = ['--', '--target-dir', 'unchanged'];
+  const command = ['nextest', 'run', ...build, ...run, ...trailing];
+  assert.deepEqual(reviewNextestPlan(command), {
+    build: ['nextest', 'list', '--list-type', 'binaries-only', '--message-format', 'json', ...build],
+    workspace: ['metadata', '--format-version', '1', '--locked', '--features', 'native-skia'],
+    run: ['nextest', 'run', ...run],
+    trailing,
+  });
+  assert.deepEqual(reviewNextestPlan(['nextest', 'run', '--locked', '--tests', '-j', '3']).run,
+    ['nextest', 'run', '-j', '3']);
+  assert.equal(reviewNextestPlan(['nextest', 'run', '--locked', '--', '--tests']), null);
+  assert.equal(reviewNextestPlan(['nextest', 'run', '--archive-file', 'a', '--locked', '--tests']), null);
+  assert.equal(reviewNextestPlan(['test', '--locked', '--tests']), null);
+});
+
+function testInventory(t) {
+  const { dir, messages } = fixture(t);
+  const folder = fs.mkdtempSync(path.join(dir, 'copies-'));
+  const args = ['nextest', 'run', '--locked', '--target-dir', dir, '--tests', '--no-fail-fast'];
+  const metadata = {
+    'rust-build-meta': { 'target-directory': dir, 'linked-paths': ['keep'] },
+    'rust-binaries': Object.fromEntries(messages.map(({ executable }, i) =>
+      [`suite${i}`, { 'binary-id': `suite${i}`, 'binary-path': executable, kind: 'test' }])),
+  };
+  return { folder, args, metadata };
+}
+
+test('the pinned nextest inventory survives replacement of every shared executable', async t => {
+  const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
+  const { folder, args, metadata } = testInventory(t);
+  const plan = reviewNextestPlan(args);
+  const code = runReviewNextest(plan, folder, command => {
+    const pinned = JSON.parse(fs.readFileSync(command.at(-1)));
+    assert.deepEqual(command.slice(0, -1), ['nextest', 'run', '--no-fail-fast',
+      '--cargo-metadata', path.join(folder, 'workspace.json'), '--binaries-metadata']);
+    assert.deepEqual(pinned['rust-build-meta'], metadata['rust-build-meta']);
+    assert.deepEqual(Object.keys(pinned['rust-binaries']), Object.keys(metadata['rust-binaries']));
+    for (const [id, before] of Object.entries(metadata['rust-binaries'])) {
+      const original = before['binary-path'];
+      const file = pinned['rust-binaries'][id]['binary-path'];
+      assert.deepEqual(pinned['rust-binaries'][id], { ...before, 'binary-path': file });
+      const bytes = fs.readFileSync(original);
+      fs.writeFileSync(original, 'changed in place');
+      fs.unlinkSync(original);
+      assert.equal(fs.statSync(file).nlink, 1);
+      assert.deepEqual(fs.readFileSync(file), bytes);
+    }
+    return 0;
+  }, build => {
+    if (build === plan.workspace) return '{}';
+    assert.deepEqual(build, plan.build);
+    return JSON.stringify(metadata);
+  });
+  assert.equal(code, 0);
+});
+
+test('rejects an empty, unexpected or changed review test executable set', async t => {
+  const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
+  const { folder, args, metadata } = testInventory(t);
+  const run = (meta, command = () => assert.fail('must not run')) =>
+    runReviewNextest(reviewNextestPlan(args), fs.mkdtempSync(path.join(folder, 'run-')),
+      command, () => JSON.stringify(meta));
+  assert.throws(() => run({ ...metadata, 'rust-binaries': {} }), /실행 파일이 없습니다/);
+  const bad = structuredClone(metadata);
+  bad['rust-binaries'].suite0['binary-id'] = 'wrong';
+  assert.throws(() => run(bad), /잘못된 nextest/);
+  bad['rust-binaries'].suite0 = { 'binary-id': 'suite0', 'binary-path': __filename };
+  assert.throws(() => run(bad), /잘못된 nextest/);
+  assert.equal(run(metadata, () => 100), 100);
+  assert.throws(() => run(metadata, command => {
+    const pinned = JSON.parse(fs.readFileSync(command.at(-1)));
+    fs.appendFileSync(pinned['rust-binaries'].suite2['binary-path'], 'changed');
+    return 0;
+  }), /검토 사본이 바뀌었습니다/);
+});
+
 test('the relocated CLI set must match the archive and each original executable', async t => {
   const { saveBundle, loadBundle, selectBinaries } = await import('../with-test-cli.mjs');
   const { dir, names, pkg, messages } = fixture(t);

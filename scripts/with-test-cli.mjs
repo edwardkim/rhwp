@@ -184,6 +184,94 @@ export function loadBundle(archive) {
   }));
 }
 
+// Cargo releases its build lock before nextest finishes. Pin the test binaries as
+// well as the CLI, since another checkout can overwrite target/*/deps mid-run.
+export function reviewNextestPlan(args) {
+  const end = args.indexOf('--');
+  const options = end === -1 ? args : args.slice(0, end);
+  if (options[0] !== 'nextest' || options[1] !== 'run' ||
+      !options.includes('--locked') || !options.includes('--tests') ||
+      ['--archive-file', '--cargo-metadata', '--binaries-metadata'].some(key => option(options, key))) {
+    return null;
+  }
+  // --binaries-metadata conflicts with Cargo build flags. Apply them to nextest's
+  // own build step, leaving selection filters and scheduling to the original run.
+  const build = ['nextest', 'list', '--list-type', 'binaries-only', '--message-format', 'json'];
+  const workspace = ['metadata', '--format-version', '1'];
+  const run = ['nextest', 'run'];
+  const common = new Set(['--locked', '--offline', '--frozen', '--no-default-features', '--all-features',
+    '--features', '-F', '--manifest-path', '--config']);
+  const switches = new Set(['--tests', '--workspace', '--all', '--release', '-r', '--lib', '--bins',
+    '--all-targets', '--examples', '--benches', '--ignore-rust-version']);
+  const params = new Set(['--cargo-profile', '--target-dir', '--target', '--build-jobs', '--example',
+    '--manifest-path', '--package', '-p', '--exclude', '--features', '-F', '--test', '--bin', '--bench', '--config']);
+  for (let i = 2; i < options.length; i++) {
+    const arg = options[i];
+    const flag = /^-[pF].+/.test(arg) ? arg.slice(0, 2) : arg.split('=', 1)[0];
+    if (!params.has(flag) && !switches.has(flag) && !common.has(flag)) {
+      run.push(arg);
+      continue;
+    }
+    const part = [arg];
+    if (params.has(flag) && arg === flag) {
+      if (++i === options.length) throw new Error(`${arg} 값이 없습니다.`);
+      part.push(options[i]);
+    }
+    build.push(...part);
+    if (common.has(flag)) workspace.push(...part);
+  }
+  return { build, workspace, run, trailing: args.slice(options.length) };
+}
+
+export function runReviewNextest(plan, dir, execute, prepare = cargo) {
+  const workspace = path.join(dir, 'workspace.json');
+  fs.writeFileSync(workspace, prepare(plan.workspace), { flag: 'wx' });
+  const metadata = JSON.parse(prepare(plan.build));
+  const target = fs.realpathSync(metadata['rust-build-meta']['target-directory']);
+  const requested = option(plan.build, '--target-dir') || process.env.CARGO_TARGET_DIR;
+  if (requested && fs.realpathSync(path.resolve(root, requested)) !== target) {
+    throw new Error('nextest의 빌드 경로가 검토 대상과 다릅니다.');
+  }
+  const sources = Object.entries(metadata['rust-binaries']).map(([id, record]) => {
+    const source = record['binary-path'];
+    const relative = path.relative(target, fs.realpathSync(source));
+    if (record['binary-id'] !== id || path.isAbsolute(relative) || relative.split(path.sep)[0] === '..') {
+      throw new Error(`잘못된 nextest 실행 파일: ${id}`);
+    }
+    return { record, source, original: binaryIdentity(source) };
+  });
+  if (!sources.length) throw new Error('nextest 실행 파일이 없습니다.');
+  const folder = path.join(dir, 'tests');
+  fs.mkdirSync(folder);
+  const pinned = new Map();
+  for (const { record, source } of sources) {
+    const file = path.join(folder, path.basename(source));
+    copyReviewExecutable(source, file);
+    const identity = binaryIdentity(file);
+    if (fs.statSync(file).nlink !== 1 || digest(file) !== digest(source)) {
+      throw new Error(`nextest 실행 파일 복사 불일치: ${source}`);
+    }
+    fs.accessSync(file, fs.constants.X_OK);
+    pinned.set(file, identity);
+    record['binary-path'] = file;
+  }
+  for (const { source, original } of sources) {
+    if (binaryIdentity(source) !== original) throw new Error(`복사 중 실행 파일이 바뀌었습니다: ${source}`);
+  }
+  const manifest = path.join(dir, 'binaries.json');
+  fs.writeFileSync(manifest, JSON.stringify(metadata), { flag: 'wx' });
+  pinned.set(workspace, binaryIdentity(workspace));
+  pinned.set(manifest, binaryIdentity(manifest));
+  process.stderr.write(`[Review] nextest 실행 파일 ${sources.length}개 고정\n`);
+  const code = execute([...plan.run, '--cargo-metadata', workspace, '--binaries-metadata', manifest, ...plan.trailing]);
+  if (code === 0) {
+    for (const [file, identity] of pinned) {
+      if (binaryIdentity(file) !== identity) throw new Error(`nextest 검토 사본이 바뀌었습니다: ${file}`);
+    }
+  }
+  return code;
+}
+
 export function runWithCli(args) {
   const options = args.includes('--') ? args.slice(0, args.indexOf('--')) : args;
   const archive = args[0] === 'nextest' && option(options, '--archive-file');
@@ -193,17 +281,20 @@ export function runWithCli(args) {
     throw new Error(`기존 실행 파일 묶음이 있습니다: ${archive}.cli`);
   }
   const paths = archive && !packing ? loadBundle(archive) : buildBinaries(args);
+  const review = process.env.RHWP_REVIEW_GUARD_ACTIVE === '1' && !packing;
+  const plan = review && reviewNextestPlan(args);
   const execute = binaries => {
-    const result = spawnSync('cargo', args, {
-      cwd: root, stdio: 'inherit', env: { ...process.env, RHWP_TEST_CLI: JSON.stringify(binaries) },
-    });
-    if (result.error) throw result.error;
-    if (packing && result.status === 0) saveBundle(archive, binaries);
-    return result.status ?? 1;
+    const run = command => {
+      const result = spawnSync('cargo', command, {
+        cwd: root, stdio: 'inherit', env: { ...process.env, RHWP_TEST_CLI: JSON.stringify(binaries) },
+      });
+      if (result.error) throw result.error;
+      if (packing && result.status === 0) saveBundle(archive, binaries);
+      return result.status ?? 1;
+    };
+    return plan ? runReviewNextest(plan, path.dirname(binaries.rhwp), run) : run(args);
   };
-  return process.env.RHWP_REVIEW_GUARD_ACTIVE === '1' && !packing
-    ? withReviewBinaries(paths, execute)
-    : execute(paths);
+  return review ? withReviewBinaries(paths, execute) : execute(paths);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
