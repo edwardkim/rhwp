@@ -1,0 +1,1004 @@
+[
+  {
+    "tag": "c5screen",
+    "doc": "hwp",
+    "filename": "canvas2d-screen.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70587,
+    "content_union": 73776
+  },
+  {
+    "tag": "c5screen",
+    "doc": "hwp",
+    "filename": "canvaskit-compat-screen-software.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70744,
+    "content_union": 74173
+  },
+  {
+    "tag": "c5screen",
+    "doc": "hwp",
+    "filename": "canvaskit-default-screen-software.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70744,
+    "content_union": 74173
+  },
+  {
+    "tag": "c5screen",
+    "doc": "hwpx",
+    "filename": "canvas2d-screen.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70587,
+    "content_union": 73776
+  },
+  {
+    "tag": "c5screen",
+    "doc": "hwpx",
+    "filename": "canvaskit-compat-screen-software.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70744,
+    "content_union": 74173
+  },
+  {
+    "tag": "c5screen",
+    "doc": "hwpx",
+    "filename": "canvaskit-default-screen-software.png",
+    "studio_only": {
+      "n": 217,
+      "bbox": [
+        91,
+        110,
+        702,
+        1031
+      ],
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        45,
+        44,
+        64,
+        64
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 99.70744,
+    "content_union": 74173
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwp",
+    "filename": "canvas2d-print.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73557
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwp",
+    "filename": "canvaskit-compat-print-software.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73436
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwp",
+    "filename": "canvaskit-default-print-software.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73436
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwpx",
+    "filename": "canvas2d-print.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73557
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwpx",
+    "filename": "canvaskit-compat-print-software.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73436
+  },
+  {
+    "tag": "c5print",
+    "doc": "hwpx",
+    "filename": "canvaskit-default-print-software.png",
+    "studio_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "pdf_only": {
+      "n": 0,
+      "bbox": null,
+      "corner_boxes": [
+        [
+          91,
+          110,
+          114,
+          133
+        ],
+        [
+          680,
+          110,
+          702,
+          133
+        ],
+        [
+          92,
+          1008,
+          114,
+          1031
+        ],
+        [
+          680,
+          1008,
+          702,
+          1031
+        ]
+      ],
+      "corner_counts": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "outside_corners": 0
+    },
+    "raw": 100.0,
+    "content_union": 73436
+  }
+]
