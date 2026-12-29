@@ -1056,6 +1056,7 @@ impl DocumentCore {
                     })
                     .collect()
             };
+            let mut after_unstored_table = false;
             for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                 if retain_declared_equation_frames {
                     super::source_line_ladder::retain_declared_equation_frames(
@@ -1108,6 +1109,27 @@ impl DocumentCore {
                     });
                 let current_single_column =
                     single_column_widths[pi].is_some_and(|width| (width - col_width).abs() < 0.5);
+                // #11139 줄 기록이 없는 자리차지 표를 넣으면 그 뒤의 본문도 새 좌표로
+                // 쌓인다. 옛 글자 크기로 만든 단일 줄만 셀과 같은 기준으로 다시 잰다.
+                // 표에 딸린 빈 문단을 지나 정상 저장 줄이나 다른 개체를 만나면 멈춘다.
+                if include_empty
+                    && !profile.session_edited()
+                    && current_single_column
+                    && cell_grid.is_none()
+                {
+                    if after_unstored_table
+                        && Self::stored_plain_line_has_stale_text_height(para, source_doc_info)
+                    {
+                        para.replace_line_segs(Vec::new());
+                    } else if !para.line_segs.is_empty() || !para.text.trim().is_empty() {
+                        after_unstored_table = false;
+                    } else if !para.controls.is_empty() {
+                        after_unstored_table = matches!(para.controls.as_slice(), [Control::Table(table)]
+                            if crate::renderer::float_placement::is_para_topbottom_float(&table.common));
+                    }
+                } else {
+                    after_unstored_table = false;
+                }
                 let stored_for_other_width = !section_has_beside_text_object
                         && !profile.session_edited()
                         // 다시 나누는 상자(`col_width`)가 이 문단의 실제 한 단 폭일 때만 판정한다.
@@ -1337,7 +1359,7 @@ impl DocumentCore {
                                 // 일반 글자 크기를 초과하는 옛 글자 높이는 현재 캐시가 아니다.
                                 // 같은 내용 상자에서 한 번 재구성해 측정과 paint에 공유한다.
                                 if check_cell_text_height
-                                    && Self::stored_plain_cell_line_has_stale_text_height(
+                                    && Self::stored_plain_line_has_stale_text_height(
                                         cell_para,
                                         source_doc_info,
                                     )
@@ -1559,6 +1581,7 @@ impl DocumentCore {
                             .unwrap_or(0)
                     })
                     .collect();
+                let mut previous_table = None;
                 let mut skipped_frame = false;
                 for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                     let was_reflowed = reflowed_paras.contains(&pi);
@@ -1577,6 +1600,7 @@ impl DocumentCore {
                             Some(para.line_segs.iter().map(|s| s.vertical_pos).collect());
                     }
                     if !changed_body_lines[pi] {
+                        previous_table = None;
                         skipped_frame = true;
                         continue;
                     }
@@ -1952,9 +1976,18 @@ impl DocumentCore {
                     let previous_stored_end = pi
                         .checked_sub(1)
                         .map_or(Some(0), |prev| orig_span[prev].map(|(_, end)| end));
+                    let uses_laid_out_height = include_empty
+                        && stored_table_gap::uses_laid_out_height(
+                            para,
+                            previous_table,
+                            &orig_span,
+                            pi,
+                            body_height_hu,
+                            dpi,
+                        );
                     for ctrl in para.controls.iter() {
-                        if owns_float_bands {
-                            // 저장 줄 사이의 띠와 그 뒤 줄을 이미 한 번 예약했다.
+                        if owns_float_bands || uses_laid_out_height {
+                            // 저장 줄 사이나 실제 조판에서 예약한 높이를 중복해서 더하지 않는다.
                             continue;
                         }
                         let (
@@ -2125,6 +2158,10 @@ impl DocumentCore {
                     if let Some(v) = original_last_vpos {
                         prev_stored_last_vpos = v;
                     }
+                    previous_table = match para.controls.as_slice() {
+                        [Control::Table(table)] => Some(table.as_ref()),
+                        _ => None,
+                    };
                     if !para.line_segs.is_empty() {
                         // [#8894] 합성 글 문단은 위에서 자기 아래 간격을 이미 사다리에 넣었다.
                         previous_spacing_after_hu = Some((
@@ -2283,7 +2320,7 @@ impl DocumentCore {
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.
     /// 텍스트 부분 높이는 실제 글꼴 테두리를 포함해 em보다 클 수 있으므로,
     /// 그 값만으로 정상 저장 줄을 무효화하지 않는다.
-    fn stored_plain_cell_line_has_stale_text_height(
+    fn stored_plain_line_has_stale_text_height(
         para: &Paragraph,
         doc_info: &crate::model::document::DocInfo,
     ) -> bool {

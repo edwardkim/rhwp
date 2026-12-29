@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. HWPX 문서에 표를 넣고 HWP로 저장했을 때와 HWPX로 저장했을 때, 다시 연 배치가 같은지 본다.
-//! 주석 갱신 2026-12-29T00:30:00+09:00. 새 파일.
+//! 주석 갱신 2026-12-29T22:21:00+09:00. #11139 본문 위치와 #11107 큰 표의 소속 쪽을 보강했다.
 
 use rhwp::model::control::Control;
 use rhwp::wasm_api::HwpDocument;
@@ -249,6 +249,72 @@ fn text_below_an_offset_table_keeps_the_table_height_after_reopening() {
                 reopened.get_page_control_layout_native(page).unwrap(),
                 doc.get_page_control_layout_native(page).unwrap(),
                 "{name} {page}쪽"
+            );
+        }
+    }
+}
+
+/// #11107 새 표의 높이를 빼면 원래 본문에 있던 큰 표가 첫 쪽에 붙는다.
+/// 한글 2024 인쇄본에서 표는 둘째 쪽의 본문 시작에 있다.
+#[test]
+fn inserted_tables_reserve_space_before_a_saved_inline_table() {
+    let doc = with_two_leading_tables("docs1269/2620875.hwpx");
+    for (kind, bytes) in [
+        ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+        assert_eq!(reopened.page_count(), 2, "{kind}");
+        let page: serde_json::Value =
+            serde_json::from_str(&reopened.get_page_control_layout_native(1).unwrap()).unwrap();
+        assert!(
+            page["controls"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|control| control["type"] == "table" && control["paraIdx"] == 4),
+            "{kind}"
+        );
+    }
+}
+
+/// 표 안 글을 제외하고 첫 쪽의 본문 문단 위끝을 구한다.
+fn first_page_text_y(doc: &HwpDocument, para: usize) -> f64 {
+    let layout: serde_json::Value =
+        serde_json::from_str(&doc.get_page_text_layout_native(0).unwrap()).unwrap();
+    layout["runs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|run| run.get("parentParaIdx").is_none() && run["paraIdx"] == para)
+        .unwrap_or_else(|| panic!("첫 쪽의 본문 문단 {para} 없음"))["y"]
+        .as_f64()
+        .unwrap()
+}
+
+/// #11139 두 표를 넣은 뒤 저장 형식에 관계없이 편집 화면의 본문 위치를 유지한다.
+/// #10425는 선언 높이가 실제 행보다 큰 표, #10691은 뒤 표만 다음 쪽으로 넘어간다.
+/// 나머지 두 문서는 새 표 뒤의 10pt 문단에 옛 12pt 줄 기록이 남아 있다.
+#[test]
+fn following_text_keeps_its_position_after_reopening_in_both_formats() {
+    for (name, para) in [
+        ("issue10425/s29-emptyrow-two.hwpx", 5),
+        ("issue10691/float-table-crosses-band-zero-offset.hwpx", 12),
+        ("task2093/saved_single_line_spacing_after.hwpx", 5),
+        ("issue3751/vpos_reset_midparagraph_fit.hwpx", 5),
+    ] {
+        let doc = with_two_leading_tables(name);
+        let expected = first_page_text_y(&doc, para);
+        for (kind, bytes) in [
+            ("HWP", doc.export_hwp_with_adapter_snapshot().unwrap()),
+            ("HWPX", doc.export_hwpx_native().unwrap()),
+        ] {
+            let reopened = HwpDocument::from_bytes(&bytes).unwrap();
+            assert_eq!(reopened.page_count(), doc.page_count(), "{name} {kind}");
+            let actual = first_page_text_y(&reopened, para);
+            assert!(
+                (actual - expected).abs() <= 1.0,
+                "{name} {kind} {actual} / {expected}"
             );
         }
     }
