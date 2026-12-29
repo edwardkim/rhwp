@@ -2675,7 +2675,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_SETWINDOWEXT,
     ) -> Result<Self, PlayError> {
-        self.context_current = self.context_current.window_ext(record.x, record.y);
+        self.context_current = if self.context_stack.is_empty() {
+            self.context_current.window_ext(record.x, record.y)
+        } else {
+            self.context_current.nested_window_ext(record.x, record.y)
+        };
 
         Ok(self)
     }

@@ -2282,7 +2282,21 @@ impl TypesetEngine {
         // an actual row budget, not a nearest-row hint or an overflow waiver.
         // Blank space left in the frame is retained by the spanning-owner
         // ledger; it cannot buy the next row's content.
+        // 저장 상자가 행 끝에 1px 안쪽으로만 모자라면 그 상자는 그 행까지 온전히 담은 조각이다.
+        // 저장 높이를 그대로 예산으로 쓰면 마지막 행이 나뉜 것으로 읽혀 다음 조각이 같은 행을
+        // 처음부터 다시 연다(한/글 2020: 전직시험 자격증 표 74×5, 저장 60063HU, 행 0~11 60093HU).
+        let closed_row_frame = saved_first_fragment_source_frame
+            .zip(source_first_fragment_row_end)
+            .and_then(|((frame_height, _), row_end)| {
+                let rows_height = cut_row_h.iter().take(row_end).sum::<f64>()
+                    + cs * row_end.saturating_sub(1) as f64;
+                (rows_height > frame_height
+                    && rows_height - frame_height <= 1.0
+                    && rows_height <= avail_for_rows)
+                    .then_some(rows_height)
+            });
         let accepted_source_frame_limit = saved_first_fragment_source_frame
+            .filter(|_| closed_row_frame.is_none())
             .filter(|_| {
                 input
                     .prepared
@@ -2335,13 +2349,15 @@ impl TypesetEngine {
         if accepted_source_frame_limit.is_some() {
             source_first_fragment_overflow_allowance = 0.0;
         }
-        let stored_partial_frame = self.stored_partial_fragment_height(
-            st,
-            input,
-            saved_first_fragment_source_frame,
-            source_frame_declared_height_is_credible,
-            avail_for_rows,
-        );
+        let stored_partial_frame = self
+            .stored_partial_fragment_height(
+                st,
+                input,
+                saved_first_fragment_source_frame,
+                source_frame_declared_height_is_credible,
+                avail_for_rows,
+            )
+            .filter(|_| closed_row_frame.is_none());
         let (
             avail_for_rows,
             source_first_fragment_row_end,
