@@ -2084,7 +2084,15 @@ impl TypesetEngine {
             closed_source_frame_placement
                 .or(captioned_column_placement)
                 .or(stored_whole_flow_anchor)
-        {
+                .or_else(|| {
+                    super::host_placement::table_anchored_beside_square_tail(
+                        st,
+                        paragraphs_all,
+                        para,
+                        table,
+                        self.dpi,
+                    )
+                }) {
             (
                 Some(placement),
                 (
