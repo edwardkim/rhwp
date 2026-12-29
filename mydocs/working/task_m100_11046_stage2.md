@@ -167,3 +167,62 @@ corpus + 편람 2종 766쪽의 debug like-for-like 해시 동등성을 확인했
 base 변경(#11008·#11017 병합) 시 재대조·기준 재생성 후 계속. Picture arm(1,199줄)은
 내부가 추가로 쪼개질 수 있으나, 이번 단계에서는 arm 단위 이동까지만 하고 내부 세분화는
 수치를 본 뒤 후속 판단한다.
+
+## 3g. 2단계 완결 라운드 구현계획 (2026-12-29, PR #11072 병합 후)
+
+보류 해제 조건이 모두 충족되어(#11008·#11014·#11017 병합 완료, #11072 병합) 남은
+2단계 범위를 같은 방법론(순수 이동 + 시그니처화, 커밋당 추출 1건, 커밋별 debug
+like-for-like 785쪽 해시 대조)으로 처리한다.
+
+- base: `3142bedbc2`(#11094 표·앵커, #11095 의존성, #11113 통합 반영). 착수 시점
+  재측정: `layout_horizontal_cell_paragraphs` 2,084줄(11197–13280),
+  `cell_units_uncached` 4,335줄, `layout_table_with_wrapper_margin` 662줄.
+- 커밋 K(2A-3): Table arm 938줄(12048–12987) → `layout_cell_nested_table`.
+  기존 arm 3종과 동일한 `CellParaArmContext`/`CellParaCursors` 호출 규약.
+  arm 수준 continue 없음(내부 run 루프의 continue 1건은 보존). 예상 결과: 함수
+  본문 1,100줄 안팎.
+- 커밋 L(W10): `layout_table_with_wrapper_margin`의 캡션 절 → 전용 메서드.
+  1단계 보류분이며 경계는 착수 시점 코드로 재확정한다.
+- 커밋 M~Q(2B, §3b 표의 순서): U2 `StoredCellFrameProbe` 승격 → U3
+  `CellUnitProduction` 도입 → U4 빈 spacer 사다리 → U4 문단 유형별 핸들러 3개 →
+  U5 저장 사다리 종점·후처리.
+- 기준: base에서 debug 기준 원장(`baseline-s2b-hashes.tsv`, 785쪽)을 먼저 고정.
+  기준 생성 중 소스 수정 금지(생성 시작 후 수정 시 중단·복원·재생성 — 본 라운드
+  착수 시 1회 실수를 그렇게 교정했다).
+- 단계말 게이트는 #11072와 동일 구성(기준 2종 재생성, head 양 프로필 785쪽 전수
+  대조 + mtime 확인, lint·정책, 전체 회귀는 CARGO_BUILD_JOBS=6).
+
+## 3h. 2단계 완결 라운드 진행 기록 (2026-12-29)
+
+커밋과 결과(각 커밋에서 clippy 무경고·debug 785쪽 해시 일치 확인):
+
+| 커밋 | 내용 | 수치 |
+| --- | --- | --- |
+| K | Table arm(938줄) → `layout_cell_nested_table` | 편람 함수 2,084→1,188줄 |
+| L | W10 캡션 절(76줄) → `render_wrapper_table_caption` | wrapper 662→609줄 |
+| M | U2 판정자 → `StoredCellFrameProbe`(+모듈 fn 1) | uncached 4,335→4,204줄 |
+| N | U3 생산 클로저 → `CellUnitProduction`(메서드 6)+모듈 fn 5 | →3,976줄 |
+| O | 빈 spacer 보존 사다리(147줄) → 메서드 | →3,840줄 |
+| P1 | 표+빈 host 핸들러(1,218줄) → `produce_units_for_table_with_empty_host` | →2,654줄 |
+| P2 | 표+텍스트 핸들러(476줄) → `produce_units_for_table_with_text` | →2,212줄 |
+| P3 | 글줄 기본 생산 if/else → 메서드 2개(309+174줄) | →1,807줄 |
+| Q | U5 후처리(299줄) → `finalize_cell_units` | →**1,519줄** |
+
+기계 이동 함정 추가 수확(3c 카탈로그 연장):
+
+- **조건부 말미 continue**: P1의 블록 끝 continue가 중첩 if 안(조건부)이어서, 호출부의
+  무조건 `continue;`가 fall-through 경로(P2·P3로 계속)를 끊었다 — 785쪽 대조가
+  편람 HWP 153·289·290쪽 차이로 즉시 검출. 핸들러를 `-> bool`(continue 신호)로
+  바꿔 교정했다. **교훈: 블록 말미 continue는 들여쓰기(소속 깊이)로 조건부 여부를
+  반드시 확인하고, 조건부면 신호 반환 패턴을 쓴다.**
+- **if/else 쌍의 범위 오인**: 깊이 스캐너가 `} else {` 줄(한 줄에서 −1·+1)을
+  통과해 if/else 전체를 한 블록으로 보고, 몸통만 잘라 `A } else { B`가 아이템
+  레벨에 노출됐다("non-item in item list"). if/else는 분기별 메서드 2개로 추출했다.
+- **클로저 본문 절단기의 중괄호 처리**: `rindex("};")` + 꼬리 `}` 제거 방식이
+  while/if로 끝나는 본문의 닫는 괄호를 삼켰다("unclosed delimiter"). 깊이 추적으로
+  헤더 줄을 찾아 `seg[header+1:-1]`을 취하는 방식으로 교정했다.
+
+기타: 모듈 fn으로 승격한 순수 클로저(호출부 무변경)와 자리표시 타입 `()` 한 라운드로
+실제 타입을 컴파일러에게 묻는 기법을 사용했다. `float_placement.rs`에
+`StoredEmptySuccessorGeometry` 재수출 1줄을 추가했다(1단계 ParagraphPictureBand 선례).
+기준 원장 재생성 중 소스 수정 1회는 §3g에 기록한 절차로 교정했다.
