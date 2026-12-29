@@ -170,7 +170,7 @@ pub(crate) fn reflow_overfull_terminal_inline_table(
     true
 }
 
-/// 표가 있는 양쪽 정렬 문단에서 줄에 들어가는 글자를 표의 바깥 폭까지 포함해 다시 확인한다.
+/// 표나 도형이 글자처럼 놓인 양쪽 정렬 문단에서 줄에 들어가는 글자를 개체의 바깥 폭까지 포함해 다시 확인한다.
 /// 같은 본문 폭에서 줄 수와 표 소속이 유지될 때만 가로 경계를 교체한다.
 pub(crate) fn refresh_inline_table_row_boundaries(
     para: &mut Paragraph,
@@ -207,11 +207,19 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
         || para.hwpx_axis_shift != 0
         || styles.source_hwp3_native
         || para.text.contains(['\t', '\n'])
-        || !styles.para_styles.get(para.para_shape_id as usize)
+        || !styles
+            .para_styles
+            .get(para.para_shape_id as usize)
             .is_some_and(|style| style.alignment == Alignment::Justify)
         || para.controls.is_empty()
-        || !para.controls.iter().all(|control| {
-            matches!(control, Control::Table(table) if table.common.treat_as_char && table.caption.is_none())
+        || !para.controls.iter().all(|control| match control {
+            Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
+            // 글머리 상자로 쓴 도형도 표와 같은 한 칸의 폭만 차지한다
+            // (문서 이슈 #279 9쪽: 문단 머리의 묶음 개체와 굵은 휴먼명조).
+            Control::Shape(shape) => {
+                shape.common().treat_as_char && super::shape_caption_for_layout(shape).is_none()
+            }
+            _ => false,
         })
         || para.line_segs.iter().any(|line| {
             line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
@@ -219,7 +227,10 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
                 || line.column_start != extent.start
                 || line.segment_width != extent.end - extent.start
         })
-        || para.line_segs.windows(2).any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
+        || para
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
     {
         return Ok(false);
     }
