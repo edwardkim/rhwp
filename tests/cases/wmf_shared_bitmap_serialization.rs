@@ -269,7 +269,8 @@ fn wmf_latin_only_face_falls_back_by_logfont_family() {
 // 바깥 창을 명시한 경우에는 바깥 창이 그림보다 넓어도 그대로 두어야 한다.
 #[test]
 fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
-    fn frame(save: bool, outer: bool, contract: bool) -> Vec<String> {
+    // `short`: 창 범위를 마지막 화소 번호로 적어 비트맵보다 작은 칸 수.
+    fn frame(save: bool, outer: bool, contract: bool, short: i16) -> Vec<String> {
         let mut bytes = header()[22..].to_vec(); // Placeable 경계가 없는 표준 WMF.
         let outer_extent = [88i16.to_le_bytes(), 301i16.to_le_bytes()].concat();
         let (width, height) = (149i16, 41i16);
@@ -282,7 +283,11 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         record(0x020B, &[0; 4], &mut bytes);
         record(
             0x020C,
-            &[height.to_le_bytes(), width.to_le_bytes()].concat(),
+            &[
+                (height - short).to_le_bytes(),
+                (width - short).to_le_bytes(),
+            ]
+            .concat(),
             &mut bytes,
         );
         let mut dib = 0x00CC_0020u32.to_le_bytes().to_vec();
@@ -322,7 +327,7 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         let mut result: Vec<String> = ["width", "height", "viewBox"]
             .map(|key| root.attribute(key).unwrap().to_owned())
             .into();
-        if !outer {
+        if !outer && short == 0 {
             for key in ["width", "height"] {
                 assert_eq!(root.attribute(key), bitmap.attribute(key));
             }
@@ -333,11 +338,19 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         result
     }
     for contract in [false, true] {
-        let inner = frame(false, false, contract);
-        assert_eq!(frame(true, false, contract), inner);
-        let outer = frame(false, true, contract);
+        let inner = frame(false, false, contract, 0);
+        assert_eq!(frame(true, false, contract, 0), inner);
+        let outer = frame(false, true, contract, 0);
         assert_ne!(outer, inner);
-        assert_eq!(frame(true, true, contract), outer);
+        assert_eq!(frame(true, true, contract, 0), outer);
+        // 한 칸 작은 창도 비트맵이 채운 창이다. 두 칸부터는 비트맵과 다른 창으로 본다.
+        let inclusive = frame(true, false, contract, 1);
+        assert_eq!(inclusive, frame(false, false, contract, 1));
+        assert_eq!(inclusive[2], "0 0 149 41");
+        assert_ne!(
+            frame(true, false, contract, 2),
+            frame(false, false, contract, 2)
+        );
     }
 }
 
