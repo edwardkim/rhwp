@@ -59,12 +59,12 @@
     {
       "family": "HCR Batang",
       "style": "Regular",
-      "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@1.0/HANBatang.woff",
+      "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
       "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
       "native_path": "output\\pr-review\\handbook-8153-webfont-cache\\b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c\\HANBatang.woff.ttf",
       "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee"
     }
   ],
   "manifest": "output\\pr-review\\p1rest\\p2f\\g11019\\handbook\\required-handbook-8153-native\\silhouette_manifest.json",
-  "elapsed_seconds": 212.328
+  "elapsed_seconds": 306.906
 }
