@@ -1,10 +1,10 @@
 //! 관계형·고정형 렌더링 회귀. 표 줄이 넘친 문단의 줄 나눔, 행 끝에서 끝난 표 조각의 다음 행, 다시 정한 WMF 창의 배율이 인쇄본과 같은지 검사한다.
-//! 주석 갱신 2026-12-30 04:00 KST. 글줄 기준선과 괘선은 한글 2020 인쇄본에서 읽었고, 행 소속·개수와 합성 WMF의 비율은 관계 검사다.
+//! 주석 갱신 2026-12-30 06:43 KST. 글줄 기준선과 괘선은 한글 2020 인쇄본에서 읽었고, 행 소속·개수와 합성 WMF의 비율은 관계 검사다.
 //! 측정 2026-12-30, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020 Print PDF와
 //! 전쪽 대조(Native / fresh WASM):
-//! - `pdf/docs674/water_industry_plan-2020.pdf`: 미측정
-//! - `pdf/docs674/exemption_license_table-2020.pdf`: 미측정
-//! - `pdf/docs674/labor_trend_proposal-2020.pdf`: 미측정
+//! - `pdf/docs674/water_industry_plan-2020.pdf`: 3쪽 99.87% / 99.81%, 전체 5쪽(PDF 5쪽), 전쪽 최저 99.78% / 99.81%
+//! - `pdf/docs674/exemption_license_table-2020.pdf`: 2쪽 100.00% / 100.00%, 전체 6쪽(PDF 6쪽), 전쪽 최저 99.94% / 99.92%
+//! - `pdf/docs674/labor_trend_proposal-2020.pdf`: 10쪽 99.95% / 99.99%, 전체 12쪽(PDF 12쪽), 전쪽 최저 99.74% / 99.81%
 //!
 //! 증거는 `mydocs/pr/assets/docs674/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
