@@ -5288,7 +5288,9 @@ let body_height=match nested_body_heights
                                     .sum();
                                 // 상세 측정은 저장 줄·HWP3 원점이 있으면 재조판하지 않는다.
                                 // 프레임 사본이나 좌우 여백이 바뀌어도 그 단계에서 다시 잰다.
-                                if cell_para_count == 1
+                                // 요청별 예산이 있으면 상세 측정의 문단 합성 비용도 계상한다.
+                                if S::UNBOUNDED
+                                    && cell_para_count == 1
                                     && line_count == 1
                                     && p.controls.is_empty()
                                     && frame_paragraphs.is_none()
@@ -7429,7 +7431,9 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
 
         // 측정 순서는 원본과 같고 범위 밖 행만 빠진다. 좌표가 오름차순이고
         // 빠진 칸이 없으면 두 보정 단계 모두 원본 인덱스를 그대로 쓸 수 있다.
-        let ordered = measured_cells.len() == table.cells.len()
+        // 요청별 예산을 적용할 때는 기존 좌표 색인의 할당 비용을 유지한다.
+        let ordered = S::UNBOUNDED
+            && measured_cells.len() == table.cells.len()
             && table
                 .cells
                 .windows(2)

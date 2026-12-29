@@ -1099,7 +1099,8 @@ impl Table {
 
         // 쪽마다 같은 표를 검사한다. 이미 행·열 순서인 표는 행별 벡터를 만들지 않는다.
         let width = u64::from(self.common.width);
-        if self.cells.is_sorted_by_key(|cell| (cell.row, cell.col)) {
+        // PDF 재열기처럼 요청별 예산이 있으면 행 색인과 정렬 비용을 계속 계상한다.
+        if S::UNBOUNDED && self.cells.is_sorted_by_key(|cell| (cell.row, cell.col)) {
             for cells in self.cells.chunk_by(|a, b| a.row == b.row) {
                 let row = cells[0].row;
                 if row >= self.row_count {
