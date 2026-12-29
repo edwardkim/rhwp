@@ -831,7 +831,8 @@ struct PartialContentHeights {
     total_content_height: f64,
     cell_was_split: bool,
     effective_align: crate::model::table::VerticalAlign,
-    stored_empty_picture_frame: Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame>,
+    stored_empty_picture_frame:
+        Option<crate::renderer::float_placement::StoredEmptyPictureCellFrame>,
     declared_opening_content_height: Option<f64>,
     stored_page_content_height: Option<f64>,
     centered_content_height: f64,
@@ -3842,9 +3843,7 @@ impl LayoutEngine {
             && cell_end_row <= render_range_end
             && straddle_cut_units.is_some_and(|(start, end)| {
                 let units = self.cell_units(cell, table, styles);
-                start > 0
-                    && end >= units.len()
-                    && self.stored_plain_text_span_frame(table, cell)
+                start > 0 && end >= units.len() && self.stored_plain_text_span_frame(table, cell)
             });
         let original_restart_span_owns_alignment = original_restart_alignment_rows[1]
             .is_some_and(|row| cell_row <= row && row < cell_end_row)
@@ -4183,12 +4182,7 @@ impl LayoutEngine {
             .and_then(|(start, end)| {
                 self.displaced_cell_cut_content_height(cell, table, styles, start, end)
                     .or_else(|| {
-                        self.opening_height_before_deferred_band(
-                            cell,
-                            table,
-                            styles,
-                            (start, end),
-                        )
+                        self.opening_height_before_deferred_band(cell, table, styles, (start, end))
                     })
             });
         let frame_owns_alignment = stored_nested_block_frame.is_some()
@@ -4216,9 +4210,9 @@ impl LayoutEngine {
                     || cut_frame_owns_alignment
                     || stored_span_frame_owns_alignment
                     || original_restart_span_owns_alignment);
-        let saved_frame_needs_alignment =
-            (align_saved_opening_frame && cell_row + 1 == end_row || frame_owns_alignment)
-                && cell.vertical_align != crate::model::table::VerticalAlign::Top;
+        let saved_frame_needs_alignment = (align_saved_opening_frame && cell_row + 1 == end_row
+            || frame_owns_alignment)
+            && cell.vertical_align != crate::model::table::VerticalAlign::Top;
         let mixed_opening_frame = cut_units
             .and_then(|(start, end)| {
                 self.stored_mixed_opening_frame(table, cell, styles, start, end)
@@ -4230,8 +4224,8 @@ impl LayoutEngine {
             .map(|frame| frame - pad_top - pad_bottom);
         // 선언된 첫 쪽과 현재 수용 상자가 같은 프레임이면 내용 높이와
         // 원본 정렬도 그 결과가 소유한다. Top 전용 창으로 다시 판정하지 않는다.
-        let declared_opening_frame_owns_alignment = declared_opening_content_height
-            .is_some_and(|height| {
+        let declared_opening_frame_owns_alignment =
+            declared_opening_content_height.is_some_and(|height| {
                 (height + pad_top + pad_bottom - cell_h).abs() <= hwpunit_to_px(2, self.dpi)
             });
         // 실제 그림 앵커 컷을 예약한 첫 행 상자만 선택한 앞 내용의 정렬을 소유한다.
@@ -4421,8 +4415,7 @@ impl LayoutEngine {
                     total += spacing_after;
                 }
                 if start < end {
-                    total +=
-                        self.paragraph_cell_non_inline_controls_flow_height(&para.controls);
+                    total += self.paragraph_cell_non_inline_controls_flow_height(&para.controls);
                 }
             }
             // 문단 줄 범위는 mixed 자식 표의 유닛을 표현하지 않는다.
@@ -4445,9 +4438,7 @@ impl LayoutEngine {
                 .iter()
                 .flat_map(|p| p.controls.iter())
                 .filter_map(|c| match c {
-                    Control::Picture(p) if p.common.treat_as_char => {
-                        Some(p.common.height as i32)
-                    }
+                    Control::Picture(p) if p.common.treat_as_char => Some(p.common.height as i32),
                     Control::Shape(s) if s.common().treat_as_char => {
                         Some(crate::renderer::composer::inline_shape_occupied_size_hu(s).1)
                     }
@@ -4558,23 +4549,22 @@ impl LayoutEngine {
         // 첫 조각 상자(개체 높이)가 저장 되감김 앞 내용보다 크면 한/글은 칸 정렬을 그 상자
         // 안에서 적용한다(07362 174쪽: 개체 12204HU, 되감김 앞 내용 10310HU, valign=Center
         // → 내용이 상자 위에서 여분의 절반 12.6px 아래). 내용이 상자를 꽉 채우면 Top 과 같다.
-        let slack_opening_content = (!is_continuation
-            && cell_row == 0
-            && cut_units.is_some_and(|(start, _)| start == 0))
-        .then(|| {
-            let (_, end) = cut_units?;
-            let (reset, content_hu) = self.stored_slack_opening_frame(table)?;
-            let units = self.cell_units(cell, table, styles);
-            (units.get(end).is_some_and(|unit| unit.para_idx == reset)
-                && end
-                    .checked_sub(1)
-                    .and_then(|i| units.get(i))
-                    .is_some_and(|unit| unit.para_idx < reset)
-                && (hwpunit_to_px(table.common.height as i32, self.dpi) - cell_h).abs()
-                    <= hwpunit_to_px(2, self.dpi))
-            .then(|| hwpunit_to_px(content_hu, self.dpi))
-        })
-        .flatten();
+        let slack_opening_content =
+            (!is_continuation && cell_row == 0 && cut_units.is_some_and(|(start, _)| start == 0))
+                .then(|| {
+                    let (_, end) = cut_units?;
+                    let (reset, content_hu) = self.stored_slack_opening_frame(table)?;
+                    let units = self.cell_units(cell, table, styles);
+                    (units.get(end).is_some_and(|unit| unit.para_idx == reset)
+                        && end
+                            .checked_sub(1)
+                            .and_then(|i| units.get(i))
+                            .is_some_and(|unit| unit.para_idx < reset)
+                        && (hwpunit_to_px(table.common.height as i32, self.dpi) - cell_h).abs()
+                            <= hwpunit_to_px(2, self.dpi))
+                    .then(|| hwpunit_to_px(content_hu, self.dpi))
+                })
+                .flatten();
         // 같은 규칙은 여러 칸 표의 칸에도 적용된다. 칸의 컷이 첫 유닛에서 시작해 저장
         // 되감김 바로 앞에서 끝나면 이 조각은 한/글이 그 칸의 첫 쪽에 배치한 내용이고,
         // 칸 정렬은 이 조각의 띠 안에서 그 내용으로 적용된다(#10235 24쪽: 행 2~3 병합
@@ -4635,9 +4625,7 @@ impl LayoutEngine {
             cell.vertical_align
         } else if center_saved_spanning_cell == Some(cell_idx) {
             VerticalAlign::Center
-        } else if align_saved_opening_frame
-            && cell_row + 1 == end_row
-            && !cell_content_cut_by_slice
+        } else if align_saved_opening_frame && cell_row + 1 == end_row && !cell_content_cut_by_slice
         {
             // 이 유한한 저장 프레임은 선택한 앞 조각만 소유한다.
             // 원래 정렬은 남은 꼬리가 아니라 line_ranges를 사용한다.
@@ -4683,12 +4671,11 @@ impl LayoutEngine {
         .map(|frame| frame.content_height);
         // 닫는 저장 빈 줄과 자식은 수용한 조각의 같은 세로 상자에 속한다.
         // 정렬에서 빈 줄을 빼면 가운데/아래 정렬이 먼저 그린 자식까지 민다.
-        let stored_closing_content_height = stored_wrapper_closing_height
-            .map(|height| (height - pad_top - pad_bottom).max(0.0));
+        let stored_closing_content_height =
+            stored_wrapper_closing_height.map(|height| (height - pad_top - pad_bottom).max(0.0));
         let total_content_height = stored_closing_content_height
             .or(displaced_cut_content)
-            .or(declared_opening_content_height
-                .filter(|_| declared_opening_frame_owns_alignment))
+            .or(declared_opening_content_height.filter(|_| declared_opening_frame_owns_alignment))
             .or_else(|| {
                 stored_empty_picture_frame
                     .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
@@ -4718,8 +4705,7 @@ impl LayoutEngine {
                     .borrow()
                     .cell_frame_reflowed(table, cell)
                 || !para.line_segs.first().is_some_and(|line| {
-                    line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
-                        == 0
+                    line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
                 })
             {
                 return 0.0;
@@ -4760,9 +4746,8 @@ impl LayoutEngine {
                     self.dpi,
                 );
                 let physical = end_row_height_override?;
-                ((content + pad_top + pad_bottom - physical).abs()
-                    <= hwpunit_to_px(1, self.dpi))
-                .then_some(content)
+                ((content + pad_top + pad_bottom - physical).abs() <= hwpunit_to_px(1, self.dpi))
+                    .then_some(content)
             })
             .flatten();
         let captioned_opening_content = (!is_continuation && !is_block_split)
@@ -4778,8 +4763,7 @@ impl LayoutEngine {
             .or(displaced_cut_content)
         {
             height
-        } else if let Some(height) =
-            terminal_blank_content_height.or(stored_closing_content_height)
+        } else if let Some(height) = terminal_blank_content_height.or(stored_closing_content_height)
         {
             height
         } else if let Some(height) =
@@ -4809,9 +4793,7 @@ impl LayoutEngine {
             {
                 cell.paragraphs
                     .first()
-                    .filter(|para| {
-                        para.controls.is_empty() && super::para_has_visible_text(para)
-                    })
+                    .filter(|para| para.controls.is_empty() && super::para_has_visible_text(para))
                     .and_then(|para| match para.line_segs.as_slice() {
                         [line] if line.vertical_pos == 0 => Some(line.line_height),
                         _ => None,
@@ -4830,9 +4812,7 @@ impl LayoutEngine {
         } else if ordinary_source_frame_owns_alignment {
             cut_units
                 .and_then(|(start, end)| {
-                    self.stored_ordinary_cell_cut_content_height(
-                        table, cell, start, end, styles,
-                    )
+                    self.stored_ordinary_cell_cut_content_height(table, cell, start, end, styles)
                 })
                 .unwrap_or(total_content_height)
         } else if heading_frame_owns_alignment {
@@ -4841,9 +4821,7 @@ impl LayoutEngine {
             total_content_height
         } else if original_restart_span_owns_alignment {
             cut_units
-                .map(|(start, end)| {
-                    self.cell_cut_visible_height(cell, table, styles, start, end)
-                })
+                .map(|(start, end)| self.cell_cut_visible_height(cell, table, styles, start, end))
                 .unwrap_or(total_content_height)
         } else if center_saved_spanning_cell == Some(cell_idx) || cut_frame_owns_alignment {
             // 그림 띠를 포함한 컷 유닛 높이를 예약과 정렬에서 함께 소비한다.
@@ -4873,8 +4851,7 @@ impl LayoutEngine {
                     .enumerate()
                 {
                     let para_style = styles.para_styles.get(para.para_shape_id as usize);
-                    let is_last_para =
-                        last_visible_line.is_some_and(|(last_pi, _)| pi == last_pi);
+                    let is_last_para = last_visible_line.is_some_and(|(last_pi, _)| pi == last_pi);
                     if empty_paragraphs[pi] {
                         if owns_empty_paragraph(pi) {
                             total += control_owned_empty_paragraph_height(
@@ -4984,8 +4961,7 @@ impl LayoutEngine {
         // 온전한 칸의 흐름 자리 개체(도장 등)는 정렬로 내려가도 칸 아래를 넘지 않는다
         // (일반 표 경로와 같은 계약). 잘린 조각은 문단 원점이 이 조각에 없으므로 제외한다.
         // 글자 없는 문단의 글자처럼 취급한 그림은 줄로 그려지는 흐름 내용이라 정렬 높이에 든다.
-        let (flow_offset_limit, inline_flow_bottom) = if cell_was_split || is_rowbreak_straddle
-        {
+        let (flow_offset_limit, inline_flow_bottom) = if cell_was_split || is_rowbreak_straddle {
             (f64::INFINITY, 0.0)
         } else {
             let flow_heights = self.no_ls_cell_paragraph_flow_heights(
