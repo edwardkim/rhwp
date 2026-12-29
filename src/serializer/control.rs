@@ -2078,6 +2078,13 @@ fn try_serialize_shape_control<S: crate::storage::Storage>(
     storage: &S,
 ) -> Result<(), S::Error> {
     let (common, drawing, caption, component_id, detail_tag) = match shape {
+        ShapeObject::Rectangle(v) if v.text_art_record.is_some() => (
+            &v.common,
+            &v.drawing,
+            &v.drawing.caption,
+            tags::SHAPE_TEXT_ART_ID,
+            tags::HWPTAG_SHAPE_COMPONENT_TEXTART,
+        ),
         ShapeObject::Line(v) => (
             &v.common,
             &v.drawing,
@@ -2224,6 +2231,9 @@ fn write_shape_detail<W: std::io::Write>(
             }
         }
         ShapeObject::Rectangle(rect) => {
+            if let Some(text_art) = &rect.text_art_record {
+                return w.write_bytes(text_art);
+            }
             w.write_u8(rect.round_rate)?;
             for i in 0..4 {
                 w.write_i32(rect.x_coords[i])?;
@@ -2316,7 +2326,7 @@ fn group_container_component_data(
                     tags::SHAPE_LINE_ID
                 }
             }
-            ShapeObject::Rectangle(_) => tags::SHAPE_RECT_ID,
+            ShapeObject::Rectangle(rect) => rectangle_component_id(rect),
             ShapeObject::Ellipse(_) => tags::SHAPE_ELLIPSE_ID,
             ShapeObject::Arc(_) => tags::SHAPE_ARC_ID,
             ShapeObject::Polygon(_) => tags::SHAPE_POLYGON_ID,
@@ -2340,6 +2350,15 @@ fn group_container_component_data(
     w.write_u32(group.common.instance_id).unwrap();
     data.extend_from_slice(&w.into_bytes());
     data
+}
+
+/// 글맵시는 사각형 자리로 읽었어도 글맵시로 쓴다.
+fn rectangle_component_id(rect: &crate::model::shape::RectangleShape) -> u32 {
+    if rect.text_art_record.is_some() {
+        tags::SHAPE_TEXT_ART_ID
+    } else {
+        tags::SHAPE_RECT_ID
+    }
 }
 
 /// 그룹 자식 개체 직렬화 (CTRL_HEADER 없이 SHAPE_COMPONENT + 도형별 태그)
@@ -2433,17 +2452,21 @@ fn serialize_group_child_records(
                 tag_id: tags::HWPTAG_SHAPE_COMPONENT,
                 level: comp_level,
                 size: 0,
-                data: serialize_drawing_shape_component(tags::SHAPE_RECT_ID, &rect.drawing, false),
+                data: serialize_drawing_shape_component(
+                    rectangle_component_id(rect),
+                    &rect.drawing,
+                    false,
+                ),
             });
             serialize_text_box_if_present(&rect.drawing, type_level, records);
             let mut w = ByteWriter::new();
-            w.write_u8(rect.round_rate).unwrap();
-            for i in 0..4 {
-                w.write_i32(rect.x_coords[i]).unwrap();
-                w.write_i32(rect.y_coords[i]).unwrap();
-            }
+            write_shape_detail(child, &mut w).unwrap();
             records.push(Record {
-                tag_id: tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE,
+                tag_id: if rect.text_art_record.is_some() {
+                    tags::HWPTAG_SHAPE_COMPONENT_TEXTART
+                } else {
+                    tags::HWPTAG_SHAPE_COMPONENT_RECTANGLE
+                },
                 level: type_level,
                 size: 0,
                 data: w.into_bytes(),

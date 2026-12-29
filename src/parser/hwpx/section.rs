@@ -5291,6 +5291,7 @@ fn parse_shape_object(
             round_rate: object_ids.round_rate,
             x_coords,
             y_coords,
+            text_art_record: None,
         }),
         b"ellipse" => ShapeObject::Ellipse(EllipseShape {
             common,
@@ -5375,6 +5376,7 @@ fn parse_shape_object(
             round_rate: object_ids.round_rate,
             x_coords,
             y_coords,
+            text_art_record: None,
         }),
     };
 

@@ -113,6 +113,7 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
             | tags::HWPTAG_SHAPE_COMPONENT_POLYGON
             | tags::HWPTAG_SHAPE_COMPONENT_CURVE
             | tags::HWPTAG_SHAPE_COMPONENT_PICTURE
+            | tags::HWPTAG_SHAPE_COMPONENT_TEXTART
                 if record.level <= base_level + 1 =>
             {
                 shape_tag_id = Some(record.tag_id);
@@ -309,6 +310,7 @@ pub(crate) fn parse_gso_control(ctrl_data: &[u8], child_records: &[Record]) -> C
             let mut rect = RectangleShape::default();
             rect.common = common;
             rect.drawing = drawing;
+            rect.text_art_record = text_art_record(shape_tag_id, shape_tag_data);
             ShapeObject::Rectangle(rect)
         }
     };
@@ -795,7 +797,8 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
                 | tags::HWPTAG_SHAPE_COMPONENT_ARC
                 | tags::HWPTAG_SHAPE_COMPONENT_POLYGON
                 | tags::HWPTAG_SHAPE_COMPONENT_CURVE
-                | tags::HWPTAG_SHAPE_COMPONENT_PICTURE => {
+                | tags::HWPTAG_SHAPE_COMPONENT_PICTURE
+                | tags::HWPTAG_SHAPE_COMPONENT_TEXTART => {
                     shape_tag_id = Some(record.tag_id);
                     shape_tag_data = &record.data;
                     break;
@@ -939,6 +942,7 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
             _ => {
                 let mut rect = RectangleShape::default();
                 rect.drawing = child_drawing;
+                rect.text_art_record = text_art_record(shape_tag_id, shape_tag_data);
                 ShapeObject::Rectangle(rect)
             }
         };
@@ -947,6 +951,11 @@ fn parse_container_children(child_records: &[Record], depth: u32) -> Vec<ShapeOb
     }
 
     children
+}
+
+/// 글맵시는 그리지 못해도 레코드 원문을 들고 있다가 저장할 때 되돌려 쓴다.
+fn text_art_record(shape_tag_id: Option<u16>, data: &[u8]) -> Option<Vec<u8>> {
+    (shape_tag_id == Some(tags::HWPTAG_SHAPE_COMPONENT_TEXTART)).then(|| data.to_vec())
 }
 
 /// 그림 개체 파싱

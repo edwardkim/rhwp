@@ -1593,6 +1593,7 @@ impl DocumentCore {
                 round_rate: 0,
                 x_coords: [0, w_i, w_i, 0],
                 y_coords: [0, 0, h_i, h_i],
+                text_art_record: None,
             }),
         };
 
