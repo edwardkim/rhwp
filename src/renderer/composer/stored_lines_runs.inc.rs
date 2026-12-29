@@ -710,14 +710,20 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
             .position(|&c| all_default_lang || detect_lang_category(c) != 0);
         let initial_lang = first_other
             .map(|index| (index, detect_lang_category(chars[index])))
-            // 뒤쪽 기호는 한글보다 앞선 머리 구두점의 언어를 정하지 않는다. 한/글 2020 은
-            // `- 이러한 … 제․개정이` 의 `- ` 를 기호 없는 줄의 `- ` 와 같은 한글 글꼴로 놓는다
-            // (문서 이슈 #866 113쪽). 머리가 공백뿐인 줄은 확인한 인쇄본이 없어 그대로 둔다.
+            // 한글 목록의 하이픈은 뒤의 기호 유무와 무관하게 본문 폭을 쓴다.
+            // <그림 Ⅱ-2>처럼 참조를 여는 괄호까지 한글 폭으로 묶지는 않는다.
             .filter(|&(index, lang)| {
-                let head = chars[..index].iter().take_while(|&&c| is_lang_neutral(c));
-                lang != SYMBOL_LANG
-                    || head.clone().count() == index
-                    || head.clone().all(|c| c.is_whitespace())
+                if lang != SYMBOL_LANG {
+                    return true;
+                }
+                let head = &chars[..index];
+                let neutral = head.iter().take_while(|&&c| is_lang_neutral(c)).count();
+                neutral == index
+                    || !head[..neutral]
+                        .iter()
+                        .copied()
+                        .filter(|c| !c.is_whitespace())
+                        .eq(['-'])
             })
             .map_or(0, |(_, lang)| lang);
 

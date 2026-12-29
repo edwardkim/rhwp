@@ -243,3 +243,31 @@ fn docs_875_cell_logo_sits_between_the_lines_it_splits() {
     }
     assert!(seen > 0, "183쪽에 로고가 든 칸이 없다");
 }
+
+/// 한글 2020 인쇄본의 참조 번호 시작 x·y(pt). 앞의 여는 괄호 폭이 바뀌면 3~6px 밀린다.
+#[test]
+fn docs_875_reference_numbers_keep_their_position_after_opening_brackets() {
+    let core = open();
+    for (number, prefix, x_pt, y_pt) in [
+        (29, "Ⅱ-", 154.44, 150.16),
+        (91, "Ⅴ-", 378.72, 206.80),
+        (96, "Ⅴ-", 134.04, 510.40),
+        (106, "Ⅴ-", 364.20, 445.72),
+    ] {
+        let tree = page(&core, number);
+        let expected = (x_pt * 96.0 / 72.0, y_pt * 96.0 / 72.0);
+        let starts = pick(&tree.root, |node| match &node.node_type {
+            RenderNodeType::TextRun(run)
+                if run.text.starts_with(prefix) && (node.bbox.y - expected.1).abs() <= 2.0 =>
+            {
+                Some(node.bbox.x)
+            }
+            _ => None,
+        });
+        assert!(
+            starts.iter().any(|x| (x - expected.0).abs() <= 1.0),
+            "{number}쪽 {prefix} 기대 x {}, 실제 {starts:?}",
+            expected.0
+        );
+    }
+}
