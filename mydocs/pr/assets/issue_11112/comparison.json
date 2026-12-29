@@ -1,5 +1,5 @@
 {
-  "base_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+  "base_source": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe",
   "candidate_source": "08333008f0d2b9bd4fbecf5a59366bb0945b7665",
   "pages": 6,
   "dpi": 96,
@@ -10,12 +10,12 @@
   "input": {
     "path": "samples/hwpx/korean-public-institutions/chungbuk-childcare-schedule-2026.hwpx",
     "sha256": "6a9a14ff62f383e1bddc198a1b57dba2afb0a51d8e17bde564bf44dec18d17ca",
-    "revision": "61eb762bc342798ad39dec29cc2dc9d4987badc9"
+    "revision": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe"
   },
   "reference_pdf": {
     "path": "pdf/hwpx/korean-public-institutions/chungbuk-childcare-schedule-2026-hwpx-2020.pdf",
     "sha256": "e01ba0b29d88e548a7c135ad8dd90ad095bc2c027220a480af179b1849004924",
-    "revision": "61eb762bc342798ad39dec29cc2dc9d4987badc9"
+    "revision": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe"
   },
   "reference_metadata": {
     "creator": "Hwp 2020 11.0.0.9172",
@@ -69,7 +69,7 @@
       },
       "backend": "native-skia",
       "baseline_producer": {
-        "binary_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0"
+        "binary_sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
       },
       "candidate_producer": {
         "binary_sha256": "1711bdea02b716726b664a58d4efeacf17fdd0e4bac7d80958b69fd6b427695c"
@@ -482,7 +482,7 @@
           },
           {
             "name": "rhwp_bg.wasm",
-            "sha256": "63e8587657e16f4461d25306b64108a9e79de327fd79a0142be89f4e20d55e29"
+            "sha256": "b201f2f111c9273ada706234f8523060e9d2dbecf56e24fc8cf1b1e2a5252f6e"
           }
         ]
       },
@@ -552,6 +552,20 @@
       ]
     }
   ],
+  "standalone_provenance": {
+    "baseline": {
+      "revision": "00760157ba0ecaeef5ccdbd3857438ebd6e03cfe",
+      "binary_sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150",
+      "input_sha256": "6a9a14ff62f383e1bddc198a1b57dba2afb0a51d8e17bde564bf44dec18d17ca",
+      "png_sha256": "bf77af99708f29fc704abaad6564d7285e7bc963ad677176eadcc2c978e69cad",
+      "pdf_sha256": "2da931db290fecb40e36cb8a3960196d1893dc19eebab1353ef8b5363247cb6e"
+    },
+    "candidate": {
+      "revision": "08333008f0d2b9bd4fbecf5a59366bb0945b7665",
+      "binary_sha256": "1711bdea02b716726b664a58d4efeacf17fdd0e4bac7d80958b69fd6b427695c",
+      "input_sha256": "6a9a14ff62f383e1bddc198a1b57dba2afb0a51d8e17bde564bf44dec18d17ca"
+    }
+  },
   "standalone_png": {
     "baseline": {
       "path": "mydocs/pr/assets/issue_11112/standalone/baseline-p001.png",
@@ -563,5 +577,10 @@
       "sha256": "0aaccf0204f2b3e82cf443c82ebd1ba38566dcbd4878d55570a8c66469cd1b3e",
       "bytes": 259036
     }
+  },
+  "baseline_wasm_auxiliary_analysis": {
+    "native_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+    "native_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0",
+    "scope": "note-structure diagnostics only; all WASM pixels produced by the 00760157 release WASM"
   }
 }
