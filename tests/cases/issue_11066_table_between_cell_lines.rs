@@ -27,7 +27,8 @@ fn issue_11066_line_break_reserves_nested_table_once() {
             RenderNodeType::TextRun(run) if run.text.contains("이용목적 및 보유") => {
                 assert!(bands.label_end.replace(bottom).is_none());
             }
-            RenderNodeType::TextRun(run) if run.text.contains("정보주체는 개인정보 수집") => {
+            RenderNodeType::TextRun(run) if run.text.contains("정보주체는 개인정보 수집") =>
+            {
                 assert!(bands.note_top.replace(top).is_none());
             }
             _ => {}
