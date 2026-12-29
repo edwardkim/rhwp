@@ -64,6 +64,7 @@ mod tac_host_end;
 pub(crate) use stored_zero_origin::SavedZeroOriginWitness;
 pub(super) mod unit_diagnostics;
 mod wrapper_cell_viewport;
+pub(super) use stored_mixed_opening_frame::StoredMixedOpeningCellFrame;
 pub(super) use stored_nested_host_flow::StoredNestedHostFlow;
 
 use super::super::composer::{
