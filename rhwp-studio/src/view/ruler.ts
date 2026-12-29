@@ -253,9 +253,13 @@ export class Ruler {
     const dpr = window.devicePixelRatio || 1;
     const scrollX = this.viewportManager.getScrollX();
     const scrollY = this.viewportManager.getScrollY();
+    const scrollRange = Math.max(0, this.container.scrollWidth - this.container.clientWidth);
     this.syncCanvasSize(dpr);
     this.drawHorizontal(dpr, scrollX);
     this.drawVertical(dpr, scrollY);
+    // #6821 합성기가 먼저 이동시킨 거리만 보정한다. 핀과 눈금의 기준은 이 그림의 X다.
+    this.hCanvas.style.setProperty('--ruler-scroll-range', `${scrollRange}px`);
+    this.hCanvas.style.setProperty('--ruler-painted-x', `${scrollX}px`);
     this.paintedScrollX = scrollX;
     this.paintedScrollY = scrollY;
   }
