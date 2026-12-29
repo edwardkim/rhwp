@@ -1153,6 +1153,7 @@ fn matrix_textbox_lines_overflow_height(para: &Paragraph, available_height: f64,
 enum MatrixTextboxReflow {
     None,
     All,
+    ExpandedGroup,
     WiderParagraphs,
 }
 
@@ -1183,17 +1184,19 @@ fn matrix_textbox_reflow(
     // Y-only 축소(sy<1, sx≈1)는 저장 줄의 가로폭을 바꾸지 않는다. groupLevel>0 만으로
     // 재래핑하면 행정업무운영편람 바탕쪽 "업무관리시스템"처럼 저장 1글자×7줄이
     // 가용 폭(lastWidth 2374 HU) 기준 2글자 줄로 합쳐져 세로 제목이 깨진다.
-    // 묶음 자식이 가로로 줄거나 늘면 저장 줄 폭과 실제 폭이 달라 현재 폭으로 다시 나눈다(#10858).
-    let width_rescaled_group_child =
-        sa.group_level > 0 && sa.render_sx > 0.0 && (sa.render_sx < 0.99 || sa.render_sx > 1.01);
-    // 가로 배율 변화와 높이 초과는 기존처럼 글상자 전체에서 판단한다.
-    if width_rescaled_group_child
+    // 축소와 높이 초과는 기존처럼 글상자 전체에서 판단한다.
+    let width_compressed_group_child =
+        sa.group_level > 0 && sa.render_sx > 0.0 && sa.render_sx < 0.99;
+    if width_compressed_group_child
         || text_box.paragraphs.iter().any(|para| {
             matrix_textbox_lines_need_reflow(para)
                 && matrix_textbox_lines_overflow_height(para, available_height, dpi)
         })
     {
         return MatrixTextboxReflow::All;
+    }
+    if sa.group_level > 0 && sa.render_sx > 1.01 {
+        return MatrixTextboxReflow::ExpandedGroup;
     }
     // 명시된 틀의 실제 문단 폭이 커진 경우만 해당 문단을 다시 나눈다.
     // curSz가 0인 바탕쪽 제목은 저장 줄이 우선이다(#5947).
@@ -4293,6 +4296,14 @@ impl LayoutEngine {
             match matrix_scope {
                 MatrixTextboxReflow::None => false,
                 MatrixTextboxReflow::All => true,
+                MatrixTextboxReflow::ExpandedGroup => {
+                    // #10858 확대만으로 목록의 저장 원점을 0으로 바꾸면 한 줄짜리
+                    // 항목과 이어지는 줄의 내어쓰기가 달라진다(#848).
+                    let style = styles.para_styles.get(para.para_shape_id as usize);
+                    para.line_segs.iter().all(|row| row.column_start == 0)
+                        || ParagraphBox::content_for_style(inner_area.width, style, self.dpi)
+                            .origin_is_derivable()
+                }
                 MatrixTextboxReflow::WiderParagraphs => {
                     // #10858 실제 재조판과 같은 4 HU 격자와 문단 여백을 적용한다.
                     let style = styles.para_styles.get(para.para_shape_id as usize);
@@ -4304,8 +4315,6 @@ impl LayoutEngine {
                 }
             }
         };
-        let reflows_matrix_lines = !matches!(matrix_scope, MatrixTextboxReflow::None)
-            && text_box.paragraphs.iter().any(reflow_matrix_paragraph);
         // [#9076] 안내문을 넣고 나눈 개체 줄도 같은 사전 단계에서 이 글상자 폭으로 다시 나눈다.
         let reflows_hidden_guide_rows = text_direction == 0
             && inner_area.width > 0.0
@@ -4452,6 +4461,16 @@ impl LayoutEngine {
                     Some(Some((row.segment_width, row.vertical_pos)))
                 })
                 .is_some();
+        // #10858 확대 시 HWPX의 여러 문단을 함께 실측하는 경로가 우선이다.
+        // 일부만 다시 나누면 감추기 제어가 있는 문단만 옛 폭의 저장 줄로 남는다.
+        // 축소·높이 초과는 이 전용 경로보다 먼저 처리하던 순서를 유지한다.
+        let reflows_matrix_lines = match matrix_scope {
+            MatrixTextboxReflow::None => false,
+            MatrixTextboxReflow::All => text_box.paragraphs.iter().any(reflow_matrix_paragraph),
+            MatrixTextboxReflow::ExpandedGroup | MatrixTextboxReflow::WiderParagraphs => {
+                !remeasure_expanded_group && text_box.paragraphs.iter().any(reflow_matrix_paragraph)
+            }
+        };
         let refolded_leaders = (text_direction == 0
             && self.profile.get().hwp5_stored_pagination_layout()
             && !self.profile.get().session_edited()

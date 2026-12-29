@@ -29248,6 +29248,9 @@ impl LayoutEngine {
             && row > cut.start_row
             && !cut.end_cut.is_empty()
             && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            // [#7140] 자식 표가 제목행을 다시 그리면 선언 높이만으로
+            // 끝줄 아래의 여백을 더 예약하지 않고 기존 조각 계산에 맡긴다.
+            && (!table.repeat_header || table.leading_header_rows().is_empty())
             && self
                 .row_plain_restart_capacity_cut(table, row, styles)
                 .as_deref()

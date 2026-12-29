@@ -47,15 +47,18 @@ pub(crate) fn stored_anchor_successor_rewinds(
     para: &Paragraph,
     next: &Paragraph,
 ) -> bool {
-    // #11077 HWPX에서도 다음 표가 새 쪽 첫 줄에서 시작하면 앞 표 뒤에
-    // 같은 쪽의 표 간격을 남기지 않는다. 편집본과 합성 줄은 제외한다.
+    use crate::model::control::Control;
+
+    // #11077 HWPX에서 단독 인라인 표는 저장 줄을 따라 새 쪽에서 시작한다.
+    // #9618 자리차지 표는 앵커 줄만 되감겨도 표 사이 간격을 보존해야 한다.
     (profile.hwp5_stored_pagination_layout()
         || (profile.hwpx_stored_layout()
             && profile.hwpx_container()
-            && next
-                .line_segs
-                .first()
-                .is_some_and(|line| line.vertical_pos == 0)))
+            && matches!(
+                (next.line_segs.as_slice(), next.controls.as_slice()),
+                ([line], [Control::Table(table)])
+                    if line.vertical_pos == 0 && table.common.treat_as_char
+            )))
         && !profile.session_edited()
         && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
