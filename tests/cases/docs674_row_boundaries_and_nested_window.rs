@@ -16,6 +16,7 @@ use rhwp::DocumentCore;
 
 const PLAN: &str = "samples/docs674/water_industry_plan.hwp";
 const LICENSES: &str = "samples/docs674/exemption_license_table.hwp";
+const WINDOWS: &str = "samples/table_scattered_header_rowbreak.hwp";
 const PROPOSAL: &str = "samples/docs674/labor_trend_proposal.hwp";
 
 fn open(path: &str, pages: u32) -> DocumentCore {
@@ -123,8 +124,12 @@ fn docs674_row_closed_by_a_rounded_frame_is_not_reopened() {
     let last_row = first.cells.iter().map(|(row, _, _)| *row).max().unwrap();
     assert_eq!(last_row, 11);
     let second = page(&core, 1);
-    // 제목 행(0)은 되풀이되고 본문은 행 12 에서 시작한다.
-    let opening: Vec<_> = second.cells.iter().filter(|(row, _, _)| *row > 1).collect();
+    // 제목 행(0)은 되풀이된다. 걸친 칸을 빼면 본문은 행 12 에서 시작한다.
+    let opening: Vec<_> = second
+        .cells
+        .iter()
+        .filter(|(row, span, _)| *row > 0 && *span == 1)
+        .collect();
     assert_eq!(opening.iter().map(|(row, _, _)| *row).min(), Some(12));
     // 첫 본문 행의 위아래 괘선은 인쇄본 160.6, 247.6 이다.
     let head = opening.iter().find(|(row, _, _)| *row == 12).unwrap().2;
@@ -135,6 +140,23 @@ fn docs674_row_closed_by_a_rounded_frame_is_not_reopened() {
         .map(|(_, _, at)| at.y)
         .fold(f64::MAX, f64::min);
     assert!((next - 247.6).abs() <= 2.0, "{next}");
+}
+
+/// 반례: 저장 상자가 똑같이 1px 모자라도 그 행에 글자가 있으면 행은 통째로 다음 쪽에서 시작한다.
+#[test]
+fn docs674_short_frame_moves_a_row_with_text() {
+    let core = open(WINDOWS, 52);
+    let closing = page(&core, 37);
+    assert!(closing.lines.iter().all(|(text, _)| text != "KS F 2278"));
+    closing.assert_baselines(&[("KS F 10140-1", 1065.8)]);
+    // 다음 쪽에서는 되풀이한 제목 행 바로 아래에 놓인다.
+    let next = page(&core, 38);
+    let opening = next
+        .lines
+        .iter()
+        .find(|(text, _)| text == "KS F 2278")
+        .unwrap();
+    assert!((opening.1 - 113.4).abs() <= 2.0, "{opening:?}");
 }
 
 fn attribute(node: roxmltree::Node<'_, '_>, name: &str) -> f64 {
