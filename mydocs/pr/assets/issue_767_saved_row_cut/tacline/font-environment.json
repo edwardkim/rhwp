@@ -1,0 +1,14 @@
+{
+ "id": "hwp2020-print-767-tacline",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "#신명조": "NotoSansKR-Regular",
+  "굴림": "Gulim",
+  "바탕": "Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim"
+ ]
+}
