@@ -898,6 +898,114 @@ struct PartialRowGeometry {
     resolved_row_heights: Vec<f64>,
 }
 
+/// 셀 조각의 빈 문단 소유 프로브(#11046 E3). `layout_partial_table_cells`의
+/// 클로저 군집을 캡처→필드로 옮긴 것으로, 판정 본문은 치환 외 무변경.
+pub(super) struct CellEmptyParagraphProbe {
+    pub(super) empty_paragraphs: Vec<bool>,
+    empty_owners: Option<Vec<bool>>,
+    pub(super) whole_cell_cut: bool,
+    cut_units: Option<(usize, usize)>,
+}
+
+impl CellEmptyParagraphProbe {
+    /// 글자 없이 비글자처럼 취급 개체만 든 빈 문단은 빈 줄을 소유하지 않아도 이
+    /// 조각에 그 개체 유닛이 있으면 이 조각이 문단을 소유한다. 빈 줄 소유만 보면
+    /// 개체가 어느 조각에서도 그려지지 않고(행이 쪽을 넘어 나뉘거나 여러 행을
+    /// 차지하는 칸), 소유하지 않은 채 그리면 칸 내용 높이·정렬에서 빠진다.
+    fn control_owned_empty_paragraph(
+        &self,
+        engine: &LayoutEngine,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        pi: usize,
+    ) -> bool {
+        self.empty_paragraphs[pi]
+            && !self.empty_owners.as_ref().is_none_or(|owners| owners[pi])
+            && self.cut_units.is_some_and(|(su, eu)| {
+                engine.cell_cut_contains_non_inline_control_units(cell, table, styles, su, eu, pi)
+            })
+    }
+
+    fn whole_cell_shape_paragraph(&self, cell: &Cell, pi: usize) -> bool {
+        self.empty_paragraphs[pi]
+            && self.whole_cell_cut
+            && unstored_shape_paragraph(&cell.paragraphs[pi])
+    }
+
+    /// 칸보다 긴 글 앞/뒤 중첩 표의 이어지는 행 유닛을 가진 조각은 빈 호스트 줄이
+    /// 없어도 그 문단을 소유해, 중첩 표를 그 행부터 이어 그린다.
+    fn overlay_rows_continue(
+        &self,
+        engine: &LayoutEngine,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        pi: usize,
+    ) -> bool {
+        let para = &cell.paragraphs[pi];
+        !para.controls.is_empty()
+            && para.controls.iter().all(|control| {
+                matches!(control, Control::Table(child)
+                    if engine.nested_table_takes_no_flow(cell, pi, child))
+            })
+            && self.cut_units.is_some_and(|(su, eu)| {
+                engine
+                    .nested_row_range_from_cut_units(cell, table, styles, su, eu, pi)
+                    .is_some()
+            })
+    }
+
+    fn owns_empty_paragraph(
+        &self,
+        engine: &LayoutEngine,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        pi: usize,
+    ) -> bool {
+        self.empty_paragraphs[pi]
+            && (self.empty_owners.as_ref().is_none_or(|owners| owners[pi])
+                || self.control_owned_empty_paragraph(engine, cell, table, styles, pi)
+                || self.whole_cell_shape_paragraph(cell, pi)
+                || self.overlay_rows_continue(engine, cell, table, styles, pi))
+    }
+
+    /// 개체로 소유한 빈 문단의 정렬 높이는 빈 줄과 개체 띠 중 큰 쪽이다.
+    /// 개체는 문단 원점에 오프셋으로 놓이고 빈 줄과 같은 띠를 차지한다.
+    /// 칸 전체 컷이 소유한 도형 문단도 같다 — 빈 줄만 세면 가운데 정렬 칸에서
+    /// 도형이 칸 높이의 절반쯤 아래로 밀린다.
+    fn control_owned_empty_paragraph_height(
+        &self,
+        engine: &LayoutEngine,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        pi: usize,
+        lines_h: f64,
+    ) -> f64 {
+        if self.control_owned_empty_paragraph(engine, cell, table, styles, pi)
+            || self.whole_cell_shape_paragraph(cell, pi)
+        {
+            lines_h.max(engine.calc_cell_wrap_objects_bottom_height(
+                std::slice::from_ref(&cell.paragraphs[pi]),
+                styles,
+            ))
+        } else {
+            lines_h
+        }
+    }
+}
+
+/// 병합 칸은 쪽 경계에 걸리지 않아도 칸 전체를 덮는 컷을 받는다. 그 컷은 칸을
+/// 나누지 않으므로, 저장 줄 없이 도형만 든 문단도 이 조각이 소유한다. 글앞/글뒤
+/// 도형만 든 문단은 빈 줄로 분류되는데 컷의 빈 줄 소유는 개체 문단을 세지 않아,
+/// 그 문단이 건너뛰어져 도형이 어느 조각에도 나오지 않고 가운데 정렬 내용 높이에서도
+/// 빠졌다. (#11046 E3: 캡처 없는 클로저의 모듈 fn 승격)
+fn unstored_shape_paragraph(para: &crate::model::paragraph::Paragraph) -> bool {
+    para.line_segs.is_empty() && para.controls.iter().any(|c| matches!(c, Control::Shape(_)))
+}
+
 /// 측정 결과가 해당 행을 블록 조각으로 소유하는지(#11046 3단계 3C 승격, 캡처 1개 → fn).
 fn measured_owns_block_row(measured_table: Option<&MeasuredTable>, row: usize) -> bool {
     measured_table.is_some_and(|measured| {
@@ -1311,39 +1419,17 @@ impl LayoutEngine {
             (x, para_y_before_compose)
         };
 
-        let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-        let super::super::equation::PaintParts {
-            layout_box,
-            color_str,
-            svg_content,
-        } = super::super::equation::paint_parts(eq, self.dpi);
-
-        let eq_node = RenderNode::new(
-            tree.next_id(),
-            RenderNodeType::Equation(EquationNode {
-                svg_content,
-                layout_box,
-                color_str,
-                color: eq.color,
-                font_size: font_size_px,
-                script: eq.script.clone(),
-                section_index: Some(section_index),
-                para_index: Some(para_index),
-                control_index: Some(ctrl_idx),
-                cell_index: Some(cell_idx),
-                cell_para_index: Some(cp_idx),
-                note_ref: None,
-            }),
-            BoundingBox::new(
-                crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                    .content_origin_x(eq_x, self.dpi),
-                eq_y,
-                hwpunit_to_px(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp,
-                    self.dpi,
-                ),
-                eq_h,
-            ),
+        let eq_node = self.build_cell_equation_node(
+            tree,
+            eq,
+            eq_x,
+            eq_y,
+            eq_h,
+            section_index,
+            Some(para_index),
+            ctrl_idx,
+            cell_idx,
+            cp_idx,
         );
         cell_node.children.push(eq_node);
     }
@@ -7170,6 +7256,49 @@ impl LayoutEngine {
         }
     }
 
+    /// #7032: 빈 문자열의 줄 구성은 의도적으로 줄을 생성하지 않는다.
+    /// 기존 빈 문단 적용 조건과 유닛 원장을 유지하며, 이 경로에서
+    /// 컷 정책이나 공통 줄 구성기를 변경하지 않는다. (#11046 E3 프로브 빌더)
+    fn build_cell_empty_paragraph_probe(
+        &self,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        cut_units: Option<(usize, usize)>,
+        stored_empty_line_advances: &[Option<f64>],
+    ) -> CellEmptyParagraphProbe {
+        let empty_paragraphs: Vec<bool> = cell
+            .paragraphs
+            .iter()
+            .enumerate()
+            .map(|(index, para)| {
+                cell.text_direction == 0
+                    && !self.profile.get().hwp3_layout()
+                    && para.text.is_empty()
+                    && (stored_empty_line_advances[index].is_some()
+                        || super::paragraph_layout::empty_no_lineseg_paragraph_metrics(
+                            para,
+                            styles,
+                            styles.para_styles.get(para.para_shape_id as usize),
+                            false,
+                            self.dpi,
+                        )
+                        .is_some())
+            })
+            .collect();
+        let empty_owners = cut_units
+            .filter(|_| empty_paragraphs.iter().any(|&empty| empty))
+            .map(|(su, eu)| self.cell_cut_empty_paragraph_owners(cell, table, styles, su, eu));
+        let whole_cell_cut = cut_units
+            .is_some_and(|(su, eu)| su == 0 && eu >= self.cell_units(cell, table, styles).len());
+        CellEmptyParagraphProbe {
+            empty_paragraphs,
+            empty_owners,
+            whole_cell_cut,
+            cut_units,
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -7705,93 +7834,13 @@ impl LayoutEngine {
             // #7032: 빈 문자열의 줄 구성은 의도적으로 줄을 생성하지 않는다.
             // 기존 빈 문단 적용 조건과 유닛 원장을 유지하며, 이 경로에서
             // 컷 정책이나 공통 줄 구성기를 변경하지 않는다.
-            let empty_paragraphs: Vec<bool> = cell
-                .paragraphs
-                .iter()
-                .enumerate()
-                .map(|(index, para)| {
-                    cell.text_direction == 0
-                        && !self.profile.get().hwp3_layout()
-                        && para.text.is_empty()
-                        && (stored_empty_line_advances[index].is_some()
-                            || super::paragraph_layout::empty_no_lineseg_paragraph_metrics(
-                                para,
-                                styles,
-                                styles.para_styles.get(para.para_shape_id as usize),
-                                false,
-                                self.dpi,
-                            )
-                            .is_some())
-                })
-                .collect();
-            let empty_owners = cut_units
-                .filter(|_| empty_paragraphs.iter().any(|&empty| empty))
-                .map(|(su, eu)| self.cell_cut_empty_paragraph_owners(cell, table, styles, su, eu));
-            // 글자 없이 비글자처럼 취급 개체만 든 빈 문단은 빈 줄을 소유하지 않아도 이
-            // 조각에 그 개체 유닛이 있으면 이 조각이 문단을 소유한다. 빈 줄 소유만 보면
-            // 개체가 어느 조각에서도 그려지지 않고(행이 쪽을 넘어 나뉘거나 여러 행을
-            // 차지하는 칸), 소유하지 않은 채 그리면 칸 내용 높이·정렬에서 빠진다.
-            let control_owned_empty_paragraph = |pi: usize| {
-                empty_paragraphs[pi]
-                    && !empty_owners.as_ref().is_none_or(|owners| owners[pi])
-                    && cut_units.is_some_and(|(su, eu)| {
-                        self.cell_cut_contains_non_inline_control_units(
-                            cell, table, styles, su, eu, pi,
-                        )
-                    })
-            };
-            // 병합 칸은 쪽 경계에 걸리지 않아도 칸 전체를 덮는 컷을 받는다. 그 컷은 칸을
-            // 나누지 않으므로, 저장 줄 없이 도형만 든 문단도 이 조각이 소유한다. 글앞/글뒤
-            // 도형만 든 문단은 빈 줄로 분류되는데 컷의 빈 줄 소유는 개체 문단을 세지 않아,
-            // 그 문단이 건너뛰어져 도형이 어느 조각에도 나오지 않고 가운데 정렬 내용 높이에서도
-            // 빠졌다.
-            let unstored_shape_paragraph = |para: &crate::model::paragraph::Paragraph| {
-                para.line_segs.is_empty()
-                    && para.controls.iter().any(|c| matches!(c, Control::Shape(_)))
-            };
-            let whole_cell_cut = cut_units.is_some_and(|(su, eu)| {
-                su == 0 && eu >= self.cell_units(cell, table, styles).len()
-            });
-            let whole_cell_shape_paragraph = |pi: usize| {
-                empty_paragraphs[pi]
-                    && whole_cell_cut
-                    && unstored_shape_paragraph(&cell.paragraphs[pi])
-            };
-            // 칸보다 긴 글 앞/뒤 중첩 표의 이어지는 행 유닛을 가진 조각은 빈 호스트 줄이
-            // 없어도 그 문단을 소유해, 중첩 표를 그 행부터 이어 그린다.
-            let overlay_rows_continue = |pi: usize| {
-                let para = &cell.paragraphs[pi];
-                !para.controls.is_empty()
-                    && para.controls.iter().all(|control| {
-                        matches!(control, Control::Table(child)
-                            if self.nested_table_takes_no_flow(cell, pi, child))
-                    })
-                    && cut_units.is_some_and(|(su, eu)| {
-                        self.nested_row_range_from_cut_units(cell, table, styles, su, eu, pi)
-                            .is_some()
-                    })
-            };
-            let owns_empty_paragraph = |pi: usize| {
-                empty_paragraphs[pi]
-                    && (empty_owners.as_ref().is_none_or(|owners| owners[pi])
-                        || control_owned_empty_paragraph(pi)
-                        || whole_cell_shape_paragraph(pi)
-                        || overlay_rows_continue(pi))
-            };
-            // 개체로 소유한 빈 문단의 정렬 높이는 빈 줄과 개체 띠 중 큰 쪽이다.
-            // 개체는 문단 원점에 오프셋으로 놓이고 빈 줄과 같은 띠를 차지한다.
-            // 칸 전체 컷이 소유한 도형 문단도 같다 — 빈 줄만 세면 가운데 정렬 칸에서
-            // 도형이 칸 높이의 절반쯤 아래로 밀린다.
-            let control_owned_empty_paragraph_height = |pi: usize, lines_h: f64| {
-                if control_owned_empty_paragraph(pi) || whole_cell_shape_paragraph(pi) {
-                    lines_h.max(self.calc_cell_wrap_objects_bottom_height(
-                        std::slice::from_ref(&cell.paragraphs[pi]),
-                        styles,
-                    ))
-                } else {
-                    lines_h
-                }
-            };
+            let empty_probe = self.build_cell_empty_paragraph_probe(
+                cell,
+                table,
+                styles,
+                cut_units,
+                &stored_empty_line_advances,
+            );
             // 셀 내 텍스트 높이 (분할 행이면 줄 범위 내만 계산)
             // spacing_before: 셀 첫 문단 제외, spacing_after: 셀 마지막 문단 제외
             let split_para_count = cell.paragraphs.len();
@@ -7874,7 +7923,7 @@ impl LayoutEngine {
                 is_in_split_row,
                 is_rowbreak_straddle,
                 &line_ranges,
-                &empty_paragraphs,
+                &empty_probe.empty_paragraphs,
                 split_para_count,
                 last_visible_line,
                 atomic_suffix_content_height,
@@ -7911,8 +7960,12 @@ impl LayoutEngine {
                 center_saved_spanning_cell,
                 enclosing_cell_ctx,
                 align_saved_opening_frame,
-                &owns_empty_paragraph,
-                &control_owned_empty_paragraph_height,
+                &|pi| empty_probe.owns_empty_paragraph(self, cell, table, styles, pi),
+                &|pi, lines_h| {
+                    empty_probe.control_owned_empty_paragraph_height(
+                        self, cell, table, styles, pi, lines_h,
+                    )
+                },
             );
             // 칸 속 표의 끝 행이 쪽 끝의 빈 띠까지 채운 조각은 그 표가 칸 상자를 정한다.
             // 상자에 나눌 여분이 없으므로 표를 담은 칸의 내용은 위끝에서 시작한다.
@@ -8093,8 +8146,9 @@ impl LayoutEngine {
                                 .iter()
                                 .any(|control| matches!(control, Control::Table(_)))
                         });
-                    if owns_empty_paragraph(i)
-                        || (!empty_paragraphs[i] && (s < e || selected_zero_width_table_fragment))
+                    if empty_probe.owns_empty_paragraph(self, cell, table, styles, i)
+                        || (!empty_probe.empty_paragraphs[i]
+                            && (s < e || selected_zero_width_table_fragment))
                     {
                         last_idx = i;
                     }
@@ -8104,18 +8158,8 @@ impl LayoutEngine {
                 cell.paragraphs.len().saturating_sub(1)
             };
 
-            let collapse_stored_wrap_spacers = self.profile.get().hwp5_stored_pagination_layout()
-                && !table.common.treat_as_char
-                && matches!(
-                    table.layout_page_break(),
-                    crate::model::table::TablePageBreak::RowBreak
-                )
-                && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
-                    p.controls
-                        .iter()
-                        .enumerate()
-                        .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-                });
+            let collapse_stored_wrap_spacers =
+                self.should_collapse_stored_wrap_spacers(table, cell);
             let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
             // 같은 저장 밴드 원점을 전체 셀과 현재 컷이 소유한 줄에 사용한다.
             // 첫 조각은 원래 leading band를 보존하고, 이어받기는 첫 소유 줄을
@@ -8421,12 +8465,15 @@ impl LayoutEngine {
                     crate::renderer::float_placement::NoOverlapSquarePlacer::default();
                 let mut no_overlap_topbottom_placer =
                     crate::renderer::float_placement::NoOverlapSquarePlacer::default();
-                if empty_paragraphs[cp_idx] && !owns_empty_paragraph(cp_idx) {
+                if empty_probe.empty_paragraphs[cp_idx]
+                    && !empty_probe.owns_empty_paragraph(self, cell, table, styles, cp_idx)
+                {
                     continue;
                 }
                 // 개체로 소유한 빈 문단의 그림은 조각 흐름 커서 대신 문단 원점과 제
                 // 오프셋에 놓는다 — 흐름 커서는 가로 자리가 다른 그림도 차례로 아래에 쌓는다.
-                let control_owned_empty = control_owned_empty_paragraph(cp_idx);
+                let control_owned_empty =
+                    empty_probe.control_owned_empty_paragraph(self, cell, table, styles, cp_idx);
                 // 저장 줄 없이 도형만 든 문단(직선 화살표 등). 줄 수가 0 이라 아래 판정들이
                 // "이 쪽 소속 아님"으로 읽는다.
                 let has_unstored_shape_ctrl = unstored_shape_paragraph(para);
@@ -8505,7 +8552,7 @@ impl LayoutEngine {
                 // `visible_non_inline_controls` 가 이미 구제한다.
                 let uncut_control_only_nested_table = (cut_units.is_none()
                     && (has_table_ctrl || has_picture_ctrl || has_unstored_shape_ctrl)
-                    || whole_cell_cut && has_unstored_shape_ctrl)
+                    || empty_probe.whole_cell_cut && has_unstored_shape_ctrl)
                     && para
                         .text
                         .chars()
@@ -8519,8 +8566,8 @@ impl LayoutEngine {
                     && nested_cursor_split.is_none()
                     && !visible_non_inline_controls
                     && !uncut_control_only_nested_table
-                    && !owns_empty_paragraph(cp_idx)
-                    && !overlay_rows_continue(cp_idx)
+                    && !empty_probe.owns_empty_paragraph(self, cell, table, styles, cp_idx)
+                    && !empty_probe.overlay_rows_continue(self, cell, table, styles, cp_idx)
                 {
                     continue;
                 }
@@ -8822,43 +8869,8 @@ impl LayoutEngine {
                 // RowBreak fragment에도 쓴다. 빈 paragraph의 image controls는 source
                 // char position이 같아도 HWP LINE_SEG가 각각의 flow slot을 보존한다.
                 let control_lines = composed.control_line_indices(para);
-                let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-                    if crate::renderer::para_has_no_stored_line_segs(para)
-                        && composed.lines.iter().all(|line| line.runs.is_empty())
-                        && crate::renderer::para_allows_unstored_tac_object_stack(para)
-                    {
-                        let style = styles.para_styles.get(para.para_shape_id as usize);
-                        let avail = (inner_width
-                            - style.map_or(0.0, |s| s.margin_left)
-                            - style.map_or(0.0, |s| s.margin_right))
-                        .max(0.0);
-                        let mut slots = Vec::new();
-                        crate::renderer::for_each_tac_object_stack_slot(
-                            para,
-                            self.dpi,
-                            Some(avail),
-                            |slot| slots.push(slot),
-                        );
-                        slots
-                    } else {
-                        Vec::new()
-                    };
-                let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-                    Vec::new()
-                } else {
-                    let style = styles.para_styles.get(para.para_shape_id as usize);
-                    let avail = (inner_width
-                        - style.map_or(0.0, |s| s.margin_left)
-                        - style.map_or(0.0, |s| s.margin_right))
-                    .max(0.0);
-                    crate::renderer::tac_object_stack_row_tops(
-                        para,
-                        self.dpi,
-                        Some(avail),
-                        styles,
-                        style,
-                    )
-                };
+                let (unstored_tac_rows, unstored_tac_row_tops) =
+                    self.collect_unstored_tac_rows(composed, para, styles, inner_width);
                 let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
                     let mut line_widths = vec![0.0f64; last.row + 1];
                     for slot in &unstored_tac_rows {
@@ -10758,13 +10770,7 @@ impl LayoutEngine {
         let is_first_part = start_row == 0 && !is_continuation && start_cut.is_empty();
         let is_last_part = end_row >= row_count && end_cut.is_empty();
         let (caption_height, caption_spacing) = if is_first_part || is_last_part {
-            let ch = self.calculate_caption_height(&table.caption, styles);
-            let cs = table
-                .caption
-                .as_ref()
-                .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
-                .unwrap_or(0.0);
-            (ch, cs)
+            self.caption_height_and_spacing(table, styles)
         } else {
             (0.0, 0.0)
         };

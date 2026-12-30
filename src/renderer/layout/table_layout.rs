@@ -6164,13 +6164,7 @@ impl LayoutEngine {
 
         let render_caption = should_render_table_caption(table);
         let (caption_height, caption_spacing) = if render_caption {
-            let ch = self.calculate_caption_height(&table.caption, styles);
-            let cs = table
-                .caption
-                .as_ref()
-                .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
-                .unwrap_or(0.0);
-            (ch, cs)
+            self.caption_height_and_spacing(table, styles)
         } else {
             (0.0, 0.0)
         };
@@ -9628,6 +9622,86 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 캡션 높이와 캡션 간격 계산(#11046 4단계 공통화) — 두 경로 토큰 동일 사본.
+    /// 렌더 조건 가드는 경로별 의미(일반: 렌더 여부, partial: 첫/마지막 조각)가 달라
+    /// 호출부에 남긴다.
+    pub(super) fn caption_height_and_spacing(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+    ) -> (f64, f64) {
+        let ch = self.calculate_caption_height(&table.caption, styles);
+        let cs = table
+            .caption
+            .as_ref()
+            .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
+            .unwrap_or(0.0);
+        (ch, cs)
+    }
+
+    /// 저장 wrap spacer 접기 판정(#11046 4단계 공통화) — 두 경로 토큰 동일 사본.
+    pub(super) fn should_collapse_stored_wrap_spacers(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+    ) -> bool {
+        self.profile.get().hwp5_stored_pagination_layout()
+            && !table.common.treat_as_char
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
+                p.controls
+                    .iter()
+                    .enumerate()
+                    .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
+            })
+    }
+
+    /// 저장 줄 없는 TAC 개체 스택의 슬롯과 줄 시작 y 수집(#11046 4단계 공통화).
+    /// 줄별 폭 합산은 두 경로의 소유 판별 출처가 달라 호출부에 남긴다.
+    pub(super) fn collect_unstored_tac_rows(
+        &self,
+        composed: &ComposedParagraph,
+        para: &crate::model::paragraph::Paragraph,
+        styles: &ResolvedStyleSet,
+        inner_width: f64,
+    ) -> (Vec<crate::renderer::TacObjectStackSlot>, Vec<f64>) {
+        let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
+            if crate::renderer::para_has_no_stored_line_segs(para)
+                && composed.lines.iter().all(|line| line.runs.is_empty())
+                && crate::renderer::para_allows_unstored_tac_object_stack(para)
+            {
+                let style = styles.para_styles.get(para.para_shape_id as usize);
+                let avail = (inner_width
+                    - style.map_or(0.0, |s| s.margin_left)
+                    - style.map_or(0.0, |s| s.margin_right))
+                .max(0.0);
+                let mut slots = Vec::new();
+                crate::renderer::for_each_tac_object_stack_slot(
+                    para,
+                    self.dpi,
+                    Some(avail),
+                    |slot| slots.push(slot),
+                );
+                slots
+            } else {
+                Vec::new()
+            };
+        let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
+            Vec::new()
+        } else {
+            let style = styles.para_styles.get(para.para_shape_id as usize);
+            let avail = (inner_width
+                - style.map_or(0.0, |s| s.margin_left)
+                - style.map_or(0.0, |s| s.margin_right))
+            .max(0.0);
+            crate::renderer::tac_object_stack_row_tops(para, self.dpi, Some(avail), styles, style)
+        };
+        (unstored_tac_rows, unstored_tac_row_tops)
+    }
+
     /// 저장 줄 없는 TAC 행·행 시작 y·줄별 TAC 폭 사전 계산(P6, #11046 2단계 이동).
     fn prepare_cell_tac_rows(
         &self,
@@ -9648,40 +9722,8 @@ impl LayoutEngine {
         // (`calc_para_lines_height`)과 문단 전진(`layout_composed_paragraph` 폴백)이 쓰는
         // 같은 합성 줄 구성에 놓는다. 같은 줄의 그림은 나란히, 가용 폭을 넘친 그림은
         // 다음 줄의 시작에 놓인다.
-        let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-            if crate::renderer::para_has_no_stored_line_segs(para)
-                && composed.lines.iter().all(|line| line.runs.is_empty())
-                && crate::renderer::para_allows_unstored_tac_object_stack(para)
-            {
-                let style = styles.para_styles.get(para.para_shape_id as usize);
-                let avail = (inner_area.width
-                    - style.map_or(0.0, |s| s.margin_left)
-                    - style.map_or(0.0, |s| s.margin_right))
-                .max(0.0);
-                let mut slots = Vec::new();
-                crate::renderer::for_each_tac_object_stack_slot(
-                    para,
-                    self.dpi,
-                    Some(avail),
-                    |slot| slots.push(slot),
-                );
-                slots
-            } else {
-                Vec::new()
-            };
-        // [#10114/#10774] 합성 줄별 시작 y(문단 원점 기준): 앞 줄들의 `높이 + leading`.
-        // 줄간격 100%(`leading = 0`)인 `#10114`에서는 빈틈없이 이어지고, 줄간격 > 100%인
-        // `#10774`에서는 한/글 출력과 같이 줄바꿈된 그림 줄 사이에도 문단 `leading`을 둔다.
-        let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-            Vec::new()
-        } else {
-            let style = styles.para_styles.get(para.para_shape_id as usize);
-            let avail = (inner_area.width
-                - style.map_or(0.0, |s| s.margin_left)
-                - style.map_or(0.0, |s| s.margin_right))
-            .max(0.0);
-            crate::renderer::tac_object_stack_row_tops(para, self.dpi, Some(avail), styles, style)
-        };
+        let (unstored_tac_rows, unstored_tac_row_tops) =
+            self.collect_unstored_tac_rows(composed, para, styles, inner_area.width);
         // 줄별 TAC 컨트롤 너비 합산: 각 TAC가 속한 줄을 판별하여 줄별 최대 너비 계산
         let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
             let mut line_widths = vec![0.0f64; last.row + 1];
@@ -11867,6 +11909,57 @@ impl LayoutEngine {
         }
     }
 
+    /// 셀 수식 arm의 EquationNode 조립(#11046 4단계 공통화).
+    /// 두 경로의 유일한 차이였던 para_index 공급원을 파라미터로 받는다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn build_cell_equation_node(
+        &self,
+        tree: &mut PageLayoutContext,
+        eq: &crate::model::control::Equation,
+        eq_x: f64,
+        eq_y: f64,
+        eq_h: f64,
+        section_index: usize,
+        para_index: Option<usize>,
+        ctrl_idx: usize,
+        cell_idx: usize,
+        cp_idx: usize,
+    ) -> RenderNode {
+        let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
+        let super::super::equation::PaintParts {
+            layout_box,
+            color_str,
+            svg_content,
+        } = super::super::equation::paint_parts(eq, self.dpi);
+        RenderNode::new(
+            tree.next_id(),
+            RenderNodeType::Equation(EquationNode {
+                svg_content,
+                layout_box,
+                color_str,
+                color: eq.color,
+                font_size: font_size_px,
+                script: eq.script.clone(),
+                section_index: Some(section_index),
+                para_index,
+                control_index: Some(ctrl_idx),
+                cell_index: Some(cell_idx),
+                cell_para_index: Some(cp_idx),
+                note_ref: None,
+            }),
+            BoundingBox::new(
+                crate::renderer::equation::inline_box::horizontal_metrics(eq)
+                    .content_origin_x(eq_x, self.dpi),
+                eq_y,
+                hwpunit_to_px(
+                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp,
+                    self.dpi,
+                ),
+                eq_h,
+            ),
+        )
+    }
+
     /// 셀 컨트롤 루프의 수식 arm — 글자처럼 인라인 배치(#11046 2단계 이동).
     #[allow(clippy::too_many_arguments)]
     fn layout_cell_inline_equation(
@@ -11914,40 +12007,17 @@ impl LayoutEngine {
             };
             let eq_y = para_y_before_compose;
 
-            let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-            let super::super::equation::PaintParts {
-                layout_box,
-                color_str,
-                svg_content,
-            } = super::super::equation::paint_parts(eq, self.dpi);
-
-            let eq_node = RenderNode::new(
-                tree.next_id(),
-                RenderNodeType::Equation(EquationNode {
-                    svg_content,
-                    layout_box,
-                    color_str,
-                    color: eq.color,
-                    script: eq.script.clone(),
-                    font_size: font_size_px,
-                    section_index: Some(section_index),
-                    para_index: table_meta.map(|(pi, _)| pi),
-                    control_index: Some(ctrl_idx),
-                    cell_index: Some(cell_idx),
-                    cell_para_index: Some(cp_idx),
-                    note_ref: None,
-                }),
-                BoundingBox::new(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                        .content_origin_x(eq_x, self.dpi),
-                    eq_y,
-                    hwpunit_to_px(
-                        crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                            .content_width_hwp,
-                        self.dpi,
-                    ),
-                    eq_h,
-                ),
+            let eq_node = self.build_cell_equation_node(
+                tree,
+                eq,
+                eq_x,
+                eq_y,
+                eq_h,
+                section_index,
+                table_meta.map(|(pi, _)| pi),
+                ctrl_idx,
+                cell_idx,
+                cp_idx,
             );
             cell_node.children.push(eq_node);
         }
@@ -13066,18 +13136,7 @@ impl LayoutEngine {
             })
         });
         self.cell_has_square_float.set(cell_square_float);
-        let collapse_stored_wrap_spacers = self.profile.get().hwp5_stored_pagination_layout()
-            && !table.common.treat_as_char
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
-            && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
-                p.controls
-                    .iter()
-                    .enumerate()
-                    .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-            });
+        let collapse_stored_wrap_spacers = self.should_collapse_stored_wrap_spacers(table, cell);
         // 셀 내 문단 + 컨트롤 통합 레이아웃
         // 같은 내용 컷에서 닫은 경계 줄의 전진으로 원본 viewport의
         // 좌표를 유지한다. 이 줄은 앞 조각에 속하므로 여기서는 다시 배치하지 않는다.
