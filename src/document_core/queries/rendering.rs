@@ -10111,7 +10111,14 @@ impl DocumentCore {
                                     outline_num_id,
                                 );
                                 if nid > 0 {
-                                    self.layout_engine.advance_numbering(nid, ps.para_level);
+                                    self.layout_engine.advance_numbering(
+                                        nid,
+                                        ps.para_level,
+                                        crate::renderer::layout::NumberingChain::of(
+                                            ps.head_type,
+                                            self.styles.numberings.get(usize::from(nid) - 1),
+                                        ),
+                                    );
                                 }
                             }
                         }

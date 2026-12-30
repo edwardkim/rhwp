@@ -401,7 +401,10 @@ impl Player {
         }
         let from = self.svg.len();
         // DIB(BMI+bits) → BMP 파일 포맷으로 래핑 → base64 data URL.
-        let data_url = dib_to_bmp_data_url(&bmp.bmi, &bmp.bits);
+        let data_url = bmp
+            .destination_keyed_rgba()
+            .and_then(|(width, height, rgba)| rgba_to_png_data_url(width, height, rgba))
+            .unwrap_or_else(|| dib_to_bmp_data_url(&bmp.bmi, &bmp.bits));
         let node = self.push_bitmap(bmp, &data_url);
         if let Some(pending) = &mut pending {
             pending.node = Some((from, node));
@@ -1060,6 +1063,16 @@ pub struct StrokeSpec {
     pub color: Option<String>,
     pub width: f32,
     pub width_kind: PenWidthKind,
+}
+
+/// 목적 색을 남길 픽셀이 투명한 RGBA 그림을 PNG data URL로 옮긴다.
+fn rgba_to_png_data_url(width: u32, height: u32, rgba: Vec<u8>) -> Option<String> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_raw(width, height, rgba)?
+        .write_to(&mut png, image::ImageFormat::Png)
+        .ok()?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+    Some(format!("data:image/png;base64,{b64}"))
 }
 
 /// DIB(BITMAPINFO + bits)를 BMP 파일 포맷으로 래핑한 후 PNG 로 변환하여 base64 data URL로 반환.

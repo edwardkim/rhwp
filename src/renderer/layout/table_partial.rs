@@ -7082,11 +7082,13 @@ impl LayoutEngine {
         // 별도 분할선이 꺼진 원본 표 프레임은 수집한 셀·구역 괘선을 쓴다.
         // 같은 표라도 열린 셀 변은 그대로 비고, 닫힌 변만 컷에서 이어진다.
         // 별도 분할선이 지정된 경우에는 아래에서 NONE을 포함해 덮어쓴다.
-        let [keep_source_top, keep_source_bottom] = table_border_style
-            .filter(|style| !style.break_cell_separate_line)
-            .map_or([false; 2], |style| {
-                [2, 3].map(|side| style.borders[side].line_type != BorderLineType::None)
-            });
+        // 아랫변은 표 프레임이 없어도 셀이 가진 선으로 닫는다(문서 #616 102쪽: 프레임 없는
+        // 어울림 표의 2020 Print 조각이 셀 아랫변으로 닫힌다). 열린 아랫변이 확인된 #6756·#6549
+        // 표는 별도 분할선 NONE 이 지정돼 있어 아래에서 연다.
+        let source_frame = table_border_style.filter(|style| !style.break_cell_separate_line);
+        let keep_source_top =
+            source_frame.is_some_and(|style| style.borders[2].line_type != BorderLineType::None);
+        let keep_source_bottom = source_frame.is_some();
         if is_continuation
             && !start_cut.is_empty()
             && header_rows.is_empty()
@@ -7137,7 +7139,7 @@ impl LayoutEngine {
             }
         }
 
-        // 원본 하단 프레임이 없는 Square 내부 컷은 완결한 자식 행의 변만 보존한다.
+        // 표 테두리 정의가 없는 Square 내부 컷은 완결한 자식 행의 변만 보존한다.
         if !is_last_part
             && !end_cut.is_empty()
             && !keep_source_bottom

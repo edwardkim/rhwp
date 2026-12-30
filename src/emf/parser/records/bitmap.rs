@@ -41,49 +41,114 @@ pub struct StretchDIBits {
     pub bits: Vec<u8>,
 }
 
+/// 목적 색을 보존하는 항등원을 가진 전송에서 원본 픽셀을 읽은 결과.
+struct NeutralPixels {
+    neutral: u8,
+    width: usize,
+    height: usize,
+    /// 위에서 아래로 놓은 원본 색(B, G, R).
+    pixels: Vec<[u8; 3]>,
+}
+
 impl StretchDIBits {
-    /// 목적 색 D가 무엇이든 D | 0 = D, D & 255 = D인 전송만 판별한다.
-    /// 모든 원본 픽셀이 항등원이면 확대·축소 후에도 목적 색이 그대로다.
-    pub(crate) fn preserves_destination(&self) -> bool {
+    /// D | 0 = D, D & 255 = D인 전송의 압축되지 않은 원본만 해석한다.
+    fn neutral_pixels(&self) -> Option<NeutralPixels> {
         let neutral = match self.raster_operation {
             0x00EE0086 => 0,   // SRCPAINT
             0x008800C6 => 255, // SRCAND
-            _ => return false,
+            _ => return None,
         };
-        let Some(header) = self.bmi.first_chunk::<40>() else {
-            return false;
-        };
+        let header = self.bmi.first_chunk::<40>()?;
         let size = read_u32(&header[..4]) as usize;
         let width = read_i32(&header[4..8]);
-        let height = read_i32(&header[8..12]).unsigned_abs() as usize;
-        // BITMAPINFOHEADER 계열의 압축되지 않은 직접 색상(BI_RGB)만 해석한다.
+        let stored_height = read_i32(&header[8..12]);
+        let height = stored_height.unsigned_abs() as usize;
+        // BITMAPINFOHEADER 계열의 압축되지 않은 색상(BI_RGB)만 해석한다.
         if !(40..=self.bmi.len()).contains(&size)
             || width <= 0
             || height == 0
             || u16::from_le_bytes([header[12], header[13]]) != 1
             || read_u32(&header[16..20]) != 0
         {
-            return false;
+            return None;
         }
-        let pixel_size = match u16::from_le_bytes([header[14], header[15]]) {
-            24 => 3,
-            32 => 4,
-            _ => return false,
+        let width = width as usize;
+        let depth = usize::from(u16::from_le_bytes([header[14], header[15]]));
+        // 색상표를 쓰는 깊이는 RGBQUAD 표가 온전히 있을 때만 읽는다(문서 #619 147쪽 막대 무늬:
+        // 1비트 SRCPAINT 뒤 4·8비트 SRCAND).
+        let palette: Vec<[u8; 3]> = match depth {
+            1 | 4 | 8 => {
+                let colors = match read_u32(&header[32..36]) as usize {
+                    0 => 1 << depth,
+                    used => used.min(1 << depth),
+                };
+                self.bmi
+                    .get(size..size + colors * 4)?
+                    .chunks_exact(4)
+                    .map(|quad| [quad[0], quad[1], quad[2]])
+                    .collect()
+            }
+            24 | 32 => Vec::new(),
+            _ => return None,
         };
-        let Some(row_bytes) = (width as usize).checked_mul(pixel_size) else {
-            return false;
-        };
-        let Some(stride) = row_bytes.checked_next_multiple_of(4) else {
-            return false;
-        };
-        let rows = self.bits.chunks_exact(stride);
-        // 24비트 행 끝의 패딩과 32비트 픽셀의 상위 바이트는 색상이 아니다.
-        rows.len() >= height
-            && rows.take(height).all(|row| {
-                row[..row_bytes]
-                    .chunks_exact(pixel_size)
-                    .all(|pixel| pixel[..3] == [neutral; 3])
-            })
+        let row_bytes = width.checked_mul(depth)?.div_ceil(8);
+        let stride = row_bytes.checked_next_multiple_of(4)?;
+        let mut rows: Vec<&[u8]> = self.bits.chunks_exact(stride).take(height).collect();
+        if rows.len() < height {
+            return None;
+        }
+        if stored_height > 0 {
+            rows.reverse();
+        }
+        let mut pixels = Vec::with_capacity(width * height);
+        for row in rows {
+            // 24비트 행 끝의 패딩과 32비트 픽셀의 상위 바이트는 색상이 아니다.
+            if palette.is_empty() {
+                pixels.extend(
+                    row[..row_bytes]
+                        .chunks_exact(depth / 8)
+                        .map(|pixel| [pixel[0], pixel[1], pixel[2]]),
+                );
+                continue;
+            }
+            for x in 0..width {
+                let bit = x * depth;
+                let index = (row[bit / 8] >> (8 - depth - bit % 8)) & ((1u16 << depth) - 1) as u8;
+                pixels.push(*palette.get(usize::from(index))?);
+            }
+        }
+        Some(NeutralPixels {
+            neutral,
+            width,
+            height,
+            pixels,
+        })
+    }
+
+    /// 모든 원본 픽셀이 항등원이면 확대·축소 후에도 목적 색이 그대로다.
+    pub(crate) fn preserves_destination(&self) -> bool {
+        self.neutral_pixels().is_some_and(|source| {
+            source
+                .pixels
+                .iter()
+                .all(|pixel| *pixel == [source.neutral; 3])
+        })
+    }
+
+    /// 항등원 픽셀은 목적 색을 남기므로 투명, 나머지는 원본 색으로 옮긴 RGBA.
+    /// 항등원이 하나도 없으면 투명 처리가 필요 없어 None이다.
+    pub(crate) fn destination_keyed_rgba(&self) -> Option<(u32, u32, Vec<u8>)> {
+        let source = self.neutral_pixels()?;
+        let neutral = [source.neutral; 3];
+        if !source.pixels.contains(&neutral) {
+            return None;
+        }
+        let rgba = source
+            .pixels
+            .iter()
+            .flat_map(|&[b, g, r]| [r, g, b, if [b, g, r] == neutral { 0 } else { 255 }])
+            .collect();
+        Some((source.width as u32, source.height as u32, rgba))
     }
 }
 

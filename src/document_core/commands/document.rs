@@ -41,6 +41,7 @@ use std::collections::HashMap;
 
 type ManagedLineCachePlan = Vec<(usize, Vec<Paragraph>)>;
 
+mod renumbered_outline_flow;
 mod reparsed_split_cache;
 #[path = "stored_body_frames.rs"]
 mod stored_body_frames;
@@ -493,6 +494,7 @@ impl DocumentCore {
         crate::renderer::layout::assign_numbering_markers(&mut document.sections, &styles);
         // [#9379] 글꼴에 어울리는 줄 높이를 적용하지 않고 저장된 줄의 세로 치수를 먼저 고친다.
         font_line_height::refresh_stale_font_line_heights(&mut document);
+        renumbered_outline_flow::refresh(&mut document, &styles, DEFAULT_DPI);
         Self::reflow_zero_height_paragraphs(
             &mut document,
             &styles,

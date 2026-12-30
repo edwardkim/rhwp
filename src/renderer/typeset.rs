@@ -1161,6 +1161,115 @@ fn stored_terminal_tac_reset_prefix(
         })
 }
 
+/// 글줄로 시작한 문단이 뒤 줄마다 글자처럼 취급한 표 하나씩을 두고, 첫 표 줄만 다음 쪽 맨
+/// 위로 되감겼는가. 앞 글줄은 저장 원점대로 앞 쪽 끝에 남는다(문서 #557 326→327쪽: 맺음말
+/// 줄 0·1 의 70617·71917 은 326쪽 끝이고 두 표의 줄 2·3 은 0·9213 에서 시작한다).
+fn stored_table_stack_reset_prefix(
+    para: &Paragraph,
+    owner: usize,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    current_height: f64,
+    source_base: Option<i32>,
+    column_anchor: f64,
+    dpi: f64,
+) -> bool {
+    stored_table_stack_reset_line(para, profile) == Some(owner)
+        && source_base.is_some_and(|base| {
+            let first = para.line_segs[0].vertical_pos;
+            let top = column_anchor + hwpunit_to_px(first.saturating_sub(base), dpi);
+            (top - current_height).abs() <= dpi / 7200.0
+        })
+}
+
+/// 위 형상에서 다음 쪽 맨 위로 되감긴 첫 표 줄이다. 뒤 줄은 표를 하나씩 순서대로 소유한다.
+pub(crate) fn stored_table_stack_reset_line(
+    para: &Paragraph,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> Option<usize> {
+    if !profile.hwp5_stored_pagination_layout()
+        || profile.session_edited()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !para_has_visible_text(para)
+        || para.char_offsets.len() != para.text.chars().count()
+        || para.line_segs.iter().any(is_synthetic_line_seg)
+    {
+        return None;
+    }
+    let owner = para
+        .line_segs
+        .iter()
+        .skip(1)
+        .position(|line| line.vertical_pos == 0)?
+        + 1;
+    let (texts, objects) = para.line_segs.split_at(owner);
+    let mut tables = 0;
+    for control in &para.controls {
+        match control {
+            Control::Table(table) => {
+                let owns_line = objects.get(tables).is_some_and(|line| {
+                    i64::from(line.line_height)
+                        == i64::from(table.common.height)
+                            + i64::from(table.outer_margin_top)
+                            + i64::from(table.outer_margin_bottom)
+                });
+                if !table.common.treat_as_char || table.caption.is_some() || !owns_line {
+                    return None;
+                }
+                tables += 1;
+            }
+            other if crate::renderer::composer::control_is_width_neutral_marker(other) => {}
+            _ => return None,
+        }
+    }
+    let table_text_start = objects[0].text_start;
+    (tables > 1
+        && tables == objects.len()
+        && texts
+            .iter()
+            .all(|line| line.line_height > 0 && line.line_height == line.text_height)
+        && para.line_segs.windows(2).enumerate().all(|(index, pair)| {
+            index + 1 == owner
+                || i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+                    == i64::from(pair[1].vertical_pos)
+        })
+        && para
+            .text
+            .chars()
+            .zip(&para.char_offsets)
+            .all(|(ch, &offset)| offset < table_text_start || ch.is_whitespace()))
+    .then_some(owner)
+}
+
+/// 위 형상의 앞 글줄이 아직 이 쪽에 놓이지 않았는가. 표 줄의 되감김만 보고 먼저 쪽을 넘기면
+/// 앞 글줄이 표와 함께 다음 쪽으로 간다.
+fn stored_table_stack_prefix_pending(
+    st: &TypesetState,
+    para: &Paragraph,
+    para_idx: usize,
+    ctrl_idx: usize,
+    dpi: f64,
+) -> bool {
+    !st.pre_emitted_host_paras.contains(&para_idx)
+        && !st
+            .current_items
+            .iter()
+            .any(|item| item.para_index() == para_idx)
+        && crate::renderer::layout::control_line_seg_index(para, ctrl_idx).is_some_and(|owner| {
+            stored_table_stack_reset_prefix(
+                para,
+                owner,
+                st.profile,
+                st.current_height,
+                st.vpos_page_base.or(st.vpos_lazy_base),
+                st.vpos_col_anchor,
+                dpi,
+            )
+        })
+}
+
 /// 저장 HWP5 표 앞줄이 빈 앵커가 아니라 TAC 그림·도형이 소유한 줄인지 확인한다.
 fn hwp5_tac_prefix_has_owned_object_line(para: &Paragraph, table_line: usize) -> bool {
     para.controls.iter().enumerate().any(|(index, control)| {
@@ -5093,16 +5202,26 @@ impl TypesetEngine {
             // #10179: the source may place the visible text at the end of the
             // old page and its terminal object on the next page. Consume the
             // authenticated text line before advancing to the object's zero.
+            let source_base = st.vpos_page_base.or(st.vpos_lazy_base);
             let stored_visible_prefix = seg_reset
-                && stored_terminal_tac_reset_prefix(
+                && (stored_terminal_tac_reset_prefix(
                     para,
                     tac_seg_idx,
                     st.profile,
                     st.current_height,
-                    st.vpos_page_base.or(st.vpos_lazy_base),
+                    source_base,
                     st.vpos_col_anchor,
                     self.dpi,
-                )
+                ) || is_first_placed
+                    && stored_table_stack_reset_prefix(
+                        para,
+                        tac_seg_idx,
+                        st.profile,
+                        st.current_height,
+                        source_base,
+                        st.vpos_col_anchor,
+                        self.dpi,
+                    ))
                 && !st.pre_emitted_host_paras.contains(&para_idx)
                 && !st
                     .current_items

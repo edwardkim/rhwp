@@ -252,7 +252,37 @@ static SINMYEONG_TAEMYEONGJO: [u16; 95] = [
     500, 1000,
 ];
 
-pub(super) static METRICS: [FontMetric; 15] = [
+// 문서 #557 의 신명 태고딕 HFT(유형 2). 탐침 samples/docs557/hft-sinmyeong_taegothic-probe.hwpx
+// (일곱 슬롯 모두 HFT 신명 태고딕)의 한컴 2020 Print Type3 /Widths 다. 이 프로그램으로 그린
+// 글자만 싣는다. 낱말 공백은 같은 문서 326쪽의 글자 원점 간격으로 잰 0.5em 이다.
+static ASCII_TAEGOTHIC: [u16; 95] = [
+    500, 500, 400, 690, 690, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 690, 690,
+    690, 690, 690, 690, 690, 690, 690, 690, 500, 500, 500, 1000, 500, 690, 1000, 849, 766, 826,
+    829, 764, 733, 881, 825, 360, 628, 768, 689, 937, 822, 882, 789, 878, 828, 768, 706, 824, 795,
+    1075, 790, 780, 711, 500, 500, 500, 500, 500, 400, 641, 689, 591, 644, 645, 417, 643, 648, 314,
+    313, 589, 313, 930, 648, 644, 647, 647, 433, 598, 379, 647, 594, 817, 620, 572, 581, 500, 500,
+    500, 1000,
+];
+static RANGES_TAEGOTHIC: [LatinRange; 4] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007e,
+        widths: &ASCII_TAEGOTHIC,
+    },
+    single(0x00b7, &[381]),
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[200, 200],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[400, 400],
+    },
+];
+
+pub(super) static METRICS: [FontMetric; 16] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -328,6 +358,14 @@ pub(super) static METRICS: [FontMetric; 15] = [
         }],
         hangul: None,
     },
+    FontMetric {
+        name: "신명 태고딕 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1000,
+        latin_ranges: &RANGES_TAEGOTHIC,
+        hangul: None,
+    },
     // 새터민 주거지원 보고서(문서 #861) 2쪽의 한/글 2020 Print 는 HFT `신명 신문명조` 를
     // Type3 로 그린다. 굵은 한글은 1em 에 약 0.05em 을 더 전진하고(14.5·15·16pt, 장평
     // 95·97%, 자간 -3% 다섯 줄), 낱말 공백은 0.5em 이다. 표시 대체(HY신명조)로 재면 굵기
@@ -372,6 +410,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 태명조" => Some("신명 태명조 (HFT)"),
         "신명 태그래픽" => Some("신명 태그래픽 (HFT)"),
         "한양그래픽" => Some("한양그래픽 (HFT)"),
+        "신명 태고딕" => Some("신명 태고딕 (HFT)"),
         "신명 신문명조" => Some("신명 신문명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),

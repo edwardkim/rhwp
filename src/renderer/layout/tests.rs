@@ -1667,25 +1667,25 @@ fn test_numbering_state_advance() {
     let mut state = NumberingState::default();
 
     // 첫 번째 수준 0 → counter[0] = 1
-    let c = state.advance(0, 0, None);
+    let c = state.advance(0, 0, None, NumberingChain::SameList);
     assert_eq!(c[0], 1);
 
     // 수준 1 → counter[1] = 1
-    let c = state.advance(0, 1, None);
+    let c = state.advance(0, 1, None, NumberingChain::SameList);
     assert_eq!(c[0], 1);
     assert_eq!(c[1], 1);
 
     // 수준 1 반복 → counter[1] = 2
-    let c = state.advance(0, 1, None);
+    let c = state.advance(0, 1, None, NumberingChain::SameList);
     assert_eq!(c[1], 2);
 
     // 수준 0으로 복귀 → counter[0] = 2, counter[1] 리셋
-    let c = state.advance(0, 0, None);
+    let c = state.advance(0, 0, None, NumberingChain::SameList);
     assert_eq!(c[0], 2);
     assert_eq!(c[1], 0);
 
     // 다른 numbering_id → 히스토리 없으면 리셋
-    let c = state.advance(1, 0, None);
+    let c = state.advance(1, 0, None, NumberingChain::SameList);
     assert_eq!(c[0], 1);
 }
 
@@ -1967,26 +1967,26 @@ fn test_numbering_state_level_change_recalculation() {
     let mut state = NumberingState::default();
 
     // 같은 numbering_id=1로 3개 문단 모두 level 0
-    let c1 = state.advance(1, 0, None); // "가"
+    let c1 = state.advance(1, 0, None, NumberingChain::SameList); // "가"
     assert_eq!(c1[0], 1);
 
-    let c2 = state.advance(1, 0, None); // "나"
+    let c2 = state.advance(1, 0, None, NumberingChain::SameList); // "나"
     assert_eq!(c2[0], 2);
 
-    let c3 = state.advance(1, 0, None); // "다"
+    let c3 = state.advance(1, 0, None, NumberingChain::SameList); // "다"
     assert_eq!(c3[0], 3);
 
     // 이제 나를 level 1로 변경 후 처음부터 재계산
     state.reset();
 
-    let c1 = state.advance(1, 0, None); // "가" (level 0, counter[0]=1)
+    let c1 = state.advance(1, 0, None, NumberingChain::SameList); // "가" (level 0, counter[0]=1)
     assert_eq!(c1[0], 1);
 
-    let c2 = state.advance(1, 1, None); // level 1, counter[1]=1 → "1)"
+    let c2 = state.advance(1, 1, None, NumberingChain::SameList); // level 1, counter[1]=1 → "1)"
     assert_eq!(c2[0], 1); // level 0 카운터 유지
     assert_eq!(c2[1], 1); // level 1 카운터 = 1
 
-    let c3 = state.advance(1, 0, None); // 다 → "나" (level 0, counter[0]=2)
+    let c3 = state.advance(1, 0, None, NumberingChain::SameList); // 다 → "나" (level 0, counter[0]=2)
     assert_eq!(c3[0], 2); // level 0 = 2, 즉 "나"
     assert_eq!(c3[1], 0); // 하위 수준 리셋
 }
@@ -1998,26 +1998,26 @@ fn test_numbering_state_promote_recalculation() {
     let mut state = NumberingState::default();
 
     // 모두 level 1
-    let c1 = state.advance(1, 1, None);
+    let c1 = state.advance(1, 1, None, NumberingChain::SameList);
     assert_eq!(c1[1], 1); // 1)
 
-    let c2 = state.advance(1, 1, None);
+    let c2 = state.advance(1, 1, None, NumberingChain::SameList);
     assert_eq!(c2[1], 2); // 2)
 
-    let c3 = state.advance(1, 1, None);
+    let c3 = state.advance(1, 1, None, NumberingChain::SameList);
     assert_eq!(c3[1], 3); // 3)
 
     // 2)를 level 0으로 올린 후 재계산
     state.reset();
 
-    let c1 = state.advance(1, 1, None);
+    let c1 = state.advance(1, 1, None, NumberingChain::SameList);
     assert_eq!(c1[1], 1); // 1)
 
-    let c2 = state.advance(1, 0, None); // 한 단계 올림 → level 0
+    let c2 = state.advance(1, 0, None, NumberingChain::SameList); // 한 단계 올림 → level 0
     assert_eq!(c2[0], 1); // "가"
     assert_eq!(c2[1], 0); // 하위 수준 리셋
 
-    let c3 = state.advance(1, 1, None);
+    let c3 = state.advance(1, 1, None, NumberingChain::SameList);
     assert_eq!(c3[0], 1); // level 0 유지
     assert_eq!(c3[1], 1); // level 1 = 1 → "1)" (리셋되었으므로)
 }
@@ -2030,25 +2030,25 @@ fn test_numbering_state_different_numbering_id_resets() {
     let mut state = NumberingState::default();
 
     // id=3: 가, 나
-    let c1 = state.advance(3, 1, None);
+    let c1 = state.advance(3, 1, None, NumberingChain::SameList);
     assert_eq!(c1[1], 1); // "가"
-    let c2 = state.advance(3, 1, None);
+    let c2 = state.advance(3, 1, None, NumberingChain::SameList);
     assert_eq!(c2[1], 2); // "나"
 
     // id=2: 새 번호 시작 (히스토리 없음 → 리셋)
-    let c3 = state.advance(2, 1, None);
+    let c3 = state.advance(2, 1, None, NumberingChain::SameList);
     assert_eq!(c3[1], 1); // "가" (리셋)
 
     // id=3: 이전 번호 이어 (히스토리 복원 → 2에서 이어서 3)
-    let c4 = state.advance(3, 1, None);
+    let c4 = state.advance(3, 1, None, NumberingChain::SameList);
     assert_eq!(c4[1], 3); // "다"
 
     // id=4: 새 번호 시작 (히스토리 없음 → 리셋)
-    let c5 = state.advance(4, 1, None);
+    let c5 = state.advance(4, 1, None, NumberingChain::SameList);
     assert_eq!(c5[1], 1); // "1" (format이 다르지만 counter=1)
 
     // id=4: 앞 번호 이어
-    let c6 = state.advance(4, 1, None);
+    let c6 = state.advance(4, 1, None, NumberingChain::SameList);
     assert_eq!(c6[1], 2); // "2"
 }
 

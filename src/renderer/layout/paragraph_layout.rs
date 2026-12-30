@@ -853,7 +853,16 @@ pub(crate) fn numbering_head_text(
 
     // 빈 번호도 해당 수준의 본문 거리를 점유한다. 문자열 표시와 머리 기하를
     // 함께 버리면 한컴 저장본의 빈 개요 수준에서 본문이 거리만큼 당겨진다.
-    let text = state.advance_and_format(numbering_id, level, para.numbering_restart, numbering);
+    let text = state.advance_and_format(
+        numbering_id,
+        level,
+        para.numbering_restart,
+        numbering,
+        super::NumberingChain::of(
+            para_style.head_type,
+            reference_width_em.is_none().then_some(numbering),
+        ),
+    );
     let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
     let format_str = &numbering.level_formats[level_idx];
     let head = numbering.heads.get(level_idx).copied().unwrap_or_default();
@@ -908,6 +917,53 @@ pub(crate) fn literal_numbering_head_text(
         0,
         &mut super::NumberingState::default(),
     )
+}
+
+/// 구역이 제 개요 정의(시작 번호 0)를 앞 구역의 개요에 이어 셀 때, 그 구역만 따로 센 번호와
+/// 표시 번호가 달라지는 본문 개요 문단이다. [`assign_numbering_markers`] 뒤에 부른다.
+pub(crate) fn outlines_renumbered_by_preceding_section(
+    sections: &[crate::model::document::Section],
+    styles: &ResolvedStyleSet,
+) -> Vec<(usize, Vec<usize>)> {
+    let mut seen = std::collections::HashSet::new();
+    let mut found = Vec::new();
+    for (section_index, section) in sections.iter().enumerate() {
+        let outline_id = section.section_def.outline_numbering_id;
+        let continues = outline_id
+            .checked_sub(1)
+            .and_then(|index| styles.numberings.get(usize::from(index)))
+            .is_some_and(|numbering| numbering.start_number == 0);
+        let mut own = super::NumberingState::default();
+        let mut renumbered = Vec::new();
+        let mut has_outline = false;
+        for (index, para) in section.paragraphs.iter().enumerate() {
+            let Some(style) = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .filter(|style| style.head_type == HeadType::Outline)
+            else {
+                continue;
+            };
+            if !super::numbering_flow::counts(para) {
+                continue;
+            }
+            has_outline = true;
+            let alone = numbering_head_text(para, style, styles, outline_id, &mut own);
+            if let (Some((alone, _)), NumberingMarker::Text(shown, _)) =
+                (alone, &para.numbering_marker)
+            {
+                // 번호가 바뀐 제목부터 뒤 제목까지 모두 다시 줄을 나눈다.
+                if alone != *shown || !renumbered.is_empty() {
+                    renumbered.push(index);
+                }
+            }
+        }
+        let first_use = has_outline && seen.insert(outline_id);
+        if first_use && continues && !renumbered.is_empty() {
+            found.push((section_index, renumbered));
+        }
+    }
+    found
 }
 
 /// [#7436] 번호·개요 문단의 번호 문자열을 **문서 순서로 한 번** 계산해 문단에 둔다.
@@ -3955,6 +4011,9 @@ impl LayoutEngine {
             }
             let composed =
                 crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
+            let composed = self
+                .resolved_paragraph_head(&composed, para, styles)
+                .unwrap_or(composed);
             self.layout_composed_paragraph_in_frame(
                 None,
                 tree,
@@ -14839,6 +14898,20 @@ impl LayoutEngine {
         para_style_is_bullet(styles, para.para_shape_id as usize)
             .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
             .flatten()
+    }
+
+    /// 어울림 표 host 글도 일반 문단과 같은 문단 머리를 단다. 계수기를 진행하지 않도록
+    /// 글머리표와 문서 순서로 이미 확정한 번호만 붙인다.
+    pub(super) fn resolved_paragraph_head(
+        &self,
+        composed: &ComposedParagraph,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+    ) -> Option<ComposedParagraph> {
+        (para_style_is_bullet(styles, para.para_shape_id as usize)
+            || matches!(para.numbering_marker, NumberingMarker::Text(..)))
+        .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
+        .flatten()
     }
 
     pub(crate) fn apply_paragraph_numbering(

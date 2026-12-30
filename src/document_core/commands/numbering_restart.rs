@@ -124,6 +124,10 @@ impl DocumentCore {
         if head.level == 0 {
             // 5.0.2.5 이전 독자는 1수준의 UINT16만 읽는다. 수준별 값은 UINT32로 유지한다.
             definition.start_number = start.min(u32::from(u16::MAX)) as u16;
+        } else if definition.start_number == 0 {
+            // 0은 "앞 구역에 이어"라 새로 시작하는 목록에 남기면 앞 개요 번호를 다시 잇는다.
+            definition.start_number =
+                definition.level_start_numbers[0].clamp(1, u16::MAX.into()) as u16;
         }
         if let Some(raw) = &definition.raw_para_heads {
             definition.raw_para_heads = set_para_head_start(raw, head.level + 1, start);

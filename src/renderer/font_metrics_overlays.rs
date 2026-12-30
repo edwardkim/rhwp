@@ -452,6 +452,12 @@ pub(crate) fn declared_original_glyph_advance_em(
     if face == "한양중고딕" && !bold && !italic && character == '\u{2219}' {
         return Some(1.0);
     }
+    // 문서 #619 191쪽 한컴 2020 Print 는 한양중고딕 HFT 의 결합 네모 U+20DE 를 Type3 /T10
+    // HFT381 로 그린다. ToUnicode <03>=20de, /Widths 1000, d1 1000, 잉크는 x 92~920 이다.
+    // 이 글리프가 없는 한양신명조는 한컴바탕의 전진 0 글리프로 대체한다(#8382 66쪽).
+    if face == "한양중고딕" && !bold && !italic && character == '\u{20DE}' {
+        return Some(1.0);
+    }
     // 농업직업교육 보고서 71쪽의 독립 한컴 2020 Print는 굴림으로 찍은
     // 작은따옴표도 원본 한양신명조의 전진을 유지한다. 11pt에서 다음 한글
     // 원점까지 약 3.2px이며 원본 HFT의 폭은 230/1000em이다.
