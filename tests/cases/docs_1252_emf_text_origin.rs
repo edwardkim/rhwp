@@ -77,16 +77,34 @@ fn docs_1252_chart_labels_sit_on_the_hancom_baseline() {
     }
 }
 
+/// 저장 폭에 맞춘 글자는 한 글자씩 놓이므로, 이어 읽어 `word`가 되고 뒤가 `not`이 아닌
+/// 첫 글자의 태그를 찾는다.
+fn word_tag<'a>(svg: &'a str, word: &str, not: Option<char>) -> &'a str {
+    let mut glyphs = Vec::new();
+    for (start, _) in svg.match_indices("<text ") {
+        let (tag, rest) = svg[start..].split_once('>').expect("text");
+        glyphs.extend(rest.split('<').next().unwrap().chars().map(|ch| (ch, tag)));
+    }
+    let length = word.chars().count();
+    (0..glyphs.len().saturating_sub(length))
+        .find(|&at| {
+            word.chars().eq(glyphs[at..at + length].iter().map(|g| g.0))
+                && not != Some(glyphs[at + length].0)
+        })
+        .map(|at| glyphs[at].1)
+        .unwrap_or_else(|| panic!("{word} 없음"))
+}
+
 fn unnamed_legacy_equation_matches_hancom(svg: &str) {
     let start = svg.find("<g transform=\"translate(143,166").expect("수식");
     let origin = svg[start..].split_once("translate(").unwrap().1;
     let (x, y) = origin.split_once(')').unwrap().0.split_once(',').unwrap();
     let (x, y): (f64, f64) = (x.parse().unwrap(), y.parse().unwrap());
     let body = &svg[start..];
-    let first = tag_of(body, "전년동월비");
+    let first = word_tag(body, "전년동월비", None);
     near("첫 글자", x + attribute(first, "x").unwrap(), 146.40);
     near("본문 기준선", y + attribute(first, "y").unwrap(), 191.84);
-    let denominator = tag_of(body, "전년동월");
+    let denominator = word_tag(body, "전년동월", Some('비'));
     near("분모", x + attribute(denominator, "x").unwrap(), 260.80);
     near(
         "분모 기준선",

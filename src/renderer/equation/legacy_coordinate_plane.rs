@@ -302,42 +302,82 @@ pub(super) fn project(node: &EqNode, value: &mut LayoutBox, width: f64) -> bool 
     true
 }
 
-/// 글자마다 제 원점을 갖거나 폭으로 자리를 정하는 표시만 가로로 옮길 수 있다.
-/// 괄호·근호·행렬처럼 획 모양이 폭과 묶인 표시는 자연 배치를 그대로 둔다.
-fn scales_horizontally(value: &LayoutBox, fractions: &mut usize) -> bool {
-    match &value.kind {
-        LayoutKind::HancomGlyphs(_)
-        | LayoutKind::Text(_)
-        | LayoutKind::Number(_)
-        | LayoutKind::Symbol(_)
-        | LayoutKind::MathSymbol(_)
-        | LayoutKind::Space(_)
-        | LayoutKind::Empty => true,
-        // 두 글줄 분수를 감싼 괄호는 글리프를 따로 늘여 그린다. 한글 2020 인쇄는 이런 수식을
-        // 선언 폭이 좁아도 자연 폭 그대로 둔다(`hwp3-sample16-hwp5-2022.hwp` 6쪽).
-        LayoutKind::FontGlyph { paint, .. } => paint.is_none_or(|paint| paint.scale_x == 1.0),
-        LayoutKind::Row(items) => items
-            .iter()
-            .all(|item| scales_horizontally(item, fractions)),
-        LayoutKind::Fraction { numer, denom, .. } => {
-            *fractions += 1;
-            scales_horizontally(numer, fractions) && scales_horizontally(denom, fractions)
+/// 식의 처음에 온 `rm`·`it` 전환은 빈 항으로 남아 root 여백만큼 자리를 차지한다.
+/// 한글 2022·2024 Print의 구명정 규정 45·217·219쪽 `rm …` 식 11개는 첫 글자가 이 폭만큼
+/// 오른쪽에 있고, 같은 문서와 다른 문서의 전환 없는 식은 그렇지 않다.
+pub(super) fn reserve_leading_font_switch(value: &mut LayoutBox) {
+    // 여백 단위는 논리 전진 4.5단위가 1em인 좌표계의 한 단위다.
+    let unit = value.font_size / (9.0 / 2.0);
+    match &mut value.kind {
+        LayoutKind::Row(children) => children.iter_mut().for_each(|child| child.x += unit),
+        _ => {
+            let mut body = value.clone();
+            body.x = unit;
+            body.y = 0.0;
+            value.kind = LayoutKind::Row(vec![body]);
         }
-        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
-            scales_horizontally(body, fractions)
-        }
-        _ => false,
     }
+    value.width += unit;
 }
 
-/// 한 글줄 평면(`project`)에 들지 않는 옛 분수식도 저장 선언 폭에 가로로 맞춘다.
-/// 한글 2020 인쇄(문서 #759 35쪽, 12pt 분수식 5개)는 분수선·글자 원점이 모두
-/// 선언 폭 / 자연 폭의 비율로 줄고 글자 크기는 그대로다.
-pub(super) fn project_fractions(value: &mut LayoutBox, width: f64) {
-    let mut fractions = 0;
-    if scales_horizontally(value, &mut fractions) && fractions > 0 {
-        project_implicit_rows(value, width);
+/// 저장 폭이 이 수식 글꼴의 전진을 담지 못하는지 본다. 한글·숫자·연산자의 전진은 고정이므로,
+/// 한 글줄의 그 합보다도 좁은 폭은 다른 한글 글꼴로 계산해 저장한 값이다.
+/// 한글 2022·2024 Print도 그런 식은 저장 폭으로 좁히지 않고 자연 폭으로 놓는다
+/// (`hwp3-sample16-hwp5*.hwp` 6쪽: 저장 폭은 자연 폭의 0.76~0.84배).
+pub(super) fn exceeds_declared_width(value: &LayoutBox, width: f64) -> bool {
+    /// 전진이 고정된 글자만 더한 하한과 한글 소유 여부.
+    fn least(value: &LayoutBox) -> (f64, bool) {
+        let text = |characters: &str| {
+            characters.chars().fold((0.0, false), |(sum, cjk), c| {
+                // 뺄셈표는 표시 트리에 U+2212로 들어 있다.
+                let c = if c == '−' { '-' } else { c };
+                let fixed = matches!(c, '0'..='9' | '%' | '=' | '+' | '-') || cjk_letter(c);
+                let units = if fixed {
+                    advance(c).unwrap_or(0.0)
+                } else {
+                    0.0
+                };
+                (
+                    sum + units * value.font_size / (9.0 / 2.0),
+                    cjk || cjk_letter(c),
+                )
+            })
+        };
+        let add = |a: (f64, bool), b: (f64, bool)| (a.0 + b.0, a.1 || b.1);
+        let max = |a: (f64, bool), b: (f64, bool)| (a.0.max(b.0), a.1 || b.1);
+        match &value.kind {
+            LayoutKind::HancomGlyphs(run) => text(&run.glyphs),
+            LayoutKind::Text(characters)
+            | LayoutKind::Number(characters)
+            | LayoutKind::Symbol(characters)
+            | LayoutKind::MathSymbol(characters)
+            | LayoutKind::FontGlyph {
+                text: characters, ..
+            } => text(characters),
+            // `pile`의 행은 위아래로 쌓인 상자라 가장 긴 행만 폭을 요구한다.
+            LayoutKind::Row(items)
+                if items.len() > 1
+                    && items
+                        .windows(2)
+                        .all(|pair| pair[1].y >= pair[0].y + pair[0].height) =>
+            {
+                items.iter().map(least).fold((0.0, false), max)
+            }
+            LayoutKind::Row(items) => items.iter().map(least).fold((0.0, false), add),
+            LayoutKind::Fraction { numer, denom, .. } => max(least(numer), least(denom)),
+            LayoutKind::Atop { top, bottom } => max(least(top), least(bottom)),
+            LayoutKind::Subscript { base, sub: script }
+            | LayoutKind::Superscript { base, sup: script } => add(least(base), least(script)),
+            LayoutKind::SubSup { base, sub, sup } => add(least(base), max(least(sub), least(sup))),
+            LayoutKind::Paren { body, .. }
+            | LayoutKind::Color { body, .. }
+            | LayoutKind::FontStyle { body, .. }
+            | LayoutKind::Decoration { body, .. } => least(body),
+            _ => (0.0, false),
+        }
     }
+    let (advance, cjk) = least(value);
+    cjk && advance > width
 }
 
 /// 선택 문자열을 생략한 수식의 글줄과 첨자가 같은 선언 폭을 사용한다.
@@ -379,7 +419,42 @@ pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
                 *rule_start *= scale;
                 *rule_end *= scale;
             }
-            LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            LayoutKind::SubSup { base, sub, sup } => {
+                project_box(base, scale);
+                project_box(sub, scale);
+                project_box(sup, scale);
+            }
+            LayoutKind::Atop { top, bottom } => {
+                project_box(top, scale);
+                project_box(bottom, scale);
+            }
+            LayoutKind::BigOp {
+                op_width,
+                op_x,
+                source_glyph,
+                sub,
+                sup,
+                ..
+            } => {
+                *op_width *= scale;
+                *op_x *= scale;
+                for item in [source_glyph, sub, sup].into_iter().flatten() {
+                    project_box(item, scale);
+                }
+            }
+            LayoutKind::Paren {
+                left_width,
+                right_width,
+                body,
+                ..
+            } => {
+                *left_width *= scale;
+                *right_width *= scale;
+                project_box(body, scale);
+            }
+            LayoutKind::Color { body, .. }
+            | LayoutKind::FontStyle { body, .. }
+            | LayoutKind::Decoration { body, .. } => {
                 project_box(body, scale);
             }
             _ => {}
