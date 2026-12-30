@@ -15,6 +15,13 @@
 //! 전쪽 최저 점수는 Native 99.50% · fresh WASM 99.52%.
 //! 기준 `pdf/issue10289/installment-provider-disclosure-2020.pdf`는 Hancom PDF 1.3.0.550 단면 인쇄.
 //! 원본 출처: https://www.korea.kr/news/pressReleaseView.do?newsId=156488812
+//! 주석 갱신 2026-12-31 01:54 KST. 직전 파일 변경은 2026-12-14T20:09:47+09:00의 d14330ae1a이다.
+//! 2026-12-30~31 코드 792070911e, visual_sweep.py --silhouette-only --compat 2024, 96 DPI,
+//! 보정 전 2px 실루엣(silhouette_raw_match_percent), Native / fresh WASM 순서다.
+//! 기준 animal_test_reannouncement_control_only_tail-2024.pdf 를 한글 2024 13.0.0.4225 Print 로 바꾸고
+//!  위의 13.0.0.564 본은 `-build564.pdf` 로 보관했다.
+//! 1쪽 99.94% / 99.97%, 전체 2쪽 최저 99.91%(2쪽) / 99.97%(1쪽).
+//! 증거 mydocs/pr/assets/docs1251/{native,wasm}/ 의 TSV 와 PNG.
 
 #![cfg(not(target_arch = "wasm32"))]
 

@@ -8,6 +8,9 @@
 //! pdf/issue8483/research-{536,613}-2024.pdf, mydocs/pr/assets/issue_8483/remaining/{536,613}/
 //! {native,browser}/silhouette.tsv 및 rhwp_NNN.png. 536/fonts.json은 원본 -윤명조120의 대체 공급.
 //! 613의 31쪽 PDF XObject 238은 638×208이다. 원본 GIF는 677×236이다.
+//! 2026-12-30~31 코드 792070911e에서 613 을 다시 쟀다(글꼴 설정 mydocs/pr/assets/docs1251/research613-font-environment.json).
+//! 1쪽 100.00% / 100.00%, 전체 69쪽 최저 98.21%(55쪽) / 98.24%(55쪽), 53쪽 100.00% / 100.00%.
+//! 증거 mydocs/pr/assets/docs1251/{native,wasm}/research-613_*.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile, ResolvedImageKind};
