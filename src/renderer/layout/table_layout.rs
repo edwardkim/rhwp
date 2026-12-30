@@ -36047,8 +36047,8 @@ impl LayoutEngine {
             // 이미 나뉜 행이 새 쪽의 원본 빈 줄 하나로 끝나면 그 줄에도 셀 여백이 있다.
             // 빈 줄 때문에 새 쪽을 만들거나 앞 조각의 수용 범위를 바꾸지는 않는다.
             let closes_reset_line = end_cut.is_empty()
-                && su == 1
-                && self.reset_line_closes_nested_cell(table, cell, &units);
+                && ((su == 1 && self.reset_line_closes_nested_cell(table, cell, &units))
+                    || self.reset_line_closes_text_cell(table, cell, &units, su));
             let pad_cell = if is_whole_row || has_visible_cut || owns_line_box || closes_reset_line
             {
                 // 각 물리 조각이 실제 paint에서 쓰는 안 여백이다.

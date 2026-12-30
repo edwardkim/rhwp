@@ -112,6 +112,22 @@ impl TypesetEngine {
                 consumed += cs_before + block_h;
                 r = b_end;
                 end_row = r;
+                if blk_start_cut.is_empty() && block_size > 1 {
+                    if let Some(cut) = layout_engine.stored_block_closing_reset_cut(
+                        table,
+                        (b_start, b_end),
+                        avail_for_rows - required,
+                        styles,
+                    ) {
+                        // 묶음의 물리 상자는 여기서 닫고 되감긴 빈 줄만 다음 조각에 남긴다.
+                        split_block_start = Some(b_start);
+                        split_end_cut = cut;
+                        split_end_limit = block_h;
+                        split_end_reserved = 0.0;
+                        end_row_height_override = Some(cut_row_h[b_end - 1]);
+                        return false;
+                    }
+                }
                 return true;
             }
             // [Task #1025/#1086] 블록이 가용 초과 — 거대 row_span==1 셀을

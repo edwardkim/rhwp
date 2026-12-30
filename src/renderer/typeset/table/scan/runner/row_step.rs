@@ -342,6 +342,21 @@ impl TypesetEngine {
                     let source_blank_rest = v.reflow_blank_avail_for_rows.map_or(rest, |height| {
                         rest.min((height - consumed - cs_before).max(0.0))
                     });
+                    // 바로 앞에서 새로 시작한 병합 칸들이 남은 띠에 안 여백조차 둘 수 없으면
+                    // 그 칸들이 시작한 행부터 통째로 다음 쪽에서 연다.
+                    if let Some(first) = layout_engine.unopened_spanning_rows_start(
+                        table,
+                        (cursor_row, r),
+                        cut_row_h,
+                        source_blank_rest,
+                        styles,
+                    ) {
+                        for row in first..r {
+                            consumed -= cut_row_h[row] + if row > cursor_row { cs } else { 0.0 };
+                        }
+                        end_row = first;
+                        return false;
+                    }
                     if probe.fully_consumed
                         && visible_height <= source_blank_rest + 0.5
                         && layout_engine
@@ -362,6 +377,24 @@ impl TypesetEngine {
                         consumed += cs_before + source_blank_rest;
                         end_row = r + 1;
                         end_row_height_override = Some(source_blank_rest);
+                        // 이 행에서 끝나는 병합 칸의 되감긴 빈 줄은 묶음 상자를 닫은 뒤에도 다음
+                        // 조각이 잇는다. 행 컷은 병합 칸의 남은 줄을 담지 못하므로 묶음 컷으로 넘긴다.
+                        let (b_start, b_end, _) = mt.row_block_for(r);
+                        if b_end == end_row && b_start < r && b_start > cursor_row {
+                            if let Some(cut) = layout_engine.stored_block_closing_reset_cut(
+                                table,
+                                (b_start, b_end),
+                                0.0,
+                                styles,
+                            ) {
+                                split_block_start = Some(b_start);
+                                split_end_cut = cut;
+                                split_end_limit =
+                                    (b_start..r).map(|row| cut_row_h[row] + cs).sum::<f64>()
+                                        + source_blank_rest;
+                                split_end_reserved = 0.0;
+                            }
+                        }
                         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                             eprintln!(
                                 "DIAG_SCAN SOURCE_BAND_CLOSE r={} physical={:.6} visible={:.6}",
