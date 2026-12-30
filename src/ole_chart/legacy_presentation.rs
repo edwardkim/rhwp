@@ -141,6 +141,8 @@ pub(super) struct AxisStyle {
     pub tick_length: f64,
     pub tick_style: u16,
     pub percent_basis: u16,
+    /// 축 눈금의 저장 종류. 0 은 선형, 1 은 로그다.
+    pub scale: u16,
 }
 fn pen(bytes: &[u8]) -> Result<Pen> {
     if bytes.len() != 22 || bytes[..2] != [1, 0] || bytes[8..10] != [1, 0] {
@@ -681,6 +683,7 @@ impl<'a> Reader<'a> {
                     tick_count,
                     tick_style: 0,
                     percent_basis: 0,
+                    scale: 0,
                     pen: pen(&props[..22])?,
                     major_grid: pen(&props[22..44])?,
                     minor_grid: pen(&props[44..66])?,
@@ -718,6 +721,7 @@ impl<'a> Reader<'a> {
                     None
                 };
                 let tail = self.bytes(16)?;
+                style.scale = u16::from_le_bytes(tail[..2].try_into().map_err(|_| ())?);
                 // WriteOn에서 percent basis/unit 뒤에 저장하는 TickStyle.
                 style.percent_basis = u16::from_le_bytes(tail[2..4].try_into().map_err(|_| ())?);
                 style.tick_style = u16::from_le_bytes(tail[4..6].try_into().map_err(|_| ())?);
