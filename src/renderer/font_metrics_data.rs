@@ -572,9 +572,6 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 독립 한컴 2020 Print 는 HY견명조 사이의 `․`만 Haansoft Batang 으로 그리고, 14pt 에서
         // 2.40pt·자간 −13% 30pt 에서 4.56pt(둘 다 178/1024em) 전진한다.
         ("HYMyeongJo-Extra", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
-        // H2GPRM.TTF 의 cmap 에도 U+2024 가 없다. 상장 리츠 보도자료(docs#646) 1쪽의 독립 한컴
-        // 2020 Print 는 HY그래픽M 사이의 `․`만 Haansoft Batang 으로 그린다.
-        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         _ => None,
     }
 }
