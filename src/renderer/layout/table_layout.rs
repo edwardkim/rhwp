@@ -19583,11 +19583,12 @@ impl LayoutEngine {
             && cell.col == 0
             && cell.row_span == 1
             && cell.col_span == 1
-            // 원본 HWP5에 저장 줄이 전혀 없는 셀도 현재 조판한 유닛만
+            // 원본에 저장 줄이 전혀 없는 셀도 현재 조판한 유닛만
             // 소유한다. 부모가 픽셀 높이로 다시 나누면 자식의 줄 서수와
             // 달라져 이어지는 조각에서 같은 내용이 다시 그려진다.
             && (self.render_normalization.borrow().table_text_reflowed(child)
-                || (self.profile.get().hwp5_stored_pagination_layout()
+                || ((self.profile.get().hwp5_stored_pagination_layout()
+ || self.profile.get().hwpx_stored_layout())
                     && cell
                         .paragraphs
                         .iter()
@@ -21665,15 +21666,15 @@ impl LayoutEngine {
                 _ => None,
             };
             let target_h = if stored_before_visible_host.is_some()
+                || comp.reflowed_lines_hold_inline_tables(p)
                 || (!text_reflowed
                     && !self.profile.get().session_edited()
-                    && ((self.profile.get().hwp5_stored_pagination_layout()
-                        && crate::renderer::float_placement::stored_line_holds_inline_table(p))
-                        || ((self.profile.get().hwp5_stored_pagination_layout()
-                            || self.profile.get().hwpx_stored_layout())
-                            && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+ || self.profile.get().hwpx_stored_layout())
+                    && (crate::renderer::float_placement::stored_line_holds_inline_table(p)
+                        || crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p)))
             {
-                // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
+                // 표를 품은 저장 줄 또는 재조판한 줄이 이미 표 바깥 상자를 소유한다.
                 0.0
             } else if let Some(frame) = stored_float_frame {
                 // 위에서 이미 계상한 호스트 줄과 float의 겹치는 예약을 뺀다.

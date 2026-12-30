@@ -4931,7 +4931,17 @@ impl TypesetEngine {
             (st.profile.hwpx_stored_layout() && tac_count == 1 && fmt.line_heights.len() == 1)
                 .then(|| crate::renderer::composer::owned_rowbreak_tac_height(para, ctrl_idx))
                 .flatten()
-                .map(|height| hwpunit_to_px(height, self.dpi));
+                .map(|height| {
+                    self.tac_flow_query().current_single_tac_line_height(
+                        para,
+                        table,
+                        fmt,
+                        tac_count,
+                        &ft.cells,
+                        ft.total_height,
+                        hwpunit_to_px(height, self.dpi),
+                    )
+                });
         // HWPX RowBreak TAC 표는 대개 host LINE_SEG가 표의 물리 줄을 보존한다.
         // 다만 단일 빈 host에 큰 다행 표가 있는데 저장 줄이 선언 높이를 전혀
         // 담지 못하면, 그 줄은 표 band의 소유 증거가 아니다. 이 형상을 짧은

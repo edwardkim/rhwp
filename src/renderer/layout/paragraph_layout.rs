@@ -14294,7 +14294,8 @@ impl LayoutEngine {
             && !line_tac_offsets.is_empty()
             && cell_ctx.as_ref().is_some_and(|ctx| !ctx.in_textbox)
             && !self.profile.get().session_edited()
-            && self.profile.get().hwp5_stored_pagination_layout()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+ || self.profile.get().hwpx_stored_layout())
             && para.is_some_and(|p| {
                 !composed.uses_reflowed_control_lines(p)
                     && crate::renderer::float_placement::stored_line_holds_inline_table(p)

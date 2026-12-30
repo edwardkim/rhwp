@@ -632,11 +632,11 @@ pub(crate) fn resolve_styles_with_environment(
                                 },
                             )
                         });
-                    // 한컴 2024 Print의 한양신명조→굴림 대체는 실제 굴림 잉크를
+                    // 한컴 2020·2024 Print의 한양신명조→굴림 대체는 실제 굴림 잉크를
                     // 쓰되 숫자는 원본 반각으로 전진한다. 같은 원본에 굴림을
                     // 직접 선언한 대조군의 숫자는 굴림 자체 전진을 사용한다.
+                    // 저장 버전과 무관하다(docs#369: 12.0 저장본 11쪽의 `제4조`·`6개월`).
                     if lang == 1
-                        && profile.hangul2024_layout()
                         && profile.hwpx_stored_layout()
                         && !profile.session_edited()
                         && preserve_source_metrics

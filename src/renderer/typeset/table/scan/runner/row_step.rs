@@ -90,7 +90,7 @@ impl TypesetEngine {
         let reflow_minimum =
             layout_engine.reflow_row_physical_minimum(table, r, mt.row_heights[r], None, styles);
         let continuing_reflow_minimum =
-            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, styles);
+            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, 0.0, styles);
         let row_start = if r == cursor_row { start_cut } else { &[] };
         // 미래 문단의 자식 표가 현재 글줄 컷의 물리 최소 소유를 지우지 않는다.
         // 같은 물리 예산으로 실제 선택한 유닛만 분류하며 개체 viewport는 제외한다.
@@ -2799,11 +2799,22 @@ impl TypesetEngine {
             if accepted_height > 0.0 {
                 let available = (avail_for_rows - consumed_before_row - cs_before).max(0.0);
                 // 일반 칸의 독립 최소 또는 계속되는 병합 칸의 최소가 빈 띠를
-                // 소유한다. 내용이 큰 것만으로 쪽 하단까지 늘리지 않는다.
+                // 소유한다. 내용이 큰 것만으로 쪽 하단까지 늘리지 않는다. 이 조각의
+                // 내용이 병합 칸의 선언을 넘으면 그 칸도 빈 띠를 소유하지 않는다
+                // (한/글 2020: 화장품법 규제영향분석서 17쪽 — 4행 병합 칸 25455HU,
+                // 첫 행 내용 56111HU, 조각은 마지막 글줄과 안 여백에서 닫힌다).
+                let continuing_reflow_minimum = continuing_reflow_minimum
+                    && layout_engine.row_has_continuing_reflow_minimum(
+                        table,
+                        scan_start_row,
+                        &mt.row_heights,
+                        accepted_height,
+                        styles,
+                    );
                 let minimum = if continuing_reflow_minimum {
                     available.max(reflow_minimum.unwrap_or(0.0))
                 } else {
-                    reflow_minimum.unwrap_or(available)
+                    reflow_minimum.unwrap_or(accepted_height)
                 };
                 let remaining = if scan_start_row == cursor_row {
                     start_row_height_override.unwrap_or(minimum)

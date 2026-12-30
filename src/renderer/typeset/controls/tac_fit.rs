@@ -112,16 +112,31 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                 let Control::Table(table) = control else {
                     return None;
                 };
-                crate::renderer::composer::owned_rowbreak_tac_height(para, ci).filter(|height| {
-                    i64::from(*height)
-                        >= i64::from(table.common.height)
-                            + i64::from(table.outer_margin_top)
-                            + i64::from(table.outer_margin_bottom)
-                })
+                let height = crate::renderer::composer::owned_rowbreak_tac_height(para, ci)
+                    .filter(|height| {
+                        i64::from(*height)
+                            >= i64::from(table.common.height)
+                                + i64::from(table.outer_margin_top)
+                                + i64::from(table.outer_margin_bottom)
+                    })?;
+                let line_height = hwpunit_to_px(height, dpi);
+                let measured = measured_tables.iter().find(|measured| {
+                    measured.para_index == para_idx && measured.control_index == ci
+                });
+                Some(measured.map_or(line_height, |measured| {
+                    flow.current_single_tac_line_height(
+                        para,
+                        table,
+                        fmt,
+                        tac_count,
+                        &measured.cells,
+                        measured.total_height,
+                        line_height,
+                    )
+                }))
             })
         })
-        .flatten()
-        .map(|height| hwpunit_to_px(height, dpi));
+        .flatten();
     let height_for_fit = if let Some(height) = owned_single_tac_frame {
         let base = height + fmt.spacing_before;
         measured_tac_floor.map_or(base, |grown| base.max(grown))
