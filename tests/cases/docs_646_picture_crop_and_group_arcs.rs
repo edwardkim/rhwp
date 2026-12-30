@@ -227,11 +227,12 @@ fn docs_646_human_expo_digits_use_the_program_advances() {
     let tree = page(&core, 9);
     let line = line_with(&tree.root, "공모");
     let runs = pick(line, |node| match &node.node_type {
-        RenderNodeType::TextRun(run) if run.text.starts_with("1.") => Some(run),
+        RenderNodeType::TextRun(run) if run.text.trim_start().starts_with("1.") => Some(run),
         _ => None,
     });
     let positions = EmbeddedTextMeasurer.compute_char_positions(&runs[0].text, &runs[0].style);
-    for (index, width) in [(0, 188.0), (1, 104.0)] {
+    let digit = runs[0].text.chars().take_while(|ch| *ch == ' ').count();
+    for (index, width) in [(digit, 188.0), (digit + 1, 104.0)] {
         let advance = positions[index + 1] - positions[index];
         let want = runs[0].style.font_size * width / 512.0;
         assert!((advance - want).abs() < 0.05, "{index}: {advance} {want}");
