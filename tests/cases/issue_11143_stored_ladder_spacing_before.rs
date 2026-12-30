@@ -140,3 +140,40 @@ fn an_unexplained_first_line_origin_still_reserves_the_trailing_gap() {
     core.set_document(document);
     assert_eq!(opinions(&core, 4)[0].0, LAST_ROW_OF_PAGE_4);
 }
+
+/// 반례: 첫 줄이 위 간격 아래에서 시작해도 마지막 줄의 저장 위치가 되감기면 이어진 사다리가 아니다.
+/// 마지막 줄은 다음 쪽으로 넘어가고, 두 조각을 이으면 원문의 글이 한 번씩만 나온다.
+#[test]
+fn a_reset_after_the_paragraph_spacing_keeps_the_last_line_on_the_next_page() {
+    let mut document = review_result().document().clone();
+    let table = document.sections[0].paragraphs[TABLE_PARA]
+        .controls
+        .iter_mut()
+        .find_map(|control| match control {
+            Control::Table(table) => Some(table),
+            _ => None,
+        })
+        .expect("검토의견 표");
+    let cell = table
+        .cells
+        .iter_mut()
+        .find(|cell| usize::from(cell.row) == LAST_ROW_OF_PAGE_4 && cell.col == 3)
+        .expect("4쪽 끝 행의 의견 칸");
+    let para = &mut cell.paragraphs[0];
+    assert!(para.line_segs[0].vertical_pos > 0 && para.line_segs.len() > 2);
+    para.line_segs.last_mut().expect("마지막 줄").vertical_pos = 0;
+    let source: String = para.text.chars().filter(|c| !c.is_whitespace()).collect();
+
+    let mut core = DocumentCore::new_empty();
+    core.set_document(document);
+    let part = |page: u32| -> String {
+        opinions(&core, page)
+            .into_iter()
+            .filter(|(row, col, _)| (*row, *col) == (LAST_ROW_OF_PAGE_4, 3))
+            .map(|(_, _, content)| content)
+            .collect()
+    };
+    let (first, last) = (part(3), part(4));
+    assert!(!first.is_empty() && !last.is_empty(), "{first} / {last}");
+    assert_eq!(first + &last, source);
+}
