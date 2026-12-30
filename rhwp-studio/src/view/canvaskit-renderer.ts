@@ -6014,7 +6014,9 @@ export class CanvasKitLayerRenderer {
     gradient: LayerGradientFill | undefined,
     bounds: LayerBounds,
   ): unknown | null {
-    const colors = gradient?.colors;
+    const ramp = gradient?.gradientType === 1 ? gradient.linearRamp : undefined;
+    const colors = ramp?.colors ?? gradient?.colors;
+    const stops = ramp?.positions ?? gradient?.positions;
     if (!gradient || !Array.isArray(colors) || colors.length < 2) {
       return null;
     }
@@ -6024,8 +6026,8 @@ export class CanvasKitLayerRenderer {
       return [r / 255, g / 255, b / 255, a];
     });
     const positions = colors.map((_, index) => {
-      const raw = index < (gradient.positions?.length ?? 0)
-        ? gradient.positions?.[index]
+      const raw = index < (stops?.length ?? 0)
+        ? stops?.[index]
         : index / lastIndex;
       return Math.max(0, Math.min(1, Number.isFinite(raw) ? (raw as number) : index / lastIndex));
     });
@@ -6085,7 +6087,7 @@ export class CanvasKitLayerRenderer {
         this.canvasKit.TileMode.Clamp,
       ) ?? null;
     }
-    const [x0, y0, x1, y1] = shapeGradientLinearCoords(gradient.angle ?? 0, bounds);
+    const [x0, y0, x1, y1] = ramp?.axis ?? shapeGradientLinearCoords(gradient.angle ?? 0, bounds);
     return shaderApi.MakeLinearGradient?.(
       [x0, y0],
       [x1, y1],
