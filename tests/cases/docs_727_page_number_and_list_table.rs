@@ -1,7 +1,9 @@
 //! 관계형. 문서 #727의 쪽 번호 시작 쪽, 글머리표 문단 둘째 줄 표의 가로 자리, 그림자 붙은 네모 글머리표를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T04:20:36+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #727 upgrade-agency-interim-report.hwp: 전체 81쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 100.00 / 100.00, 4쪽 100.00 / 99.58, 7쪽 100.00 / 99.76, 81쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 97.50(47쪽), fresh WASM 97.49(47쪽).
 //! 증거: mydocs/pr/assets/issue_727_page_number/upgrade/
 #![cfg(not(target_arch = "wasm32"))]
 
