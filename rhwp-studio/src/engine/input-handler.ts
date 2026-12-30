@@ -512,6 +512,8 @@ export class InputHandler {
     startClientY: number;
     pageIndex: number;
     bbox: { x: number; y: number; w: number; h: number };
+    /** 같은 쪽의 회전 없는 본문 그림을 함께 비례 조절할 때의 배율 하한 */
+    imageGroupMinScale?: number;
     /** 다중 선택 리사이즈 시 각 개체의 원래 크기/위치 */
     multiRefs?: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
   } | null = null;
