@@ -2302,6 +2302,29 @@ pub(crate) fn cell_paragraph_is_line_box_owned(para: &crate::model::paragraph::P
     para.controls.iter().all(cell_control_is_line_box_owned)
 }
 
+/// 저장 줄 없는 칸 문단이 글 없이 자리차지 표만 가지면, 표의 문단 기준 원점은 앞 간격을
+/// 지나기 전의 문단 위끝이다. 앞 간격은 줄을 내릴 뿐이고 그 띠는 표가 이미 차지하므로
+/// 흐름에 따로 더하지 않는다(공연법 규제영향분석서 4쪽 칸 문단 4: 앞 간격 13.3px,
+/// 한/글 2020 인쇄의 표는 앞 줄의 흐름 끝에서 바로 시작한다).
+fn reflowed_block_table_starts_at_paragraph_top(para: &crate::model::paragraph::Paragraph) -> bool {
+    use crate::model::control::Control;
+    para.text.is_empty()
+        && para_has_no_stored_line_segs(para)
+        && para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(_)))
+        && para.controls.iter().all(|control| match control {
+            Control::Table(table) => {
+                float_placement::is_para_topbottom_float(&table.common)
+                    && table.common.flow_with_text
+                    && table.common.vert_align == crate::model::shape::VertAlign::Top
+                    && table.common.vertical_offset as i32 >= 0
+            }
+            other => composer::control_is_width_neutral_marker(other),
+        })
+}
+
 /// Stored cell starts already express their lead in the saved frame. Reflow
 /// starts have no such frame and own the paragraph's declared before-space.
 /// Later paragraphs own that space in both paths.
@@ -2310,7 +2333,9 @@ pub(crate) fn cell_paragraph_spacing_before(
     para_index: usize,
     spacing_before: f64,
 ) -> f64 {
-    if para_index > 0 || para_has_no_stored_line_segs(para) {
+    if reflowed_block_table_starts_at_paragraph_top(para) {
+        0.0
+    } else if para_index > 0 || para_has_no_stored_line_segs(para) {
         spacing_before
     } else {
         0.0

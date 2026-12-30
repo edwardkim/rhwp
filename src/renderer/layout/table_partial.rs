@@ -5774,6 +5774,34 @@ impl LayoutEngine {
                 &owns_empty_paragraph,
                 &control_owned_empty_paragraph_height,
             );
+            // 칸 속 표의 끝 행이 쪽 끝의 빈 띠까지 채운 조각은 그 표가 칸 상자를 정한다.
+            // 상자에 나눌 여분이 없으므로 표를 담은 칸의 내용은 위끝에서 시작한다.
+            let nested_band_fills_cell = end_row_height_override.is_some()
+                && !is_block_split
+                && !start_cut_is_block
+                && usize::from(cell.row) + 1 == end_row
+                && cut_units
+                    .is_some_and(|(_, end)| end < self.cell_units(cell, table, styles).len())
+                && self
+                    .reflow_text_host_opening_band(
+                        table,
+                        usize::from(cell.row),
+                        if usize::from(cell.row) == start_row {
+                            start_cut
+                        } else {
+                            &[]
+                        },
+                        end_cut,
+                        cell_h,
+                        false,
+                        styles,
+                    )
+                    .is_some();
+            let (total_content_height, centered_content_height) = if nested_band_fills_cell {
+                (align_inner_height, align_inner_height)
+            } else {
+                (total_content_height, centered_content_height)
+            };
             let text_y_start = match effective_align {
                 VerticalAlign::Top => cell_y + pad_top,
                 VerticalAlign::Center => {

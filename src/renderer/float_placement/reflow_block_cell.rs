@@ -314,7 +314,14 @@ pub(super) fn reflow_block_cell_flow_with_heights_with_storage<S: crate::storage
                     }
                     block_height += group_height;
                 }
-                let occupied = line_height.max(block_height);
+                let occupied = if block_height > 0.0
+                    && crate::renderer::reflow_float_host_line::cell_host_line_follows_table(
+                        para, styles, dpi,
+                    ) {
+                    block_height + line_height
+                } else {
+                    line_height.max(block_height)
+                };
                 cursor += occupied;
                 flow.host_bottom += line_height;
             }

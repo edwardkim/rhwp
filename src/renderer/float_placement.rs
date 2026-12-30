@@ -2675,6 +2675,25 @@ pub(crate) fn reflow_block_table_host_occupied_height(
     has_table.then_some(line_height.max(table_height))
 }
 
+/// 재조판된 빈 블록 표 host 문단의 흐름 높이. 표와 별개인 폭을 가진 줄은 표 아래에 놓인다.
+pub(crate) fn reflow_block_table_host_flow_height(
+    para: &Paragraph,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+    line_height: f64,
+    table_height: f64,
+) -> Option<f64> {
+    let occupied = reflow_block_table_host_occupied_height(para, line_height, table_height)?;
+    Some(
+        if crate::renderer::reflow_float_host_line::cell_host_line_follows_table(para, styles, dpi)
+        {
+            line_height + table_height
+        } else {
+            occupied
+        },
+    )
+}
+
 /// 문단에서 자리를 차지하는 유일한 컨트롤인 표. 책갈피와 책갈피 필드는 글자 위치만 표시하고
 /// 줄·띠를 점유하지 않으므로 세지 않는다(#10914: 표 + 공백 + `%bmk` 필드).
 fn sole_occupying_table(para: &Paragraph) -> Option<&Table> {

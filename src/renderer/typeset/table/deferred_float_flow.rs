@@ -262,6 +262,9 @@ impl TypesetEngine {
         }
         for next_idx in (para_idx + 1)..paragraphs_all.len().min(para_idx + 1 + MAX_PREFILL) {
             let next = &paragraphs_all[next_idx];
+            if st.prefilled_paras.contains(&next_idx) {
+                continue;
+            }
             if !next.controls.is_empty()
                 || next.column_type != ColumnBreakType::None
                 || !crate::renderer::para_has_no_stored_line_segs(next)
@@ -277,6 +280,45 @@ impl TypesetEngine {
             }
         }
         true
+    }
+
+    /// 저장 줄 없는 빈 호스트의 표 위 틈에 호스트 줄과 다음 글 문단이 함께 들어가는지.
+    pub(in crate::renderer::typeset) fn computed_empty_host_gap_takes_successor(
+        &self,
+        st: &TypesetState,
+        para_idx: usize,
+        placement: &ParagraphFloatPlacement,
+        paragraphs_all: &[Paragraph],
+        composed_all: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let crate::renderer::float_placement::ParagraphFloatFlow::ComputedEmptyHost {
+            line_advance,
+            outer_box_top,
+        } = placement.flow
+        else {
+            return false;
+        };
+        let next_idx = para_idx + 1;
+        let Some(next) = paragraphs_all.get(next_idx) else {
+            return false;
+        };
+        if st.col_count != 1
+            || st.profile.session_edited()
+            || !next.controls.is_empty()
+            || next.column_type != ColumnBreakType::None
+            || !crate::renderer::para_has_no_stored_line_segs(next)
+            || !para_has_visible_text(next)
+        {
+            return false;
+        }
+        let format = self.format_paragraph(
+            next,
+            composed_all.get(next_idx),
+            styles,
+            Some(st.inline_flow_column().width),
+        );
+        placement.anchor_y + line_advance + format.height_for_fit <= outer_box_top
     }
 
     /// 문단 기준 위아래 배치 표의 첫 조각 위 빈 공간에 들어가는 후속 문단을 먼저 채운다.

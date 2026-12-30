@@ -20761,15 +20761,26 @@ impl LayoutEngine {
                                         - before,
                                 )
                             });
+                        // 표 문단과 뒤 문단이 모두 저장 줄 없이 조판되면 대조할 저장
+                        // 원점이 없다. 조판이 끝 조각 뒤에 예약한 같은 여백을 쓴다
+                        // (공연법 규제영향분석서 14쪽 문단 107: 앞 표 아래 141HU).
+                        let unstored_successor =
+                            crate::renderer::para_has_no_stored_line_segs(para)
+                                && paragraphs
+                                    .get(para_index + 1)
+                                    .is_some_and(crate::renderer::para_has_no_stored_line_segs);
                         if margin > 0.0
-                            && stored_successor.is_some_and(|target| {
-                                let expected = y_offset + margin;
-                                // 단 원점과 물리 여백을 각각 픽셀로 변환하면서 생긴
-                                // 오차로 정확히 1 HWPUNIT인 경계를 탈락시키지 않는다.
-                                let roundoff =
-                                    f64::EPSILON * target.abs().max(expected.abs()).max(1.0) * 8.0;
-                                (target - expected).abs() <= hwpunit_to_px(1, self.dpi) + roundoff
-                            })
+                            && (unstored_successor
+                                || stored_successor.is_some_and(|target| {
+                                    let expected = y_offset + margin;
+                                    // 단 원점과 물리 여백을 각각 픽셀로 변환하면서 생긴
+                                    // 오차로 정확히 1 HWPUNIT인 경계를 탈락시키지 않는다.
+                                    let roundoff = f64::EPSILON
+                                        * target.abs().max(expected.abs()).max(1.0)
+                                        * 8.0;
+                                    (target - expected).abs()
+                                        <= hwpunit_to_px(1, self.dpi) + roundoff
+                                }))
                         {
                             y_offset += margin;
                         }
