@@ -25,6 +25,7 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
     body_height: f64,
     hwp5_stored_pagination_layout: bool,
     dpi: f64,
+    vanished_reset_line: Option<usize>,
     candidate: SplitBoundary,
 ) -> SplitBoundary {
     let SplitBoundary {
@@ -155,6 +156,10 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
         && cumulative > avail_for_lines - LADDER_FIT_EPSILON_PX
     {
         let rewind_line = (cursor_line + 1..end_line).find(|&k| {
+            // 앞줄이 줄어 넘침이 사라진 되감김은 쪽 경계가 아니다.
+            if vanished_reset_line == Some(k) {
+                return false;
+            }
             match (para.line_segs.get(k - 1), para.line_segs.get(k)) {
                 (Some(prev), Some(cur)) => {
                     !is_synthetic_line_seg(prev)

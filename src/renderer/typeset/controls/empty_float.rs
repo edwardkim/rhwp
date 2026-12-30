@@ -30,6 +30,7 @@ pub(in crate::renderer::typeset) struct EmptyFloatPage<'a> {
     pub original_column_origin: bool,
     pub source_prefix_origin_hu: Option<i32>,
     pub left_stored_ladder: bool,
+    pub crosses_stored_page: bool,
 }
 
 pub(in crate::renderer::typeset) struct EmptyFloatPlacement {
@@ -429,6 +430,13 @@ pub(super) fn prepare(
                     .map_or(0.0, |origin| hwpunit_to_px(origin, dpi))
         });
     let stored_single_topbottom_top = pushed_host_top.or(legacy_stored_top).or(outer_box_flow_top);
+    // 저장 쪽 경계가 이 단 안에 있으면 저장 원점은 다음 저장 쪽의 자리다. 이미 놓은 글 위에
+    // 겹치지 않고 block 경로의 쪽 전이에 맡긴다.
+    if stored_single_topbottom_top.is_some_and(|top| top + 0.5 < page.current_height)
+        && page.crosses_stored_page
+    {
+        return None;
+    }
     // 원본 후속 줄이 본체·캡션·양쪽 여백의 바깥 상자를 정확히 닫으면 그 원점·끝을
     // lane 예약과 실제 출력에 공유한다. 일반 캡션 측정 원점은 증거가 없을 때 쓴다.
     // 직전 문단의 저장 위치보다 되감긴 호스트는 새 쪽의 저장 원점을 가진다.

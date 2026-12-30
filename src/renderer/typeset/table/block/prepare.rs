@@ -2370,7 +2370,16 @@ impl TypesetEngine {
                     .or_else(|| {
                         source_text_frame_top
                             .or(legacy_source_frame.map(|frame| frame.top))
-                            .map(|top| top - column.y)
+                            .map(|top| {
+                                top - column.y
+                                    - hwpunit_to_px(
+                                        crate::renderer::pagination::continued_opening_line_origin_hu(
+                                            &st.current_items,
+                                            paragraphs_all,
+                                        ),
+                                        self.dpi,
+                                    )
+                            })
                     })
                     .or_else(|| {
                         // HWPX의 한 줄 캡션 다음에 오는 빈 호스트의 Square RowBreak 표는

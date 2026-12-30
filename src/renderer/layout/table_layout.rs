@@ -4049,8 +4049,39 @@ impl LayoutEngine {
                 .para_styles
                 .get(host.para_shape_id as usize)
                 .is_some_and(|style| style.spacing_after > 0.0);
+        // 마지막 저장 조각의 끝(되감긴 셀 줄 끝 + 안 여백)이 다음 문단의 저장 줄 자리와
+        // 같으면, 그 줄은 조각 바로 아래에 놓이고 문단 위 간격은 표에 흡수된다. 앞쪽에 줄이 더
+        // 들어가 조각이 짧아져도 이 관계는 그대로다(문서 #851 24쪽: 18720 + 800 + 282 = 19802).
+        let closed_by_successor_line = self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && table.caption.is_none()
+            && table.outer_margin_top == 0
+            && table.outer_margin_bottom == 0
+            && matches!(table.cells.as_slice(), [cell] if !cell.dirty_flag
+            && cell.paragraphs.iter().all(|para| {
+                para.controls.is_empty()
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+            })
+            && cell
+                .paragraphs
+                .iter()
+                .flat_map(|para| para.line_segs.iter())
+                .zip(cell.paragraphs.iter().flat_map(|para| para.line_segs.iter()).skip(1))
+                .any(|(line, following)| following.vertical_pos < line.vertical_pos)
+            && cell
+                .paragraphs
+                .last()
+                .and_then(|para| para.line_segs.last())
+                .zip(next.line_segs.first())
+                .is_some_and(|(line, successor)| {
+                    i64::from(line.vertical_pos)
+                        + i64::from(line.line_height)
+                        + i64::from(cell.effective_vertical_padding_hu(&table.padding))
+                        == i64::from(successor.vertical_pos)
+                }));
         if !fragment_bottom.is_finite()
-            || !(original_plain_frame || legacy_text_frame)
+            || !(original_plain_frame || legacy_text_frame || closed_by_successor_line)
             || para_has_visible_text(host)
             || !matches!(host.controls.as_slice(), [Control::Table(_)])
             || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
@@ -4087,6 +4118,12 @@ impl LayoutEngine {
             .para_styles
             .get(next.para_shape_id as usize)?
             .spacing_before;
+        if closed_by_successor_line && next_line.vertical_pos < host_line.vertical_pos {
+            return Some(-next_before);
+        }
+        if !(original_plain_frame || legacy_text_frame) {
+            return None;
+        }
         // A natural successor after the host's saved coordinate rewind owns
         // its source origin even without paragraph spacing. The object's
         // positive anchor offset belongs to the opening fragment; it cannot

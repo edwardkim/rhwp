@@ -856,9 +856,16 @@ impl TypesetEngine {
                 } else {
                     0.0
                 };
-                let target_y =
-                    crate::renderer::hwpunit_to_px(first_seg.vertical_pos as i32, self.dpi)
-                        - spacing_before;
+                // 쪽 첫머리가 저장 쪽 중간의 이어진 글줄이면 저장 자리는 그 줄에서 잰다. 앞쪽에
+                // 글줄이 더 들어간 만큼 이 쪽의 저장 사다리가 위로 당겨진다(문서 #851 23쪽).
+                let page_origin = crate::renderer::pagination::continued_opening_line_origin_hu(
+                    &st.current_items,
+                    paragraphs_all,
+                );
+                let target_y = crate::renderer::hwpunit_to_px(
+                    first_seg.vertical_pos.saturating_sub(page_origin),
+                    self.dpi,
+                ) - spacing_before;
                 let previous_item_is_continued_paragraph = matches!(
                     st.current_items.last(),
                     Some(PageItem::PartialParagraph { start_line, .. }) if *start_line > 0

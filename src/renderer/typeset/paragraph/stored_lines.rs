@@ -179,6 +179,20 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
     {
         return true;
     }
+    if col_count == 1
+        && !items.is_empty()
+        && overflow_reset_now_fits(
+            profile,
+            paragraphs,
+            para_idx,
+            0,
+            current_height,
+            available,
+            dpi,
+        )
+    {
+        return true;
+    }
     col_count == 1
         && profile.hwpx_stored_layout()
         && para.column_type == crate::model::paragraph::ColumnBreakType::None
@@ -216,6 +230,120 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
                 && current_height + crate::renderer::hwpunit_to_px(line.line_height, dpi)
                     < available
         })
+}
+
+/// 앞 문단의 줄이 줄어 저장 흐름보다 위로 당겨진 구간인가.
+///
+/// 번호를 그리는 문단처럼 다시 나눈 글이 저장 때보다 적은 줄에 들어가면, 같은 저장 쪽의 뒤
+/// 문단은 그만큼 당겨진 원점과 함께 원래 원점을 남긴다. 그 흔적부터 다음 명시적 나눔까지는
+/// 자동 쪽 경계를 만든 높이가 더는 없다.
+fn follows_shortened_rows(paragraphs: &[Paragraph], index: usize) -> bool {
+    paragraphs[..=index]
+        .iter()
+        .rev()
+        .scan(true, |inside, para| {
+            let current = *inside;
+            *inside = para.column_type == crate::model::paragraph::ColumnBreakType::None;
+            current.then_some(para)
+        })
+        .any(|para| lifted_origin_hu(para) > 0)
+}
+
+/// 앞줄이 줄어 저장 원점보다 위로 옮긴 거리(HWPUNIT). 옮기지 않았으면 0.
+fn lifted_origin_hu(para: &Paragraph) -> i32 {
+    para.layout_stored_first_origin
+        .zip(para.line_segs.first())
+        .map_or(0, |(stored, line)| stored.saturating_sub(line.vertical_pos))
+}
+
+/// `from` 부터 놓는 조각에서 앞줄이 줄어 넘침이 사라진 첫 되감김 줄. 쪽 경계가 아니다.
+#[allow(clippy::too_many_arguments)]
+pub(in crate::renderer::typeset) fn vanished_reset_line(
+    st: &super::super::TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    fmt: &super::super::FormattedParagraph,
+    paragraphs: &[Paragraph],
+    from: usize,
+    available: f64,
+    dpi: f64,
+) -> Option<usize> {
+    if st.col_count != 1 {
+        return None;
+    }
+    let line = (from + 1..para.line_segs.len().min(fmt.line_count()))
+        .find(|&line| para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos)?;
+    let spacing = if from == 0 { fmt.spacing_before } else { 0.0 };
+    overflow_reset_now_fits(
+        st.profile,
+        paragraphs,
+        para_idx,
+        line,
+        st.current_height + spacing + fmt.line_advances_sum(from..line),
+        available,
+        dpi,
+    )
+    .then_some(line)
+}
+
+/// 이 자동 되감김은 저장 때의 넘침이 만들었고, 줄이 줄어든 지금 흐름에서는 들어가는가.
+///
+/// `break_line` 은 되감긴 줄이다. 0 이면 문단 전체가 새 쪽에서 시작한 것이다. 앞줄 아래에 이
+/// 줄을 더한 저장 끝이 본문을 넘어야 넘침이 만든 경계이며, 다른 까닭으로 넘긴 경계는 그대로
+/// 둔다(문서 #851: 두 줄이던 〈표 2-3〉 제목이 한 줄이 되어 21쪽에 글이 한 줄 더 들어간다).
+pub(in crate::renderer::typeset) fn overflow_reset_now_fits(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    break_line: usize,
+    line_top: f64,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::hwpunit_to_px;
+    if profile.session_edited()
+        || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+    {
+        return false;
+    }
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    let previous = match break_line.checked_sub(1) {
+        Some(line) => Some((para, line)),
+        None => para_idx
+            .checked_sub(1)
+            .and_then(|index| paragraphs.get(index))
+            .and_then(|prev| Some((prev, prev.line_segs.len().checked_sub(1)?))),
+    };
+    let Some(((owner, last), line)) = previous
+        .and_then(|(owner, index)| Some((owner, owner.line_segs.get(index)?)))
+        .zip(para.line_segs.get(break_line))
+    else {
+        return false;
+    };
+    if !para.controls.is_empty()
+        || !owner.controls.is_empty()
+        || (break_line == 0 && para.column_type != crate::model::paragraph::ColumnBreakType::None)
+        || line.vertical_pos != 0
+        || line.is_first_line_of_page()
+        || line.is_first_line_of_column()
+        || line.line_height <= 0
+        || [last, line]
+            .iter()
+            .any(|line| crate::renderer::typeset::is_synthetic_line_seg(line))
+    {
+        return false;
+    }
+    let height = hwpunit_to_px(line.line_height, dpi);
+    let stored_top = last
+        .vertical_pos
+        .saturating_add(lifted_origin_hu(owner))
+        .saturating_add(last.line_height)
+        .saturating_add(last.line_spacing);
+    hwpunit_to_px(stored_top, dpi) + height > available
+        && line_top + height <= available
+        && follows_shortened_rows(paragraphs, para_idx)
 }
 
 /// 앞 문단의 저장 줄이 지금 쪽 안에서 어긋난 사다리에 있고, 흐름이 그 끝에 이르지 않았는가.
