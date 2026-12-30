@@ -389,3 +389,82 @@ pub(super) fn project_implicit_rows(value: &mut LayoutBox, width: f64) {
         project_box(value, width / value.width);
     }
 }
+
+/// 분수가 있는 생략 글꼴 수식의 세로 원점을 선언 높이의 평면으로 옮긴다.
+///
+/// 문서 #668의 147쪽 수식을 선언 높이 비율 0.787~1.574로 바꿔 한/글 2020에서 인쇄하면 글리프 크기는
+/// 그대로이고, 본문 기준선은 자연 프레임의 자리에 남는다. 글자 기준선은 본문 기준선에서,
+/// 분수선은 프레임의 위 끝에서 잰 거리만 같은 비율로 늘거나 준다. 늘인 괄호는 글리프 원점이 아니라 0.264em 아래의 논리 원점을 옮긴다.
+pub(super) fn project_implicit_fraction_heights(value: &mut LayoutBox, height: f64) {
+    struct Plane {
+        scale: f64,
+        baseline: f64,
+    }
+    impl Plane {
+        fn text(&self, y: f64) -> f64 {
+            self.baseline + self.scale * (y - self.baseline)
+        }
+        fn rule(&self, y: f64) -> f64 {
+            self.scale * y
+        }
+    }
+    fn owns_fraction(value: &LayoutBox) -> bool {
+        match &value.kind {
+            LayoutKind::Fraction { .. } => true,
+            LayoutKind::Row(items) => items.iter().any(owns_fraction),
+            LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+                owns_fraction(body)
+            }
+            _ => false,
+        }
+    }
+    fn place(value: &mut LayoutBox, parent_y: f64, plane: &Plane) {
+        let y = parent_y + value.y;
+        match &mut value.kind {
+            LayoutKind::Row(items) => {
+                for item in items {
+                    place(item, y, plane);
+                }
+            }
+            LayoutKind::Fraction {
+                numer,
+                denom,
+                axis_height,
+                ..
+            } => {
+                let rule = y + value.baseline - *axis_height;
+                *axis_height -= plane.rule(rule) - rule;
+                place(numer, y, plane);
+                place(denom, y, plane);
+            }
+            LayoutKind::Subscript { base, sub: script }
+            | LayoutKind::Superscript { base, sup: script } => {
+                // 첨자의 본문 상대 원점은 유지하고 본문 기준선만 옮긴다.
+                let baseline = y + base.y + base.baseline;
+                let shift = plane.text(baseline) - baseline;
+                base.y += shift;
+                script.y += shift;
+            }
+            LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+                place(body, y, plane);
+            }
+            LayoutKind::FontGlyph {
+                paint: Some(paint), ..
+            } if paint.scale_x != 1.0 => {
+                let origin = y + value.baseline + value.font_size / 2.03 * 0.264;
+                value.y += plane.text(origin) - origin;
+            }
+            _ => {
+                let baseline = y + value.baseline;
+                value.y += plane.text(baseline) - baseline;
+            }
+        }
+    }
+    if value.height > 0.0 && height > 0.0 && owns_fraction(value) {
+        let plane = Plane {
+            scale: height / value.height,
+            baseline: value.baseline,
+        };
+        place(value, 0.0, &plane);
+    }
+}

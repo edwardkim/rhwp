@@ -18,6 +18,7 @@ mod glyph_advances;
 mod hancom_decoration;
 mod hancom_sum;
 mod implicit_legacy;
+mod implicit_nested_fraction;
 mod integral_placement;
 mod ladder_geometry;
 mod left_script_geometry;
@@ -74,6 +75,8 @@ pub struct EqLayout {
     align_equation_rows_independently: bool,
     legacy_hft_metrics: bool,
     implicit_legacy_font: bool,
+    /// 생략 글꼴 수식이 큰 대괄호로 감싼 겹분수를 가진다.
+    implicit_nested_fraction: bool,
     legacy_ole: bool,
 }
 
@@ -164,6 +167,7 @@ impl EqLayout {
             align_equation_rows_independently: false,
             legacy_hft_metrics: false,
             implicit_legacy_font: false,
+            implicit_nested_fraction: false,
             legacy_ole: false,
         }
     }
@@ -202,6 +206,7 @@ impl EqLayout {
             align_equation_rows_independently: equation.align_equation_rows_independently,
             legacy_hft_metrics: super::uses_legacy_hft_metrics(equation),
             implicit_legacy_font: equation.uses_implicit_legacy_font(),
+            implicit_nested_fraction: false,
             legacy_ole: false,
         }
     }
@@ -252,6 +257,7 @@ impl EqLayout {
         let implicit = self.implicit_legacy_font && implicit_legacy::supports(node, true);
         let root = Self {
             implicit_legacy_font: implicit,
+            implicit_nested_fraction: implicit && implicit_nested_fraction::supports(node),
             legacy_math_face: self.legacy_math_face && (!self.implicit_legacy_font || implicit),
             legacy_equation: self.legacy_equation
                 && legacy::supports(node)
@@ -353,6 +359,11 @@ impl EqLayout {
     }
 
     fn layout_node(&self, node: &EqNode, fs: f64) -> LayoutBox {
+        if self.implicit_nested_fraction {
+            if let Some(value) = self.layout_nested_fraction_node(node, fs) {
+                return value;
+            }
+        }
         if self.legacy_equation {
             match node {
                 EqNode::Text(text)
@@ -537,7 +548,7 @@ impl EqLayout {
 
     fn layout_text(&self, text: &str, fs: f64) -> LayoutBox {
         if self.implicit_legacy_font && super::text_has_cjk(text) {
-            return implicit_legacy::cjk_text(text, fs);
+            return implicit_legacy::cjk_text(text, fs, implicit_legacy::CJK_ADVANCE);
         }
         if self.legacy_hft_metrics {
             if let Some(layout) =
