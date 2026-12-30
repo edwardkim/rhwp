@@ -264,3 +264,13 @@ base `e530da59c3`). 이 라운드는 순수 이동이 아니라 캡처→필드 
 `probe.filter(...)`가 새 구조체로 해석됐다(E0599·E0282 4건). 타입이 달라 컴파일
 오류로 드러났지만 타입 호환이면 조용한 오동작이 될 수 있었다. **새 바인딩 이름은
 함수 전체의 선사용을 검색한 뒤 정한다** — `empty_probe`로 개명해 해소.
+
+3i 보완(코드 검토 nit 반영): W3 `9ded81894d`는 단계말 게이트 4단계의 `cargo fmt --all`이
+만든 기계 포맷 커밋이다(토큰 불변 — rustfmt는 토큰을 바꾸지 못한다). 게이트 체인에서
+fmt 이후에 Clippy 3종·workspace 빌드·manifest(4단계), release 785쪽 대조(5단계),
+전체 회귀 16,634건(6단계)이 **W3과 같은 트리에서** 실행·통과했고, debug 785쪽(3단계)은
+fmt 이전 실행이지만 토큰 불변으로 유효하다. 게이트 결과: base `e530da59c3`에서
+`ALL_GATES_PASSED`(23:22, `output/pr-review/11046/e3_gate.log`). 빌더가 함수 경계
+너머에서 `stored_empty_line_advances[index]`를 읽게 된 점은 검토가 알린 참고 사항으로,
+생산자(`stored_empty_line_advances_for_cut`)가 `cell.paragraphs.len()` 크기를 보장하는
+기존 계약 그대로다.
