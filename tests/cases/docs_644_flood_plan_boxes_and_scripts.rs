@@ -133,17 +133,19 @@ fn docs_644_multiline_equation_keeps_its_stored_box() {
 /// 아래첨자가 달린 위첨자는 단일 위첨자보다 높이 놓여 아래첨자가 본체의 첨자와 겹치지 않는다.
 #[test]
 fn docs_644_subscripted_superscripts_rise_above_their_subscripts() {
-    fn walk(node: &LayoutBox, found: &mut Vec<(f64, f64, f64)>) {
+    fn walk(node: &LayoutBox, found: &mut Vec<(f64, f64, f64, f64)>) {
         match &node.kind {
             LayoutKind::Row(items) => items.iter().for_each(|item| walk(item, found)),
             LayoutKind::SubSup { base, sub, sup } => {
                 let line = |part: &LayoutBox| part.y + part.baseline;
-                found.push((line(base), line(sub), sup.y + sup.height));
+                let rise = (line(base) - line(sup)) / base.font_size;
+                found.push((line(base), line(sub), sup.y + sup.height, rise));
                 walk(base, found);
             }
             LayoutKind::Superscript { base, sup } => {
                 let line = base.y + base.baseline;
-                found.push((line, line, sup.y + sup.height));
+                let rise = (line - sup.y - sup.baseline) / base.font_size;
+                found.push((line, line, sup.y + sup.height, rise));
                 walk(base, found);
             }
             LayoutKind::Paren { body, .. } => walk(body, found),
@@ -165,8 +167,10 @@ fn docs_644_subscripted_superscripts_rise_above_their_subscripts() {
     }
     // F_PO^α1, F_RI^α2 와 두 대괄호의 α1, α2.
     assert_eq!(found.len(), 4, "{found:?}");
-    for (base, sub, sup_end) in found {
+    for (base, sub, sup_end, rise) in found {
         assert!(sup_end < base && sup_end < sub, "{base} {sub} {sup_end}");
+        // 인쇄본의 위첨자 기준선은 본체보다 글자 크기의 0.587배 위다(단일 위첨자는 0.449배).
+        assert!((rise - 0.587).abs() < 0.02, "{rise}");
     }
 }
 
