@@ -15,7 +15,14 @@ use crate::renderer::skia::{
 pub const DEFAULT_REGION_CACHE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REGION_CACHE_BYTES: usize = 64 * 1024 * 1024;
 /// Bound metadata as well as pixel storage, including very small page rasters.
+/// This is the full-page entry cap at the default byte budget; a raised budget
+/// scales the cap proportionally up to [`MAX_REGION_CACHE_PAGE_ENTRIES`]
+/// (#11205 — a fixed cap of 4 kept five-page revisits at zero hits even when
+/// the byte budget held all five pages).
 pub const MAX_REGION_CACHE_ENTRIES: usize = 4;
+/// Ceiling of the budget-derived full-page entry cap. Keeps metadata bounded
+/// for very small rasters while letting larger budgets retain more pages.
+pub const MAX_REGION_CACHE_PAGE_ENTRIES: usize = 16;
 pub const MAX_TILE_CACHE_ENTRIES: usize = 64;
 
 /// Counters accumulate for the session lifetime, including across cache clears.
@@ -54,16 +61,45 @@ pub struct NativeRegionCacheStats {
     pub parallel_tile_pairs: u64,
     pub tile_evictions: u64,
     pub tile_bypassed_oversized: u64,
+    /// Cause split of `evictions`/`tile_evictions` for the LRU paths that
+    /// compare against a limit. Clears and invalidations stay in the totals only.
+    pub evictions_entry_cap: u64,
+    pub evictions_budget: u64,
+    pub evictions_allocation_guard: u64,
+    pub tile_evictions_entry_cap: u64,
+    pub tile_evictions_budget: u64,
+    pub tile_evictions_allocation_guard: u64,
+}
+
+/// Why an LRU entry left the cache. `Clear` covers whole-cache drops
+/// (oversized bypass, invalidation, limit change) and page-generation discard.
+#[derive(Clone, Copy)]
+enum EvictionCause {
+    EntryCap,
+    Budget,
+    AllocationGuard,
+    Clear,
 }
 
 impl NativeRegionCacheStats {
-    fn record_eviction(&mut self, entry: &RegionEntry) {
-        let counter = if entry.page().is_some() {
+    fn record_eviction(&mut self, entry: &RegionEntry, cause: EvictionCause) {
+        let is_page = entry.page().is_some();
+        let counter = if is_page {
             &mut self.evictions
         } else {
             &mut self.tile_evictions
         };
         *counter = counter.saturating_add(1);
+        let cause_counter = match (is_page, cause) {
+            (true, EvictionCause::EntryCap) => &mut self.evictions_entry_cap,
+            (true, EvictionCause::Budget) => &mut self.evictions_budget,
+            (true, EvictionCause::AllocationGuard) => &mut self.evictions_allocation_guard,
+            (false, EvictionCause::EntryCap) => &mut self.tile_evictions_entry_cap,
+            (false, EvictionCause::Budget) => &mut self.tile_evictions_budget,
+            (false, EvictionCause::AllocationGuard) => &mut self.tile_evictions_allocation_guard,
+            (_, EvictionCause::Clear) => return,
+        };
+        *cause_counter = cause_counter.saturating_add(1);
     }
 }
 
@@ -172,20 +208,20 @@ impl NativeRegionCache {
         Ok(None)
     }
 
-    fn evict(&mut self, index: usize) {
+    fn evict(&mut self, index: usize, cause: EvictionCause) {
         if let Some(entry) = self.entries.remove(index) {
-            self.stats.record_eviction(&entry);
+            self.stats.record_eviction(&entry, cause);
         }
     }
 
-    fn evict_oldest(&mut self) {
-        self.evict(0);
+    fn evict_oldest(&mut self, cause: EvictionCause) {
+        self.evict(0, cause);
     }
 
     fn evict_all(&mut self) {
         self.picture = None;
         while !self.entries.is_empty() {
-            self.evict_oldest();
+            self.evict_oldest(EvictionCause::Clear);
         }
     }
 
@@ -197,6 +233,17 @@ impl NativeRegionCache {
 
     fn retained_bytes(&self) -> usize {
         self.entries.iter().map(RegionEntry::retained_bytes).sum()
+    }
+
+    /// Full-page entry cap derived from the byte budget: the default budget
+    /// keeps the historical cap of [`MAX_REGION_CACHE_ENTRIES`], and larger
+    /// budgets scale it by the same bytes-per-slot ratio, clamped to
+    /// [`MAX_REGION_CACHE_PAGE_ENTRIES`]. `set_region_cache_limit` evicts all
+    /// entries on change, so the cap never shrinks below the live count.
+    fn page_entry_cap(&self) -> usize {
+        const BYTES_PER_SLOT: usize = DEFAULT_REGION_CACHE_BYTES / MAX_REGION_CACHE_ENTRIES;
+        (self.max_bytes / BYTES_PER_SLOT)
+            .clamp(MAX_REGION_CACHE_ENTRIES, MAX_REGION_CACHE_PAGE_ENTRIES)
     }
 
     fn page_count(&self) -> usize {
@@ -223,7 +270,7 @@ impl NativeRegionCache {
             let cap = if for_tile {
                 MAX_TILE_CACHE_ENTRIES
             } else {
-                MAX_REGION_CACHE_ENTRIES
+                self.page_entry_cap()
             };
             if count >= cap {
                 let index = self
@@ -231,10 +278,10 @@ impl NativeRegionCache {
                     .iter()
                     .position(|entry| entry.page().is_none() == for_tile)
                     .expect("entry at kind limit");
-                self.evict(index);
+                self.evict(index, EvictionCause::EntryCap);
             }
             while self.retained_bytes() + bytes > self.max_bytes {
-                self.evict_oldest();
+                self.evict_oldest(EvictionCause::Budget);
             }
         }
         self.evict_for_allocation(allocation_bytes);
@@ -246,7 +293,7 @@ impl NativeRegionCache {
         while !self.entries.is_empty()
             && self.retained_bytes() as u64 + allocation_bytes > SkiaRegionPlan::MAX_BITMAP_BYTES
         {
-            self.evict_oldest();
+            self.evict_oldest(EvictionCause::AllocationGuard);
         }
     }
 
@@ -272,7 +319,7 @@ impl NativeRegionCache {
             if key.page < page_count && key.page_generation == core.page_generation(key.page) {
                 true
             } else {
-                self.stats.record_eviction(entry);
+                self.stats.record_eviction(entry, EvictionCause::Clear);
                 false
             }
         });
@@ -382,7 +429,8 @@ impl NativeRegionCache {
 }
 
 impl NativeDocumentSession {
-    /// Configure combined retention for up to four full-page snapshots, one
+    /// Configure combined retention for full-page snapshots (budget-derived
+    /// cap of 4 at the 8 MiB default, 2 MiB per slot, at most 16), one
     /// estimated page picture and 64 fixed-grid tiles, from zero (disabled) to 64 MiB. Changing the limit evicts all
     /// entries before returning. Rejected values leave the existing limit,
     /// snapshots and counters intact.
