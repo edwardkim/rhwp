@@ -6191,9 +6191,15 @@ impl LayoutEngine {
                     last
                 }
             });
-            if let Some(last) =
-                last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r))
-            {
+            // 저장 블록 장부가 행 상자를 넘겨도 블록이 끝나는 조각의 마지막 행은 scan이 본문
+            // 바닥에서 닫은 높이를 쓴다. 장부에는 다음 조각에 남길 몫이 없다(문서 #668 251쪽).
+            let closes_continued_block =
+                start_cut_is_block && !start_cut.is_empty() && end_cut.is_empty();
+            if let Some(last) = last_row.filter(|r| {
+                *r < row_count
+                    && (!measured_owns_block_row(measured_table, *r)
+                        || (closes_continued_block && limit < row_heights[*r]))
+            }) {
                 row_heights[last] = limit.max(0.0);
             }
         }

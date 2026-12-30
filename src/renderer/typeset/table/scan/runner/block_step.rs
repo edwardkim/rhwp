@@ -327,6 +327,15 @@ impl TypesetEngine {
                 consumed += cs_before + split_total;
                 return false;
             }
+            if let Some(last_row_band) = cut_query.continued_block_last_row_band(block_h, budget) {
+                // 이어진 블록의 남은 내용이 쪽 안에서 모두 끝나면 마지막 행의 빈 띠만
+                // 본문 바닥에서 닫는다. 앞 행의 물리 상자는 그대로 둔다.
+                consumed += cs_before + budget;
+                r = b_end;
+                end_row = r;
+                end_row_height_override = Some(last_row_band);
+                return true;
+            }
             if r == cursor_row {
                 // 분할 불가 — 강제 통째 배치(기존 overflow 동작 유지).
                 consumed += cs_before + block_h;
