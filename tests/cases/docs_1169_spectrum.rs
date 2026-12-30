@@ -1,11 +1,9 @@
 //! 관계형·고정형 회귀 — 5G 주파수 공급 보도자료의 첫 쪽 표 경계와 기호 뒤 줄바꿈
-//! 주석 갱신 2026-12-18 17:14 KST(+09:00), 새 파일.
-//! 2026-12-18 samples/docs1169/spectrum.hwp와 한글 2024 Print pdf/docs1169/spectrum-2024.pdf를
-//! visual_sweep.py --silhouette-only --compat 2024 --dpi 96으로 대조했다. 모두 5쪽이다.
-//! 529e8682cc의 색상 경계 보정 전 2px 실루엣 일치율은 Native / fresh WASM 순으로
-//! 1쪽 99.88% / 99.85%, 2쪽 99.84% / 99.79%, 전쪽 최저 99.82% / 99.66%다.
-//! mydocs/pr/assets/docs1169/에 전쪽 TSV와 PNG를 보존한다. detail 이미지는 위부터
-//! 수정 전 Native, 한컴, 수정 후 Native, fresh WASM 순이다. 쪽수와 줄 경계는 인쇄본 기준이다.
+//! 주석 갱신 2026-12-31 05:48:53 KST (Asia/Seoul). 직전 수정 b447c5f278 (2026-12-18 21:36:29 KST).
+//! c28c1d7b6e, samples/docs1169/spectrum.hwp, 한컴 2024 Print pdf/docs1169/spectrum-2024.pdf.
+//! visual_sweep.py --silhouette-only --compat 2024 --dpi 96, 보정 전 2px 실루엣 Native / fresh WASM.
+//! 총 5쪽, 1쪽 99.96/99.95%, 2쪽 99.82/99.82%, 4쪽 99.86/99.86%, 전쪽 최저 99.82/99.82%.
+//! mydocs/pr/assets/integration_11148_11193_20261230/extra/spectrum/ 아래 경로별 TSV와 대조 이미지.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -84,4 +82,35 @@ fn symbol_points_keep_the_following_word_on_its_own_line() {
         .trim_end()
         .ends_with("장비‧칩셋‧단말 업체에 대한"));
     assert!(content[2].starts_with("의견수렴도 병행하여"));
+}
+
+#[test]
+fn mixed_weight_body_reflows_at_the_printed_word_boundaries() {
+    let doc = load();
+    for (page_index, para_index, breaks) in [
+        (
+            1,
+            19,
+            &[(0, "할당가", "능 여부"), (1, "크다", "고 판단")][..],
+        ),
+        (3, 63, &[(1, "발생될 것", "으로 기대")][..]),
+    ] {
+        let page = doc.build_page_render_tree(page_index).unwrap();
+        let rows = lines(column(&page.root).unwrap(), para_index);
+        let content: Vec<_> = rows.iter().map(|n| text(n)).collect();
+        assert_eq!(content.len(), 3, "문단 {para_index}");
+        assert_eq!(
+            content.concat().trim(),
+            doc.document().sections[0].paragraphs[para_index]
+                .text
+                .trim()
+        );
+        for &(i, end, start) in breaks {
+            assert!(content[i].trim_end().ends_with(end), "{content:?}");
+            assert!(
+                content[i + 1].trim_start().starts_with(start),
+                "{content:?}"
+            );
+        }
+    }
 }
