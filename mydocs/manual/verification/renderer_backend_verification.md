@@ -75,6 +75,17 @@ Typeface를 준비했는지 확인한다. `canvaskitResourcePreparationFailed`�
 후보에서 동일하게 글꼴 접근·공급을 맞춘 뒤 다시 확인한다. 필요한 프로그램을 확보할 수
 없으면 실제 백엔드와 사유를 기록하고 CanvasKit 화면 판정은 `미검증`으로 남긴다.
 
+로컬 글꼴을 감지했는데도 자간이나 공백 폭이 다르면 문서를 연 경로를 확인한다.
+`e2e/helpers.mjs`의 `loadHwpFile`은 WASM에 직접 문서를 전달하므로 일반 파일 열기에서
+실행하는 `prepareDeclaredFontEnvironment`를 건너뛸 수 있다. 기준판과 후보 모두
+`openSampleInStandardEditor`로 같은 파일을 열어 글꼴 준비가 끝난 뒤 다시 비교한다.
+두 경로별로 글꼴 선택 계획의 `environmentId`, 실제 renderer, 문제가 된 글자의 시작 좌표와
+전진 폭을 기록한다. 화면 캡처와 인쇄용 Visual Sweep 결과는 구분해 남긴다.
+한컴 인쇄본을 대조할 때는 격리한 프로필에서 ‘잘림 보기’를 끄고, 레이어의
+`buildOptions.clipEnabled=true`를 확인한다. 켜져 있으면 편집 중 셀 밖의 내용도
+보이므로 기본 화면과 인쇄 대조를 각각 기록한다. 사용자 환경설정을 직접 바꾸지
+않는다.
+
 문서 로드와 그림·글꼴 준비가 끝나면 대상 쪽으로 이동하고 쪽 번호에 매핑된 Canvas를
 캡처한다. 캔버스가 여러 개 표시되거나 스크롤 중 재사용되는 경우 캡처에도 같은 쪽의 내용이
 보이는지 확인한다. 전환 후 Canvas2D 캡처는 Canvas2D 증적에 사용한다. 검토 기록에는 권한을
