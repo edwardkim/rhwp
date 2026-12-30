@@ -1419,6 +1419,11 @@ impl PageFontFamilies {
                     }
                 }
                 PaintOp::TextRun { run, .. } if text_run_selected => {
+                    // Studio도 겹침 글자 처리 뒤 표시 문자열이 비면 글꼴을 찾지 않는다.
+                    // 공백은 폭을 가지므로 trim하지 않는다.
+                    if run.char_overlap.is_none() && run.display_or_text().is_empty() {
+                        continue;
+                    }
                     self.record_required_font_family(&run.style.font_family);
                     let display_text =
                         expand_pua_render_text_in_style(run.display_or_text(), &run.style);

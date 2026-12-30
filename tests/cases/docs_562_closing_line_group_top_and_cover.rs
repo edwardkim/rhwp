@@ -1,4 +1,5 @@
 //! 관계형. 문서 #562·#598·#531·#94의 이어받은 표 조각 끝 행, 본문 위로 올린 묶음 개체, 쪽 기준 결재 표지, 쪽 첫 표 뒤 문단·표의 간격을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
+//! 2026-12-30 21:50 KST, 직전 78f68576fe. 취업 보도 자료 9쪽의 WMF 변환 PNG와 두 CanvasKit 모드의 관계도 확인한다.
 //! 주석 갱신 2026-12-30T05:22:50+09:00 (새 파일).
 //! 측정 2026-12-30, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! #562 training-survey-proposal.hwp: 전체 28쪽(한글 2020 인쇄본과 같음).
@@ -226,4 +227,99 @@ fn docs_94_table_after_text_keeps_the_stored_line_distance() {
         table.y >= line_top - 0.5 && table.y + table.height <= line_bottom + 0.5,
         "{table:?} {line_top} {line_bottom}"
     );
+}
+
+#[test]
+fn graduate_charts_replay_clipped_wmf_bitmaps_in_both_modes() {
+    use rhwp::paint::RenderProfile;
+    let core = open(GRADUATES, 11);
+    let page = core
+        .get_page_layer_tree_with_profile_native(8, RenderProfile::Screen)
+        .unwrap();
+    let tree: serde_json::Value = serde_json::from_str(&page).unwrap();
+    fn chart_count(node: &serde_json::Value) -> usize {
+        use base64::Engine;
+        use serde_json::Value;
+        match node {
+            Value::Object(_) if node["type"] == "image" && node["mime"] == "image/svg+xml" => {
+                assert!(node["crop"].is_object());
+                let svg = base64::engine::general_purpose::STANDARD
+                    .decode(node["base64"].as_str().unwrap())
+                    .unwrap();
+                assert_eq!(
+                    std::str::from_utf8(&svg)
+                        .unwrap()
+                        .matches("data:image/png;base64,")
+                        .count(),
+                    2
+                );
+                1
+            }
+            Value::Object(map) => map.values().map(chart_count).sum(),
+            Value::Array(items) => items.iter().map(chart_count).sum(),
+            _ => 0,
+        }
+    }
+    assert_eq!(chart_count(&tree), 3);
+    for mode in ["default", "compat"] {
+        let report: serde_json::Value = serde_json::from_str(
+            &core
+                .get_canvaskit_document_preflight_native(mode, RenderProfile::Screen)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(report["complete"], true);
+        assert_eq!(report["scannedPages"], core.page_count());
+        assert_eq!(report["eligible"], true, "{mode}: {}", report["blockers"]);
+    }
+}
+
+#[test]
+fn canvaskit_requires_fonts_for_display_text_and_spaces_but_not_empty_runs() {
+    use rhwp::paint::{LayerNode, PageLayerTree, PaintOp};
+    use rhwp::renderer::canvaskit_policy::{analyze_canvaskit_replay_plan, CanvasKitReplayMode};
+    use rhwp::renderer::render_tree::TextRunNode;
+    use rhwp::renderer::TextStyle;
+    let bounds = BoundingBox::new(0.0, 0.0, 60.0, 30.0);
+    let make = |family: &str, text: &str, display: Option<&str>| {
+        let run = TextRunNode {
+            text: text.into(),
+            style: TextStyle {
+                font_family: family.into(),
+                font_size: 14.0,
+                ..Default::default()
+            },
+            char_shape_id: None,
+            para_shape_id: None,
+            section_index: None,
+            para_index: None,
+            char_start: None,
+            cell_context: None,
+            is_para_end: false,
+            is_line_break_end: false,
+            rotation: 0.0,
+            is_vertical: false,
+            char_overlap: None,
+            border_fill_id: 0,
+            baseline: 14.0,
+            field_marker: Default::default(),
+            layout_positions: None,
+            display_text: display.map(str::to_owned),
+        };
+        PaintOp::text_run(bounds, run)
+    };
+    let ops = vec![
+        make("Empty", "", None),
+        make("Hidden", "글", Some("")),
+        make("Display", "", Some("글")),
+        make("Space", " ", None),
+        make("Mixed", "", None),
+        make("Mixed", "글", None),
+    ];
+    let tree = PageLayerTree::new(60.0, 30.0, LayerNode::leaf(bounds, None, ops));
+    for mode in [CanvasKitReplayMode::Default, CanvasKitReplayMode::Compat] {
+        let plan = analyze_canvaskit_replay_plan(&tree, mode);
+        assert!(plan.required_font_families_complete);
+        assert_eq!(plan.required_font_families, ["Display", "Mixed", "Space"]);
+    }
 }
