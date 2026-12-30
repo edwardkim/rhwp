@@ -865,6 +865,19 @@ struct PartialRowGeometry {
     resolved_row_heights: Vec<f64>,
 }
 
+/// 병합 칸은 쪽 경계에 걸리지 않아도 칸 전체를 덮는 컷을 받는다. 그 컷은 칸을
+/// 나누지 않으므로, 저장 줄 없이 도형만 든 문단도 이 조각이 소유한다. 글앞/글뒤
+/// 도형만 든 문단은 빈 줄로 분류되는데 컷의 빈 줄 소유는 개체 문단을 세지 않아,
+/// 그 문단이 건너뛰어져 도형이 어느 조각에도 나오지 않고 가운데 정렬 내용 높이에서도
+/// 빠졌다. (#11046 E3: 캡처 없는 클로저의 모듈 fn 승격)
+fn unstored_shape_paragraph(para: &crate::model::paragraph::Paragraph) -> bool {
+    para.line_segs.is_empty()
+        && para
+            .controls
+            .iter()
+            .any(|c| matches!(c, Control::Shape(_)))
+}
+
 /// 측정 결과가 해당 행을 블록 조각으로 소유하는지(#11046 3단계 3C 승격, 캡처 1개 → fn).
 fn measured_owns_block_row(measured_table: Option<&MeasuredTable>, row: usize) -> bool {
     measured_table.is_some_and(|measured| {
@@ -7628,15 +7641,6 @@ impl LayoutEngine {
                             cell, table, styles, su, eu, pi,
                         )
                     })
-            };
-            // 병합 칸은 쪽 경계에 걸리지 않아도 칸 전체를 덮는 컷을 받는다. 그 컷은 칸을
-            // 나누지 않으므로, 저장 줄 없이 도형만 든 문단도 이 조각이 소유한다. 글앞/글뒤
-            // 도형만 든 문단은 빈 줄로 분류되는데 컷의 빈 줄 소유는 개체 문단을 세지 않아,
-            // 그 문단이 건너뛰어져 도형이 어느 조각에도 나오지 않고 가운데 정렬 내용 높이에서도
-            // 빠졌다.
-            let unstored_shape_paragraph = |para: &crate::model::paragraph::Paragraph| {
-                para.line_segs.is_empty()
-                    && para.controls.iter().any(|c| matches!(c, Control::Shape(_)))
             };
             let whole_cell_cut = cut_units.is_some_and(|(su, eu)| {
                 su == 0 && eu >= self.cell_units(cell, table, styles).len()
