@@ -1,7 +1,12 @@
 //! 관계형·고정형. 빈 버전 HYhwpEQ의 구형 문자 전진과 잉크를 분리해 검사한다.
-//! 주석 갱신 2026-12-30T14:01:00+09:00. 한컴 2020 Print의 Type3 UPM 1000 기준.
+//! 주석 갱신 2026-12-30T23:36:37+09:00. 직전 커밋 2026-12-30T19:27:15+09:00 38ea371b5c515cfbb38497c7ac68314c6de60637.
+//! 한컴 2020 Print의 Type3 UPM 1000 기준.
 //! 숫자는 반각 500이고 네 명령의 전진은 1000이다. 9pt·12pt 인쇄본에서 점열 중심은 기준선 위 350, CAP·CUP은 790×910이다.
 //! 공개 입력 및 근거는 mydocs/pr/assets/issue_10077/legacy-hy/README.md에 있다.
+//! 2026-12-30 bf06e7c1a52b35b734f8a9fb83b0252304d74188, sample16 HWPX와 HWP 2024.
+//! 독립 한컴 2024 Print 96dpi raw 2px. 두 문서 6쪽은 Native·fresh WASM 각 99.97%.
+//! 각 64쪽 최저 Native 99.43%, fresh WASM 99.97%.
+//! 근거 mydocs/tech/investigations/integration_11148_11193_20261230/legacy-minus.md
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::model::{
@@ -165,6 +170,50 @@ fn missing_source_glyphs_use_the_print_ink_at_natural_size() {
             assert!(!supplied.contains("<path "));
             let modern = document(&script, "Equation Version 60", width, size);
             assert!(!modern.render_page_svg_native(0).unwrap().contains(SOURCE));
+        }
+    }
+}
+
+#[test]
+fn legacy_fraction_minus_preserves_its_print_stroke_only_without_source_coverage() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let source = std::fs::read(root.join("ttfs/opensource/RHWPPublicBatang-Regular.ttf")).unwrap();
+    for input in ["hwp3-sample16-hwp5.hwpx", "hwp3-sample16-hwp5-2024.hwp"] {
+        let bytes = std::fs::read(root.join("samples").join(input)).unwrap();
+        let mut core = DocumentCore::from_bytes(&bytes).unwrap();
+        core.set_hangul2024_compat(true);
+        let missing = core.render_page_svg_native(5).unwrap();
+        core.register_text_font_glyph_coverage_native(SOURCE, &source, 0)
+            .unwrap();
+        let supplied = core.render_page_svg_native(5).unwrap();
+        let fallback = roxmltree::Document::parse(&missing).unwrap();
+        let original = roxmltree::Document::parse(&supplied).unwrap();
+        let hyphens = |xml: &roxmltree::Document<'_>| {
+            xml.descendants()
+                .filter(|n| {
+                    n.has_tag_name("text")
+                        && n.text() == Some("-")
+                        && n.attribute("font-family")
+                            .is_some_and(|s| s.starts_with(SOURCE))
+                })
+                .count()
+        };
+        assert_eq!(hyphens(&original), 2, "{input}");
+        assert_eq!(hyphens(&fallback), 0, "{input}");
+        // 한컴 2024 인쇄 6쪽 T8/09. 12pt, 96dpi. 원 글꼴을 공급하면 두 획이 모두 없어져야 한다.
+        let strokes: Vec<_> = fallback
+            .descendants()
+            .filter(|node| node.has_tag_name("path"))
+            .filter_map(|node| node.attribute("d"))
+            .filter(|d| !supplied.contains(*d))
+            .collect();
+        assert_eq!(strokes.len(), 2, "{input}");
+        let em = 12. * 96. / 72.;
+        for stroke in strokes {
+            let (left, top, right, bottom) = bounds(stroke);
+            assert!((left / em - 0.149).abs() < 0.001, "{input}");
+            assert!(((right - left) / em - 0.712).abs() < 0.001, "{input}");
+            assert!(((bottom - top) / em - 0.048).abs() < 0.001, "{input}");
         }
     }
 }
