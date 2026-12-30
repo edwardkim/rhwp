@@ -58,6 +58,7 @@ impl EqLayout {
             x += width + gap;
         }
 
+        let center_cells = self.hancom_math_face && !self.legacy_hft_metrics && !self.legacy_ole;
         cells
             .iter_mut()
             .map(|row| {
@@ -73,10 +74,18 @@ impl EqLayout {
                     .iter()
                     .map(|(height, baseline)| height - baseline)
                     .fold(0.0_f64, f64::max);
+                let height = ascent + descent;
                 let mut width = 0.0_f64;
                 for (column, cell) in row.iter_mut().enumerate() {
                     cell.x = origins[column];
-                    cell.y = ascent - cell.baseline;
+                    cell.y = if center_cells {
+                        // 한컴 Print는 일반 행렬처럼 칸의 논리 상자 가운데를 맞춘다.
+                        // 한 칸의 위첨자가 옆 조건식의 기준선까지 아래로 밀지 않는다.
+                        let (cell_height, cell_baseline) = frames[column];
+                        (height - cell_height) / 2.0 + cell_baseline - cell.baseline
+                    } else {
+                        ascent - cell.baseline
+                    };
                     width = width.max(cell.x + cell.width);
                 }
                 LayoutBox {
@@ -84,11 +93,41 @@ impl EqLayout {
                     x: 0.0,
                     y: 0.0,
                     width,
-                    height: ascent + descent,
+                    height,
                     baseline: ascent,
                     kind: LayoutKind::Row(std::mem::take(row)),
                 }
             })
             .collect()
+    }
+}
+
+#[test]
+fn cases_center_cells_with_different_script_heights() {
+    use crate::model::control::Equation;
+    use crate::renderer::equation::parser::parse;
+
+    let equation = Equation {
+        font_name: "HYhwpEQ".into(),
+        version_info: "Equation Version 60".into(),
+        font_size: 1100,
+        ..Default::default()
+    };
+    let layout = EqLayout::for_equation(&equation, 96.0);
+    let ast = parse("cases{x ^{3} -ax+bx&(x LEQ 1)#x&x}");
+    let EqNode::Cases { rows } = ast.ungrouped() else {
+        panic!("CASES");
+    };
+    let rows = layout.layout_cases_rows(rows, layout.font_size);
+    assert_eq!(rows.len(), 2);
+    let baseline = |cell: &LayoutBox| cell.y + cell.baseline;
+    // pdf/issue-505-equations-2022.pdf 3~4쪽의 첫 행 x와 조건식 x는
+    // 각각 y=147.20, 145.92px에 인쇄된다. 같은 높이의 두 칸은 일치한다.
+    for (row, expected) in rows.iter().zip([1.28, 0.0]) {
+        let LayoutKind::Row(cells) = &row.kind else {
+            panic!("CASES row");
+        };
+        let delta = baseline(&cells[0]) - baseline(&cells[1]);
+        assert!((delta - expected).abs() < 0.2, "{delta} vs {expected}");
     }
 }
