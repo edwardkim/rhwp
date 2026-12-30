@@ -32,9 +32,30 @@
 B3(or_else 원점 사상 식), B5·B7·B10·B12·B14·B16(arm 내부 관용 조각), B8(인자 나열).
 사유와 좌표를 본 문서에 남기고, 필요해지면 후속에서 상위 단위째 재검토한다.
 
+구현 중 재분류 2건: **V3(B15+B17)**은 핵심이 이미 공통 메서드
+`apply_paragraph_numbering` 호출이고 주변 가드가 경로별로 다르다(일반:
+`start_line == 0 && end_line > start_line`·`is_last_para`는 `composed_paras.len()`
+기준, partial: `start_line == 0`·`last_rendered_para_idx` 기준) — 통합할 사본이
+없어 비범위. **V6(B18)**도 이미 공통 메서드 `render_cell_background`를 소비하는
+호출 배관으로, 호출부마다 인자 식이 달라 비범위.
+
 ## 4. 검증·중단 조건
 
 1~3단계와 동일: 기준 생성 중 소스 동결, 커밋별 like-for-like 785쪽 해시, 단계말
 게이트(기준 2종 재생성 → head 양 프로필 785쪽+mtime → lint·정책 → 전체 회귀,
 빌드 잡 6). 사본 간 차이 발견 시 해당 묶음 통합 포기·기록. 오늘할일 기록은 A.0
 배치와 push 전 merge-tree 0 검사를 따른다.
+
+## 5. 구현 기록
+
+| 커밋 | 내용 | 검증 |
+| --- | --- | --- |
+| V1 | `build_cell_equation_node` — 두 Equation arm의 EquationNode 조립 23줄×2 통합. 유일한 차이(para_index 공급원: 일반 `table_meta.map(\|(pi, _)\| pi)`, partial `Some(para_index)`)를 파라미터화 | clippy 무경고·785쪽 일치 |
+| V2 | `collect_unstored_tac_rows` — 저장 줄 없는 TAC 슬롯 수집+행 시작 y 29줄×2 통합. 줄별 폭 합산은 소유 판별 출처(`stored_control_lines` vs `control_lines`)와 벡터 크기 계산이 달라 호출부 보존 | 동일 |
+| V4 | `should_collapse_stored_wrap_spacers` — (table, cell)→bool 판정 12줄×2 통합 | 동일 |
+| V5 | `caption_height_and_spacing` — 캡션 높이·간격 (f64, f64) 10줄×2 통합. 가드(일반: 렌더 여부, partial: 첫/마지막 조각)는 호출부 보존 | 동일 |
+
+수확: 4단계의 통합 가능 판별 기준이 섰다 — (1) 이미 공통 메서드를 소비하는 호출
+배관은 대상이 아니다(V3·V6). (2) 토큰 동일 사본이라도 주변 가드가 경로 의미를
+담으면 가드는 호출부에 남긴다(V5). (3) 사본의 차이가 한 값의 공급원뿐이면
+파라미터화로 통합한다(V1).
