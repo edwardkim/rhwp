@@ -25,6 +25,24 @@ fn stored_page_top_restart(prev: &Paragraph, curr: &Paragraph) -> bool {
         && curr_first.vertical_pos < prev_first.vertical_pos
 }
 
+/// 표 조각이 끝난 자리 아래에 빈 문단의 줄 상자가 들지 않는다. 한/글은 이 문단을 새 쪽 첫 줄에
+/// 두고 그 쪽을 인쇄한다. 줄 상자만 견주고 줄간격은 넣지 않으며, 표를 담은 빈 문단의 줄은 표
+/// 아래에 자리를 차지하지 않는다(한/글 2020 합성 표 인쇄: 줄 상자 1000HU 는 남은 자리 1010HU 에는
+/// 들고 990HU 에는 들지 않아 빈 쪽이 는다. 한 쪽 표와 쪽을 나눈 표가 같다).
+fn line_misses_room_below_table(para: &Paragraph, table_page: &PageContent) -> bool {
+    let layout = &table_page.layout;
+    let Some(column) = table_page.column_contents.last() else {
+        return false;
+    };
+    para.line_segs
+        .iter()
+        .find(|line| !is_synthetic_line_seg(line) && line.line_height > 0)
+        .is_some_and(|line| {
+            let line_height = crate::renderer::hwpunit_to_px(line.line_height, layout.dpi);
+            column.zone_y_offset + column.used_height + line_height > layout.body_area.height
+        })
+}
+
 /// 끝 페이지가 가시 내용이나 명시적인 쪽/구역 나누기 없이 빈 문단만 가진 경우
 /// 제거한다.
 ///
@@ -36,6 +54,9 @@ fn stored_page_top_restart(prev: &Paragraph, curr: &Paragraph) -> bool {
 /// [#5907] 앞뒤 문단이 둘 다 stored vpos 0 을 주장해 열린 쪽도 보존한다 —
 /// 넘침 잔재가 아니라 한/글이 저장한 쪽 경계 그 자체이므로, 한/글도 그 빈 쪽을
 /// 인쇄한다 (`samples/p122.hwp` 3쪽, 정본 `pdf/p122-2022.pdf`).
+///
+/// 표 아래 남은 자리에 줄 상자가 들지 않는 빈 문단의 쪽도 보존한다
+/// ([`line_misses_room_below_table`]).
 ///
 /// 저장 줄이 본문 높이를 넘는 빈 문단의 쪽도 보존한다. 편집기는 Enter 로 만든
 /// 문단의 vpos 를 쪽 경계에서 되감지 않고 이어 쓰므로, 저장 조판으로도 앞 쪽에
@@ -106,8 +127,12 @@ pub(super) fn discard_terminal_blank_only_page(
                 last_page.layout.body_area.height,
                 last_page.layout.dpi,
             );
+            let misses_room_below_table = pages
+                .get(pages.len() - 2)
+                .is_some_and(|page| line_misses_room_below_table(para, page));
             no_visible_text
                 && para.controls.is_empty()
+                && !misses_room_below_table
                 && !opened_by_stored_vpos_reset
                 && !opened_by_stored_page_top
                 && !stored_line_overflows_body

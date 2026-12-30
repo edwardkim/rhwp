@@ -659,6 +659,30 @@ impl Player {
         self.push_stroked(&node, &stroke);
     }
 
+    /// 기하 펜(`PS_GEOMETRIC`)의 선 끝과 이음 모양(MS-EMF 2.1.25 PenStyle).
+    fn geometric_line_ends(&self) -> String {
+        let Some(style) = self
+            .dc_stack
+            .current()
+            .pen
+            .map(|pen| pen.style)
+            .filter(|style| style & 0x0001_0000 != 0)
+        else {
+            return String::new();
+        };
+        let cap = match style & 0x0F00 {
+            0x0000 => "round",
+            0x0100 => "square",
+            _ => "butt",
+        };
+        let join = match style & 0xF000 {
+            0x0000 => "round",
+            0x1000 => "bevel",
+            _ => "miter",
+        };
+        format!(" stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"")
+    }
+
     /// 중첩된 윤곽도 하나의 채움 영역으로 해석하므로 다각형을 따로 칠하지 않는다.
     /// 꺾은선 묶음은 닫지도 채우지도 않는다.
     fn emit_poly_points16(&mut self, polygons: &[Vec<(i16, i16)>], close: bool) {
@@ -686,7 +710,12 @@ impl Player {
             .unwrap_or_else(|| "none".into());
         let stroke = self.stroke_spec();
         let color = stroke.color.as_deref().unwrap_or("none");
-        let node = format!("<path d=\"{d}\" fill=\"{fill}\" fill-rule=\"{}\" stroke=\"{color}\" stroke-width=\"{}\"/>", self.polygon_fill_rule(), stroke.width);
+        let ends = if close {
+            String::new()
+        } else {
+            self.geometric_line_ends()
+        };
+        let node = format!("<path d=\"{d}\" fill=\"{fill}\" fill-rule=\"{}\" stroke=\"{color}\" stroke-width=\"{}\"{ends}/>", self.polygon_fill_rule(), stroke.width);
         self.push_stroked(&node, &stroke);
     }
 

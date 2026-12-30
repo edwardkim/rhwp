@@ -7,7 +7,8 @@
 /// 그림 전체를 고른 것이므로 그 크기가 기준이다 — 원본 개체 크기와 자르기가 같은 전체 창을
 /// 기준으로 인정하는 `Picture::crop_reference_size` 와 같은 계약이다(#9379, 한/글 2020 Print 는
 /// 이 그림을 자르지 않고 틀 전체에 그린다). 부분 선택도 15000 창을 벗어나면서
-/// 원본 HU 범위 안에 온전히 들어가면 원래 크기를 쓴다. 그 밖의 WMF는 두 축 모두 15000이다
+/// 원본 HU 범위 안에 온전히 들어가면 원래 크기를 쓴다. 자기 창을 장치에 맞춰 두고 자르기 레코드가
+/// 없는 WMF([`wmf_maps_its_own_window`])도 원래 크기가 기준이다. 그 밖의 WMF는 두 축 모두 15000이다
 /// (#6469). 자르기 영역을 좁히기만 하는 명령이 든 WMF는 한컴이 원래 크기를 읽지 못해 항상 15000을
 /// 쓴다. 한컴 저장본도 이런 그림의 imgDim에 15000×15000을 적는다(문서 #668). 비트맵의 HU/픽셀 폴백이나 shape orgSz로 대신하지 않는다.
 pub(crate) fn wmf_crop_reference(
@@ -27,6 +28,7 @@ pub(crate) fn wmf_crop_reference(
             }
         }
         let natural = wmf.and_then(wmf_natural_extent_hu);
+        let own_window = wmf.is_some_and(wmf_maps_its_own_window);
         Some(
             natural
                 .filter(|&(w, h)| {
@@ -35,7 +37,7 @@ pub(crate) fn wmf_crop_reference(
                             && top == 0
                             && i64::from(right) == i64::from(w)
                             && i64::from(bottom) == i64::from(h);
-                        let partial = (right > 15000 || bottom > 15000)
+                        let partial = (own_window || right > 15000 || bottom > 15000)
                             && left >= 0
                             && top >= 0
                             && left < right
@@ -196,6 +198,50 @@ fn wmf_sets_clip_region(data: &[u8]) -> bool {
         offset = next;
     }
     narrowed
+}
+
+/// 표준 WMF가 `META_SETMAPMODE(MM_ANISOTROPIC)`으로 자기 창을 정하고, 장치 창(viewport)이나
+/// `META_INTERSECTCLIPRECT`는 쓰지 않는다. 한/글은 이런 그림의 자르기를 창 크기로 읽는다.
+///
+/// 실측(문서 #593 101쪽, 한/글 2020 Print): 창 6272×3293에 자르기가 (0, 0, 15000, 15000)인 그림은
+/// 왼쪽 위 200×200만 보여 빈 칸으로 인쇄된다. 같은 WMF에서 `SETMAPMODE`를 빼거나
+/// `INTERSECTCLIPRECT`를 한 번 넣으면 전체가 인쇄되고, 문서 #879의 WMF에서 `INTERSECTCLIPRECT`를
+/// 빼면 거꾸로 창 크기 기준으로 잘린다.
+fn wmf_maps_its_own_window(data: &[u8]) -> bool {
+    const META_SETMAPMODE: u16 = 0x0103;
+    const META_SETVIEWPORTORG: u16 = 0x020D;
+    const META_SETVIEWPORTEXT: u16 = 0x020E;
+    const META_INTERSECTCLIPRECT: u16 = 0x0416;
+    const MM_ANISOTROPIC: u16 = 8;
+    if data.starts_with(&PLACEABLE_KEY) {
+        return false;
+    }
+    let mut offset = 18usize;
+    let mut anisotropic = false;
+    while let Some(head) = data.get(offset..offset + 6) {
+        let words = u32::from_le_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        let function = u16::from_le_bytes([head[4], head[5]]);
+        match function {
+            META_SETMAPMODE => {
+                anisotropic = data
+                    .get(offset + 6..offset + 8)
+                    .is_some_and(|mode| u16::from_le_bytes([mode[0], mode[1]]) == MM_ANISOTROPIC);
+            }
+            META_SETVIEWPORTORG | META_SETVIEWPORTEXT | META_INTERSECTCLIPRECT => return false,
+            _ => {}
+        }
+        if words < 3 || function == 0 {
+            break;
+        }
+        let Some(next) = words
+            .checked_mul(2)
+            .and_then(|bytes| offset.checked_add(bytes))
+        else {
+            break;
+        };
+        offset = next;
+    }
+    anisotropic
 }
 
 /// 변환기가 만든 SVG의 논리 viewport 크기. 정수 픽셀로 반올림하지 않는다.

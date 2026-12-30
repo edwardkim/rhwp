@@ -46,7 +46,8 @@ pub fn parse_points16(c: &mut Cursor<'_>) -> Result<(RectL, Vec<(i16, i16)>), Er
     Ok((bounds, pts))
 }
 
-/// MS-EMF 2.3.5.29: 전체 점 배열을 다각형별 점 수로 나눈다.
+/// MS-EMF 2.3.5.29(`EMR_POLYPOLYGON16`)·2.3.5.31(`EMR_POLYPOLYLINE16`): 두 레코드의 배치가 같다.
+/// 전체 점 배열을 도형별 점 수로 나눈다.
 /// 선언 수를 검증한 뒤 할당해 손상된 수치가 메모리 예약으로 이어지지 않게 한다.
 pub fn parse_poly_polygon16(c: &mut Cursor<'_>) -> Result<(RectL, Vec<Vec<(i16, i16)>>), Error> {
     let bounds = RectL::read(c)?;

@@ -9855,19 +9855,46 @@ impl LayoutEngine {
         // 명시적으로 쪽을 나누는 문단도 양쪽 문단 여백의 완전한 저장
         // 관계가 입증되면 같은 원점을 사용한다. 그 증거가 없는 경계는
         // 첫 vpos를 기준점으로 유지한다(issue1853, 10쪽).
+        // 앞 쪽에서 끝난 표를 품은 문단의 글줄이 이 쪽을 열 때도 온전한 첫 문단과 같다
+        // (문서 #593 46쪽: 첫 줄 vpos 1200 = 앞 간격, 뒤 문단 3480 = 1200 + 2280).
+        let opening_line_owner = match col_content.items.first() {
+            Some(PageItem::FullParagraph { para_index }) => Some(*para_index),
+            Some(PageItem::PartialParagraph {
+                para_index,
+                start_line: 0,
+                ..
+            }) if col_content.start_height == 0.0
+                && paragraphs.get(*para_index).is_some_and(|para| {
+                    para.controls.iter().any(|control| {
+                        matches!(control, Control::Table(table)
+                            if !table.common.treat_as_char
+                                && matches!(table.common.text_wrap, TextWrap::TopAndBottom))
+                    })
+                })
+                && !col_content.items.iter().any(|item| {
+                    matches!(item,
+                        PageItem::Table { para_index: owner, .. }
+                            | PageItem::PartialTable { para_index: owner, .. }
+                            if owner == para_index)
+                }) =>
+            {
+                Some(*para_index)
+            }
+            _ => None,
+        };
         let stored_first_margin_is_page_relative_in_column = matches!(
-            col_content.items.first(),
-            Some(PageItem::FullParagraph { para_index })
+            opening_line_owner,
+            Some(para_index)
                 if (self.profile.get().hwpx_stored_layout()
                     || self.profile.get().hwp5_stored_pagination_layout()
                     || self.profile.get().hwp3_native_layout())
-                    && paragraphs.get(*para_index).is_some_and(|first| {
+                    && paragraphs.get(para_index).is_some_and(|first| {
                         stored_first_margin_is_page_relative(
-                            first, paragraphs.get(*para_index + 1), styles, self.dpi,
+                            first, paragraphs.get(para_index + 1), styles, self.dpi,
                         )
                         || (self.profile.get().hwp5_stored_pagination_layout()
                             && super::stored_page_origin::stored_first_paper_picture_is_page_relative(
-                                first, paragraphs.get(*para_index + 1), styles, col_area.y, self.dpi,
+                                first, paragraphs.get(para_index + 1), styles, col_area.y, self.dpi,
                             ))
                     })
         );
