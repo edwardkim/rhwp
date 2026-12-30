@@ -1,8 +1,23 @@
 //! 구형 수식의 원 글꼴이 없을 때 쓰는 공통 표시 기하.
-//! 한컴 2020 Print의 Type3 메트릭만 사용한다. 글꼴 윤곽 대신 표준 원과
+//! 한컴 2020·2024 Print의 Type3 메트릭을 사용한다. 직사각형·원과
 //! 반원으로 구성하고, 선언 폭에 맞춰 배치한 원점과 자연 em을 구분한다.
 
 use super::{hancom_glyphs::GlyphRun, GlyphOutlineCommand as Command};
+
+/// 한컴 2024 인쇄의 구형 낱글자 빼기 기호. 1em 전진 안에서 수학축은 기준선 위 353/1000em이다.
+pub(super) fn minus(fs: f64, baseline: f64) -> Vec<Command> {
+    let left = 0.149 * fs;
+    let right = 0.861 * fs;
+    let top = baseline - 0.377 * fs;
+    let bottom = baseline - 0.329 * fs;
+    vec![
+        Command::Move((left, top)),
+        Command::Line((right, top)),
+        Command::Line((right, bottom)),
+        Command::Line((left, bottom)),
+        Command::Close,
+    ]
+}
 
 impl GlyphRun {
     pub(crate) fn legacy_symbol_ink(
