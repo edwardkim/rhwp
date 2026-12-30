@@ -1,0 +1,32 @@
+{
+ "id": "hwp2020-print-633",
+ "preserveSourceMetrics": true,
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 11,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "휴먼명조": "휴먼명조",
+  "휴먼고딕": "휴먼고딕",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "한컴바탕": "Haansoft Batang"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ],
+ "documentSubstitutions": []
+}
