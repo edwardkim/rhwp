@@ -1,0 +1,27 @@
+{
+ "id": "docs354-hancom2020-print-gulim-latin",
+ "substitutions": {},
+ "trueTypeFaces": [
+  "GulimChe",
+  "Gulim"
+ ],
+ "preserveSourceMetrics": true,
+ "documentSubstitutions": [
+  {
+   "languageSlot": 1,
+   "fontId": 11,
+   "source": "한양신명조",
+   "target": "GulimChe",
+   "programId": "docs354-gulim",
+   "preserveSourceMetrics": false
+  },
+  {
+   "languageSlot": 1,
+   "fontId": 8,
+   "source": "HCI Poppy",
+   "target": "Gulim",
+   "programId": "docs354-gulim",
+   "preserveSourceMetrics": true
+  }
+ ]
+}

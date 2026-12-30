@@ -5108,8 +5108,8 @@ let body_height=match nested_body_heights
                                     hwpunit_to_px(400, self.dpi)
                                 };
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, h, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, h, reflow_nested_height,
                                     ).unwrap_or(h) - reflow_nested_height
                                 } else { h } + spacing_after
                             } else {
@@ -5222,8 +5222,8 @@ let body_height=match nested_body_heights
                                     .map(|(_, h)| h)
                                     .sum();
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, lines_total, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, lines_total, reflow_nested_height,
                                     ).unwrap_or(lines_total) - reflow_nested_height
                                 } else { lines_total } + spacing_after
                             })
@@ -6323,8 +6323,8 @@ let body_height=match nested_body_heights
                                     hwpunit_to_px(400, self.dpi)
                                 };
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, h, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, h, reflow_nested_height,
                                     ).unwrap_or(h) - reflow_nested_height
                                 } else { h } + spacing_after
                             } else {
@@ -6437,8 +6437,8 @@ let body_height=match nested_body_heights
                                     .map(|(_, h)| h)
                                     .sum();
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, lines_total, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, lines_total, reflow_nested_height,
                                     ).unwrap_or(lines_total) - reflow_nested_height
                                 } else { lines_total } + spacing_after
                             })
@@ -7244,8 +7244,8 @@ let body_height=match nested_body_heights
                         if reflow_block_hosts {
                             let line_height: f64 = line_heights[line_start..].iter().sum();
                             let nested_height = unabsorbed_height(cell_index, pi, std::slice::from_ref(p))?;
-                            if let Some(occupied) = crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                p, line_height - spacing_before - spacing_after, nested_height,
+                            if let Some(occupied) = crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                p, styles, self.dpi, line_height - spacing_before - spacing_after, nested_height,
                             ) {
                                 // These are text-line metrics, not recursive child cuts.
                                 // Preserve their line ownership; the complete extent includes

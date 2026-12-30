@@ -9904,6 +9904,24 @@ impl LayoutEngine {
                 .map_or(0.0, |style| style.spacing_before);
             (*para_y) -= before;
             (*snap_anchored_with_spacing_before) = before > 0.0;
+        } else if fragment_cut_units.is_none()
+            && !has_block_table_ctrl
+            && start_line == 0
+            && sequential_nested_layout
+                .as_ref()
+                .is_some_and(|layout| layout.reflowed.is_some())
+            && !crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
+                table, cell, cp_idx, styles, self.dpi,
+            )
+        {
+            // 재조판 흐름의 문단 원점은 앞 간격을 이미 지난 글줄 위끝이다. 문단 배치가
+            // 앞 간격을 더하므로 먼저 빼 같은 간격을 한 번만 소비한다.
+            let before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before);
+            (*para_y) -= before;
+            (*snap_anchored_with_spacing_before) = before > 0.0;
         } else if let Some(frame) = stored_before_visible_host {
             (*para_y) = incoming_flow - frame.anchor_y;
         } else if let Some(flow) = &single_column_flow {
@@ -21951,14 +21969,31 @@ impl LayoutEngine {
                 _ => 0.0,
             })
             .sum();
+        let reflow_line_below = nested_h > 0.0
+            && crate::renderer::reflow_float_host_line::cell_host_line_follows_table(
+                p, styles, self.dpi,
+            );
+        let reflow_host_line = if reflow_line_below {
+            crate::renderer::float_placement::reflow_host_line_height(
+                p,
+                styles,
+                self.dpi,
+                is_last_para,
+            )
+            .unwrap_or(0.0)
+        } else {
+            0.0
+        };
         let line_follows_table = nested_h > 0.0
-            && (crate::renderer::float_placement::whitespace_line_follows_block_table(
-                &cell.paragraphs,
-                pi,
-            ) || (crate::renderer::float_placement::inline_pictures_follow_table(p)
-                && self
-                    .stored_nested_before_visible_host(table, cell, pi, styles)
-                    .is_some()));
+            && (reflow_line_below
+                || crate::renderer::float_placement::whitespace_line_follows_block_table(
+                    &cell.paragraphs,
+                    pi,
+                )
+                || (crate::renderer::float_placement::inline_pictures_follow_table(p)
+                    && self
+                        .stored_nested_before_visible_host(table, cell, pi, styles)
+                        .is_some()));
         let para_h = if let Some(advance) = stored_empty_successor_advance {
             // 저장 전진량은 현재 앞 간격까지 포함한다. 온전한 셀과
             // 조각 paint도 이 결과를 그대로 소비하므로 다시 더하지 않는다.
@@ -21982,7 +22017,8 @@ impl LayoutEngine {
                     tac_h
                 } else if nested_h > 0.0 {
                     nested_h
-                        + if is_last_para {
+                        + reflow_host_line
+                        + if is_last_para || reflow_line_below {
                             0.0
                         } else {
                             crate::renderer::height_measurer::no_ls_tac_object_host_trailing_spacing_px(
@@ -22007,7 +22043,8 @@ impl LayoutEngine {
                 // 조각 끝의 이송 간격 제외는 nested_atom_invisible_tail이
                 // 이 유닛과 실제 표 상자의 차이로 판정한다.
                 nested_h
-                    + if is_last_para {
+                    + reflow_host_line
+                    + if is_last_para || reflow_line_below {
                         0.0
                     } else {
                         crate::renderer::height_measurer::no_ls_tac_object_host_trailing_spacing_px(
@@ -22058,8 +22095,10 @@ impl LayoutEngine {
                     .iter()
                     .any(|line| line.runs.iter().any(|run| !run.text.trim().is_empty()));
             if let Some(occupied) =
-                crate::renderer::float_placement::reflow_block_table_host_occupied_height(
+                crate::renderer::float_placement::reflow_block_table_host_flow_height(
                     p,
+                    styles,
+                    self.dpi,
                     line_based_h - spacing_before - spacing_after,
                     nested_h,
                 )
@@ -23963,6 +24002,18 @@ impl LayoutEngine {
                     styles,
                     Some(inner_width),
                 )
+            } else if has_separate_table_units
+                && crate::renderer::reflow_float_host_line::cell_host_line_follows_table(
+                    p, styles, self.dpi,
+                )
+            {
+                crate::renderer::float_placement::reflow_host_line_height(
+                    p,
+                    styles,
+                    self.dpi,
+                    is_last_para,
+                )
+                .unwrap_or(0.0)
             } else {
                 0.0
             };
@@ -34782,7 +34833,11 @@ impl LayoutEngine {
         }
         if start == run_start {
             if pi > 0 {
-                physical += style.map(|style| style.spacing_before).unwrap_or(0.0);
+                physical += crate::renderer::cell_paragraph_spacing_before(
+                    para,
+                    pi,
+                    style.map_or(0.0, |style| style.spacing_before),
+                );
             }
             if visible_host_table_lead(para, self.dpi).is_some() {
                 // 글줄과 앞 공간에 들어간 문단은 별도로 소비했다.
