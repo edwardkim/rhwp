@@ -75,6 +75,18 @@ mod stored_textbox_frame;
 mod stored_wrap_frame;
 use stored_wrap_frame::full_width_line_box as stored_full_width_line_box;
 mod tab_frame;
+/// 이 단을 연 자기 그림 바로 아래의 줄이면 참이다. 이 줄은 단의 맨 위에서 그림 높이만큼 떨어진 것이 맞다.
+/// `origin`은 단의 맨 위에 해당하는 저장 위치다.
+fn line_below_opening_picture(para: &Paragraph, start_line: usize, origin: i32) -> bool {
+    origin > 0
+        && start_line == 0
+        && para
+            .line_segs
+            .first()
+            .zip(crate::renderer::composer::para_topbottom_object_extent(para))
+            .is_some_and(|(line, extent)| (line.vertical_pos - origin - extent).abs() <= 8)
+}
+
 /// 분배 정렬도 다음 글자가 없는 마지막 글리프의 실제 점유 끝을 기준으로 한다.
 /// 마지막 개체 앞 공백과 표시/중첩/주석 제어가 소유한 폭은 일반 글자의 자간으로
 /// 해석하지 않는다. 문자열의 논리 advance와 줄 소속은 그대로 보존한다.
@@ -7591,6 +7603,13 @@ impl LayoutEngine {
                         return None;
                     }
                     let range = p.line_segs.get(start_line..end)?;
+                    // 넘쳐서 온 단의 저장 위치는 첫 줄의 저장 위치만큼 아래를 가리킨다.
+                    let origin = Some(self.column_carried_origin_hu.get())
+                        .filter(|&origin| {
+                            column_vpos_base == 0
+                                && range.iter().all(|seg| seg.vertical_pos >= origin)
+                        })
+                        .unwrap_or(column_vpos_base);
                     if range.iter().any(|seg| seg.vertical_pos > 0)
                         && range
                             .windows(2)
@@ -7602,7 +7621,7 @@ impl LayoutEngine {
                         // 다음 쪽 본문 밖에 그려져 하단 문구가 소실된다. 이때는
                         // 흐름 y(분할 조각 하단)로 폴백한다.
                         && range.iter().all(|seg| {
-                            hwpunit_to_px(seg.vertical_pos - column_vpos_base, self.dpi)
+                            hwpunit_to_px(seg.vertical_pos - origin, self.dpi)
                                 <= col_area.height + 60.0
                         })
                         // [편집 세션] Enter로 자란 자리차지 표의 post-text가 다음 쪽으로
@@ -7615,13 +7634,10 @@ impl LayoutEngine {
                         // 문구가 저장 vpos 로 스냅돼 커진 표 하단 위에 얹힘).
                         // 8px 는 vpos_adjust 백워드 클램프와 동일.
                         && !(self.profile.get().session_edited()
+                            && !line_below_opening_picture(p, start_line, origin)
                             && range.first().is_some_and(|seg| {
                                 let snap_y =
-                                    col_area.y
-                                        + hwpunit_to_px(
-                                            seg.vertical_pos - column_vpos_base,
-                                            self.dpi,
-                                        );
+                                    col_area.y + hwpunit_to_px(seg.vertical_pos - origin, self.dpi);
                                 snap_y > y + col_area.height * 0.5 || y - snap_y > 8.0
                             }))
                     {
@@ -7646,7 +7662,7 @@ impl LayoutEngine {
                         // (#1459 자리차지 그림 + TAC 그림 스택)도 그 밀림이 vpos 에 이미
                         // 담겨 있어 그대로 재현된다. 첫 줄 vpos 를 기준 삼으면 그 밀림이
                         // 사라져 두 그림이 같은 y 에 겹친다 — 실제로 겪은 회귀다.
-                        Some((column_vpos_base, col_area.y))
+                        Some((origin, col_area.y))
                     } else {
                         None
                     }

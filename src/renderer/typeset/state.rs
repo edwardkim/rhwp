@@ -33,6 +33,19 @@ use crate::renderer::inline_flow::InlineFlowPlan;
 use crate::renderer::page_layout::LayoutRect;
 use crate::renderer::pagination::{PageContent, PageItem};
 
+/// 앞 쪽에서 넘어와 쪽 위에 먼저 놓인 개체 아래에서 본문이 시작하는 높이(px).
+fn carried_frame_flow_bottom(
+    placement: &crate::renderer::float_placement::ParagraphFloatPlacement,
+) -> f64 {
+    use crate::renderer::float_placement::ParagraphFloatFlow;
+    match placement.flow {
+        ParagraphFloatFlow::StoredPicture { next_flow_y }
+        | ParagraphFloatFlow::StoredPictureGroup { next_flow_y }
+        | ParagraphFloatFlow::InlineHostPicture { next_flow_y } => next_flow_y,
+        _ => placement.occupied_bottom,
+    }
+}
+
 impl TypesetState {
     /// 같은 호스트의 다른 표가 이미 이전 쪽에 통째로 배치됐는지 확인한다.
     pub(in crate::renderer::typeset) fn sibling_tables_emitted_on_previous_pages(
@@ -916,7 +929,8 @@ impl TypesetState {
             ),
             source_prefix_origin_hu: super::stored_reset_ownership::accepted_source_prefix_origin(
                 self, paragraphs, para_index,
-            ),
+            )
+            .or_else(|| self.shifted_page_origin(paragraphs, para_index)),
             // 원본 0 줄이 실제 첫 완전한 본문 항목으로 수용된 단만 원점을
             // 증명한다. 이어받기 조각·첫 표·추가 zone의 raw vpos는 다른 축이다.
             original_column_origin: self.data.current_zone_y_offset == 0.0
@@ -934,6 +948,81 @@ impl TypesetState {
                     })
                 }),
         }
+    }
+
+    /// 앞 쪽에서 넘어온 자리차지 개체로 시작한 이 쪽에서 `para_idx`가 첫 글줄이면 그 개체들의 아래끝.
+    pub(super) fn host_top_below_carried_frames(&self, para_idx: usize) -> Option<f64> {
+        let first_line = self
+            .current_items
+            .iter()
+            .find(|item| !matches!(item, PageItem::Shape { .. }))?;
+        let bottom = self
+            .page_start_stored_frames
+            .iter()
+            .map(|frame| carried_frame_flow_bottom(&frame.placement))
+            .fold(0.0, f64::max);
+        (bottom > 0.0
+            && matches!(first_line, PageItem::FullParagraph { para_index } if *para_index == para_idx))
+        .then_some(bottom)
+    }
+
+    /// 앞 쪽에서 넘어온 그림 아래에서 편집으로 옮긴 문단이 쪽을 열었으면 그 쪽의 원점. 새 쪽의 원점은 0으로
+    /// 두지만 옮긴 문단의 저장 위치는 앞 쪽에 이어 적은 값이므로, 첫 줄이 놓인 자리에서 거꾸로 잰다.
+    pub(super) fn moved_origin_below_carried_frames(
+        &self,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        dpi: f64,
+    ) -> Option<i32> {
+        if self.data.vpos_page_base != Some(0) || self.data.vpos_col_anchor != 0.0 {
+            return None;
+        }
+        let bottom = self
+            .data
+            .page_start_stored_frames
+            .iter()
+            .map(|frame| carried_frame_flow_bottom(&frame.placement))
+            .reduce(f64::max)?;
+        let first = match *self.data.current_items.first()? {
+            PageItem::FullParagraph { para_index } | PageItem::Table { para_index, .. } => {
+                paragraphs.get(para_index)?
+            }
+            _ => return None,
+        };
+        let line = first
+            .line_segs
+            .first()
+            .filter(|line| first.stored_flow_shifted && !super::is_synthetic_line_seg(line))?;
+        let spacing_before = styles
+            .para_styles
+            .get(first.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0));
+        line.vertical_pos
+            .checked_sub(crate::renderer::px_to_hwpunit(bottom + spacing_before, dpi))
+            .filter(|&origin| origin > 0)
+    }
+
+    /// 편집으로 옮긴 문단이 넘쳐서 연 쪽의 저장 원점. 뒤 문단의 저장 위치도 이 값에서 잰다.
+    fn shifted_page_origin(
+        &self,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        para_index: usize,
+    ) -> Option<i32> {
+        let first = match *self.data.current_items.first()? {
+            PageItem::FullParagraph { para_index } | PageItem::Table { para_index, .. } => {
+                para_index
+            }
+            _ => return None,
+        };
+        let origin = self.data.vpos_page_base.filter(|&base| base > 0)?;
+        let first = paragraphs.get(first)?;
+        let host = paragraphs.get(para_index)?;
+        (self.data.vpos_col_anchor == 0.0
+            && first.stored_flow_shifted
+            && host.stored_flow_shifted
+            && first.line_segs.first()?.vertical_pos == origin
+            && host.line_segs.first()?.vertical_pos >= origin)
+            .then_some(origin)
     }
 
     pub(super) fn empty_float_available_height(
@@ -1219,6 +1308,7 @@ impl TypesetState {
             // 문단의 dirty 여부와 구현 생성 태그는 소비 지점에서 함께 확인한다.
             stored_layout_valid: !self.data.profile.session_edited(),
             current_page_vpos_base,
+            flow_vpos_base: self.vpos_page_base.or(self.vpos_lazy_base),
         }
     }
 
@@ -1303,8 +1393,10 @@ impl TypesetState {
         // 저장 쪽 경계는 문단 안의 줄에서도 일어난다(되감긴 줄). 쪽을 연 문단의 앞 문단부터
         // 직전 문단까지 어느 문단 안에서도 저장 줄이 되감기지 않아야, 지금 쪽이 저장 경계가
         // 아니라 넘침으로 열렸다고 볼 수 있다.
-        let rows_never_rewind = |p: &Paragraph| {
+        let rows_never_rewind = |p: &Paragraph, from: usize| {
             p.line_segs
+                .get(from..)
+                .unwrap_or_default()
                 .windows(2)
                 .all(|pair| pair[1].vertical_pos >= pair[0].vertical_pos)
         };
@@ -1326,11 +1418,17 @@ impl TypesetState {
                     dpi,
                 )
             });
+        // 옮기지 않은 문단도 저장 줄이 본문 끝에 걸쳐 있으면 한글이 저장할 때 이미 다음 쪽으로 넘긴 줄이다.
+        let body_height = self.data.layout.body_area.height;
+        let stored_across_bottom = paragraphs[start].line_segs.first().is_some_and(|line| {
+            crate::renderer::hwpunit_to_px(line.vertical_pos, dpi) <= body_height
+        });
         let shifted_overflow = self.data.profile.session_edited()
-            && paragraphs[start..para_idx]
-                .iter()
-                .all(|p| p.stored_flow_shifted)
-            && stored_bottom_px.is_some_and(|bottom| bottom > self.data.layout.body_area.height);
+            && (stored_across_bottom
+                || paragraphs[start..para_idx]
+                    .iter()
+                    .all(|p| p.stored_flow_shifted))
+            && stored_bottom_px.is_some_and(|bottom| bottom > body_height);
         if !shifted_overflow
             && (self.data.profile.session_edited()
                 || !(self.data.profile.hwpx_stored_layout()
@@ -1340,17 +1438,21 @@ impl TypesetState {
         {
             return false;
         }
-        let Some(previous_start) = self
+        let previous_first = self
             .data
             .pages
             .iter()
             .rev()
             .nth(1)
             .and_then(|page| page.column_contents.first())
-            .and_then(|column| column.items.first())
-            .and_then(super::page_item_para_index)
-        else {
+            .and_then(|column| column.items.first());
+        let Some(previous_start) = previous_first.and_then(super::page_item_para_index) else {
             return false;
+        };
+        // 앞 쪽이 문단 중간 줄에서 시작했으면 그 앞의 줄은 더 앞 쪽의 것이다.
+        let previous_row = match previous_first {
+            Some(PageItem::PartialParagraph { start_line, .. }) => *start_line,
+            _ => 0,
         };
         if previous_start >= start {
             return false;
@@ -1364,7 +1466,14 @@ impl TypesetState {
         {
             return false;
         }
-        if !(previous_start..para_idx).all(|index| rows_never_rewind(&paragraphs[index])) {
+        if !(previous_start..para_idx).all(|index| {
+            let from = if index == previous_start {
+                previous_row
+            } else {
+                0
+            };
+            rows_never_rewind(&paragraphs[index], from)
+        }) {
             return false;
         }
         // 앞 쪽 첫 문단 다음부터 직전 문단까지 저장 사다리가 문단 사이에서도 끊기지 않아야 한다.

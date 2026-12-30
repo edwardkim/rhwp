@@ -395,6 +395,32 @@ pub(in crate::renderer::typeset) fn stored_tail_boundary_invalidated_at_current_
         )
 }
 
+/// 편집이 앞 쪽이나 이 쪽의 글, 또는 `para_idx`를 옮겼는가. 옮기지 않은 쪽은 문서를 열었을 때와 같은
+/// 저장 위치를 가지므로 쪽 경계도 열 때와 똑같이 읽는다.
+fn edit_moved_near(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+) -> bool {
+    let moved = |index: usize| {
+        paragraphs
+            .get(index)
+            .is_none_or(|para| para.stored_flow_shifted)
+    };
+    let previous_page = st
+        .pages
+        .iter()
+        .rev()
+        .nth(1)
+        .into_iter()
+        .flat_map(|page| &page.column_contents)
+        .flat_map(|column| &column.items);
+    moved(para_idx)
+        || previous_page
+            .chain(&st.current_items)
+            .any(|item| moved(item.para_index()))
+}
+
 fn stored_frame_prefix(
     st: &super::super::TypesetState,
     paragraphs: &[Paragraph],
@@ -403,7 +429,7 @@ fn stored_frame_prefix(
 ) -> Option<StoredFramePrefix> {
     use crate::renderer::pagination::PageItem;
     if st.col_count != 1
-        || st.profile.session_edited()
+        || (st.profile.session_edited() && edit_moved_near(st, paragraphs, para_idx))
         || st.profile.hwp3_layout()
         || !(st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
         || paragraphs.get(para_idx).is_none_or(|para| {

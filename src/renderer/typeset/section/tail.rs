@@ -110,6 +110,37 @@ fn empty_tail_before_owned_table_frame(
         && frame <= body
         && frame + hwpunit_to_px(first_line.line_height, dpi) > body
 }
+/// `from` 뒤의 빈 문단 무리 안에서 쪽 원점이 시작되고, 그 무리가 사용자가 넣은 쪽 나눔 앞에서
+/// 끝나는가. 이런 빈 문단은 다음 본문에 흡수될 쪽 꼬리가 아니라 빈 쪽을 이룬다.
+///
+/// `hides_blank_lines`는 구역의 빈 줄 감추기다. 한글은 그때 쪽 첫머리의 빈 줄을 두 개까지 감추므로, 그보다
+/// 많아야 빈 쪽이 남는다.
+fn opened_blank_page_follows(
+    paragraphs: &[Paragraph],
+    from: usize,
+    edited: bool,
+    hides_blank_lines: bool,
+) -> bool {
+    const HIDDEN_AT_PAGE_TOP: usize = 2;
+    let blank_run = || {
+        paragraphs[from..]
+            .iter()
+            .enumerate()
+            .take_while(|(_, para)| para.starts_blank_run_line())
+    };
+    blank_run()
+        .find(|(_, para)| {
+            para.line_segs
+                .first()
+                .is_some_and(|line| line.vertical_pos == 0)
+        })
+        .is_some_and(|(offset, para)| {
+            (edited || para.stored_flow_shifted)
+                && !(hides_blank_lines && blank_run().skip(offset).count() <= HIDDEN_AT_PAGE_TOP)
+                && crate::model::paragraph::blank_run_ends_at_page_break(paragraphs, from + offset)
+        })
+}
+
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn absorb_section_tail(
@@ -184,6 +215,18 @@ impl TypesetEngine {
             && para.controls.is_empty()
             && para_idx + 1 < paragraphs.len()
             && st.stored_paragraph_boundary_already_open(paragraphs, para_idx + 1)
+        {
+            return Ok(false);
+        }
+        // 편집으로 밀려난 빈 문단이 스스로 한 쪽을 채우면 그 앞의 빈 줄도 이 쪽의 점유다.
+        if para.text.is_empty()
+            && para.controls.is_empty()
+            && opened_blank_page_follows(
+                paragraphs,
+                para_idx + 1,
+                st.profile.session_edited(),
+                st.hide_empty_line,
+            )
         {
             return Ok(false);
         }

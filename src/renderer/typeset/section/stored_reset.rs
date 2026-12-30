@@ -398,13 +398,15 @@ impl TypesetEngine {
                     && !profile.session_edited()
                     && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                     && cv > 0
-                    && cv < pv
                     && pv > 5000
                     && para.column_type == ColumnBreakType::None
                     && !para_hosts_page_anchored_block(para)
+                    // 큰 개체가 들어가지 않아 앞 쪽이 일찍 끝나면 첫 줄 vpos 가 앞 문단보다 클 수
+                    // 있다. 문단 원점 0 은 그때도 앞 문단 끝보다 위다.
                     && (crate::renderer::layout::stored_own_band_first_line_origin_hu(para)
                         == Some(0)
-                        || crate::renderer::layout::stored_own_table_box_opens_page(para));
+                        || (cv < pv
+                            && crate::renderer::layout::stored_own_table_box_opens_page(para)));
                 // 직전 저장 리셋 뒤의 사다리가 그 구간 내용의 높이를 담지 못했으면 그 끝의
                 // vpos 0 은 이 쪽 기하의 쪽 경계가 아니다(한/글은 다시 흘린다). 증거는 두
                 // 가지다: 저장 줄 없는 보이는 문단에 자리를 남기지 않은 사다리, 저장 줄을

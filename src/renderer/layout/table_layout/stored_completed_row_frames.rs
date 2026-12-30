@@ -31,7 +31,8 @@ impl LayoutEngine {
         };
         let next = successor.line_segs.first()?;
         if !self.profile.get().hwp5_stored_pagination_layout()
-            || self.profile.get().session_edited()
+            || host.stored_flow_shifted
+            || successor.stored_flow_shifted
             || host.stored_text_partition_is_dirty()
             || host.cell_format_vpos_dirty
             || successor.stored_text_partition_is_dirty()

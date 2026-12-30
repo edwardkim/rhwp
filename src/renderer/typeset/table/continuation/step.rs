@@ -101,6 +101,9 @@ impl TypesetEngine {
             )
         });
         if continuation_context.is_complete() {
+            continuation_context
+                .flow_state
+                .resume_flow_below_carried_pictures();
             if let Some(mut tail) = continuation_context.prepared.computed_host_tail.take() {
                 let st = &mut continuation_context.flow_state;
                 // 표가 넘어가기 전 이미 소비한 글줄 다음에서 시작한다.

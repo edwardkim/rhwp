@@ -390,15 +390,35 @@ impl LayoutEngine {
                             // 시점 형상이다 — 셀 편집으로 앞 문단(표 host)이 자라면
                             // gap 은 이미 소비된 공간이라, 그림을 gap 안(base 위)으로
                             // 올리면 커진 표 하단에 겹친다(셀 Enter 재현: 그림이
-                            // 표 하단 위에 그려짐).
-                            let vpos_accounts_for_height = !self.profile.get().session_edited()
-                                && crate::renderer::stored_gap_holds_own_topbottom_object(
+                            // 표 하단 위에 그려짐). 그래서 편집 중에는 배치한 글줄
+                            // 위에 그림이 들어갈 자리가 실제로 비어 있을 때만 쓴다.
+                            // 조판은 편집 중에도 그림 높이를 더하지 않으므로, 여기서
+                            // 버리면 그림이 자기 글줄과 뒤 글을 덮는다.
+                            let picture_height =
+                                hwpunit_to_px(pic.common.height as i32, self.dpi);
+                            let vpos_accounts_for_height =
+                                crate::renderer::stored_gap_holds_own_topbottom_object(
                                     paragraphs,
                                     para_index,
                                     &pic.common,
-                                    hwpunit_to_px(pic.common.height as i32, self.dpi),
+                                    picture_height,
                                     self.dpi,
-                                );
+                                ) && (!self.profile.get().session_edited()
+                                    || picture_footnote::has_room_above(
+                                        &col_node.children,
+                                        col_area.y,
+                                        // 빈 문단은 글줄을 그리지 않으므로 문단 시작에서 잰다.
+                                        picture_footnote::emitted_text_line_top(
+                                            &col_node.children,
+                                            page_content.section_index,
+                                            para_index,
+                                            0,
+                                        )
+                                        .unwrap_or_else(|| {
+                                            pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                        }),
+                                        picture_height,
+                                    ));
                             // [#5715] #1079 gap 휴리스틱은 그 gap 이 **현재 쪽에 물리적으로
                             // 실재**할 때만 유효하다. 쪽 리셋 뒤 유령 사다리(앞 lineage 의
                             // vpos 65410 이 리셋 0-기저 쪽에 섞임)가 만든 가짜 gap 이면

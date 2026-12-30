@@ -3978,6 +3978,35 @@ impl LayoutEngine {
         (top >= column.y && bottom <= column.y + column.height + 0.5).then_some(top)
     }
 
+    /// 편집으로 옮긴 문단이 나뉜 표의 끝 조각 뒤에 올 때의 간격. 옮긴 줄의 저장 위치로는 한/글이 놓은 자리를
+    /// 알 수 없다. 한/글은 글 없는 문단의 자리차지 표가 나뉘면 다음 글줄을 표 바깥 여백 아래에 바로 붙이고
+    /// 두 문단의 간격을 더하지 않으므로, 뒤 문단이 스스로 더할 위 간격만큼 미리 뺀다.
+    pub(crate) fn moved_text_terminal_successor_gap(
+        &self,
+        host: &Paragraph,
+        next: &Paragraph,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if !(next.stored_flow_shifted || self.profile.get().session_edited())
+            || para_has_visible_text(host)
+            || !matches!(host.controls.as_slice(), [Control::Table(_)])
+            || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            || !next
+                .controls
+                .iter()
+                .all(crate::model::control::Control::is_treat_as_char_object)
+            || next.column_type != crate::model::paragraph::ColumnBreakType::None
+        {
+            return None;
+        }
+        let before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)?
+            .spacing_before;
+        Some(-before)
+    }
+
     /// A successor in the terminal stored frame owns the distance from its box.
     /// Host paragraph spacing belongs to the original anchor and must not be
     /// appended again over that successor's independently stored line box.
@@ -4059,6 +4088,8 @@ impl LayoutEngine {
             || host.cell_format_vpos_dirty
             || next.stored_text_partition_is_dirty()
             || next.cell_format_vpos_dirty
+            // 편집으로 옮긴 문단의 줄 위치는 한/글이 끝 조각 뒤에 놓은 자리가 아니다.
+            || next.stored_flow_shifted
             // 글자처럼 개체는 다음 문단 자기 저장 줄 안에 놓여 그 줄의 원점을 바꾸지 않는다
             // (1790387 57쪽: 글자처럼 표 문단 pi238 vpos 15555 = 앞 표 끝 조각 아래 + 바깥 아래 여백).
             || !next

@@ -78,12 +78,54 @@ fn previous_text_rows_explain_rewind(
     late > 0 && (rewind - late as f64 * dpi / 7200.0).abs() <= dpi / 7200.0
 }
 
+/// 글자처럼 취급한 표 하나가 전부인 문단에서 표의 바깥 상자가 채운 그 저장 줄.
+fn closed_table_line(
+    para: &Paragraph,
+    control_index: usize,
+) -> Option<&crate::model::paragraph::LineSeg> {
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let crate::renderer::typeset::Control::Table(table) = para.controls.get(control_index)? else {
+        return None;
+    };
+    let outer = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    (para.text.is_empty()
+        && para.controls.len() == 1
+        && !para.stored_text_partition_is_dirty()
+        && !super::is_synthetic_line_seg(line)
+        && table.common.treat_as_char
+        && table.caption.is_none()
+        && (outer - i64::from(line.line_height)).abs() <= 1)
+        .then_some(line)
+}
+
+/// 쪽을 연 문단의 첫 글줄이 저장 사다리에서 쪽 맨 위의 자기 그림 바로 아래에 있고, 쪽 원점이 아직 그
+/// 글줄의 자리로 잡혀 있는가. 그대로 두면 뒤 문단의 저장 자리가 그림 높이만큼 위로 읽힌다.
+fn opened_below_own_picture(st: &TypesetState, paragraphs: &[Paragraph]) -> bool {
+    let Some(crate::renderer::typeset::PageItem::FullParagraph { para_index }) =
+        st.current_items.first()
+    else {
+        return false;
+    };
+    !st.profile.session_edited()
+        && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        && st.current_start_height == 0.0
+        && paragraphs.get(*para_index).is_some_and(|para| {
+            st.vpos_page_base == para.line_segs.first().map(|line| line.vertical_pos)
+                && crate::renderer::layout::stored_own_band_first_line_origin_hu(para) == Some(0)
+        })
+}
+
 impl TypesetEngine {
     fn source_height_cursor(
         &self,
         st: &TypesetState,
         paragraphs: &[Paragraph],
         composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
     ) -> HeightCursor {
         HeightCursor {
             dpi: self.dpi,
@@ -97,7 +139,7 @@ impl TypesetEngine {
                 // certify its source frame even if the legacy table path did
                 // not publish an inline placement. Only use a closed outer
                 // line whose full advance has actually been consumed.
-                use crate::renderer::typeset::{Control, PageItem};
+                use crate::renderer::typeset::PageItem;
                 let [PageItem::Table {
                     para_index,
                     control_index,
@@ -112,30 +154,25 @@ impl TypesetEngine {
                     return None;
                 }
                 let para = paragraphs.get(*para_index)?;
-                let [line] = para.line_segs.as_slice() else {
-                    return None;
-                };
-                let Control::Table(table) = para.controls.get(*control_index)? else {
-                    return None;
-                };
-                let outer = i64::from(table.common.height)
-                    + i64::from(table.outer_margin_top)
-                    + i64::from(table.outer_margin_bottom);
+                let line = closed_table_line(para, *control_index)?;
                 let advance = super::hwpunit_to_px(
                     line.line_height.saturating_add(line.line_spacing),
                     self.dpi,
                 );
-                (para.text.is_empty()
-                    && para.controls.len() == 1
-                    && !para.stored_text_partition_is_dirty()
-                    && !super::is_synthetic_line_seg(line)
-                    && table.common.treat_as_char
-                    && table.caption.is_none()
-                    && (outer - i64::from(line.line_height)).abs() <= 1
-                    && (st.current_height - st.current_start_height - advance).abs()
-                        <= self.dpi / 7200.0)
+                ((st.current_height - st.current_start_height - advance).abs() <= self.dpi / 7200.0)
                     .then_some((line.vertical_pos, st.current_start_height))
             }),
+            column_continues_table: crate::renderer::height_cursor::continues_table(
+                st.current_items.first(),
+            ),
+            moved_column_origin: crate::renderer::height_cursor::moved_column_origin(
+                st.current_items.first(),
+                paragraphs,
+                styles,
+                st.vpos_col_anchor,
+                self.dpi,
+            ),
+            below_carried_picture: None,
             prev_layout_para: st.vpos_prev_layout_para,
             prev_item_was_partial_table: st.vpos_prev_partial_table,
             skip_spacing_before_prededuct: st.skip_spacing_before_prededuct,
@@ -162,6 +199,23 @@ impl TypesetEngine {
             // 간격 소비를 추정하지 않고 실제 fit에서 보존한 끝을 전달한다.
             prev_item_flow_line_bottom_y: st.vpos_prev_layout_para.and_then(|previous| {
                 let para = paragraphs.get(previous)?;
+                // 이어진 표 다음에 온 글자처럼 취급 표 문단은 표가 줄 전체라 흐름이 줄간격까지 쓴 자리에 있다.
+                if let [crate::renderer::typeset::PageItem::PartialTable {
+                    is_continuation: true,
+                    ..
+                }, .., crate::renderer::typeset::PageItem::Table {
+                    para_index,
+                    control_index,
+                }] = st.current_items.as_slice()
+                {
+                    if let Some(line) =
+                        closed_table_line(para, *control_index).filter(|_| *para_index == previous)
+                    {
+                        return Some(
+                            st.current_height - super::hwpunit_to_px(line.line_spacing, self.dpi),
+                        );
+                    }
+                }
                 (para.controls.is_empty() && para.line_segs.len() == 1)
                     .then(|| {
                         st.paragraph_fragment_content_bottoms
@@ -181,6 +235,7 @@ impl TypesetEngine {
             endnote_tail_leading_hu: Default::default(),
             seed_lazy_base_from_next_stored: false,
             synthetic_forward_rejected_hu: 0,
+            accepted_forward: None,
         }
     }
 
@@ -197,7 +252,7 @@ impl TypesetEngine {
         if st.col_count != 1 || !st.profile.hwpx_stored_layout() {
             return;
         }
-        let mut hc = self.source_height_cursor(st, paragraphs, composed);
+        let mut hc = self.source_height_cursor(st, paragraphs, composed, styles);
         if hc
             .bind_stored_frame_successor(
                 st.current_height,
@@ -282,6 +337,13 @@ impl TypesetEngine {
         let first_item_stored_top = super::super::paragraph::initialize_first_paragraph_origin(
             st, para_idx, paragraphs, styles, self.dpi,
         );
+        if let Some(origin) = st.moved_origin_below_carried_frames(paragraphs, styles, self.dpi) {
+            st.record_vpos_page_origin(Some(origin));
+        }
+        // 자기 그림 아래의 글줄로 쪽을 연 문단은 그 줄이 아니라 그림의 위끝이 쪽 원점이다.
+        if opened_below_own_picture(st, paragraphs) {
+            st.record_vpos_page_origin(Some(0));
+        }
         // [#7824] 합성 줄(`TAG_IMPLEMENTATION_PROPERTY`)만 가진 문단이 흐름에 들어오면 이 쪽의
         // 사다리는 한/글 사다리가 아니다 — 로드 재구성이 그 문단에 rhwp 의 누적 좌표를 주므로,
         // 뒤 저장 문단의 쪽-상대 vpos 와 같은 좌표계가 아니다. 그러면 뒤 저장 문단의 스냅이
@@ -296,7 +358,7 @@ impl TypesetEngine {
         }) {
             st.mark_vpos_ladder_dirty();
         }
-        let mut hc = self.source_height_cursor(st, paragraphs, composed);
+        let mut hc = self.source_height_cursor(st, paragraphs, composed, styles);
         let bound_successor = hc
             .bind_stored_frame_successor(
                 st.current_height,

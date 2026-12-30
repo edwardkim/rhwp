@@ -1550,12 +1550,14 @@ impl TypesetEngine {
                     (anchor - st.current_height).abs() <= ANCHOR_DELAY_FLOAT_EPS_PX
                 })
                 .map(|(height, (anchor, _, _))| anchor + height);
+            // 나뉜 표의 첫 조각은 쪽 끝에서 끝나므로 1HU 안의 계산 오차는 어긋남이나 넘침이 아니다.
+            let one_hu = self.dpi / 7200.0;
             let saved_object_bottom_fits_current =
                 saved_span.is_some_and(|(anchor_px, _top_px, bottom_px)| {
                     let anchor_delay = (st.current_height - anchor_px).max(0.0);
-                    anchor_px <= st.current_height
+                    anchor_px <= st.current_height + one_hu
                         && anchor_delay <= measured_declared_excess + ANCHOR_DELAY_FLOAT_EPS_PX
-                        && stacked_picture_frame.map_or(bottom_px <= available, |end| {
+                        && stacked_picture_frame.map_or(bottom_px <= available + one_hu, |end| {
                             end <= available + ANCHOR_DELAY_FLOAT_EPS_PX
                         })
                 });
@@ -2094,7 +2096,9 @@ impl TypesetEngine {
                         .get(&(previous_index, end_line))
                         .is_some_and(|bounds| bounds.content_bottom <= placement.table_top)
             });
-            placement.table_top < st.current_height
+            // 저장 원점과 흐름 커서가 같은 자리면 역전이 아니다. 더한 순서가 다른 두 값은
+            // 1 HWPUNIT 안에서 어긋날 수 있다.
+            placement.table_top + self.dpi / 7200.0 < st.current_height
                 && !preceding_host_tail_is_free
                 && table.common.flow_with_text
                 && !table.common.allow_overlap

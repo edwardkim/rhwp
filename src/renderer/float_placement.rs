@@ -9519,6 +9519,17 @@ pub fn stored_cellbreak_fragment_row_end(
     (tail == i64::from(next.vertical_pos)).then_some(end)
 }
 
+/// 앞 쪽에서 넘어와 자기 흐름 끝을 따로 정한 그림 항목. 이 항목은 앞뒤 본문의 순서를 끊지 않는다.
+pub(crate) fn is_carried_picture_item(
+    item: &crate::renderer::pagination::PageItem,
+    placements: &std::collections::HashMap<(usize, usize), ParagraphFloatPlacement>,
+) -> bool {
+    matches!(item, crate::renderer::pagination::PageItem::Shape { para_index, control_index }
+        if placements
+            .get(&(*para_index, *control_index))
+            .is_some_and(|placement| matches!(placement.flow, ParagraphFloatFlow::StoredPicture { .. })))
+}
+
 impl ParagraphFloatPlacement {
     pub(crate) fn with_cell_host_line_origin(mut self, origin: f64) -> Self {
         self.anchor_y += origin;
@@ -14394,7 +14405,10 @@ pub(crate) fn visible_host_text_flows_below_offset_float(
                     - i64::from(last.vertical_pos)
                     - i64::from(last.line_height)
                     - i64::from(last.line_spacing);
-                residual == 0
+                // 다음 문단이 새 쪽 첫머리에 저장됐으면 사다리는 이 줄 뒤를 말하지 않는다.
+                // 줄이 오프셋 안에 들어가지 않는다는 위 판정만으로 정한다.
+                next < last.vertical_pos
+                    || residual == 0
                     || (host_spacing_after_hu > 0 && residual == i64::from(host_spacing_after_hu))
             })
 }

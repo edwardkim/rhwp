@@ -396,6 +396,74 @@ impl TypesetState {
         }
         storage.push(&mut data.deferred_next_page_stored_frames, picture)
     }
+    /// 앞 쪽에서 이어진 표 조각은 이 쪽으로 넘어온 자리차지 그림에 밀리지 않고 본문 맨 위에서
+    /// 시작한다(#11061, 한/글 2024 Print: 조각과 그림이 같은 자리에서 시작한다). 그림의 흐름
+    /// 높이를 거두고, 표가 끝나면 `resume_flow_below_carried_pictures` 가 뒤 글에 되돌린다.
+    pub(in crate::renderer::typeset) fn open_page_with_continued_table(&mut self) {
+        let data = &mut *self.data;
+        if data.col_count != 1 || !data.current_items.is_empty() {
+            return;
+        }
+        let bottom = |picture: bool| {
+            data.page_start_stored_frames
+                .iter()
+                .filter(|frame| frame.yields_to_continued_table() == picture)
+                .map(|frame| super::carried_frame_flow_bottom(&frame.placement))
+                .fold(0.0, f64::max)
+        };
+        let (carried, others) = (bottom(true), bottom(false));
+        if carried <= others || (data.current_height - carried).abs() > 0.01 {
+            return;
+        }
+        data.current_height = others;
+        for frame in &data.page_start_stored_frames {
+            if !frame.yields_to_continued_table() {
+                continue;
+            }
+            let mut placement = frame.placement;
+            placement.flow = crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture {
+                next_flow_y: others,
+            };
+            data.paragraph_float_placements
+                .insert((frame.para_index, frame.control_index), placement);
+        }
+    }
+
+    /// 이어진 표가 끝난 쪽에서, 넘어온 그림이 표보다 아래까지 내려가면 뒤 글은 그림 아래에서 잇는다.
+    /// 그 그림 항목만 표 조각 뒤로 옮겨 그리기도 같은 순서로 흐름을 진행한다.
+    pub(in crate::renderer::typeset) fn resume_flow_below_carried_pictures(&mut self) {
+        let data = &mut *self.data;
+        let opened_by_table = |frame: &crate::renderer::typeset::DeferredStoredFrameControl| {
+            frame.yields_to_continued_table()
+                && super::carried_frame_flow_bottom(&frame.placement) > data.current_height
+                && data
+                    .paragraph_float_placements
+                    .get(&(frame.para_index, frame.control_index))
+                    .is_some_and(|placement| placement.flow != frame.placement.flow)
+        };
+        let (pictures, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut data.page_start_stored_frames)
+            .into_iter()
+            .partition(opened_by_table);
+        data.page_start_stored_frames = rest;
+        for mut frame in pictures {
+            self.data.current_height = self
+                .data
+                .current_height
+                .max(super::carried_frame_flow_bottom(&frame.placement));
+            frame.placement.flow =
+                crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture {
+                    next_flow_y: self.data.current_height,
+                };
+            self.data
+                .paragraph_float_placements
+                .insert((frame.para_index, frame.control_index), frame.placement);
+            self.append_item(PageItem::Shape {
+                para_index: frame.para_index,
+                control_index: frame.control_index,
+            });
+        }
+    }
+
     /// 첫 쪽의 인증된 시작 밴드를 측정 커서에 설정한다.
     pub(in crate::renderer::typeset) fn initialize_stored_column_band(&mut self, band: f64) {
         self.data.stored_initial_column_band = band;

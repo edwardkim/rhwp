@@ -179,6 +179,7 @@ impl crate::document_core::DocumentCore {
         }
 
         // 다중 문단 또는 컨트롤 포함 — 커서에서 문단을 나누고 사이에 끼운다.
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         let right_half =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
         self.document.sections[section_idx].paragraphs[para_idx].merge_from(&foreign_paras[0]);
@@ -202,11 +203,11 @@ impl crate::document_core::DocumentCore {
         // [Task #2299] 삽입 구간은 원본 문서의 좌표를 물고 오므로 흐름에 다시 연결한다.
         // 방치하면 이후 편집의 vpos 재계산이 이를 저장 단/쪽 리셋으로 오인한다.
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(para_idx + 1..last_para_idx + 1),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,

@@ -93,6 +93,15 @@ impl TypesetEngine {
                 }
             }
         }
+        // 편집으로 옮긴 표의 각주는 한글이 이 쪽에 저장한 배치가 아니다. 추정값은 각주 안의 줄 간격을
+        // 세지 않아, 그대로 쓰면 뒤 본문이 각주 영역까지 내려온다.
+        let moved_by_edit = match &source {
+            FootnoteSource::TableCell { para_index, .. }
+            | FootnoteSource::NestedTableCell { para_index, .. } => paragraphs
+                .get(*para_index)
+                .is_some_and(|para| para.stored_flow_shifted),
+            _ => false,
+        };
         self.register_unqueued_table_footnote_with_content_height(
             st,
             footnote,
@@ -103,11 +112,12 @@ impl TypesetEngine {
         // 폭·줄 높이·빈 문단·구분선 간격을 예약한다. 뒤 본문과 마지막 빈 줄이
         // paint 영역을 다시 사용할 수 없도록 같은 결과를 페이지 예산에 싣는다.
         if st.col_count == 1
-            && st.profile.hwp5_stored_pagination_layout()
-            && footnote
-                .paragraphs
-                .iter()
-                .any(|para| para.line_segs.is_empty())
+            && (moved_by_edit
+                || (st.profile.hwp5_stored_pagination_layout()
+                    && footnote
+                        .paragraphs
+                        .iter()
+                        .any(|para| para.line_segs.is_empty())))
         {
             let refs = st
                 .pages

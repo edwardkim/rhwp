@@ -29,7 +29,7 @@ use super::float_placement::{
     stored_visible_anchor_band_host_line_advance_hu, FloatLaneSet, FloatPlacementContext,
 };
 use super::font_metrics_data;
-use super::height_cursor::HeightCursor;
+use super::height_cursor::{continues_table, moved_column_origin, HeightCursor};
 use super::height_measurer::MeasuredTable;
 use super::page_layout::{LayoutRect, PageLayoutInfo};
 use super::pagination::{
@@ -311,6 +311,7 @@ fn stored_empty_full_band_tac_table_top(
     table: &crate::model::table::Table,
     previous: Option<(&Paragraph, f64)>,
     col_area: &LayoutRect,
+    carried_origin_hu: i32,
     dpi: f64,
 ) -> Option<f64> {
     if !para.text.trim().is_empty()
@@ -350,7 +351,8 @@ fn stored_empty_full_band_tac_table_top(
     if candidates.next().is_some() {
         return None;
     }
-    let stored_y = hwpunit_to_px(vpos, dpi);
+    // 넘쳐서 온 단의 저장 위치는 단 첫 줄의 저장 위치만큼 아래를 가리킨다.
+    let stored_y = hwpunit_to_px(from_carried_origin(vpos, carried_origin_hu), dpi);
     (stored_y <= col_area.height + 60.0)
         .then(|| col_area.y + stored_y + hwpunit_to_px(table.outer_margin_top as i32, dpi))
 }
@@ -458,6 +460,7 @@ fn stored_empty_full_band_tac_table_flow_end(
     table: &crate::model::table::Table,
     following: &Paragraph,
     col_area: &LayoutRect,
+    carried_origin_hu: i32,
     dpi: f64,
     hwpx_first_control: bool,
 ) -> Option<f64> {
@@ -468,7 +471,7 @@ fn stored_empty_full_band_tac_table_flow_end(
     } else {
         stored_empty_full_band_tac_successor_vpos_hu(para, control_index, table, following)?
     };
-    let stored_y = hwpunit_to_px(successor, dpi);
+    let stored_y = hwpunit_to_px(from_carried_origin(successor, carried_origin_hu), dpi);
     (stored_y <= col_area.height + 60.0).then_some(col_area.y + stored_y)
 }
 
@@ -1360,6 +1363,47 @@ fn page_item_first_line(item: &PageItem) -> usize {
         PageItem::PartialParagraph { start_line, .. } => *start_line,
         _ => 0,
     }
+}
+
+/// 앞 쪽에서 넘어온 그림으로 시작한 단에서, 편집으로 옮긴 첫 문단과 그 글줄의 저장 위치·화면 위치. 그 줄은
+/// 문단 위 간격 없이 그림 바로 아래에 놓인다.
+fn carried_picture_column_origin(
+    column: &ColumnContent,
+    paragraphs: &[Paragraph],
+    anchor: f64,
+) -> Option<(usize, i32, f64)> {
+    let carried = |item: &&PageItem| {
+        crate::renderer::float_placement::is_carried_picture_item(
+            item,
+            &column.paragraph_float_placements,
+        )
+    };
+    let bottom = column
+        .items
+        .iter()
+        .take_while(carried)
+        .filter_map(|item| match item {
+            PageItem::Shape {
+                para_index,
+                control_index,
+            } => match column.paragraph_float_placements[&(*para_index, *control_index)].flow {
+                crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture {
+                    next_flow_y,
+                } => Some(next_flow_y),
+                _ => None,
+            },
+            _ => None,
+        })
+        .reduce(f64::max)?;
+    let PageItem::FullParagraph { para_index } = column.items.iter().find(|item| !carried(item))?
+    else {
+        return None;
+    };
+    let para = paragraphs
+        .get(*para_index)
+        .filter(|para| para.stored_flow_shifted)?;
+    let line = para.line_segs.first()?;
+    Some((*para_index, line.vertical_pos, anchor + bottom))
 }
 
 /// [#6778] 저장 사다리가 이 문단을 **개체 오른쪽 레인**에 두었는가.
@@ -2840,6 +2884,7 @@ fn tac_paragraph_tail_stored_line_top(
     para: &Paragraph,
     table: &crate::model::table::Table,
     col_area: &LayoutRect,
+    carried_origin_hu: i32,
     rendered_host_origin: Option<f64>,
     flow_y: f64,
     dpi: f64,
@@ -2899,7 +2944,13 @@ fn tac_paragraph_tail_stored_line_top(
                     dpi,
                 )
         })
-        .unwrap_or_else(|| col_area.y + hwpunit_to_px(last.vertical_pos, dpi));
+        .unwrap_or_else(|| {
+            col_area.y
+                + hwpunit_to_px(
+                    from_carried_origin(last.vertical_pos, carried_origin_hu),
+                    dpi,
+                )
+        });
     let top = line_top + hwpunit_to_px(table.outer_margin_top as i32, dpi);
     // ④ 흐름보다 위로 올리지 않는다. ⑤ 단을 넘지 않는다.
     if top < flow_y - 0.5
@@ -4677,6 +4728,8 @@ pub struct LayoutEngine {
     /// [#7470] 지금 배치 중인 단이 미주 흐름인가. 미주는 별도 조판 경로라 본문 전용 흐름 규칙
     /// (빈 host 줄의 그림 띠 흡수)을 배치에만 적용하지 않도록 가른다.
     column_is_endnote_flow: std::cell::Cell<bool>,
+    /// 앞 쪽에 이어 저장된 줄로 시작한 단의 첫 줄 vpos. 저장 원점에서 시작한 단은 0이다.
+    column_carried_origin_hu: std::cell::Cell<i32>,
     /// 현재 섹션 미주의 정규화된 "구분선 위" 마진(HWPUNIT).
     endnote_separator_above_hu: std::cell::Cell<i32>,
     /// 현재 섹션 미주의 정규화된 "구분선 아래" 마진(HWPUNIT).
@@ -4831,6 +4884,8 @@ mod anchor_box_flow;
 mod anchored_cell_paint;
 mod border_geometry;
 mod border_rendering;
+mod carried_column_origin;
+use carried_column_origin::{carried_column_origin_hu, from_carried_origin};
 mod column_resume;
 fn stored_blank_column_separator_bottom(
     items: &[crate::renderer::pagination::PageItem],
@@ -5057,6 +5112,7 @@ impl LayoutEngine {
             endnote_tail_leading_hu: Default::default(),
             endnote_between_notes_hu: std::cell::Cell::new(0),
             column_is_endnote_flow: std::cell::Cell::new(false),
+            column_carried_origin_hu: std::cell::Cell::new(0),
             endnote_separator_above_hu: std::cell::Cell::new(0),
             endnote_separator_below_hu: std::cell::Cell::new(0),
             active_field: std::cell::RefCell::new(None),
@@ -8422,6 +8478,8 @@ impl LayoutEngine {
                 &body_wide_reserved,
                 None,
             );
+            // 머리말·각주처럼 단 밖에 그리는 문단에는 쓰지 않는다.
+            self.column_carried_origin_hu.set(0);
 
             // [Task #874 Case 5] solo-single zone (1단 ColumnDef + 1 paragraph) leaving 시
             // 마지막 paragraph 의 trailing line_spacing 을 prev_zone_y_end 에 포함하지
@@ -9509,6 +9567,13 @@ impl LayoutEngine {
 
         self.prime_column_layout_env(layout);
         self.column_is_endnote_flow.set(col_content.endnote_flow);
+        self.column_carried_origin_hu.set(
+            if col_content.endnote_flow || col_content.start_height != 0.0 {
+                0
+            } else {
+                carried_column_origin_hu(&col_content.items, paragraphs)
+            },
+        );
         // 단을 연 글자처럼 표가 내려온 거리를 뒤 저장 줄의 확정 자리에도 반영한다.
         let opening_tac_lead = (!self.profile.get().session_edited()
             && (self.profile.get().hwp5_stored_pagination_layout()
@@ -9530,6 +9595,15 @@ impl LayoutEngine {
             col_area,
             &layout.body_area,
         );
+        // 편집으로 이 단에 온 문단은 그림의 위끝이 단의 맨 위다.
+        if !col_content.endnote_flow && col_content.start_height == 0.0 {
+            if let Some(top) =
+                carried_column_origin::opened_below_own_float(&col_content.items, paragraphs)
+                    .and_then(|para| super::composer::shifted_picture_top(paragraphs, para))
+            {
+                self.column_carried_origin_hu.set(top);
+            }
+        }
         // body_area 전체에 걸치는 개체의 예약 높이 병합 (현재 단에도 반영)
         for &(pi, bottom_y) in body_wide_reserved {
             if let Some(existing) = shape_reserved.iter_mut().find(|(p, _)| *p == pi) {
@@ -9884,7 +9958,15 @@ impl LayoutEngine {
             .and_then(|item| {
                 match item {
                     PageItem::FullParagraph { .. } | PageItem::PartialParagraph { .. } => {
+                        let lead = Some(item.para_index()).filter(|_| page_item_first_line(item) == 0)
+                            .and_then(|index| {
+                                super::composer::page_opening_table_lead(
+                                    paragraphs, index, styles, self.dpi,
+                                )
+                            })
+                            .unwrap_or(0);
                         super::typeset::page_item_vpos_base(item, paragraphs)
+                            .map(|base| base - lead)
                     }
                     PageItem::Table {
                         para_index,
@@ -9990,6 +10072,15 @@ impl LayoutEngine {
         );
         hcursor.suppress_hwpx_stale_forward = self.profile.get().hwpx_stored_layout();
         hcursor.stored_equation_reflow = self.profile.get().hwp5_container();
+        if !col_content.endnote_flow {
+            hcursor.column_continues_table = continues_table(first_flow_item);
+            let below_carried =
+                carried_picture_column_origin(col_content, paragraphs, col_anchor_y);
+            hcursor.below_carried_picture = below_carried.map(|(para, _, top)| (para, top));
+            hcursor.moved_column_origin =
+                moved_column_origin(first_flow_item, paragraphs, styles, col_anchor_y, self.dpi)
+                    .or(below_carried.map(|(_, line, top)| (line, top)));
+        }
         // 쪽 첫 문단(제목 표 host 포함)이 제목 표 아래에서 시작하면 그 문단도 저장 위치
         // (쪽 원점 + 첫 vpos)에 둔다.
         if page_square_preserves_source_origin {
@@ -13047,7 +13138,13 @@ impl LayoutEngine {
             // next-paragraph vpos guard active until we leave that host paragraph.
             prev_tac_seg_applied = was_tac || tac_seg_applied_para == Some(item_para);
             // [Task #991] 다음 반복의 vpos 보정용 — 직전 항목이 분할 표였는지 기록.
-            hcursor.prev_item_was_partial_table = matches!(item, PageItem::PartialTable { .. });
+            // 표 조각 뒤에 놓인 넘어온 그림은 그 순서를 끊지 않는다.
+            hcursor.prev_item_was_partial_table = matches!(item, PageItem::PartialTable { .. })
+                || (hcursor.prev_item_was_partial_table
+                    && crate::renderer::float_placement::is_carried_picture_item(
+                        item,
+                        &col_content.paragraph_float_placements,
+                    ));
             let mut next_endnote_title_gap_from_continued_partial = false;
             prev_endnote_title_gap_px = if col_content.endnote_flow {
                 match item {
@@ -15893,7 +15990,10 @@ impl LayoutEngine {
                     para.line_segs
                         .first()
                         .filter(|seg| seg.vertical_pos > 0)
-                        .map(|seg| hwpunit_to_px(seg.vertical_pos, self.dpi))
+                        .map(|seg| {
+                            let origin = self.column_carried_origin_hu.get();
+                            hwpunit_to_px(from_carried_origin(seg.vertical_pos, origin), self.dpi)
+                        })
                         .unwrap_or(0.0)
                 } else {
                     0.0
@@ -16504,6 +16604,7 @@ impl LayoutEngine {
                                     para,
                                     t,
                                     col_area,
+                                    self.column_carried_origin_hu.get(),
                                     self.table_push_floor.get().map(|_| para_y_for_table),
                                     y_offset,
                                     self.dpi,
@@ -16809,6 +16910,7 @@ impl LayoutEngine {
                         t,
                         previous,
                         col_area,
+                        self.column_carried_origin_hu.get(),
                         self.dpi,
                     )
                     .or_else(|| {
@@ -20062,6 +20164,7 @@ impl LayoutEngine {
                                             table,
                                             following,
                                             col_area,
+                                            self.column_carried_origin_hu.get(),
                                             self.dpi,
                                             hwpx_line_on_stored_origin && control_index == 0,
                                         )
