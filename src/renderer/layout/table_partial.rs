@@ -6673,6 +6673,379 @@ impl LayoutEngine {
         }
     }
 
+    /// 부모 소유 분할 표의 cellzone·외곽 테두리 덮어쓰기(#11046 3단계 3C 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn overwrite_partial_parent_borders(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        tree: &mut PageLayoutContext,
+        table_node: &mut RenderNode,
+        bin_data_content: &[BinDataContent],
+        col_area: &LayoutRect,
+        enclosing_cell_ctx: Option<&CellContext>,
+        is_continuation: bool,
+        is_block_split: bool,
+        start_cut_is_block: bool,
+        is_last_part: bool,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        start_row: usize,
+        end_row: usize,
+        row_count: usize,
+        table_x: f64,
+        table_y: f64,
+        render_rows: &[usize],
+        header_rows: &[usize],
+        row_col_x: &super::border_rendering::RowColumnGeometry,
+        col_x: &Vec<f64>,
+        grid_row_y: &mut [f64],
+        h_edges: &mut Vec<Vec<Option<super::border_rendering::BorderEdge>>>,
+        v_edges: &mut Vec<Vec<Option<super::border_rendering::BorderEdge>>>,
+        h_span_covered: &mut [Vec<bool>],
+        v_span_covered: &mut [Vec<bool>],
+        table_border_style: Option<&crate::renderer::style_resolver::ResolvedBorderStyle>,
+        zone_background_index: usize,
+    ) {
+        // cellzone·표 외곽 테두리 덮어쓰기를 비분할 표와 같게 적용한다. 아래의 조각 경계
+        // 지우기보다 먼저 해야 열린 윗변·아랫변이 되살아나지 않는다. 그리드는 조각-지역
+        // 행(`render_rows` 순서)이므로 칸·zone 행 주소를 그 공간으로 옮긴다.
+        let fragment_zones = {
+            // 원본 행 [row, end) 중 이 조각에 그려지는 첫·끝 조각-지역 행
+            let local_rows = |row: usize, end: usize| {
+                let first = render_rows.iter().position(|&r| r >= row && r < end)?;
+                let last = render_rows.iter().rposition(|&r| r >= row && r < end)?;
+                Some((first, last))
+            };
+            let fragment_cells: Vec<Cell> = table
+                .cells
+                .iter()
+                .filter_map(|cell| {
+                    let row = cell.row as usize;
+                    let (first, last) = local_rows(row, row + (cell.row_span as usize).max(1))?;
+                    Some(Cell {
+                        row: first as u16,
+                        row_span: (last + 1 - first) as u16,
+                        col: cell.col,
+                        col_span: cell.col_span,
+                        border_fill_id: cell.border_fill_id,
+                        ..Default::default()
+                    })
+                })
+                .collect();
+            let fragment_zones: Vec<_> = table
+                .zones
+                .iter()
+                .filter_map(|zone| {
+                    // 끝 주소는 칸 주소라 병합 span 끝까지가 zone 이다 (#6619).
+                    let end_cell = table
+                        .cells
+                        .iter()
+                        .find(|c| c.row == zone.end_row && c.col == zone.end_col);
+                    let (end_row, end_col) = end_cell.map_or(
+                        (zone.end_row as usize + 1, zone.end_col as usize + 1),
+                        |c| {
+                            (
+                                c.row as usize + (c.row_span as usize).max(1),
+                                c.col as usize + (c.col_span as usize).max(1),
+                            )
+                        },
+                    );
+                    let (first, last) = local_rows(zone.start_row as usize, end_row)?;
+                    let mut zone = zone.clone();
+                    zone.start_row = first as u16;
+                    zone.end_row = last as u16;
+                    zone.end_col = end_col.saturating_sub(1) as u16;
+                    Some(zone)
+                })
+                .collect();
+            apply_table_border_overrides(
+                &mut *h_edges,
+                &mut *v_edges,
+                table.border_fill_id,
+                &fragment_zones,
+                &fragment_cells,
+                styles,
+            );
+            fragment_zones
+        };
+
+        // 별도 분할선이 꺼진 원본 표 프레임은 수집한 셀·구역 괘선을 쓴다.
+        // 같은 표라도 열린 셀 변은 그대로 비고, 닫힌 변만 컷에서 이어진다.
+        // 별도 분할선이 지정된 경우에는 아래에서 NONE을 포함해 덮어쓴다.
+        let [keep_source_top, keep_source_bottom] = table_border_style
+            .filter(|style| !style.break_cell_separate_line)
+            .map_or([false; 2], |style| {
+                [2, 3].map(|side| style.borders[side].line_type != BorderLineType::None)
+            });
+        if is_continuation
+            && !start_cut.is_empty()
+            && header_rows.is_empty()
+            && matches!(
+                table.common.text_wrap,
+                crate::model::shape::TextWrap::Square
+            )
+        {
+            if let Some(first_edge) = h_edges.first_mut().filter(|_| !keep_source_top) {
+                // 부모의 내용 컷이 자식의 온전한 행 경계를 선택한 경우에는
+                // 새 물리 프레임의 윗변을 보존한다. 측정이 만든 같은
+                // CellUnit/자식 컷으로 글줄 안의 컷과 구분한다.
+                let nested_row_boundary = self.nested_row_cut_frame_columns(
+                    table,
+                    start_row,
+                    start_cut,
+                    start_cut_is_block,
+                    styles,
+                );
+                for (edge, keep) in first_edge.iter_mut().zip(nested_row_boundary) {
+                    if !keep {
+                        *edge = None;
+                    }
+                }
+            }
+            // 블록 커서에서 이미 소비한 행의 물리 높이는 0이다.
+            // 내부 격자 경계도 조각 원점과 겹칠 수 있다. 새로 시작하는 원본 셀은 실제 경계를 유지하지만,
+            // 유닛을 이미 소비한 셀에 새 상단 경계를 부여하지 않는다.
+            if start_cut_is_block {
+                let (bs, be) = rowspan_block_range(table, start_row);
+                for (index, edge) in h_edges.iter_mut().enumerate().skip(1) {
+                    if grid_row_y[index] != 0.0 {
+                        break;
+                    }
+                    let Some(&row) = render_rows.get(index) else {
+                        break;
+                    };
+                    let has_new_owner = table.cells.iter().any(|cell| {
+                        cell.row as usize == row
+                            && block_cut_index(table, bs, be, cell)
+                                .and_then(|ordinal| start_cut.get(ordinal))
+                                .is_none_or(|&cut| cut == 0)
+                    });
+                    if !has_new_owner {
+                        edge.fill(None);
+                    }
+                }
+            }
+        }
+
+        // 원본 하단 프레임이 없는 Square 내부 컷은 완결한 자식 행의 변만 보존한다.
+        if !is_last_part
+            && !end_cut.is_empty()
+            && !keep_source_bottom
+            && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+            && table.common.text_wrap == crate::model::shape::TextWrap::Square
+        {
+            if let Some(last_edge) = h_edges.last_mut() {
+                let nested_row_boundary = self.nested_row_cut_frame_columns(
+                    table,
+                    end_row.saturating_sub(1),
+                    end_cut,
+                    is_block_split,
+                    styles,
+                );
+                for (edge, keep) in last_edge.iter_mut().zip(nested_row_boundary) {
+                    if !keep {
+                        *edge = None;
+                    }
+                }
+            }
+        }
+
+        // 셀·zone 기본선과 암묵적 wrap 정책 뒤에 명시적인 표 경계선을 적용한다.
+        // 실제 끝 컷과 다음 시작 컷이 같은 선 종류를 소비한다.
+        let automatic_break_edges = super::table_break_border::AutomaticBreakEdges {
+            top_row: (is_continuation && !start_cut.is_empty() && header_rows.is_empty())
+                .then_some(start_row),
+            bottom_row: (!is_last_part && !end_cut.is_empty())
+                .then_some(end_row.saturating_sub(1)),
+        };
+        if let Some(line) = super::table_break_border::separate_break_line(table, styles) {
+            if automatic_break_edges.top_row.is_some() {
+                if let Some(edge) = h_edges.first_mut() {
+                    super::table_break_border::replace_grid_edge(edge, line);
+                }
+            }
+            if automatic_break_edges.bottom_row.is_some() {
+                if let Some(edge) = h_edges.last_mut() {
+                    super::table_break_border::replace_grid_edge(edge, line);
+                }
+            }
+        }
+
+        // 복구한 Square 흐름의 마지막 줄은 최종 프레임 경계도 소유한다.
+        // 쪽 나누기가 소비한 높이는 이 그리기 전용 확장과 구분한다.
+        if self.profile.get().hwp5_stored_pagination_layout()
+            && enclosing_cell_ctx.is_none()
+            && is_continuation
+            && end_cut.is_empty()
+            && end_row >= row_count
+            && !table.common.treat_as_char
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+        {
+            // 끝 띠는 위에서 이미 접혔을 수 있으므로 수용한 현재 물리 상자에서 시작한다.
+            // 접기 전 높이를 사용하면 복구한 줄이 없어도 버린 띠를 다시 되살린다.
+            let mut frame_height = table_node.bbox.height;
+            for child in &table_node.children {
+                let RenderNodeType::TableCell(meta) = &child.node_type else {
+                    continue;
+                };
+                if !meta.clip
+                    || !meta.page_fragment
+                    || usize::from(meta.row) + usize::from(meta.row_span) != row_count
+                {
+                    continue;
+                }
+                let Some(cell) = meta
+                    .model_cell_index
+                    .and_then(|idx| table.cells.get(idx as usize))
+                else {
+                    continue;
+                };
+                let has_stored_wrap = cell.paragraphs.iter().enumerate().any(|(pi, para)| {
+                    para.controls
+                        .iter()
+                        .enumerate()
+                        .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
+                });
+                if has_stored_wrap {
+                    let body_bottom = col_area.y + col_area.height;
+                    let recovered_bottom = (child.bbox.y + child.bbox.height).min(body_bottom);
+                    frame_height = frame_height.max(recovered_bottom - table_y);
+                }
+            }
+            if let Some(last_edge) = grid_row_y.last_mut() {
+                *last_edge = frame_height;
+            }
+            table_node.bbox.height = frame_height;
+        }
+
+        // [#5877] `h_edges`/`v_edges`/`grid_row_y` 는 **조각-지역 행 인덱스**
+        // (`render_rows` 순서)인데 `row_col_x` 는 **원본 행 전체**다. 테두리
+        // 렌더러는 그 인덱스로 `row_col_x` 를 직접 참조하므로, 조각이 원본 행 18
+        // 부터 시작해도 조각-지역 0·1 이 원본 행 0·1(전폭 단일 셀 제목 행 —
+        // 행별 열 구획이 균등 보간된다)의 격자를 집는다. 그 결과 쪽을 넘어온
+        // 조각 상단에만 표폭/열수 균등 간격의 유령 세로 괘선이 그려졌다
+        // (2961515 150행×32열: 21.13px 간격, 셀 좌표는 정상).
+        // 렌더 순서에 맞춰 조각용 격자를 만들어 넘긴다.
+        let fragment_row_col_x: Vec<Vec<f64>> = render_rows
+            .iter()
+            .map(|&r| {
+                row_col_x
+                    .get(r)
+                    .or_else(|| row_col_x.last())
+                    .cloned()
+                    .unwrap_or_else(|| col_x.clone())
+            })
+            .collect();
+        let fragment_row_col_x = if fragment_row_col_x.is_empty() {
+            row_col_x.to_vec()
+        } else {
+            fragment_row_col_x
+        };
+
+        // 테두리와 배경은 반복 머리행과 접힌 마지막 행을 포함한 같은 조각을 쓴다.
+        // 비분할 표와 같은 순서로 표 배경 위, 각 셀의 배경과 본문 아래에 놓는다.
+        let zone_start = table_node.children.len();
+        for zone in &fragment_zones {
+            let row = usize::from(zone.start_row);
+            let Some(columns) = fragment_row_col_x.get(row) else {
+                continue;
+            };
+            let Some(border_style) = zone
+                .border_fill_id
+                .checked_sub(1)
+                .and_then(|index| styles.border_styles.get(usize::from(index)))
+            else {
+                continue;
+            };
+            let (Some(&left), Some(&right), Some(&top), Some(&bottom)) = (
+                columns.get(usize::from(zone.start_col)),
+                columns.get(usize::from(zone.end_col) + 1),
+                grid_row_y.get(row),
+                grid_row_y.get(usize::from(zone.end_row) + 1),
+            ) else {
+                continue;
+            };
+            if right > left && bottom > top {
+                self.render_cell_background(
+                    tree,
+                    &mut *table_node,
+                    Some(border_style),
+                    table_x + left,
+                    table_y + top,
+                    right - left,
+                    bottom - top,
+                    bin_data_content,
+                );
+            }
+        }
+        let zone_count = table_node.children.len() - zone_start;
+        table_node.children[zone_background_index..].rotate_right(zone_count);
+
+        // 엣지 기반 테두리 렌더링
+        let body_top_clip = (enclosing_cell_ctx.is_none()
+            && self.is_body_flow_col_area(col_area)
+            && (table_y - col_area.y).abs() <= 0.5)
+            .then_some(col_area.y);
+        if table.cell_spacing > 0 {
+            let open_top_row = (is_continuation
+                && !start_cut.is_empty()
+                && header_rows.is_empty()
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::Square
+                ))
+            .then_some(start_row as u16);
+            let borders = render_spaced_cell_borders(
+                tree,
+                table,
+                styles,
+                &table_node.children,
+                open_top_row,
+                automatic_break_edges,
+                self.show_transparent_borders.get(),
+            );
+            table_node.children.extend(borders);
+            table_node
+                .children
+                .extend(super::table_layout::render_spaced_table_outer_frame(
+                    tree,
+                    table,
+                    styles,
+                    table_node.bbox,
+                    open_top_row.is_some(),
+                    automatic_break_edges,
+                ));
+        } else {
+            table_node.children.extend(render_edge_borders(
+                tree,
+                &h_edges,
+                &v_edges,
+                &fragment_row_col_x,
+                &*grid_row_y,
+                table_x,
+                table_y,
+                body_top_clip,
+            ));
+            if self.show_transparent_borders.get() {
+                table_node.children.extend(render_transparent_borders(
+                    tree,
+                    &h_edges,
+                    &v_edges,
+                    &h_span_covered,
+                    &v_span_covered,
+                    &fragment_row_col_x,
+                    &*grid_row_y,
+                    table_x,
+                    table_y,
+                ));
+            }
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -10526,343 +10899,37 @@ impl LayoutEngine {
         }
 
         if parent_owned {
-            // cellzone·표 외곽 테두리 덮어쓰기를 비분할 표와 같게 적용한다. 아래의 조각 경계
-            // 지우기보다 먼저 해야 열린 윗변·아랫변이 되살아나지 않는다. 그리드는 조각-지역
-            // 행(`render_rows` 순서)이므로 칸·zone 행 주소를 그 공간으로 옮긴다.
-            let fragment_zones = {
-                // 원본 행 [row, end) 중 이 조각에 그려지는 첫·끝 조각-지역 행
-                let local_rows = |row: usize, end: usize| {
-                    let first = render_rows.iter().position(|&r| r >= row && r < end)?;
-                    let last = render_rows.iter().rposition(|&r| r >= row && r < end)?;
-                    Some((first, last))
-                };
-                let fragment_cells: Vec<Cell> = table
-                    .cells
-                    .iter()
-                    .filter_map(|cell| {
-                        let row = cell.row as usize;
-                        let (first, last) = local_rows(row, row + (cell.row_span as usize).max(1))?;
-                        Some(Cell {
-                            row: first as u16,
-                            row_span: (last + 1 - first) as u16,
-                            col: cell.col,
-                            col_span: cell.col_span,
-                            border_fill_id: cell.border_fill_id,
-                            ..Default::default()
-                        })
-                    })
-                    .collect();
-                let fragment_zones: Vec<_> = table
-                    .zones
-                    .iter()
-                    .filter_map(|zone| {
-                        // 끝 주소는 칸 주소라 병합 span 끝까지가 zone 이다 (#6619).
-                        let end_cell = table
-                            .cells
-                            .iter()
-                            .find(|c| c.row == zone.end_row && c.col == zone.end_col);
-                        let (end_row, end_col) = end_cell.map_or(
-                            (zone.end_row as usize + 1, zone.end_col as usize + 1),
-                            |c| {
-                                (
-                                    c.row as usize + (c.row_span as usize).max(1),
-                                    c.col as usize + (c.col_span as usize).max(1),
-                                )
-                            },
-                        );
-                        let (first, last) = local_rows(zone.start_row as usize, end_row)?;
-                        let mut zone = zone.clone();
-                        zone.start_row = first as u16;
-                        zone.end_row = last as u16;
-                        zone.end_col = end_col.saturating_sub(1) as u16;
-                        Some(zone)
-                    })
-                    .collect();
-                apply_table_border_overrides(
-                    &mut h_edges,
-                    &mut v_edges,
-                    table.border_fill_id,
-                    &fragment_zones,
-                    &fragment_cells,
-                    styles,
-                );
-                fragment_zones
-            };
-
-            // 별도 분할선이 꺼진 원본 표 프레임은 수집한 셀·구역 괘선을 쓴다.
-            // 같은 표라도 열린 셀 변은 그대로 비고, 닫힌 변만 컷에서 이어진다.
-            // 별도 분할선이 지정된 경우에는 아래에서 NONE을 포함해 덮어쓴다.
-            let [keep_source_top, keep_source_bottom] = table_border_style
-                .filter(|style| !style.break_cell_separate_line)
-                .map_or([false; 2], |style| {
-                    [2, 3].map(|side| style.borders[side].line_type != BorderLineType::None)
-                });
-            if is_continuation
-                && !start_cut.is_empty()
-                && header_rows.is_empty()
-                && matches!(
-                    table.common.text_wrap,
-                    crate::model::shape::TextWrap::Square
-                )
-            {
-                if let Some(first_edge) = h_edges.first_mut().filter(|_| !keep_source_top) {
-                    // 부모의 내용 컷이 자식의 온전한 행 경계를 선택한 경우에는
-                    // 새 물리 프레임의 윗변을 보존한다. 측정이 만든 같은
-                    // CellUnit/자식 컷으로 글줄 안의 컷과 구분한다.
-                    let nested_row_boundary = self.nested_row_cut_frame_columns(
-                        table,
-                        start_row,
-                        start_cut,
-                        start_cut_is_block,
-                        styles,
-                    );
-                    for (edge, keep) in first_edge.iter_mut().zip(nested_row_boundary) {
-                        if !keep {
-                            *edge = None;
-                        }
-                    }
-                }
-                // 블록 커서에서 이미 소비한 행의 물리 높이는 0이다.
-                // 내부 격자 경계도 조각 원점과 겹칠 수 있다. 새로 시작하는 원본 셀은 실제 경계를 유지하지만,
-                // 유닛을 이미 소비한 셀에 새 상단 경계를 부여하지 않는다.
-                if start_cut_is_block {
-                    let (bs, be) = rowspan_block_range(table, start_row);
-                    for (index, edge) in h_edges.iter_mut().enumerate().skip(1) {
-                        if grid_row_y[index] != 0.0 {
-                            break;
-                        }
-                        let Some(&row) = render_rows.get(index) else {
-                            break;
-                        };
-                        let has_new_owner = table.cells.iter().any(|cell| {
-                            cell.row as usize == row
-                                && block_cut_index(table, bs, be, cell)
-                                    .and_then(|ordinal| start_cut.get(ordinal))
-                                    .is_none_or(|&cut| cut == 0)
-                        });
-                        if !has_new_owner {
-                            edge.fill(None);
-                        }
-                    }
-                }
-            }
-
-            // 원본 하단 프레임이 없는 Square 내부 컷은 완결한 자식 행의 변만 보존한다.
-            if !is_last_part
-                && !end_cut.is_empty()
-                && !keep_source_bottom
-                && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
-                && table.common.text_wrap == crate::model::shape::TextWrap::Square
-            {
-                if let Some(last_edge) = h_edges.last_mut() {
-                    let nested_row_boundary = self.nested_row_cut_frame_columns(
-                        table,
-                        end_row.saturating_sub(1),
-                        end_cut,
-                        is_block_split,
-                        styles,
-                    );
-                    for (edge, keep) in last_edge.iter_mut().zip(nested_row_boundary) {
-                        if !keep {
-                            *edge = None;
-                        }
-                    }
-                }
-            }
-
-            // 셀·zone 기본선과 암묵적 wrap 정책 뒤에 명시적인 표 경계선을 적용한다.
-            // 실제 끝 컷과 다음 시작 컷이 같은 선 종류를 소비한다.
-            let automatic_break_edges = super::table_break_border::AutomaticBreakEdges {
-                top_row: (is_continuation && !start_cut.is_empty() && header_rows.is_empty())
-                    .then_some(start_row),
-                bottom_row: (!is_last_part && !end_cut.is_empty())
-                    .then_some(end_row.saturating_sub(1)),
-            };
-            if let Some(line) = super::table_break_border::separate_break_line(table, styles) {
-                if automatic_break_edges.top_row.is_some() {
-                    if let Some(edge) = h_edges.first_mut() {
-                        super::table_break_border::replace_grid_edge(edge, line);
-                    }
-                }
-                if automatic_break_edges.bottom_row.is_some() {
-                    if let Some(edge) = h_edges.last_mut() {
-                        super::table_break_border::replace_grid_edge(edge, line);
-                    }
-                }
-            }
-
-            // 복구한 Square 흐름의 마지막 줄은 최종 프레임 경계도 소유한다.
-            // 쪽 나누기가 소비한 높이는 이 그리기 전용 확장과 구분한다.
-            if self.profile.get().hwp5_stored_pagination_layout()
-                && enclosing_cell_ctx.is_none()
-                && is_continuation
-                && end_cut.is_empty()
-                && end_row >= row_count
-                && !table.common.treat_as_char
-                && matches!(
-                    table.layout_page_break(),
-                    crate::model::table::TablePageBreak::RowBreak
-                )
-            {
-                // 끝 띠는 위에서 이미 접혔을 수 있으므로 수용한 현재 물리 상자에서 시작한다.
-                // 접기 전 높이를 사용하면 복구한 줄이 없어도 버린 띠를 다시 되살린다.
-                let mut frame_height = table_node.bbox.height;
-                for child in &table_node.children {
-                    let RenderNodeType::TableCell(meta) = &child.node_type else {
-                        continue;
-                    };
-                    if !meta.clip
-                        || !meta.page_fragment
-                        || usize::from(meta.row) + usize::from(meta.row_span) != row_count
-                    {
-                        continue;
-                    }
-                    let Some(cell) = meta
-                        .model_cell_index
-                        .and_then(|idx| table.cells.get(idx as usize))
-                    else {
-                        continue;
-                    };
-                    let has_stored_wrap = cell.paragraphs.iter().enumerate().any(|(pi, para)| {
-                        para.controls
-                            .iter()
-                            .enumerate()
-                            .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-                    });
-                    if has_stored_wrap {
-                        let body_bottom = col_area.y + col_area.height;
-                        let recovered_bottom = (child.bbox.y + child.bbox.height).min(body_bottom);
-                        frame_height = frame_height.max(recovered_bottom - table_y);
-                    }
-                }
-                if let Some(last_edge) = grid_row_y.last_mut() {
-                    *last_edge = frame_height;
-                }
-                table_node.bbox.height = frame_height;
-            }
-
-            // [#5877] `h_edges`/`v_edges`/`grid_row_y` 는 **조각-지역 행 인덱스**
-            // (`render_rows` 순서)인데 `row_col_x` 는 **원본 행 전체**다. 테두리
-            // 렌더러는 그 인덱스로 `row_col_x` 를 직접 참조하므로, 조각이 원본 행 18
-            // 부터 시작해도 조각-지역 0·1 이 원본 행 0·1(전폭 단일 셀 제목 행 —
-            // 행별 열 구획이 균등 보간된다)의 격자를 집는다. 그 결과 쪽을 넘어온
-            // 조각 상단에만 표폭/열수 균등 간격의 유령 세로 괘선이 그려졌다
-            // (2961515 150행×32열: 21.13px 간격, 셀 좌표는 정상).
-            // 렌더 순서에 맞춰 조각용 격자를 만들어 넘긴다.
-            let fragment_row_col_x: Vec<Vec<f64>> = render_rows
-                .iter()
-                .map(|&r| {
-                    row_col_x
-                        .get(r)
-                        .or_else(|| row_col_x.last())
-                        .cloned()
-                        .unwrap_or_else(|| col_x.clone())
-                })
-                .collect();
-            let fragment_row_col_x = if fragment_row_col_x.is_empty() {
-                row_col_x.to_vec()
-            } else {
-                fragment_row_col_x
-            };
-
-            // 테두리와 배경은 반복 머리행과 접힌 마지막 행을 포함한 같은 조각을 쓴다.
-            // 비분할 표와 같은 순서로 표 배경 위, 각 셀의 배경과 본문 아래에 놓는다.
-            let zone_start = table_node.children.len();
-            for zone in &fragment_zones {
-                let row = usize::from(zone.start_row);
-                let Some(columns) = fragment_row_col_x.get(row) else {
-                    continue;
-                };
-                let Some(border_style) = zone
-                    .border_fill_id
-                    .checked_sub(1)
-                    .and_then(|index| styles.border_styles.get(usize::from(index)))
-                else {
-                    continue;
-                };
-                let (Some(&left), Some(&right), Some(&top), Some(&bottom)) = (
-                    columns.get(usize::from(zone.start_col)),
-                    columns.get(usize::from(zone.end_col) + 1),
-                    grid_row_y.get(row),
-                    grid_row_y.get(usize::from(zone.end_row) + 1),
-                ) else {
-                    continue;
-                };
-                if right > left && bottom > top {
-                    self.render_cell_background(
-                        tree,
-                        &mut table_node,
-                        Some(border_style),
-                        table_x + left,
-                        table_y + top,
-                        right - left,
-                        bottom - top,
-                        bin_data_content,
-                    );
-                }
-            }
-            let zone_count = table_node.children.len() - zone_start;
-            table_node.children[zone_background_index..].rotate_right(zone_count);
-
-            // 엣지 기반 테두리 렌더링
-            let body_top_clip = (enclosing_cell_ctx.is_none()
-                && self.is_body_flow_col_area(col_area)
-                && (table_y - col_area.y).abs() <= 0.5)
-                .then_some(col_area.y);
-            if table.cell_spacing > 0 {
-                let open_top_row = (is_continuation
-                    && !start_cut.is_empty()
-                    && header_rows.is_empty()
-                    && matches!(
-                        table.common.text_wrap,
-                        crate::model::shape::TextWrap::Square
-                    ))
-                .then_some(start_row as u16);
-                let borders = render_spaced_cell_borders(
-                    tree,
-                    table,
-                    styles,
-                    &table_node.children,
-                    open_top_row,
-                    automatic_break_edges,
-                    self.show_transparent_borders.get(),
-                );
-                table_node.children.extend(borders);
-                table_node
-                    .children
-                    .extend(super::table_layout::render_spaced_table_outer_frame(
-                        tree,
-                        table,
-                        styles,
-                        table_node.bbox,
-                        open_top_row.is_some(),
-                        automatic_break_edges,
-                    ));
-            } else {
-                table_node.children.extend(render_edge_borders(
-                    tree,
-                    &h_edges,
-                    &v_edges,
-                    &fragment_row_col_x,
-                    &grid_row_y,
-                    table_x,
-                    table_y,
-                    body_top_clip,
-                ));
-                if self.show_transparent_borders.get() {
-                    table_node.children.extend(render_transparent_borders(
-                        tree,
-                        &h_edges,
-                        &v_edges,
-                        &h_span_covered,
-                        &v_span_covered,
-                        &fragment_row_col_x,
-                        &grid_row_y,
-                        table_x,
-                        table_y,
-                    ));
-                }
-            }
+            self.overwrite_partial_parent_borders(
+                table,
+                styles,
+                tree,
+                &mut table_node,
+                bin_data_content,
+                col_area,
+                enclosing_cell_ctx,
+                is_continuation,
+                is_block_split,
+                start_cut_is_block,
+                is_last_part,
+                start_cut,
+                end_cut,
+                start_row,
+                end_row,
+                row_count,
+                table_x,
+                table_y,
+                &render_rows,
+                &header_rows,
+                &row_col_x,
+                &col_x,
+                &mut grid_row_y,
+                &mut h_edges,
+                &mut v_edges,
+                &mut h_span_covered,
+                &mut v_span_covered,
+                table_border_style,
+                zone_background_index,
+            );
         }
 
         // 부분 표의 셀은 조각 셀 반복이 끝난 뒤에 중첩 표 경계 노드를 받는다.
