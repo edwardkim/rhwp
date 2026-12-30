@@ -45,11 +45,12 @@ fn text(n: &RenderNode) -> String {
 }
 
 #[test]
-fn terminal_table_spacing_is_consumed_once_after_anchor_reclaim() {
+fn terminal_table_spacing_is_consumed_once_below_the_control_line() {
     let doc = load();
     assert_eq!(doc.page_count(), 5);
     let page = doc.build_page_render_tree(0).unwrap();
     let c = column(&page.root).unwrap();
+    let release = table(c, 0);
     let date = table(c, 1);
     let contacts = table(c, 2);
     let title = table(c, 4);
@@ -59,6 +60,13 @@ fn terminal_table_spacing_is_consumed_once_after_anchor_reclaim() {
     // 저장 줄의 원점 차이는 4740 - 600 HU다. 같은 위 여백을 쓰는 두 표는
     // 한컴 인쇄본에서 아래 변과 위 변을 공유하며 다음 제목은 표 밖에 놓인다.
     let paragraphs = &doc.document().sections[0].paragraphs;
+    // 첫 표는 쪽 번호 제어 줄 아래 저장 원점(60 HU)에 놓이고, 둘째 표는 같은 축에서
+    // 음수 줄간격을 한 번만 소비해 첫 표의 아래 변에 붙는다(인쇄본 161.9 / 161.6px).
+    let first = paragraphs[0].line_segs[1].vertical_pos;
+    assert_eq!(first, 60);
+    let origin = |t: &RenderNode, vpos: i32| t.bbox.y - f64::from(vpos + 283) * 96.0 / 7200.0;
+    assert!((origin(release, first) - c.bbox.y).abs() < 0.1);
+    assert!((origin(date, paragraphs[1].line_segs[0].vertical_pos) - c.bbox.y).abs() < 0.1);
     let step = paragraphs[2].line_segs[0].vertical_pos - paragraphs[1].line_segs[0].vertical_pos;
     assert_eq!(step, 4740 - 600);
     assert!((contacts.bbox.y - date.bbox.y - f64::from(step) * 96.0 / 7200.0).abs() < 0.1);

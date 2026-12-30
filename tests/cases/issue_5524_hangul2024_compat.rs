@@ -7,13 +7,12 @@
 //! 66쪽 전체의 최저는 Native Skia 97.77%, fresh WASM 95.16%다.
 //! 측정 자료는 mydocs/pr/assets/issue_5524_tac-img-02-saved-layout/README.md에 있다.
 //!
-//! [#5524] 한글 2024 조판 호환 플래그(Δ1: 자리차지 표 앵커 줄 계상) 계약.
+//! [#5524] 표 앞 제어 줄이 있는 첫 표의 계약(문서 이슈 #1251 후속).
 //!
-//! 한글 2022 계열은 자리차지(TAC) 표 앵커 문단에 선행 앵커 줄 세그먼트를 흐름에
-//! 계상하고, 2024 는 이를 제거했다(재저장 오라클 실측 — 2022 재저장본 앵커 문단
-//! lineseg 2개 vs 2024 재저장본 1개). 샘플은 그 차이가 쪽 경계를 가르는 실문서다:
-//! 레터헤드 TAC 표(pi0, 선행 세그 1600HU) 때문에 2022 는 pi13 을 2쪽 상단으로,
-//! 2024 는 1쪽 말미로 둔다.
+//! 저장본의 첫 문단은 쪽 번호·머리말 제어 줄(1600HU)과 레터헤드 표 줄을 따로 갖는다.
+//! 한글 2024 는 빌드에 따라 이 앞 줄을 다르게 둔다. 13.0.0.564 는 줄을 없애 표를 21.5px 위에
+//! 놓고, 13.0.0.4225 는 저장 줄 그대로 둔다. 기준 인쇄본은 13.0.0.4225 이며
+//! pdf/issue5524/letterhead-2024.pdf 다. 이 인쇄본은 pi13(공백 일곱 자)을 2쪽 첫 줄에 둔다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -46,26 +45,52 @@ fn para_page(doc: &HwpDocument, target_pi: u64) -> u64 {
 }
 
 #[test]
-fn hangul2024_compat_reclaims_tac_anchor_line_and_default_stays_2022() {
+fn control_line_above_the_letterhead_keeps_the_saved_page_break() {
     let mut doc = HwpDocument::from_bytes(&sample_bytes()).expect("parse");
-    // 기본값(2022 계열): 저장 vpos 리셋(pi13)이 쪽 경계로 존중된다.
-    assert_eq!(
-        para_page(&doc, 13),
-        2,
-        "기본값 조판이 바뀌면 안 된다 — 플래그 없는 경로는 2022 계열 유지"
-    );
-    // compat 2024: 레터헤드 TAC 표(pi0)의 선행 앵커 줄을 회수해 pi13 이 1쪽
-    // 말미로 들어간다 — 한글 2024 재저장 지문과 일치.
+    // 저장 vpos 가 되감기는 pi13 은 2022 계열과 2024 조판 모두 2쪽을 연다.
+    for compat in [false, true, false] {
+        doc.set_hangul2024_compat(compat);
+        assert_eq!(para_page(&doc, 13), 2, "compat 2024 = {compat}");
+        assert_eq!(doc.page_count(), 2);
+    }
+}
+
+#[test]
+fn letterhead_table_starts_below_its_control_line_in_2024() {
+    use rhwp::document_core::DocumentCore;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn find<'a>(
+        node: &'a RenderNode,
+        hit: &impl Fn(&RenderNodeType) -> bool,
+    ) -> Option<&'a RenderNode> {
+        if hit(&node.node_type) {
+            return Some(node);
+        }
+        node.children.iter().find_map(|child| find(child, hit))
+    }
+
+    let mut doc = DocumentCore::from_bytes(&sample_bytes()).expect("parse");
     doc.set_hangul2024_compat(true);
-    assert_eq!(
-        para_page(&doc, 13),
-        1,
-        "--compat 2024 는 앵커 줄 회수분만큼 더 채운다"
+    let line = &doc.document().sections[0].paragraphs[0].line_segs[1];
+    assert_eq!(line.vertical_pos, 1600);
+    let tree = doc.build_page_render_tree(0).expect("first page");
+    let column = find(&tree.root, &|kind| {
+        matches!(kind, RenderNodeType::Column(0))
+    })
+    .unwrap();
+    let table = find(
+        &tree.root,
+        &|kind| matches!(kind, RenderNodeType::Table(table) if table.para_index == Some(0)),
+    )
+    .unwrap();
+    // 표 줄의 저장 원점에 표의 바깥 위 여백 283HU 를 더한다.
+    let expected = column.bbox.y + f64::from(line.vertical_pos + 283) / 75.0;
+    assert!(
+        (table.bbox.y - expected).abs() < 0.1,
+        "{} {expected}",
+        table.bbox.y
     );
-    // 끄면 재페이지네이션으로 원상 복귀.
-    doc.set_hangul2024_compat(false);
-    assert_eq!(para_page(&doc, 13), 2);
-    assert_eq!(doc.page_count(), 2);
 }
 
 #[test]

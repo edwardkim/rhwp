@@ -43,6 +43,25 @@ impl TypesetState {
         })
     }
 
+    /// 단의 첫 표가 표 앞 제어 줄 아래에서 시작했는가. 저장 줄이 놓은 표 원점은 단 기준이다.
+    pub(in crate::renderer::typeset) fn column_opens_below_control_line(&self) -> bool {
+        self.data.current_items.first().is_some_and(|item| {
+            let PageItem::Table {
+                para_index,
+                control_index,
+            } = item
+            else {
+                return false;
+            };
+            self.data
+                .inline_placements
+                .get(&(*para_index, *control_index))
+                .is_some_and(|placed| {
+                    placed.stored_column_frame.is_some() && placed.y > self.data.layout.dpi / 7200.0
+                })
+        })
+    }
+
     /// 각주 등록 뒤 단일 단의 vpos 관측값을 기존 순서로 확정한다.
     pub(in crate::renderer::typeset) fn commit_deferred_table_anchor(
         &mut self,
@@ -167,7 +186,7 @@ impl TypesetState {
                 };
                 paragraphs.get(*para_index).is_some_and(|first| {
                     first.source_line_seg_vertical_pos.is_none()
-                        // 빈 앵커를 회수하면 첫 줄과 표의 실제 소유 줄이 다르다.
+                        // 표 앞에 제어 줄이 있으면 첫 줄과 표의 실제 소유 줄이 다르다.
                         // 표의 저장 원점도 단 위에 있어야 뒤 표가 같은 축을 쓸 수 있다.
                         && crate::renderer::layout::control_line_seg_index(first, *control_index)
                             .and_then(|owner| first.line_segs.get(owner))
