@@ -236,3 +236,54 @@ fn docs_676_graphic_symbol_positions() {
         }
     }
 }
+
+/// 한컴 2020 인쇄본에서 한컴바탕으로 보완한 6개 결합 기호는 뒤 음절과 원점이 같다.
+#[test]
+fn declared_graphic_fallback_keeps_tone_marks_on_base() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn collect(node: &RenderNode, runs: &mut Vec<(String, f64)>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            runs.push((run.text.to_string(), node.bbox.x));
+        }
+        for child in &node.children {
+            collect(child, runs);
+        }
+    }
+
+    let bytes = include_bytes!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/samples/docs676/hft-hanyang-graphic-probe.hwpx"
+    ));
+    let mut core = DocumentCore::from_bytes(bytes).unwrap();
+    let env = FontEnvironment::from_json(
+        r#"{
+            "id": "graphic-marks",
+            "preserveSourceMetrics": true,
+            "substitutions": {"굴림": "Gulim"},
+            "trueTypeFaces": ["Gulim", "Haansoft Batang"],
+            "glyphFallbacks": {
+                "한양그래픽": ["Haansoft Batang"],
+                "HY Graphic": ["Haansoft Batang"],
+                "굴림": ["Haansoft Batang"],
+                "Gulim": ["Haansoft Batang"]
+            }
+        }"#,
+    )
+    .unwrap();
+    core.set_font_environment(Some(env)).unwrap();
+    let mut runs = Vec::new();
+    for page in 0..core.page_count() {
+        collect(&core.build_page_render_tree(page).unwrap().root, &mut runs);
+    }
+    for mark in '\u{302a}'..='\u{302f}' {
+        let symbol = mark.to_string();
+        let pair = runs
+            .windows(2)
+            .find(|pair| pair[0].0 == symbol && pair[1].0 == "가")
+            .unwrap_or_else(|| panic!("{mark:?} 다음 음절 누락"));
+        let delta = pair[1].1 - pair[0].1;
+        assert!(delta.abs() < 0.5, "{mark:?} 뒤 음절이 {delta}px 밀림");
+    }
+}

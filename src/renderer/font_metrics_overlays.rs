@@ -62,11 +62,17 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
 pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle) -> Option<f64> {
     // 한컴 2020 인쇄본의 가·기호·가 대조에서 확인한 원 프로그램 폭.
     // U+302A..U+302F는 앞 글자에 붙고 뒤 글자의 원점을 밀지 않는다.
+    if style.source_font_is_hft
+        && matches!(
+            style.metric_font_family.as_deref(),
+            Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)")
+        )
+        && matches!(character, '\u{302a}'..='\u{302f}')
+    {
+        return Some(0.0);
+    }
     if style.source_font_is_hft && !style.glyph_fallback_advance_explicit {
         match (style.metric_font_family.as_deref(), character) {
-            (Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)"), '\u{302a}'..='\u{302f}') => {
-                return Some(0.0)
-            }
             (Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)"), '\u{303f}' | '―') => {
                 return Some(1.0)
             }
