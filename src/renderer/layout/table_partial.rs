@@ -970,11 +970,7 @@ impl CellEmptyParagraphProbe {
 /// 그 문단이 건너뛰어져 도형이 어느 조각에도 나오지 않고 가운데 정렬 내용 높이에서도
 /// 빠졌다. (#11046 E3: 캡처 없는 클로저의 모듈 fn 승격)
 fn unstored_shape_paragraph(para: &crate::model::paragraph::Paragraph) -> bool {
-    para.line_segs.is_empty()
-        && para
-            .controls
-            .iter()
-            .any(|c| matches!(c, Control::Shape(_)))
+    para.line_segs.is_empty() && para.controls.iter().any(|c| matches!(c, Control::Shape(_)))
 }
 
 /// 측정 결과가 해당 행을 블록 조각으로 소유하는지(#11046 3단계 3C 승격, 캡처 1개 → fn).
@@ -7877,8 +7873,9 @@ impl LayoutEngine {
                 align_saved_opening_frame,
                 &|pi| empty_probe.owns_empty_paragraph(self, cell, table, styles, pi),
                 &|pi, lines_h| {
-                    empty_probe
-                        .control_owned_empty_paragraph_height(self, cell, table, styles, pi, lines_h)
+                    empty_probe.control_owned_empty_paragraph_height(
+                        self, cell, table, styles, pi, lines_h,
+                    )
                 },
             );
             let text_y_start = match effective_align {
@@ -8033,7 +8030,8 @@ impl LayoutEngine {
                                 .any(|control| matches!(control, Control::Table(_)))
                         });
                     if empty_probe.owns_empty_paragraph(self, cell, table, styles, i)
-                        || (!empty_probe.empty_paragraphs[i] && (s < e || selected_zero_width_table_fragment))
+                        || (!empty_probe.empty_paragraphs[i]
+                            && (s < e || selected_zero_width_table_fragment))
                     {
                         last_idx = i;
                     }
