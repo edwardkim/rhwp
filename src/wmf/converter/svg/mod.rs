@@ -331,8 +331,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // 두 배로 만들었다(bitmap.hwp, 156462405). 장치 좌표에서는 그 음수가 생기지 않는다.
         // OLE 출력 크기는 재생 대상 크기다. 단일 비트맵의 원본 창은 바깥의
         // 명시적인 창·뷰포트나 고정 경계가 있을 때만 양보한다.
+        let window_survives_to_eof = context_current.window.ext_explicitly_set;
         if !fixed_window
-            && !context_current.window.ext_explicitly_set
+            && !window_survives_to_eof
             && context_current.window.viewport.is_none()
             && elements.len() == 1
         {
@@ -353,9 +354,20 @@ impl crate::wmf::converter::Player for SVGPlayer {
             && elements[0].has_name("image")
             && context_current.window.ext_explicitly_set
             && nested_bitmap_extent == Some((vb_w, vb_h));
+        // 창 끝에 마지막 화소 번호를 적은 비트맵 한 장은 창보다 한 칸 크다. 한/글은 창을 그림 틀에
+        // 맞추고 넘친 한 칸을 자른다(문서 #593 115쪽: 창 522×228, 비트맵 523×229).
+        // RestoreDC로 창이 사라진 뒤 비트맵에서 되살린 창은 비트맵 전체를 담는다(#11056).
+        let last_pixel_extent = window_survives_to_eof
+            && context_current.window.viewport.is_none()
+            && elements.len() == 1
+            && elements[0].has_name("image")
+            && matches!(
+                clipping::visible_element_maxima(&elements[0], &clip_bounds),
+                (Some(right), Some(bottom)) if right == vb_right + 1 && bottom == vb_bottom + 1
+            );
         for elem in elements
             .iter()
-            .filter(|_| !fixed_window && !restored_bitmap)
+            .filter(|_| !fixed_window && !restored_bitmap && !last_pixel_extent)
         {
             // 출력에 적용한 같은 물리 클립만 표시 외곽에도 반영한다.
             // 큰 원본 비트맵의 잘린 부분으로 viewBox를 늘리면 남은 그림까지 축소된다.

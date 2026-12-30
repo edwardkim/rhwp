@@ -2411,10 +2411,12 @@ impl VisibleTextLineMeasure {
             let independent_decoration = (style.underline != crate::renderer::UnderlineType::None
                 || style.strikethrough)
                 && !continuing_style;
-            if independent_decoration
-                || crate::model::color::char_shade(style.shade_color).is_some()
-                || painted_border
-            {
+            // 글자 테두리·배경·음영도 밑줄과 같다. 같은 글자 모양에서 이어진 끝 공백은 한컴 2020
+            // Print의 가운데·오른쪽 정렬에서 모두 폭에 들지 않는다(문서 #749 표지와 사방 테두리·
+            // 오른쪽 선·배경·음영을 준 대조 인쇄). 다른 모양의 칸만 독립 점유로 남긴다.
+            let independent_fill = !continuing_style
+                && (crate::model::color::char_shade(style.shade_color).is_some() || painted_border);
+            if independent_decoration || independent_fill {
                 coherent_tail_style = false;
                 break;
             }
@@ -8201,6 +8203,9 @@ impl LayoutEngine {
                 // 접힌 줄 바로 다음에 놓여 도형 높이만큼 위로 올라오므로, 도형 전용
                 // 줄이 문단의 마지막 줄일 때만 접는다.
                 && line_idx + 1 == composed.lines.len()
+                // 앞 쪽에서 이어 온 조각에는 그 바닥값이 없다. 접으면 다음 문단이 도형 위로
+                // 올라온다(문서 #593 49쪽: 쪽 맨 위 조직도 위에 그림 제목이 겹쳤다).
+                && start_line == 0
             {
                 // Shape와 텍스트가 같은 줄에 있으면 Shape 높이가 line_height에 포함된다.
                 // [#1842] 셀 내부에서 max_fs=0(텍스트 없는 tac-전용 줄)이면 이 보정의

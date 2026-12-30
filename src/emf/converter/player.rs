@@ -62,6 +62,8 @@ pub struct Player {
     root_xform: super::device_stroke::Matrix,
     device_pixel_width: Option<f64>,
     reference_print_dpi: Option<f64>,
+    /// 바깥 WMF 창 한 칸의 출력 길이. 인쇄는 EMF 주석이 아니라 이 창의 펜을 쓴다.
+    reference_pen_unit: Option<f64>,
 
     // 패스 상태
     path_active: bool,
@@ -85,6 +87,7 @@ impl Player {
             root_xform: super::device_stroke::IDENTITY,
             device_pixel_width: None,
             reference_print_dpi: None,
+            reference_pen_unit: None,
             path_active: false,
             path_d: String::new(),
             clip_ids: std::collections::BTreeMap::new(),
@@ -108,6 +111,10 @@ impl Player {
         let records = crate::emf::parse_emf(&source.data).ok()?;
         let mut player = Self::new(source.render_rect);
         player.reference_print_dpi = Some(layout_dpi);
+        player.reference_pen_unit = source
+            .wmf_window_width
+            .map(|width| f64::from(source.render_rect.2) / width)
+            .filter(|unit| unit.is_finite() && *unit > 0.0);
         player.play(&records).ok()?;
         Some(player.svg.into_string())
     }
@@ -394,7 +401,10 @@ impl Player {
         }
         let from = self.svg.len();
         // DIB(BMI+bits) → BMP 파일 포맷으로 래핑 → base64 data URL.
-        let data_url = dib_to_bmp_data_url(&bmp.bmi, &bmp.bits);
+        let data_url = bmp
+            .destination_keyed_rgba()
+            .and_then(|(width, height, rgba)| rgba_to_png_data_url(width, height, rgba))
+            .unwrap_or_else(|| dib_to_bmp_data_url(&bmp.bmi, &bmp.bits));
         let node = self.push_bitmap(bmp, &data_url);
         if let Some(pending) = &mut pending {
             pending.node = Some((from, node));
@@ -522,7 +532,17 @@ impl Player {
                 f64::from(dc.brush_origin.0),
                 f64::from(dc.brush_origin.1),
             ];
-            let transform = super::device_stroke::compose(inverse, origin);
+            let transform = if let Some(dpi) = self.reference_print_dpi {
+                // 인쇄 드라이버는 무늬 픽셀을 차트 배율과 무관한 0.5pt로, 쪽 원점부터 깐다.
+                let pixel = dpi / 144.0;
+                let output = super::device_stroke::compose(self.root_xform, matrix);
+                super::device_stroke::compose(
+                    super::device_stroke::inverse(output)?,
+                    [pixel, 0.0, 0.0, pixel, 0.0, 0.0],
+                )
+            } else {
+                super::device_stroke::compose(inverse, origin)
+            };
             // 같은 SVG 안에 여러 OLE fragment가 있어도 다른 타일의 ID가 충돌하지 않는다.
             let mut hash = std::collections::hash_map::DefaultHasher::new();
             pattern.hash(&mut hash);
@@ -686,8 +706,32 @@ impl Player {
             .unwrap_or_else(|| "none".into());
         let stroke = self.stroke_spec();
         let color = stroke.color.as_deref().unwrap_or("none");
-        let node = format!("<path d=\"{d}\" fill=\"{fill}\" fill-rule=\"{}\" stroke=\"{color}\" stroke-width=\"{}\"/>", self.polygon_fill_rule(), stroke.width);
+        let node = format!("<path d=\"{d}\" fill=\"{fill}\" fill-rule=\"{}\" stroke=\"{color}\" stroke-width=\"{}\"{}/>", self.polygon_fill_rule(), stroke.width, if close { String::new() } else { self.geometric_line_ends() });
         self.push_stroked(&node, &stroke);
+    }
+
+    /// 기하 펜(`PS_GEOMETRIC`)의 선 끝과 이음 모양(MS-EMF 2.1.25 PenStyle).
+    fn geometric_line_ends(&self) -> String {
+        let Some(style) = self
+            .dc_stack
+            .current()
+            .pen
+            .map(|pen| pen.style)
+            .filter(|style| style & 0x0001_0000 != 0)
+        else {
+            return String::new();
+        };
+        let cap = match style & 0x0F00 {
+            0x0000 => "round",
+            0x0100 => "square",
+            _ => "butt",
+        };
+        let join = match style & 0xF000 {
+            0x0000 => "round",
+            0x1000 => "bevel",
+            _ => "miter",
+        };
+        format!(" stroke-linecap=\"{cap}\" stroke-linejoin=\"{join}\"")
     }
 
     fn emit_polybezier16(&mut self, points: &[(i16, i16)]) {
@@ -775,9 +819,25 @@ impl Player {
         }
     }
 
+    /// 바깥 WMF는 같은 펜을 자기 창의 정수 폭으로 적는다. 한 칸보다 가는 펜은 한 칸이다.
+    fn reference_pen_width(
+        &self,
+        stroke: &StrokeSpec,
+        dc_matrix: super::device_stroke::Matrix,
+    ) -> Option<f64> {
+        let unit = self.reference_pen_unit?;
+        if stroke.width_kind == PenWidthKind::DevicePixel {
+            return Some(unit);
+        }
+        let output = super::device_stroke::compose(self.root_xform, dc_matrix);
+        let width = f64::from(stroke.width) * output[0].hypot(output[1]);
+        Some((width / unit).round().max(1.0) * unit)
+    }
+
     /// 기하 선은 기존 변환을 사용하고 장치 선은 변환된 경로에 폭을 적용한다.
     fn push_stroked(&mut self, node: &str, stroke: &StrokeSpec) {
-        let normalized = if stroke.width_kind == PenWidthKind::DevicePixel && stroke.color.is_some()
+        let normalized = if stroke.color.is_some()
+            && (stroke.width_kind == PenWidthKind::DevicePixel || self.reference_pen_unit.is_some())
         {
             let dc = self.dc_stack.current();
             let page = page_xform(dc)
@@ -788,6 +848,7 @@ impl Player {
             let dc_matrix = super::device_stroke::compose(page, world);
             let width = self
                 .device_pixel_width
+                .or_else(|| self.reference_pen_width(stroke, dc_matrix))
                 .or_else(|| self.reference_print_dpi.map(|_| self.root_xform[0].abs()));
             let matrix = if width.is_some() {
                 super::device_stroke::compose(self.root_xform, dc_matrix)
@@ -997,6 +1058,16 @@ pub struct StrokeSpec {
     pub color: Option<String>,
     pub width: f32,
     pub width_kind: PenWidthKind,
+}
+
+/// 목적 색을 남길 픽셀이 투명한 RGBA 그림을 PNG data URL로 옮긴다.
+fn rgba_to_png_data_url(width: u32, height: u32, rgba: Vec<u8>) -> Option<String> {
+    let mut png = std::io::Cursor::new(Vec::new());
+    image::RgbaImage::from_raw(width, height, rgba)?
+        .write_to(&mut png, image::ImageFormat::Png)
+        .ok()?;
+    let b64 = base64::engine::general_purpose::STANDARD.encode(png.into_inner());
+    Some(format!("data:image/png;base64,{b64}"))
 }
 
 /// DIB(BITMAPINFO + bits)를 BMP 파일 포맷으로 래핑한 후 PNG 로 변환하여 base64 data URL로 반환.

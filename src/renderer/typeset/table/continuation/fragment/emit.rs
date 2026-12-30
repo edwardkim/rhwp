@@ -1363,6 +1363,10 @@ impl TypesetEngine {
                     )
                 });
             if skip_terminal_empty_sliver {
+                // 빈 꼬리 조각을 버린 새 쪽의 첫 줄이 이 문단의 글줄이다(문서 #593 46쪽).
+                if st.current_items.is_empty() {
+                    self.emit_host_line_opening_page_after_table(st, &input, None);
+                }
                 continuation.finish(row_count, false);
                 return TableContinuationIteration::Complete;
             }
@@ -3240,6 +3244,14 @@ impl TypesetEngine {
                 true,
                 terminal_successor_gap,
             );
+            // 컷으로 끝난 조각 뒤에도 새 쪽 맨 위에 저장한 host 글줄은 온전한 끝 조각과 같이 낸다.
+            let host_push = input.prepared.terminal_outer_bottom_flow.clamp(
+                0.0,
+                (host_spacing_after_only + terminal_host_spacing).max(0.0),
+            );
+            if is_continuation {
+                self.emit_host_line_opening_page_after_table(st, &input, Some(host_push));
+            }
             continuation.finish(row_count, true);
             return TableContinuationIteration::Complete;
         }
@@ -4099,6 +4111,11 @@ impl TypesetEngine {
             continuation.start_row_height_override = Some(height);
         }
 
+        // 끝 행의 내용을 다 담아 쪽을 넘기지 않고 표를 닫았다. 새 쪽 맨 위에 저장한 host 글줄은
+        // 그 쪽을 열어 낸다(문서 #593 46쪽).
+        if continuation.row >= row_count {
+            self.emit_host_line_opening_page_after_table(st, &input, None);
+        }
         TableContinuationIteration::Emitted
     }
 
@@ -4142,6 +4159,58 @@ impl TypesetEngine {
         let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
         let stored = hwpunit_to_px(line.vertical_pos - margins, self.dpi) - before;
         (stored - fragment_height).abs() <= hwpunit_to_px(2, self.dpi)
+    }
+
+    /// 표가 앞 쪽에서 끝나고 새 쪽 맨 위에 저장된 host 글줄을 낸다. `push`는 같은 쪽에 끝 조각이
+    /// 있을 때 그 아래로 미는 거리이고, `None`이면 새 쪽을 열어 저장한 자리에 놓는다.
+    pub(super) fn emit_host_line_opening_page_after_table(
+        &self,
+        st: &mut TypesetState,
+        input: &FragmentInput<'_>,
+        push: Option<f64>,
+    ) {
+        let para = input.source.paragraph;
+        let table = input.source.table;
+        let styles = input.source.styles;
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        if input.prepared.computed_host_tail.is_some()
+            || !crate::renderer::typeset::stored_reset_ownership::host_line_opens_page_after_table(
+                para,
+                crate::renderer::px_to_hwpunit(spacing_before, self.dpi),
+                table,
+                st.profile,
+                st.col_count,
+            )
+        {
+            return;
+        }
+        if push.is_none() && !st.current_items.is_empty() {
+            st.advance_column_or_new_page();
+        }
+        let host_push = push.unwrap_or_else(|| {
+            let top = para
+                .line_segs
+                .first()
+                .map_or(0.0, |line| hwpunit_to_px(line.vertical_pos, self.dpi));
+            st.advance_flow_by(top);
+            top
+        });
+        let emitted = self.post_emit_visible_rowbreak_host_text(
+            st,
+            input.source.para_index,
+            input.source.control_index,
+            para,
+            table,
+            input.source.composed_all,
+            styles,
+            host_push,
+        );
+        if emitted && push.is_none() {
+            st.mark_pre_emitted_host(input.source.para_index);
+        }
     }
 
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.

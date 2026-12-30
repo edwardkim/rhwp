@@ -509,9 +509,11 @@ pub(super) fn blank_prefix_after_stale_grid<S: crate::storage::Storage>(
 
 /// 자리차지 표는 자기 문단의 글줄을 표 아래로 민다. 그래서 문단 윗변에 붙은 표가 글줄과 같은
 /// 쪽에 있으면 그 줄의 저장 vpos 는 표 높이 이상이다. vpos 0 은 표가 앞 쪽에서 끝나고 글줄만
-/// 새 쪽 맨 위로 넘어갔다는 기록이며, 표가 새 쪽에서 시작한다는 기록이 아니다.
+/// 새 쪽 맨 위로 넘어갔다는 기록이며, 표가 새 쪽에서 시작한다는 기록이 아니다. 문단 위 간격이 있는
+/// 글줄은 그 간격만큼 내려온 자리를 저장한다(문서 #593 46쪽: 위 간격 1200HU, vpos 1200).
 pub(super) fn host_line_opens_page_after_table(
     para: &Paragraph,
+    spacing_before: i32,
     table: &crate::model::table::Table,
     profile: crate::model::provenance::LayoutCompatibilityProfile,
     col_count: u16,
@@ -531,7 +533,7 @@ pub(super) fn host_line_opens_page_after_table(
         && para
             .line_segs
             .first()
-            .is_some_and(|line| line.vertical_pos == 0)
+            .is_some_and(|line| line.vertical_pos == 0 || line.vertical_pos == spacing_before)
         && crate::renderer::layout::control_line_seg_index(para, 0) == Some(0)
         && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
         && table.common.vert_align == VertAlign::Top
@@ -563,19 +565,6 @@ pub(super) fn reset_belongs_to_line_after_table(
     let Some(measured) = measured else {
         return false;
     };
-    if !host_line_opens_page_after_table(para, table, profile, col_count)
-        || measured.total_height <= remaining
-    {
-        return false;
-    }
-    let lowest_row = measured
-        .row_heights
-        .iter()
-        .copied()
-        .fold(f64::INFINITY, f64::min);
-    let (Some(last), Some(next_first)) = (para.line_segs.last(), next.line_segs.first()) else {
-        return false;
-    };
     let spacing = |p: &Paragraph, before: bool| {
         styles
             .para_styles
@@ -590,6 +579,22 @@ pub(super) fn reset_belongs_to_line_after_table(
                     dpi,
                 )
             })
+    };
+    let Some(own_before) = spacing(para, true) else {
+        return false;
+    };
+    if !host_line_opens_page_after_table(para, own_before, table, profile, col_count)
+        || measured.total_height <= remaining
+    {
+        return false;
+    }
+    let lowest_row = measured
+        .row_heights
+        .iter()
+        .copied()
+        .fold(f64::INFINITY, f64::min);
+    let (Some(last), Some(next_first)) = (para.line_segs.last(), next.line_segs.first()) else {
+        return false;
     };
     let (Some(after), Some(before)) = (spacing(para, false), spacing(next, true)) else {
         return false;
