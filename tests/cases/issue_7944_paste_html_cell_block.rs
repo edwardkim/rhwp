@@ -72,3 +72,52 @@ fn html_cells_overwrite_only_the_rectangle_inside_the_target() {
         }
     }
 }
+
+// #7944. 보호된 B2나 존재하지 않는 A1 주소에서 중단되면 파서가 만든
+// 글꼴·서식 참조가 저장본에 남아서는 안 된다.
+#[test]
+fn rejected_cell_html_preserves_document_resources() {
+    let mut original = DocumentCore::new_empty();
+    original.create_blank_document_native().unwrap();
+    let made: serde_json::Value =
+        serde_json::from_str(&original.create_table_native(0, 0, 0, 3, 3).unwrap()).unwrap();
+    let p = made["paraIdx"].as_u64().unwrap() as usize;
+    let c = made["controlIdx"].as_u64().unwrap() as usize;
+    original
+        .set_cell_properties_native(0, p, c, 4, r#"{"cellProtect":true}"#)
+        .unwrap();
+    let bytes = original.export_hwp_native().unwrap();
+    let resources = |doc: &DocumentCore| {
+        let info = &doc.document().doc_info;
+        (
+            info.font_faces.iter().map(Vec::len).collect::<Vec<_>>(),
+            info.char_shapes.len(),
+            info.para_shapes.len(),
+            info.border_fills.len(),
+            info.raw_stream_dirty,
+            doc.document().sections[0].raw_stream.is_some(),
+        )
+    };
+    let html = r#"<table><tr><td><span style="font-family:PasteOnly;font-size:21pt">A</span></td><td>B</td></tr><tr><td>C</td><td style="background-color:#ee5512">D</td></tr></table>"#;
+    for cell in [0, 9] {
+        for api in 0..3 {
+            let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+            let before = resources(&doc);
+            let texts = values(&doc, p, c);
+            let path = [(c, cell, 0)];
+            let error = match api {
+                0 => doc.paste_html_in_cell_native(0, p, c, cell, 0, 0, html),
+                1 => doc.paste_html_in_cell_by_path_native(0, p, &path, 0, html),
+                _ => doc.paste_html_in_cell_by_path_logical_native(0, p, &path, 0, html),
+            }
+            .unwrap_err();
+            if cell == 0 {
+                assert!(error.to_string().contains("보호"), "{error}");
+            }
+            assert_eq!(resources(&doc), before, "api={api} cell={cell}");
+            assert_eq!(values(&doc, p, c), texts);
+            let reopened = DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap();
+            assert_eq!(resources(&reopened), before);
+        }
+    }
+}

@@ -212,3 +212,69 @@ fn inserting_past_the_end_leaves_no_empty_slots() {
         assert_eq!(offsets(at), offsets(3), "위치 {at}");
     }
 }
+
+// #11141. 마지막 글자를 지워 남긴 문단 끝 모양은 실제 붙이는 글자의 모양이 아니다.
+// 보조 평면 문자 뒤의 마지막 글자에는 별도 기울임을 두어 그 모양은 유지되는지 확인한다.
+#[test]
+fn issue_11141_paragraph_end_style_does_not_overwrite_body_or_cell_text() {
+    let mut source = blank("가🦦다라");
+    source
+        .apply_char_format_native(0, 0, 2, 3, r#"{"italic":true}"#)
+        .unwrap();
+    source
+        .apply_char_format_native(0, 0, 3, 4, r#"{"bold":true}"#)
+        .unwrap();
+    source.delete_text_native(0, 0, 3, 1).unwrap();
+    let style = |core: &DocumentCore, at| {
+        let p = &core.document().sections[0].paragraphs[0];
+        let shape = &core.document().doc_info.char_shapes[p.char_shape_id_at(at).unwrap() as usize];
+        (shape.bold, shape.italic)
+    };
+    let expected = [style(&source, 0), style(&source, 1), style(&source, 2)];
+    assert_eq!(expected, [(false, false), (false, false), (false, true)]);
+    assert!(style(&source, 3).0);
+    let mut other = blank("앞뒤");
+    other
+        .paste_foreign_document_native(0, 0, 1, source.document().clone())
+        .unwrap();
+    source.copy_selection_native(0, 0, 0, 0, 3).unwrap();
+    source.paste_internal_native(0, 0, 3).unwrap();
+
+    for (doc, at, text) in [(&source, 3, "가🦦다가🦦다"), (&other, 1, "앞가🦦다뒤")] {
+        let check = |core: &DocumentCore| {
+            assert_eq!(body_text(core), text);
+            assert_eq!(
+                [style(core, at), style(core, at + 1), style(core, at + 2)],
+                expected
+            );
+        };
+        check(doc);
+        check(&DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap());
+        check(&DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap());
+    }
+
+    let made: Value =
+        serde_json::from_str(&source.create_table_native(0, 0, 0, 1, 1).unwrap()).unwrap();
+    let p = made["paraIdx"].as_u64().unwrap() as usize;
+    let c = made["controlIdx"].as_u64().unwrap() as usize;
+    source
+        .insert_text_in_cell_native(0, p, c, 0, 0, 0, "앞뒤")
+        .unwrap();
+    source
+        .paste_internal_in_cell_by_path_logical_native(0, p, &[(c, 0, 0)], 1)
+        .unwrap();
+    assert_eq!(
+        source.get_text_in_cell_native(0, p, c, 0, 0, 0, 5).unwrap(),
+        "앞가🦦다뒤"
+    );
+    for (i, (bold, italic)) in expected.into_iter().enumerate() {
+        let s: Value = serde_json::from_str(
+            &source
+                .get_cell_char_properties_at_native(0, p, c, 0, 0, i + 1)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(s["bold"], bold);
+        assert_eq!(s["italic"], italic);
+    }
+}
