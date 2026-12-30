@@ -33,8 +33,10 @@ pub(crate) use stored_table_source::{
 mod overlay_outer_frame;
 pub(crate) use overlay_outer_frame::overlay_table_outer_margin_left_hu;
 pub(in crate::renderer) use stored_column_spacing::source_line_position;
-pub(crate) use stored_column_spacing::stored_column_top_spacing_before;
 pub use stored_column_spacing::StoredColumnTopSpacing;
+pub(crate) use stored_column_spacing::{
+    edited_column_top_spacing_before, stored_column_top_spacing_before,
+};
 
 mod stored_picture_stack;
 pub(crate) use stored_picture_stack::{

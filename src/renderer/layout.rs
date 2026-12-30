@@ -9850,7 +9850,6 @@ impl LayoutEngine {
                 if (self.profile.get().hwpx_stored_layout()
                     || self.profile.get().hwp5_stored_pagination_layout()
                     || self.profile.get().hwp3_native_layout())
-                    && !self.profile.get().session_edited()
                     && paragraphs.get(*para_index).is_some_and(|first| {
                         stored_first_margin_is_page_relative(
                             first, paragraphs.get(*para_index + 1), styles, self.dpi,
@@ -9922,8 +9921,7 @@ impl LayoutEngine {
                 col_content.paragraph_origins.get(para_index).copied()
             })
             .filter(|origin| {
-                !self.profile.get().session_edited()
-                    && origin.spacing_before.is_finite()
+                origin.spacing_before.is_finite()
                     && origin.spacing_before >= 0.0
                     && ((origin.flow_start.abs() <= self.dpi / 7200.0
                         && (y_offset - visual_col_y - origin.flow_start).abs()
@@ -20050,13 +20048,13 @@ impl LayoutEngine {
                         let stored_column_top_spacing_before = if (para_y_for_table - col_area.y).abs() < 1.0
                             && (self.profile.get().hwpx_stored_layout()
                                 || self.profile.get().hwp5_stored_pagination_layout())
-                            && !self.profile.get().session_edited()
-                            && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
-                                para,
-                                paragraphs.get(para_index + 1),
-                                styles,
-                                self.dpi,
-                            ) {
+                            && (self.profile.get().session_edited()
+                                || crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    styles,
+                                    self.dpi,
+                                )) {
                             stored_lh_covers_om |= paragraphs.get(para_index + 1).is_some_and(|next| {
                                 crate::renderer::float_placement::stored_tac_line_successor_advance(
                                     para, control_index, next, styles, self.dpi,

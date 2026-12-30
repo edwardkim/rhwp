@@ -236,6 +236,23 @@ pub(crate) fn stored_column_top_spacing(
     }
 }
 
+/// 편집한 문서까지 포함한 단 맨 위 문단의 쪽 위 간격(px).
+///
+/// 편집으로 문단이 옮겨지면 저장 첫 줄은 쪽 원점에서 잰 값이 아니어서 간격을 증언하지 못한다. 한/글은 쪽을 새로
+/// 여는 문단에도 위 간격을 그대로 두므로 편집한 문서에서는 문단의 위 간격을 쓴다.
+pub(crate) fn column_top_spacing(
+    para: &Paragraph,
+    spacing_before: f64,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    dpi: f64,
+) -> f64 {
+    let stored_profile = profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout();
+    if stored_profile && (profile.session_edited() || para.stored_flow_shifted) {
+        return spacing_before.max(0.0);
+    }
+    stored_column_top_spacing(para, spacing_before, stored_profile, dpi)
+}
+
 /// 원본 FIRST..LAST가 같은 물리 행의 비중첩 수평 조각을 완결하는지 확인한다.
 /// bit31은 구현 편의 속성이며, 이 소유 관계 자체를 별도 줄로 바꾸지 않는다.
 /// 같은 높이의 개별 완결 행·쪽/단 시작·내용 없는 합성 자리표는 이 경계가 아니다.

@@ -5721,11 +5721,10 @@ impl TypesetEngine {
         // [#8474] 단 맨 위에서는 저장 첫 줄이 증언하는 쪽 위 간격을 원점에 둔다.
         // paint 는 이 계획의 원점을 그대로 쓴다(`layout_table_control_block`).
         let leading_spacing = if st.current_height < 1.0 {
-            crate::renderer::stored_line_ladder::stored_column_top_spacing(
+            crate::renderer::stored_line_ladder::column_top_spacing(
                 para,
                 fmt.spacing_before,
-                (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                    && !st.profile.session_edited(),
+                st.profile,
                 self.dpi,
             )
         } else {
@@ -5791,14 +5790,27 @@ impl TypesetEngine {
                 || stored_vertical_pen.is_some()
                 || owns_numbered_row
                 || owns_flow_origin;
+            // 편집한 문서의 표 줄도 단 맨 위에서는 문단의 위 간격 아래에서 시작한다.
+            // 쪽 중간에서는 앞에서 이미 흐름에 실은 간격이라 더하지 않는다.
+            let row_top = if st.profile.session_edited() && st.current_height < 1.0 {
+                st.current_height + leading_spacing
+            } else {
+                st.current_height
+            };
+            // 표가 하나면 `table_height`(문단의 `height_for_fit`)에 위 간격이 들어 있다.
+            let row_end = if tac_count > 1 {
+                row_top + table_height
+            } else {
+                st.current_height + table_height
+            };
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
                     x: row.horizontal_pen,
                     resolved_x: false,
-                    y: st.current_height,
+                    y: row_top,
                     clearance: 0.0,
-                    advance_end: owns_vertical_frame.then_some(st.current_height + table_height),
+                    advance_end: owns_vertical_frame.then_some(row_end),
                     stored_horizontal_pen: Some(row.horizontal_pen),
                     stored_column_frame: None,
                 },
@@ -6128,11 +6140,10 @@ impl TypesetEngine {
         // 단 원점 앵커와 host 간격 가산이 같은 값을 소비한다.
         let stored_column_top_spacing =
             if st.current_items.is_empty() && para_start_height < 1.0 && pre_height <= 0.5 {
-                crate::renderer::stored_line_ladder::stored_column_top_spacing(
+                crate::renderer::stored_line_ladder::column_top_spacing(
                     para,
                     fmt.spacing_before,
-                    (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                        && !st.profile.session_edited(),
+                    st.profile,
                     self.dpi,
                 )
             } else {
@@ -7187,15 +7198,16 @@ impl TypesetEngine {
                 // [#8480] step은 표 줄 원점부터 잰 거리다. 단 맨 위의
                 // 저장 첫 줄이 문단 앞 간격 아래에서 시작하면 그 원점까지
                 // 포함해야 뒤 글줄의 수용과 다음 표의 pen이 같은 축에 남는다.
-                let opening = crate::renderer::stored_line_ladder::stored_column_top_spacing(
-                    para,
-                    fmt.spacing_before,
-                    para_start_height == 0.0
-                        && post_table_start == 1
-                        && (st.profile.hwp5_stored_pagination_layout()
-                            || st.profile.hwpx_stored_layout()),
-                    self.dpi,
-                );
+                let opening = if para_start_height == 0.0 && post_table_start == 1 {
+                    crate::renderer::stored_line_ladder::column_top_spacing(
+                        para,
+                        fmt.spacing_before,
+                        st.profile,
+                        self.dpi,
+                    )
+                } else {
+                    0.0
+                };
                 let extra = opening + step - table_total_height;
                 if extra > 0.5 {
                     st.advance_flow_by(extra);
