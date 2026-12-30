@@ -400,6 +400,17 @@ hwp5rb	issue6204/square_picture_band_host.hwp	sections[].paragraphs[].char_count
 hwp5rb	issue6204/square_picture_band_host.hwp	sections[].paragraphs[].controls.len	1
 hwp5rb	issue6204/square_picture_band_host.hwp	sections[].paragraphs[].controls[]	1
 hwp5rb	issue6204/square_picture_band_host.hwp	sections[].paragraphs[].ctrl_data_records.len	1
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	72
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].children[][].img_dim[]	2
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].children[][].raw_picture_extra.len	1
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].children[][].raw_trailing.len	7
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	4
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[].text_box.paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	32
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	2
+hwp5rb	docs557/culture-arts-industry-interim-report.hwp	sections[].section_def.raw_ctrl_extra.len	4
 hwp5rb	issue6264/1977964_env_satellite_report_form.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	50
 hwp5rb	issue6280/156742029_prosecutor_transfer_list.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2
 hwp5rb	issue6300/trade_report_forced_break_object.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	2767
