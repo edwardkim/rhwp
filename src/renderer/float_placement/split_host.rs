@@ -194,9 +194,9 @@ impl ParagraphFloatPlacement {
         let prefix_lines = crate::renderer::layout::control_line_seg_index(para, control_index)
             .filter(|&line| line > 0)?;
         let vpos = |index: usize| {
-            para.line_segs.get(index).map(|line| {
-                i64::from(super::ladder_vpos(para, index, line.vertical_pos))
-            })
+            para.line_segs
+                .get(index)
+                .map(|line| i64::from(super::ladder_vpos(para, index, line.vertical_pos)))
         };
         let first = vpos(0)?;
         // 앞 줄과 뒤 줄은 각각 이어져 있고 표 상자만큼의 간격은 제어문자 줄 앞에 하나만 있다.
@@ -210,9 +210,8 @@ impl ParagraphFloatPlacement {
             let next = vpos(index)?;
             // 제어문자를 다음 줄로 보낸 줄은 그 문자의 크기를 줄 높이에 남기지만(900 → 1100),
             // 뒤 줄은 남은 글자의 높이에서 이어진다.
-            let continues = |height: i32| {
-                (next - start - i64::from(height) - gap).abs() <= ROUNDING_HU
-            };
+            let continues =
+                |height: i32| (next - start - i64::from(height) - gap).abs() <= ROUNDING_HU;
             if !(continues(previous.line_height)
                 || index == prefix_lines && continues(previous.text_height))
             {

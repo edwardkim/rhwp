@@ -104,39 +104,38 @@ pub(super) fn prepare<S: crate::storage::Storage>(
         .flatten();
     // 실제 TAC 배치가 사용하는 소유 줄 상자는 바깥여백을 이미 포함한다.
     // pre-flush에서 fmt와 여백을 다시 더하면 실제로 들어가는 표를 먼저 이월한다.
-    let owned_single_tac_frame = (page.profile.hwpx_stored_layout()
-        && tac_count == 1
-        && fmt.line_heights.len() == 1)
-        .then(|| {
-            para.controls.iter().enumerate().find_map(|(ci, control)| {
-                let Control::Table(table) = control else {
-                    return None;
-                };
-                let height = crate::renderer::composer::owned_rowbreak_tac_height(para, ci)
-                    .filter(|height| {
-                        i64::from(*height)
-                            >= i64::from(table.common.height)
-                                + i64::from(table.outer_margin_top)
-                                + i64::from(table.outer_margin_bottom)
-                    })?;
-                let line_height = hwpunit_to_px(height, dpi);
-                let measured = measured_tables.iter().find(|measured| {
-                    measured.para_index == para_idx && measured.control_index == ci
-                });
-                Some(measured.map_or(line_height, |measured| {
-                    flow.current_single_tac_line_height(
-                        para,
-                        table,
-                        fmt,
-                        tac_count,
-                        &measured.cells,
-                        measured.total_height,
-                        line_height,
-                    )
-                }))
+    let owned_single_tac_frame =
+        (page.profile.hwpx_stored_layout() && tac_count == 1 && fmt.line_heights.len() == 1)
+            .then(|| {
+                para.controls.iter().enumerate().find_map(|(ci, control)| {
+                    let Control::Table(table) = control else {
+                        return None;
+                    };
+                    let height = crate::renderer::composer::owned_rowbreak_tac_height(para, ci)
+                        .filter(|height| {
+                            i64::from(*height)
+                                >= i64::from(table.common.height)
+                                    + i64::from(table.outer_margin_top)
+                                    + i64::from(table.outer_margin_bottom)
+                        })?;
+                    let line_height = hwpunit_to_px(height, dpi);
+                    let measured = measured_tables.iter().find(|measured| {
+                        measured.para_index == para_idx && measured.control_index == ci
+                    });
+                    Some(measured.map_or(line_height, |measured| {
+                        flow.current_single_tac_line_height(
+                            para,
+                            table,
+                            fmt,
+                            tac_count,
+                            &measured.cells,
+                            measured.total_height,
+                            line_height,
+                        )
+                    }))
+                })
             })
-        })
-        .flatten();
+            .flatten();
     let height_for_fit = if let Some(height) = owned_single_tac_frame {
         let base = height + fmt.spacing_before;
         measured_tac_floor.map_or(base, |grown| base.max(grown))
