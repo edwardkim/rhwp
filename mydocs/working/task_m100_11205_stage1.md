@@ -42,3 +42,28 @@ Studio 쪽 화면 캐시·워커 재사용(제2장 §5B), 그림 `Arc` 공유, �
 
 X4(a) 해시 불일치, X2에서 항목 상한이 지배 원인이 아님이 드러나는 경우(그때는 X3를
 바이트 축출 순서 등 실측이 가리키는 지점으로 교체하고 재승인), 기존 테스트 회귀.
+
+## 6. 진행 기록 (2026-12-31)
+
+| 단계 | 결과 |
+| --- | --- |
+| X1 `b0ac31999c` | 원인 카운터 6종 + `EvictionCause`. clippy 무경고 |
+| X2 기준 실측 | 가설 입증 — 16·24 MiB 전체 쪽 축출 5건 전부 `EntryCap`(24 MiB 정순 적중 0), 기본 8 MiB·편람 13회 이동은 전부 `Budget`. `base-x1-*.tsv` |
+| X3 `b6352157c4` | 상한을 2 MiB/슬롯 비례로 유도(기본 4 불변, 최대 16) |
+| X4 재실측 | **RGBA 해시 147행 base와 전부 동일**(출력 불변). 24 MiB 재방문 적중 0→5(정순)·4→5(역순), 16 MiB 수치 동일(원인 귀속만 EntryCap→Budget 정정), 8 MiB·타일·편람 불변. 메모리 상한 내 보유 14.3→17.8 MB. `cand-x3-*.tsv` |
+| X5 `12f3abbf8b` | LRU 계약 테스트 2종 추가. 단계말 게이트 전부 통과(양 프로필 785쪽 일치, lint·정책, 전체 회귀 16,634건·43 skip — `x5_gate.log`) |
+| X6 `3fe1b70502` | rustfmt 정렬(토큰 불변) |
+
+**Native Skia 사전 검사**(정본 §CI와 같은 Native Skia 사전 검사, bwrap 최소 글꼴 환경 —
+노출 글꼴 `ttfs/opensource` 5개 확인): release-test `--features native-skia` 라이브러리
+4묶음 3,857+15+165+2건 통과, CI 목록 21개 통합 모듈 전부 ok,
+**`issue_536_native_region_cache` 50건(기존 48+신규 2 — 새 테스트 실행 입증)**.
+`skia_precheck.log`. 기본 게이트 nextest는 native-skia cfg 파일을 수집하지 않으므로
+(16,634건 불변이 그 신호) 이 사전 검사가 신규 테스트의 유일한 실행 경로다.
+
+함정 수확 3건: ① WSL bwrap에서 skia-bindings 빌드는 네트워크가 필요하고 DNS는
+`/etc/resolv.conf → /mnt/wsl` 심링크라 `/mnt/wsl` 바인드가 필수(글꼴 격리는 유지).
+② node는 nvm 설치라 `$HOME` 빈 tmpfs 아래서 `--ro-bind ~/.nvm` + PATH 지정 필요.
+③ while 본문 말미의 `grep -q && {…}` 패턴은 비매치(정상)일 때 서브셸 종료 코드를
+1로 오염시켜 `|| exit 1`을 오발화한다 — `if`문으로 교정. 또한 파이프라인 뒤 `||`는
+실패를 가리므로 빌드·테스트 로그는 파일로 받고 종료 코드를 직접 검사한다.
