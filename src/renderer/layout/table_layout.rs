@@ -21603,9 +21603,21 @@ impl LayoutEngine {
                         }
                     }
                 }
+                // 표가 딸린 문단도 글이 있는 줄의 줄간격은 다음 줄로 가는 전진이다. 그 줄에서
+                // 조각이 닫히면 일반 글줄처럼 상자에서 뺀다(문서 #668 250쪽).
+                let following_line_advance = if include_trailing_ls
+                    && line.runs.iter().any(|run| {
+                        run.text
+                            .chars()
+                            .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{fffc}')
+                    }) {
+                    ls.max(0.0)
+                } else {
+                    0.0
+                };
                 units.push(CellUnit {
                     height: lh,
-                    following_line_advance: 0.0,
+                    following_line_advance,
                     reflowed_line_slot: false,
                     hard_break_before,
                     stored_frame_break_before: stored_frame_break_before(li),
@@ -32021,6 +32033,63 @@ impl LayoutEngine {
                 .line_segs
                 .windows(2)
                 .all(|lines| lines[0].text_start < lines[1].text_start)
+    }
+
+    /// 저장 줄이 첫 조각을 처음부터 끝까지 이어 채우고 다음 문단이 새 프레임의 첫 슬롯에서
+    /// 시작하면, 그 문단 사이가 저장된 쪽 경계다. 다음 줄이 이 조각에 더 들어가지 않을 때만
+    /// 쓴다. 문단 간격까지 되감으면 이미 이 조각에 놓인 여러 줄이 다음 쪽으로 넘어간다
+    /// (문서 #668 250쪽: 한 글자씩 든 문단 12개, 중첩 표 아래 두 줄 뒤의 되감김).
+    pub(super) fn stored_frame_ends_between_paragraphs(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        next: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        if !(self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().hwpx_stored_layout())
+            || self.profile.get().session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            || next == 0
+        {
+            return false;
+        }
+        let stored_line = |unit: &CellUnit| {
+            let para = cell.paragraphs.get(unit.para_idx)?;
+            // 다음 조각의 첫 유닛은 새 쪽 첫 줄에 놓인 중첩 표의 첫 행일 수 있다.
+            if para.stored_text_partition_is_dirty()
+                || unit.nested_row.is_some_and(|row| row > 0)
+                || unit.mixed_nested_fragment
+                || unit.vis_end != unit.vis_start + 1
+            {
+                return None;
+            }
+            para.line_segs.get(unit.vis_start).filter(|line| {
+                line.line_height > 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            })
+        };
+        let mut end = 0;
+        for unit in &units[..next] {
+            let Some(line) = stored_line(unit)
+                .filter(|line| line.vertical_pos >= end)
+                .filter(|_| unit.nested_row.is_none())
+            else {
+                return false;
+            };
+            end = line.vertical_pos + line.line_height;
+        }
+        units[next].hard_break_before
+            && stored_line(&units[next]).is_some_and(|line| line.vertical_pos == 0)
+            && cell
+                .paragraphs
+                .get(units[next - 1].para_idx)
+                .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                .is_some_and(|style| !style.keep_with_next)
     }
 
     fn rewind_rowbreak_orphan_before_hard_break(

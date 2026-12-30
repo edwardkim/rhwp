@@ -260,12 +260,17 @@ impl TypesetEngine {
             StoredBlockPhysicalFrame {
                 start: first,
                 end,
-                rows: layout.stored_block_source_rows(
-                    table,
-                    (first, end),
-                    &scan.split_end_cut,
-                    styles,
-                )?,
+                rows: layout
+                    .stored_block_source_rows(table, (first, end), &scan.split_end_cut, styles)
+                    .or_else(|| {
+                        layout.stored_block_split_row_rows(
+                            table,
+                            (first, stop, end),
+                            &scan.split_end_cut,
+                            input.source.measured_table.row_heights.get(first..end)?,
+                            styles,
+                        )
+                    })?,
                 accepted: 0.0,
             }
         };
