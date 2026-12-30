@@ -328,6 +328,15 @@ hwp5rb	issue6060/30307_local_service_reform.hwp	sections[].paragraphs[].controls
 hwp5rb	issue6086/30098_resident_registration_reform.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	124
 hwp5rb	issue6111/56345_regulatory_impact_analysis.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	374
 hwp5rb	issue6111/56345_regulatory_impact_analysis.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].list_header_width_ref	20
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].children[].children[][].drawing.text_box.raw_list_header_extra.len	4
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].children[].children[][].raw_trailing.len	4
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	80
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].img_dim[]	60
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	30
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	6
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	2
+hwp5rb	docs593/national-technology-planning-report.hwp	sections[].section_def.raw_ctrl_extra.len	6
 hwp5rb	issue6117/52690_higher_education_decree.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	3
 hwp5rb	issue6122/2181727_press_guard_test_method.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	88
 hwp5rb	issue6122/2181727_press_guard_test_method.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].list_header_width_ref	1
