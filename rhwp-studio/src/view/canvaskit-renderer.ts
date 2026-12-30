@@ -3,6 +3,7 @@ import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
 import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
+import { TEXT_SYMBOL_FONT_FAMILY } from '../core/text-symbol-font.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
 import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
 import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../core/enclosed-pua.ts';
@@ -897,6 +898,11 @@ export class CanvasKitLayerRenderer {
       ...(fontNames ?? []),
       ...(fontNames ?? []).flatMap(name => projectedSubstituteTargets(name).map(target => target.face)),
     ];
+    // 일반 텍스트 재생 시 주 글꼴에 없는 기호를 찾을 수 있도록, 이미 감지한
+    // 보조 글꼴만 함께 준비한다. 없더라도 필수 글꼴로 요구하지 않는다.
+    if (candidateNames.some(name => ordinaryTextFontFamilies(name).includes(TEXT_SYMBOL_FONT_FAMILY))) {
+      candidateNames.push(TEXT_SYMBOL_FONT_FAMILY);
+    }
     const requestedAliases = new Set(candidateNames.map(normalizedFontFamily));
     const requestedRecords = getLocalFontRecords({ includeRegistered: true }).filter(record =>
       record.aliases.some(alias => requestedAliases.has(normalizedFontFamily(alias))),

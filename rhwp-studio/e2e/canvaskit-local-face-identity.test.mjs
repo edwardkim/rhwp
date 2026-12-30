@@ -36,6 +36,31 @@ try {
         ops: [run('가', sources[0].family, 10), run('🖨', sources[1].family, 50)] } };
       const paint = target => target.renderPage(tree, document.createElement('canvas'), 1).toDataURL('image/png');
       if (paint(renderer) !== paint(direct)) throw Error('준비한 두 face의 윤곽이 독립 직접 공급과 다르다');
+      // 표시 이름과 실제 바이트를 분리한 위 대조군에서 첫 글꼴을 기호 후보로만 노출한다.
+      const { TEXT_SYMBOL_FONT_FAMILY } = await import('/src/core/text-symbol-font.ts');
+      const primary = sources[1].family;
+      const fallback = await CanvasKitLayerRenderer.create('default', 'software', { requirePreparedFontFamilies: true });
+      try {
+        // U+3005는 주 글꼴과 번들 Noto Sans KR Regular에 없고 공개 ExtraLight에 있다.
+        const file = 'NotoSansKR-ExtraLight.woff2';
+        sources[0] = { family: TEXT_SYMBOL_FONT_FAMILY, postscriptName: 'NotoSansKRExtraLight', file };
+        bytes[0] = await (await fetch(`fonts/${file}`)).arrayBuffer();
+        await direct.prepareBundledFonts([{ url: `fonts/${file}`, aliases: [TEXT_SYMBOL_FONT_FAMILY] }]);
+        await local.detectLocalFonts({ force: true, includeRegistered: true });
+        await fallback.prepareLocalFonts([primary]);
+        if (!fallback.hasPreparedFontFamily(TEXT_SYMBOL_FONT_FAMILY)) throw Error('로컬 기호 후보 준비 누락');
+        // 첫 글리프만 보조 face에서 찾고 주 글꼴이 가진 인쇄 기호는 그대로 쓴다.
+        tree.root.ops[0] = run('々', TEXT_SYMBOL_FONT_FAMILY, 10);
+        const expected = paint(direct);
+        tree.root.ops[0].style.fontFamily = primary;
+        if (paint(fallback) !== expected) throw Error('기호 대체와 직접 공급 결과가 다르다');
+        const diag = fallback.diagnostics();
+        if (diag.lastUnexpectedUnsupportedOps.length || !diag.fontSubstitutions.some(sub =>
+          sub.requestedFamily === primary && sub.resolvedFamily === 'Noto Sans KR ExtraLight'
+          && sub.kind === 'glyphCoverageFallback')) throw Error(JSON.stringify(diag.fontSubstitutions));
+        await fallback.prepareLocalFonts([], { refresh: true });
+        if (fallback.hasPreparedFontFamily(TEXT_SYMBOL_FONT_FAMILY)) throw Error('빈 문서에 기호 후보가 남았다');
+      } finally { fallback.dispose(); }
       return { preparedFaces: count, sameDisplayNameRemainsAmbiguous: true, actualReplayMatchesDirectPrograms: true };
     } finally { renderer.dispose(); direct.dispose(); }
   });
