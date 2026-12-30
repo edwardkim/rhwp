@@ -481,7 +481,9 @@ fn data_label_text(ser: &OoxmlSeries, point: usize, value: f64) -> Option<String
     if show_value {
         let code = custom
             .and_then(|p| p.format_code.as_deref())
-            .or(ser.data_label_format_code.as_deref());
+            .or(ser.data_label_format_code.as_deref())
+            // 서식을 따로 두지 않은 레이블은 원본 값의 서식을 따른다.
+            .or(ser.format_code.as_deref());
         parts.push(
             code.and_then(|code| format_number_code(value, code))
                 .unwrap_or_else(|| format_value_axis_num(value, ser.format_code.as_deref())),

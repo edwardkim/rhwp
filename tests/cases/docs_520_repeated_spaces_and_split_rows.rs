@@ -218,7 +218,7 @@ fn docs_77_line_chart_keeps_its_saved_plot_box_and_labels() {
         .collect();
     let labels: Vec<_> = class("hwp-chart-data-label").collect();
     let values: Vec<_> = labels.iter().filter_map(|node| node.text()).collect();
-    assert_eq!(values, ["2220", "2523", "2213", "3470", "3586"]);
+    assert_eq!(values, ["2,220", "2,523", "2,213", "3,470", "3,586"]);
     assert_eq!(points.len(), labels.len());
     for (index, (label, point)) in labels.iter().zip(&points).enumerate() {
         // 모든 값은 점 위에 있다. 둘째·넷째·다섯째는 점 가운데, 나머지는 저장된 만큼 옮긴 자리다.
