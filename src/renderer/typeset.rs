@@ -5522,12 +5522,8 @@ impl TypesetEngine {
                         stored_horizontal_pen: None,
                         advance_end: None,
                     });
-                let leading = if origin < 1.0 {
-                    0.0
-                } else {
-                    fmt.spacing_before
-                };
-                placement.y = placement.y.max(column.y + origin + leading);
+                // 문단의 위 간격은 쪽 맨 위에서도 남는다.
+                placement.y = placement.y.max(column.y + origin + fmt.spacing_before);
                 placement.clearance = placement.y - column.y - origin;
                 placement.advance_end = Some(placement.y - column.y + occupied + trailing);
                 placement
