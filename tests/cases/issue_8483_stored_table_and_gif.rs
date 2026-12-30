@@ -134,3 +134,32 @@ fn independently_formatted_prefix_advances_the_cover_table_once() {
     let offset = cover.bbox.y - column.bbox.y;
     assert!((offset - expected).abs() <= 0.1, "{offset} vs {expected}");
 }
+
+#[test]
+fn scaled_box_keeps_rows_stored_at_its_current_width() {
+    fn rows(node: &RenderNode, found: &mut Vec<String>) {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            let mut text = String::new();
+            let mut stack = vec![node];
+            while let Some(child) = stack.pop() {
+                if let RenderNodeType::TextRun(run) = &child.node_type {
+                    text.push_str(&run.text);
+                }
+                stack.extend(child.children.iter().rev());
+            }
+            found.push(text.trim().to_owned());
+        }
+        for child in &node.children {
+            rows(child, found);
+        }
+    }
+    // 묶음 글상자의 저장 줄 폭 12460 HU 는 확대된 틀 12742 HU 에서 좌우 여백 141 HU 씩을 뺀 값이다.
+    let tree = open(613).build_page_render_tree(52).unwrap();
+    let mut found = Vec::new();
+    rows(&tree.root, &mut found);
+    let first = found
+        .iter()
+        .position(|row| row == "• 교육위원회 사무국: PT매니저")
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(found[first + 1], "고용");
+}
