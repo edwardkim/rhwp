@@ -1,4 +1,6 @@
 //! 다른 컨트롤 바로 뒤 자동 번호는 HWP 로 저장해도 자기 자리표 글자에 남는다.
+//! 주석 갱신 2026-12-30T20:30:24+09:00. 직전 파일 변경 2026-12-30T19:27:00+09:00 10071fc919ff89c88cffb93bd515abe967ad0fb2.
+//! 고정형·관계형. #9566 한글 2020 조직도 인쇄 2쪽의 행 간격과 후속 표 경계를 96 DPI에서 ±1px로 검사한다.
 //!
 //! `앞[각주][번호]뒤` 를 HWP 로 저장해 다시 열면 `앞 뒤 ` 가 된다. 번호 자리표가 그냥 공백
 //! 글자로 써지고 번호는 문단 끝에 붙는다. 구역 첫 문단 맨 앞 번호도 구역·단 정의 뒤라 같다.
@@ -287,5 +289,44 @@ fn new_page_number_after_title_table_does_not_write_an_extra_space() {
             if n.number_type == AutoNumberType::Page && n.number == 1)
         );
         assert_eq!(title.control_text_positions(), [0, 0]);
+    }
+}
+
+/// #9566의 조직도 대조본. 한글 2020 인쇄 2쪽의 장관→차관 첫 글자
+/// 간격은 보통 46.6px, 좁은 칸 73.3px(96 DPI)이다.
+#[test]
+fn sparse_rowspan_retains_host_height_and_expands_for_wrapped_text() {
+    fn top(node: &RenderNode, text: &str) -> Option<f64> {
+        if matches!(&node.node_type, RenderNodeType::TextRun(run) if run.text == text) {
+            return Some(node.bbox.y);
+        }
+        node.children.iter().find_map(|child| top(child, text))
+    }
+    fn bounds(node: &RenderNode, rows: u16) -> Option<(f64, f64)> {
+        if matches!(&node.node_type, RenderNodeType::Table(table) if table.row_count == rows) {
+            return Some((node.bbox.y, node.bbox.y + node.bbox.height));
+        }
+        node.children.iter().find_map(|child| bounds(child, rows))
+    }
+    // 한컴 2020 PDF에서 잰 다음 표의 위쪽 경계. 칸의 여백 2400 HU는 32px을 더 쓴다.
+    for (name, expected, next_y) in [
+        ("105-edited-no-phantom", 46.6, 338.7),
+        ("122-nested-wide-no-phantom", 46.6, 338.7),
+        ("122-nested-narrow-no-phantom", 73.3, 365.4),
+        ("candidate-cell11-top", 46.6, 370.7),
+        ("candidate-cell88-bottom", 78.6, 370.7),
+        ("candidate-body", 46.6, 338.7),
+    ] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("mydocs/pr/assets/issue_9566/new-number/inputs")
+            .join(format!("{name}.hwpx"));
+        let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let tree = doc.build_page_render_tree(1).unwrap();
+        let gap = top(&tree.root, "차관").unwrap() - top(&tree.root, "장관").unwrap();
+        let (_, end) = bounds(&tree.root, 24).unwrap();
+        let (next, _) = bounds(&tree.root, 10).unwrap();
+        assert!(end <= next, "{name}: {end} > {next}");
+        assert!((next - next_y).abs() <= 1.0, "{name}: {next}");
+        assert!((gap - expected).abs() <= 1.0, "{name}: {gap}");
     }
 }

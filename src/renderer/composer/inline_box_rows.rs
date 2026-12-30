@@ -109,20 +109,33 @@ pub(crate) fn normalized_host_with_table_height_with_storage<S: crate::storage::
                         table, styles, false, false,
                     )
                     .is_some();
-                let height =
-                    if !table.common.size_protect && (stale_empty || outside_row || owns_row) {
-                        // 줄은 실제로 그리는 표를 담는다. 행 합이 선언보다 작으면 한/글은 행
-                        // 높이로 그리고 줄도 그만큼만 차지한다(`inline_control_occupied_size_hwp`
-                        // 와 같은 규칙). 선언은 내용이 넘칠 때만 행에 밀려 커진다.
-                        let height = crate::storage::optional(measure(table, index), failure)??;
-                        shrunk_to_table = owns_row && height < declared;
-                        if height > declared || shrunk_to_table {
-                            table_height = Some(u32::try_from(height).ok()?);
-                        }
-                        height
-                    } else {
-                        declared
-                    };
+                // 행의 독립 선언이 없는 세로 병합 칸은 재조판으로 커져도
+                // 저장 행을 복원하는 원래의 표 높이가 필요하다. 줄만 확장한다.
+                let sparse_span = source.text.is_empty()
+                    && declared.checked_add(margins)? == stored.line_height
+                    && table.cells.iter().any(|cell| {
+                        cell.row_span > 1
+                            && crate::renderer::height_measurer::undersized_plain_stored_cell(
+                                table, cell,
+                            )
+                    })
+                    && crate::renderer::float_placement::closed_sparse_text_rows(table)
+                        .is_some_and(|rows| rows.contains(&0));
+                let height = if !table.common.size_protect
+                    && (stale_empty || outside_row || owns_row || sparse_span)
+                {
+                    // 줄은 실제로 그리는 표를 담는다. 행 합이 선언보다 작으면 한/글은 행
+                    // 높이로 그리고 줄도 그만큼만 차지한다(`inline_control_occupied_size_hwp`
+                    // 와 같은 규칙). 선언은 내용이 넘칠 때만 행에 밀려 커진다.
+                    let height = crate::storage::optional(measure(table, index), failure)??;
+                    shrunk_to_table = owns_row && height < declared;
+                    if (height > declared && !sparse_span) || shrunk_to_table {
+                        table_height = Some(u32::try_from(height).ok()?);
+                    }
+                    height
+                } else {
+                    declared
+                };
                 height.checked_add(margins)?
             }
             Control::Shape(shape) if shape.common().treat_as_char => {

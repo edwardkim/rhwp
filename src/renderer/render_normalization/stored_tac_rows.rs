@@ -73,6 +73,35 @@ fn missing_rows(paragraph: &Paragraph) -> Option<impl Iterator<Item = LineSeg> +
     }))
 }
 
+/// 병합 칸이 행 전체를 덮는 표는 일부 행의 독립 선언이 없다. 원래 글줄과
+/// 칸들의 최소 경계가 같은 높이를 가리킬 때만 더 작은 개체 높이를 보정한다.
+fn sparse_host_height(paragraph: &Paragraph) -> Option<u32> {
+    let [Control::Table(table)] = paragraph.controls.as_slice() else {
+        return None;
+    };
+    let [line] = paragraph.line_segs.as_slice() else {
+        return None;
+    };
+    if !table.common.treat_as_char
+        || table.common.size_protect
+        || table.caption.is_some()
+        || !paragraph.text.is_empty()
+        || paragraph.stored_text_partition_is_dirty()
+        || paragraph.cell_format_vpos_dirty
+        || line.text_height != line.line_height
+        || table.outer_margin_top != 0
+        || table.outer_margin_bottom != 0
+    {
+        return None;
+    }
+    let height = u32::try_from(line.line_height).ok()?;
+    if height <= table.common.height || table.common.height == 0 {
+        return None;
+    }
+    crate::renderer::float_placement::sparse_text_rows_at_height(table, height)?;
+    Some(height)
+}
+
 /// The first row proves the outer height and gap for each identically tall
 /// table. Each adjacent pair exceeds the stored width. Supply just the absent
 /// row partitions to layout; the original document remains the save source.
@@ -80,15 +109,19 @@ pub(crate) fn normalize_with_storage<S: Storage>(
     paragraphs: &[Paragraph],
     storage: &S,
 ) -> Result<Option<Vec<Paragraph>>, S::Error> {
-    if !paragraphs
-        .iter()
-        .any(|paragraph| missing_rows(paragraph).is_some())
-    {
+    if !paragraphs.iter().any(|paragraph| {
+        missing_rows(paragraph).is_some() || sparse_host_height(paragraph).is_some()
+    }) {
         return Ok(None);
     }
     let mut projected = storage.vec(paragraphs.len())?;
     for paragraph in paragraphs {
         let mut copy = storage.clone_paragraph(paragraph)?;
+        if let Some(height) = sparse_host_height(paragraph) {
+            if let [Control::Table(table)] = copy.controls.as_mut_slice() {
+                table.common.height = height;
+            }
+        }
         if let Some(rows) = missing_rows(paragraph) {
             for row in rows {
                 storage.push(&mut copy.line_segs, row)?;

@@ -7532,6 +7532,20 @@ impl LayoutEngine {
             .or_else(|| {
                 crate::renderer::float_placement::stored_plain_object_row_frame_heights(table)
             }) {
+                // 한 줄이 병합 칸의 실제 폭에서 나뉘면 물리 행과 흐름 모두
+                // 늘어난다. 저장 행으로 되돌리면 다음 표가 마지막 행을 덮는다.
+                if rows.contains(&0) && table.common.treat_as_char {
+                    let measured = measured_table
+                        .map(std::borrow::Cow::Borrowed)
+                        .unwrap_or_else(|| {
+                            std::borrow::Cow::Owned(
+                                self.measure_table_for_row_frames(table, styles),
+                            )
+                        });
+                    if measured.row_frame_heights.as_ref() == Some(&measured.row_heights) {
+                        return measured.row_heights.clone();
+                    }
+                }
                 let changed = crate::renderer::composer::inline_table_advances_changed(
                     table,
                     styles,

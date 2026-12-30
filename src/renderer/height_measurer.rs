@@ -6105,6 +6105,7 @@ let body_height=match nested_body_heights
         );
         let initial_span_rows = crate::storage::try_clone(&row_heights, storage)?;
         let mut span_content_requirements = Vec::new();
+        let mut expanded_spans = Vec::new();
         // 2-b단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
         {
             let mut constraints: Vec<(usize, usize, f64)> = Vec::new();
@@ -6170,6 +6171,7 @@ let body_height=match nested_body_heights
                 let cell_inner_width = crate::renderer::composer::cell_inner_text_width(
                     cell_w_px, pad_left, pad_right, self.dpi,
                 );
+                let mut span_rewrapped = false;
                 let mut frame_paragraphs = None;
                 let mut para_flow_heights = Vec::new();
                 let square_floor_cell =
@@ -6210,6 +6212,14 @@ let body_height=match nested_body_heights
                                     let measured = self.measure_table_impl_with_storage(nested, 0, 0, styles, depth + 1, stretch, storage)?;
     Ok(measured.total_height - measured.caption_height)
 }, storage)?;
+                            if table.common.treat_as_char && !self.is_hwp3_variant
+                                && !self.session_edited
+                                && !p.line_segs.is_empty()
+                                && comp.lines.len() > p.line_segs.len()
+                                && undersized_plain_stored_cell(table, cell)
+                            {
+                                span_rewrapped = true;
+                            }
                             if square_floor_cell {
                                 square_floor_comps.push(comp.clone());
                             }
@@ -6535,6 +6545,9 @@ let body_height=match nested_body_heights
                     let content_height = (flow_height + non_inline_h).max(wrap_bottom);
                     content_height + pad_top + pad_bottom
                 };
+                if span_rewrapped {
+                    storage.push(&mut expanded_spans, (r, span, required_height))?;
+                }
                 let closed_plain_frame = (!self.session_edited
                     && (self.is_native_hwp5 || self.hwpx_stored_layout)
                     && !self.is_hwp3_variant
@@ -6643,6 +6656,22 @@ let body_height=match nested_body_heights
             } else {
                 row_heights =
                     storage.collect(rows.iter().map(|height| hwpunit_to_px(*height, self.dpi)))?;
+            }
+            // 옛 한 줄이 병합 칸에서 실제로 다시 나뉘면 저장 경계를
+            // 먼저 복원한 뒤 모자란 높이만 병합의 마지막 행에 더한다.
+            if !expanded_spans.is_empty() && rows.contains(&0) {
+                for (start, span, needed) in expanded_spans {
+                    let end = start + span;
+                    let available = row_heights[start..end].iter().sum::<f64>()
+                        + hwpunit_to_px(1, self.dpi) * table.inner_cell_spacing_hu(span) as f64;
+                    if needed > available {
+                        row_heights[end - 1] += needed - available;
+                        if stale_recomposed_rows.is_empty() {
+                            stale_recomposed_rows = storage.filled(row_count, false)?;
+                        }
+                        stale_recomposed_rows[end - 1] = true;
+                    }
+                }
             }
         } else if stored {
             if let Some(frame) = self.render_normalization.stored_opening_row_frame(table) {

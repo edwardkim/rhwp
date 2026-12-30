@@ -132,6 +132,35 @@ pub(super) fn closed_row_heights(table: &Table) -> Option<Vec<i32>> {
 /// boundaries, including zero-height rows. Accept the result only when the
 /// complete grid closes at the declared table height within HU rounding.
 pub(crate) fn closed_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
+    sparse_text_rows_at_height(table, table.common.height)
+        .or_else(|| padded_sparse_text_rows(table))
+}
+
+/// 칸 여백을 편집한 뒤에도 종전 본체 높이가 남아 있는 문서.
+fn padded_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
+    if !table.common.treat_as_char
+        || table.cell_spacing != 0
+        || table.common.size_protect
+        || table.common.height == 0
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let mut padded = table.cells.iter().filter_map(|cell| {
+        let pad = cell.effective_vertical_padding_hu(&table.padding);
+        (pad > 0).then_some(pad)
+    });
+    let delta = u32::try_from(padded.next()?).ok()?;
+    if padded.next().is_some() {
+        return None;
+    }
+    let total = table.common.height.checked_add(delta)?;
+    sparse_text_rows_at_height(table, total)
+        .or_else(|| sparse_text_rows_at_height(table, total.checked_sub(1)?))
+}
+
+/// 저장된 본체 또는 본체를 단독으로 담은 줄의 높이와 칸 경계를 대조한다.
+pub(crate) fn sparse_text_rows_at_height(table: &Table, height: u32) -> Option<Vec<i32>> {
     let row_count = usize::from(table.row_count);
     if !table.common.treat_as_char
         || table.cell_spacing != 0
@@ -170,7 +199,7 @@ pub(crate) fn closed_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
     {
         return None;
     }
-    let target = f64::from(i32::try_from(table.common.height).ok()?);
+    let target = f64::from(i32::try_from(height).ok()?);
     let remainder = target - rows.iter().sum::<f64>();
     if !(0.0..=1.0).contains(&remainder) {
         return None;
