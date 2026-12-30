@@ -1749,6 +1749,41 @@ pub(crate) fn condense_space_budget_for_px(space_width_px: f64, percent: u8, dpi
     condense_space_budget(source_width, percent)
 }
 
+/// 이어진 공백을 모두 최소값까지 줄이면 바로 뒤 낱말까지 줄에 드는지 본다.
+fn word_after_spaces_fits(
+    tokens: &[BreakToken],
+    mut width_hwp: i32,
+    mut condense_budget: i64,
+    condense_min_space: u8,
+    available_hwp: i32,
+) -> bool {
+    for token in tokens {
+        match token {
+            BreakToken::Space {
+                width,
+                condense_base,
+                inline_width,
+                ..
+            } if *inline_width == 0.0 => {
+                width_hwp += to_hwp(*width);
+                condense_budget +=
+                    condense_space_budget(to_hwp(*condense_base), condense_min_space);
+            }
+            BreakToken::Text { base_width, .. } => {
+                return fits_physical_line(
+                    width_hwp,
+                    FitWidthHwp(to_hwp(*base_width)),
+                    condense_budget,
+                    available_hwp,
+                    None,
+                );
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
 fn condensed_line_width_hwp(width_hwp: i32, space_savings_hwp: i32) -> i32 {
     width_hwp - space_savings_hwp
 }
@@ -2754,10 +2789,19 @@ fn fill_one_interval(
                 // 공백 최소값은 낱말을 더 담으려고 쓴다. 거듭 친 공백은 줄이지 않은 폭으로 줄 끝을
                 // 넘는지 보고, 넘친 뒤 남은 공백은 다음 줄 앞에 둔다(문서 이슈 #520 2쪽, 공백
                 // 최소값 25%: 낱말 사이 공백 6~9칸 가운데 자연 폭에 드는 만큼만 앞줄에 건다).
+                // 공백을 모두 줄여 다음 낱말까지 담을 수 있으면 종전처럼 그 낱말을 앞줄에 둔다
+                // (`86712_regulatory_analysis.hwp` 25쪽 `위하여  월`, 한글 2024 인쇄본).
                 let repeated = !leading
                     && *inline_width == 0.0
                     && text_chars.get(*idx) == Some(&' ')
-                    && text_chars.get(*idx - 1) == Some(&' ');
+                    && text_chars.get(*idx - 1) == Some(&' ')
+                    && !word_after_spaces_fits(
+                        &tokens[ti..],
+                        cursor.lw,
+                        cursor.line_condense_budget,
+                        condense_min_space,
+                        eff_w(cursor.is_first_line),
+                    );
                 if let Some(cut) = overflowing_space_cut(
                     cursor.line_start_idx,
                     *idx,
