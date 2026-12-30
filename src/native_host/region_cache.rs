@@ -242,7 +242,8 @@ impl NativeRegionCache {
     /// entries on change, so the cap never shrinks below the live count.
     fn page_entry_cap(&self) -> usize {
         const BYTES_PER_SLOT: usize = DEFAULT_REGION_CACHE_BYTES / MAX_REGION_CACHE_ENTRIES;
-        (self.max_bytes / BYTES_PER_SLOT).clamp(MAX_REGION_CACHE_ENTRIES, MAX_REGION_CACHE_PAGE_ENTRIES)
+        (self.max_bytes / BYTES_PER_SLOT)
+            .clamp(MAX_REGION_CACHE_ENTRIES, MAX_REGION_CACHE_PAGE_ENTRIES)
     }
 
     fn page_count(&self) -> usize {
