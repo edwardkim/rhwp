@@ -1278,39 +1278,17 @@ impl LayoutEngine {
             (x, para_y_before_compose)
         };
 
-        let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-        let super::super::equation::PaintParts {
-            layout_box,
-            color_str,
-            svg_content,
-        } = super::super::equation::paint_parts(eq, self.dpi);
-
-        let eq_node = RenderNode::new(
-            tree.next_id(),
-            RenderNodeType::Equation(EquationNode {
-                svg_content,
-                layout_box,
-                color_str,
-                color: eq.color,
-                font_size: font_size_px,
-                script: eq.script.clone(),
-                section_index: Some(section_index),
-                para_index: Some(para_index),
-                control_index: Some(ctrl_idx),
-                cell_index: Some(cell_idx),
-                cell_para_index: Some(cp_idx),
-                note_ref: None,
-            }),
-            BoundingBox::new(
-                crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                    .content_origin_x(eq_x, self.dpi),
-                eq_y,
-                hwpunit_to_px(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp,
-                    self.dpi,
-                ),
-                eq_h,
-            ),
+        let eq_node = self.build_cell_equation_node(
+            tree,
+            eq,
+            eq_x,
+            eq_y,
+            eq_h,
+            section_index,
+            Some(para_index),
+            ctrl_idx,
+            cell_idx,
+            cp_idx,
         );
         cell_node.children.push(eq_node);
     }
@@ -7987,18 +7965,8 @@ impl LayoutEngine {
                 cell.paragraphs.len().saturating_sub(1)
             };
 
-            let collapse_stored_wrap_spacers = self.profile.get().hwp5_stored_pagination_layout()
-                && !table.common.treat_as_char
-                && matches!(
-                    table.layout_page_break(),
-                    crate::model::table::TablePageBreak::RowBreak
-                )
-                && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
-                    p.controls
-                        .iter()
-                        .enumerate()
-                        .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-                });
+            let collapse_stored_wrap_spacers =
+                self.should_collapse_stored_wrap_spacers(table, cell);
             let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
             // 같은 저장 밴드 원점을 전체 셀과 현재 컷이 소유한 줄에 사용한다.
             // 첫 조각은 원래 leading band를 보존하고, 이어받기는 첫 소유 줄을
@@ -8686,43 +8654,8 @@ impl LayoutEngine {
                 // RowBreak fragment에도 쓴다. 빈 paragraph의 image controls는 source
                 // char position이 같아도 HWP LINE_SEG가 각각의 flow slot을 보존한다.
                 let control_lines = composed.control_line_indices(para);
-                let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-                    if crate::renderer::para_has_no_stored_line_segs(para)
-                        && composed.lines.iter().all(|line| line.runs.is_empty())
-                        && crate::renderer::para_allows_unstored_tac_object_stack(para)
-                    {
-                        let style = styles.para_styles.get(para.para_shape_id as usize);
-                        let avail = (inner_width
-                            - style.map_or(0.0, |s| s.margin_left)
-                            - style.map_or(0.0, |s| s.margin_right))
-                        .max(0.0);
-                        let mut slots = Vec::new();
-                        crate::renderer::for_each_tac_object_stack_slot(
-                            para,
-                            self.dpi,
-                            Some(avail),
-                            |slot| slots.push(slot),
-                        );
-                        slots
-                    } else {
-                        Vec::new()
-                    };
-                let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-                    Vec::new()
-                } else {
-                    let style = styles.para_styles.get(para.para_shape_id as usize);
-                    let avail = (inner_width
-                        - style.map_or(0.0, |s| s.margin_left)
-                        - style.map_or(0.0, |s| s.margin_right))
-                    .max(0.0);
-                    crate::renderer::tac_object_stack_row_tops(
-                        para,
-                        self.dpi,
-                        Some(avail),
-                        styles,
-                        style,
-                    )
-                };
+                let (unstored_tac_rows, unstored_tac_row_tops) =
+                    self.collect_unstored_tac_rows(composed, para, styles, inner_width);
                 let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
                     let mut line_widths = vec![0.0f64; last.row + 1];
                     for slot in &unstored_tac_rows {
@@ -10570,13 +10503,7 @@ impl LayoutEngine {
         let is_first_part = start_row == 0 && !is_continuation && start_cut.is_empty();
         let is_last_part = end_row >= row_count && end_cut.is_empty();
         let (caption_height, caption_spacing) = if is_first_part || is_last_part {
-            let ch = self.calculate_caption_height(&table.caption, styles);
-            let cs = table
-                .caption
-                .as_ref()
-                .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
-                .unwrap_or(0.0);
-            (ch, cs)
+            self.caption_height_and_spacing(table, styles)
         } else {
             (0.0, 0.0)
         };
