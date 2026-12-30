@@ -1089,3 +1089,14 @@ pub(crate) fn stored_line_break_lead_offset_hu(
     }
     i32::try_from(previous_end - i64::from(lines[0].vertical_pos)).ok()
 }
+
+/// 문단의 줄마다 다음 줄까지 비운 높이(HWPUNIT). 앞 문단의 자리차지 표를 비켜 간 줄에서만 0보다 크다.
+pub(crate) fn heights_skipped_between_lines(para: &Paragraph) -> impl Iterator<Item = i32> + '_ {
+    para.line_segs.windows(2).map(|pair| {
+        let end = pair[0]
+            .vertical_pos
+            .saturating_add(pair[0].line_height)
+            .saturating_add(pair[0].line_spacing);
+        pair[1].vertical_pos.saturating_sub(end).max(0)
+    })
+}
