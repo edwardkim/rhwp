@@ -936,27 +936,35 @@ pub(crate) fn outlines_renumbered_by_preceding_section(
         let mut own = super::NumberingState::default();
         let mut renumbered = Vec::new();
         let mut has_outline = false;
-        for (index, para) in section.paragraphs.iter().enumerate() {
-            let Some(style) = styles
-                .para_styles
-                .get(para.para_shape_id as usize)
-                .filter(|style| style.head_type == HeadType::Outline)
-            else {
-                continue;
-            };
-            if !super::numbering_flow::counts(para) {
-                continue;
-            }
-            has_outline = true;
-            let alone = numbering_head_text(para, style, styles, outline_id, &mut own);
-            if let (Some((alone, _)), NumberingMarker::Text(shown, _)) =
-                (alone, &para.numbering_marker)
-            {
-                // 번호가 바뀐 제목부터 뒤 제목까지 모두 다시 줄을 나눈다.
-                if alone != *shown || !renumbered.is_empty() {
-                    renumbered.push(index);
+        for (index, root) in section.paragraphs.iter().enumerate() {
+            super::numbering_flow::walk(root, &mut |para| {
+                let Some(style) =
+                    styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .filter(|style| {
+                            matches!(style.head_type, HeadType::Number | HeadType::Outline)
+                        })
+                else {
+                    return;
+                };
+                if !super::numbering_flow::counts(para) {
+                    return;
                 }
-            }
+                let alone = numbering_head_text(para, style, styles, outline_id, &mut own);
+                if style.head_type != HeadType::Outline || !std::ptr::eq(para, root) {
+                    return;
+                }
+                has_outline = true;
+                if let (Some((alone, _)), NumberingMarker::Text(shown, _)) =
+                    (alone, &para.numbering_marker)
+                {
+                    // 번호가 바뀐 제목부터 뒤 제목까지 모두 다시 줄을 나눈다.
+                    if alone != *shown || !renumbered.is_empty() {
+                        renumbered.push(index);
+                    }
+                }
+            });
         }
         let first_use = has_outline && seen.insert(outline_id);
         if first_use && continues && !renumbered.is_empty() {
@@ -971,69 +979,13 @@ pub(crate) fn outlines_renumbered_by_preceding_section(
 /// 줄 나눔은 문단 하나만 보고 줄을 채우므로 계수기를 가질 수 없다. 쪽 나누기 전에 여기서
 /// 번호를 정해 두면 줄 나눔(마커 폭)과 배치(그리는 번호)가 같은 문자열을 쓴다.
 ///
-/// 순서는 구역 → 문단 → 그 문단의 표 칸·머리말·꼬리말 문단(재귀)이다. 계수기는 구역을 넘어
+/// 순서는 구역 → 문단 → 그 문단의 표 칸·글상자·머리말·꼬리말 문단(재귀)이다. 계수기는 구역을 넘어
 /// 이어진다(배치의 쪽별 재생과 같은 연속). 빈 기본 표 앵커 문단은 배치가 계수기를 진행하지 않으므로
 /// 여기서도 건너뛴다.
 pub(crate) fn assign_numbering_markers(
     sections: &mut [crate::model::document::Section],
     styles: &ResolvedStyleSet,
 ) {
-    // 글상자는 본문의 번호 계수기를 진행하지 않는 별도 흐름이다. 다만 명시된
-    // 빈 머리도 본문 거리를 갖는다. 표시 번호를 합성하거나 본문 계수기를 바꾸지
-    // 않고 이 경우의 공통 머리 기하만 저장 줄 없는 글상자에 미리 전달한다.
-    fn visit_textbox(para: &mut Paragraph, styles: &ResolvedStyleSet, outline_id: u16) {
-        if para.line_segs.is_empty() {
-            if let Some(style) = styles.para_styles.get(para.para_shape_id as usize) {
-                if matches!(style.head_type, HeadType::Number | HeadType::Outline) {
-                    let id = resolve_numbering_id(style.head_type, style.numbering_id, outline_id);
-                    let level = usize::from(style.para_level)
-                        .min(crate::model::style::NUMBERING_LEVELS - 1);
-                    let empty_format = id
-                        .checked_sub(1)
-                        .and_then(|id| styles.numberings.get(usize::from(id)))
-                        .is_some_and(|numbering| numbering.level_formats[level].is_empty());
-                    if empty_format {
-                        if let Some((text, head)) = numbering_head_text(
-                            para,
-                            style,
-                            styles,
-                            outline_id,
-                            &mut super::NumberingState::default(),
-                        ) {
-                            para.numbering_marker = NumberingMarker::Text(text, head);
-                        }
-                    }
-                }
-            }
-        }
-        for control in &mut para.controls {
-            match control {
-                Control::Table(table) => {
-                    for cell in &mut table.cells {
-                        for child in &mut cell.paragraphs {
-                            visit_textbox(child, styles, outline_id);
-                        }
-                    }
-                }
-                Control::Shape(shape) => visit_shape(shape, styles, outline_id),
-                _ => {}
-            }
-        }
-    }
-    fn visit_shape(shape: &mut ShapeObject, styles: &ResolvedStyleSet, outline_id: u16) {
-        if let ShapeObject::Group(group) = shape {
-            for child in &mut group.children {
-                visit_shape(child, styles, outline_id);
-            }
-        } else if let Some(textbox) = shape
-            .drawing_mut()
-            .and_then(|drawing| drawing.text_box.as_mut())
-        {
-            for para in &mut textbox.paragraphs {
-                visit_textbox(para, styles, outline_id);
-            }
-        }
-    }
     let mut state = super::NumberingState::default();
     for section in sections {
         let outline_numbering_id = section.section_def.outline_numbering_id;
@@ -1063,11 +1015,6 @@ pub(crate) fn assign_numbering_markers(
                     }
                     _ => NumberingMarker::Absent,
                 };
-                for control in &mut para.controls {
-                    if let Control::Shape(shape) = control {
-                        visit_shape(shape, styles, outline_numbering_id);
-                    }
-                }
             });
         }
     }
@@ -14912,21 +14859,7 @@ impl LayoutEngine {
         y
     }
 
-    /// 글상자 안 글머리표 문단도 본문·칸과 같은 문단 머리를 그린다.
-    ///
-    /// 글상자는 본문 번호 계수기를 진행하지 않는 별도 흐름이므로 번호·개요 머리는 만들지 않는다.
-    pub(super) fn textbox_bullet_paragraph(
-        &self,
-        composed: &ComposedParagraph,
-        para: &Paragraph,
-        styles: &ResolvedStyleSet,
-    ) -> Option<ComposedParagraph> {
-        para_style_is_bullet(styles, para.para_shape_id as usize)
-            .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
-            .flatten()
-    }
-
-    /// 어울림 표 host 글도 일반 문단과 같은 문단 머리를 단다. 계수기를 진행하지 않도록
+    /// 글상자 문단과 어울림 표 host 글도 일반 문단과 같은 문단 머리를 단다. 계수기를 진행하지 않도록
     /// 글머리표와 문서 순서로 이미 확정한 번호만 붙인다.
     pub(super) fn resolved_paragraph_head(
         &self,

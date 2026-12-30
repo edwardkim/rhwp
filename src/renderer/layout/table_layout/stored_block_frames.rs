@@ -787,6 +787,34 @@ impl LayoutEngine {
         }
     }
 
+    /// 앞 쪽에서 닫은 행의 짧은 남은 높이를 버린 뒤, 그 행을 지나 이어지는 병합 칸의 저장
+    /// 높이가 걸친 행의 합보다 크면 모자란 만큼을 병합이 끝나는 행에 돌려준다(문서 #557 301쪽:
+    /// 93632HU 칸이 두 쪽에서 1200.04px 를 쓰고 남긴 48.4px 가 3065HU 행 4 의 높이다).
+    pub(crate) fn restore_open_span_frames(
+        &self,
+        table: &Table,
+        range: (usize, usize),
+        rows: &mut [f64],
+        closing: usize,
+    ) {
+        for cell in Self::row_block_cells(table, range.0, range.1) {
+            let start = usize::from(cell.row) - range.0;
+            let stop = start + usize::from(cell.row_span);
+            if start > closing || stop <= closing + 1 {
+                continue;
+            }
+            let Ok(height) = i32::try_from(cell.height) else {
+                continue;
+            };
+            if let Some(covered) = rows.get_mut(start..stop) {
+                let missing = hwpunit_to_px(height, self.dpi) - covered.iter().sum::<f64>();
+                if let Some(last) = covered.last_mut().filter(|_| missing > 0.0) {
+                    *last += missing;
+                }
+            }
+        }
+    }
+
     /// 내용을 다 그린 행의 남은 높이가 그 행의 첫 줄과 안쪽 위·아래 여백도 못 담는지 본다.
     pub(crate) fn stored_row_tail_is_shorter_than_line(
         &self,

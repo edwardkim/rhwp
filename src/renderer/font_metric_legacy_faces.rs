@@ -282,7 +282,36 @@ static RANGES_TAEGOTHIC: [LatinRange; 4] = [
     },
 ];
 
-pub(super) static METRICS: [FontMetric; 16] = [
+// 같은 탐침의 글꼴 이름만 `#태고딕` 으로 바꾼 samples/docs557/hft-sharp_taegothic-probe.hwpx 의
+// 한컴 2020 Print Type3 /Widths 다. 이름이 비슷하지만 신명 태고딕과 다른 프로그램이다. exam_kor
+// 1쪽 `[1～3]` 은 숫자를 신명 태고딕으로, 괄호를 이 글꼴로 그리며 그 PDF 의 괄호 폭도 296이다.
+static ASCII_SHARP_TAEGOTHIC: [u16; 95] = [
+    500, 264, 422, 528, 528, 950, 616, 264, 278, 278, 351, 570, 264, 370, 264, 500, 475, 475, 475,
+    475, 475, 475, 475, 475, 475, 475, 278, 278, 570, 570, 570, 528, 684, 570, 602, 617, 617, 539,
+    507, 649, 617, 237, 459, 585, 491, 760, 617, 650, 570, 650, 602, 554, 507, 617, 522, 807, 554,
+    554, 539, 296, 500, 296, 600, 1000, 264, 475, 522, 475, 522, 475, 269, 507, 491, 206, 206, 459,
+    206, 744, 491, 507, 522, 522, 301, 444, 285, 491, 444, 665, 459, 444, 427, 296, 222, 296, 600,
+];
+static RANGES_SHARP_TAEGOTHIC: [LatinRange; 4] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007e,
+        widths: &ASCII_SHARP_TAEGOTHIC,
+    },
+    single(0x00b7, &[381]),
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[264, 264],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[422, 422],
+    },
+];
+
+pub(super) static METRICS: [FontMetric; 17] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -366,6 +395,14 @@ pub(super) static METRICS: [FontMetric; 16] = [
         latin_ranges: &RANGES_TAEGOTHIC,
         hangul: None,
     },
+    FontMetric {
+        name: "#태고딕 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1000,
+        latin_ranges: &RANGES_SHARP_TAEGOTHIC,
+        hangul: None,
+    },
     // 새터민 주거지원 보고서(문서 #861) 2쪽의 한/글 2020 Print 는 HFT `신명 신문명조` 를
     // Type3 로 그린다. 굵은 한글은 1em 에 약 0.05em 을 더 전진하고(14.5·15·16pt, 장평
     // 95·97%, 자간 -3% 다섯 줄), 낱말 공백은 0.5em 이다. 표시 대체(HY신명조)로 재면 굵기
@@ -411,6 +448,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 태그래픽" => Some("신명 태그래픽 (HFT)"),
         "한양그래픽" => Some("한양그래픽 (HFT)"),
         "신명 태고딕" => Some("신명 태고딕 (HFT)"),
+        "#태고딕" => Some("#태고딕 (HFT)"),
         "신명 신문명조" => Some("신명 신문명조 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),

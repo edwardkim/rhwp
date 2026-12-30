@@ -4433,7 +4433,7 @@ impl LayoutEngine {
                 return composed;
             }
             // 빈 개요 머리의 본문 거리는 줄 채움과 paint가 함께 점유한다.
-            // 사전 계산한 빈 머리만 소비하므로 글상자가 본문 번호를 진행하지 않는다.
+            // 문서 순서로 미리 확정한 머리를 소비한다.
             if let crate::model::paragraph::NumberingMarker::Text(text, head) =
                 &para.numbering_marker
             {
@@ -4679,11 +4679,11 @@ impl LayoutEngine {
                         },
                     };
                     let is_last_para = tb_para_idx + 1 == composed_paras.len();
-                    let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
+                    let headed = self.resolved_paragraph_head(composed, para, styles);
                     para_y = self.layout_composed_paragraph(
                         tree,
                         &mut textbox_node,
-                        bulleted.as_ref().unwrap_or(composed),
+                        headed.as_ref().unwrap_or(composed),
                         styles,
                         &para_col_area,
                         para_y,
@@ -5003,11 +5003,11 @@ impl LayoutEngine {
             };
             let is_last_para = tb_para_idx + 1 == composed_paras.len();
             let para_first_child = textbox_node.children.len();
-            let bulleted = self.textbox_bullet_paragraph(composed, para, styles);
+            let headed = self.resolved_paragraph_head(composed, para, styles);
             para_y = self.layout_composed_paragraph(
                 tree,
                 &mut textbox_node,
-                bulleted.as_ref().unwrap_or(composed),
+                headed.as_ref().unwrap_or(composed),
                 styles,
                 &para_col_area,
                 para_y,

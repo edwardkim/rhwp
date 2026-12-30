@@ -11,6 +11,7 @@ use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 const SPORTS: &str = "samples/docs746/smoke-free-sports-facility-study.hwp";
+const BOXES: &str = "samples/docs746/textbox-outline-numbering.hwpx";
 const EDUCATION: &str = "samples/docs616/education-research-report.hwp";
 const CHILDCARE: &str = "samples/docs619/childcare-accreditation-study.hwp";
 const CULTURE: &str = "samples/docs557/culture-arts-industry-interim-report.hwp";
@@ -110,6 +111,33 @@ fn docs_746_renumbered_outline_reflows_the_following_pages() {
 }
 
 /// 그리지 않는 앞 저장 줄 뒤의 글자처럼 취급 표는 저장 줄 차이만큼 아래에 놓인다.
+/// 글상자 안 개요는 자기 번호를 보이고, 본문 개요는 그 번호를 이어받는다.
+#[test]
+fn docs_746_text_box_outlines_share_the_body_numbering() {
+    let core = open(BOXES, 2);
+    let shown: Vec<String> = (1..=2)
+        .flat_map(|page| {
+            let mut found = lines(&tree(&core, page));
+            found.sort_by(|a, b| a.0.y.total_cmp(&b.0.y));
+            found.into_iter().map(|(_, text)| text.replace(' ', ""))
+        })
+        .filter(|text| !text.is_empty())
+        .collect();
+    let printed = [
+        "S0",
+        "A1.s0L1",
+        "B1.s0L2",
+        "B2.s0L2",
+        "S1",
+        "B3.s1L2",
+        "A2.s1BOX1",
+        "B1.s1L2",
+        "C1.s1BOX3",
+        "B2.s1L2",
+    ];
+    assert_eq!(shown, printed);
+}
+
 #[test]
 fn docs_746_inline_table_keeps_the_stored_line_distance() {
     let core = open(SPORTS, 419);
@@ -164,6 +192,25 @@ fn docs_557_continued_rows_start_where_the_previous_page_closed() {
     ] {
         assert_eq!(rows(&core, number, para), expected, "{number}");
     }
+
+    // 93632HU 병합 칸이 두 쪽에서 쓰고 남긴 높이가 끝 행의 저장 높이 3065HU 보다 크다.
+    // 다음 행은 병합 칸이 끝나는 자리에서 시작한다.
+    let page = tree(&core, 301);
+    let cell = |row, col| {
+        let mut found = Vec::new();
+        walk(&page, &mut |node| {
+            if matches!(&node.node_type, RenderNodeType::TableCell(cell)
+                if cell.row == row && cell.col == col)
+            {
+                found.push(node.bbox);
+            }
+        });
+        assert_eq!(found.len(), 1, "{row}/{col}");
+        found[0]
+    };
+    let merged = cell(2, 2);
+    assert!(merged.height > 3065.0 / 75.0 + 5.0, "{merged:?}");
+    assert!((cell(5, 2).y - (merged.y + merged.height)).abs() < 0.5);
 }
 
 /// 글줄로 시작해 뒤 줄마다 표를 둔 문단은 첫 표 줄만 되감겨도 앞 글줄을 앞 쪽 끝에 남긴다.
