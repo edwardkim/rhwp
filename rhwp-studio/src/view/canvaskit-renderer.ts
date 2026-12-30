@@ -3352,6 +3352,20 @@ export class CanvasKitLayerRenderer {
           builder.addRect(bounds(1));
           if (shape === 'frame') builder.addRect(bounds(detail), true);
           break;
+        case 'shadowedFrame': {
+          // 바깥은 시계 방향, 안쪽은 반시계 방향이라 기본 채움 규칙에서 가운데가 빈다.
+          // 좌표는 엔진의 shadowed_frame_vertices와 같은 글리프 단위(반폭 740)다.
+          const outline = (points: Array<[number, number]>) => {
+            points.forEach(([gx, gy], index) => {
+              const px = cx + rx * (gx - 913) / 740, py = cy - ry * (gy - 740) / 740;
+              if (index === 0) builder.moveTo(px, py); else builder.lineTo(px, py);
+            });
+            builder.close();
+          };
+          outline([[173, 1480], [1456, 1480], [1653, 1283], [1653, 0], [370, 0], [173, 197]]);
+          outline([[272, 296], [1357, 296], [1357, 1382], [272, 1382]]);
+          break;
+        }
         default:
           this.unsupportedOps.add('textRun:invalidSymbolInk');
           return;

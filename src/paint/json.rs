@@ -2098,6 +2098,7 @@ fn write_symbol_ink(buf: &mut String, run: &TextRunNode, display: &str) {
             InkShape::Rectangle => ("rectangle", 0.),
             InkShape::Ring { inner } => ("ring", inner),
             InkShape::Frame { inner, .. } => ("frame", inner),
+            InkShape::ShadowedFrame => ("shadowedFrame", 0.),
             InkShape::Diamond => {
                 let [_, _, right, _] =
                     crate::renderer::implicit_symbol::diamond_vertices(cx, cy, rx, ry);
