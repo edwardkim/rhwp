@@ -2917,6 +2917,20 @@ fn measure_scalar_advance<'a>(
                 regular_bold_advance,
             )
         };
+        // 한컴 전용 괘선 조각은 표시할 때만 유니코드 괘선을 빌린다. 함초롬 글꼴이 가진 같은
+        // 모양 기호의 폭은 원문 글자의 폭이 아니므로 확인된 반각 전진을 유지한다(#7017).
+        if original_glyph_em.is_none()
+            && c != chars[i]
+            && matches!(c, '\u{2500}'..='\u{257F}')
+            && embedded
+                .metric
+                .is_some_and(|found| matches!(found.metric.name, "HCR Batang" | "HCR Dotum"))
+        {
+            embedded.width_px = None;
+            embedded.em_fraction = None;
+            embedded.width_source = "metricCharacterMiss";
+            embedded.character_match = "miss";
+        }
         if original_glyph_em.is_none() && metric_character != c && embedded.width_px.is_some() {
             embedded.width_source = "canonicalHangulMetric";
             measurement_character = Some(metric_character);
@@ -2980,7 +2994,16 @@ fn measure_scalar_advance<'a>(
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
         // 공급 근거가 아니다(#8619: `#세고딕` 기호 슬롯은 독립 Print 가 HFT 전각 점을 그린다).
-        let fallback_face = if empty_grave {
+        // HMFMMUEX.TTC 의 ExpoM-HM 에는 U+2024 가 없다. 이 글자를 한컴 2020 Print
+        // (docs#646 9쪽 `공모․상장`)는 Haansoft Batang 으로 그린다.
+        let expo_leader = c == '\u{2024}'
+            && !source_hft
+            && !supplied_primary_hit
+            && latin.is_none()
+            && !style.bold
+            && !style.italic
+            && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M");
+        let fallback_face = if empty_grave || expo_leader {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit

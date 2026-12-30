@@ -1,5 +1,5 @@
 //! [#10904] 고정형·관계형 회귀. 병합 칸을 이어받은 마지막 행의 줄 순서와 본문 경계.
-//! 주석 갱신 2026-12-30 03:51 KST.
+//! 주석 갱신 2026-12-30T12:14:59+09:00. 직전 파일 변경 2026-12-30T03:51:25+09:00 946b2ab425285b00881eda299cedc68eb49997ac.
 //! 입력은 `samples/issue10904/*.hwpx`, 독립 기준은 `pdf/issue10904/*-2020.pdf`이다.
 //! 빈 문서에 29문단과 3×2 표를 넣은 뒤 오른쪽 아래 2칸을 병합했다. 일반 칸과
 //! 셀 단위 나눔도 대조한다. 한글 2020에서 12줄은 11+1, 70줄은 11+40+19줄이다.
@@ -63,6 +63,10 @@ fn collect(
 fn check(name: &str, expected: &[(usize, &str)]) {
     let bytes = std::fs::read(format!("samples/issue10904/{name}.hwpx")).unwrap();
     let doc = DocumentCore::from_bytes(&bytes).unwrap();
+    check_pages(&doc, name, expected);
+}
+
+fn check_pages(doc: &DocumentCore, name: &str, expected: &[(usize, &str)]) {
     assert_eq!(doc.page_count() as usize, expected.len(), "{name}");
     let mut next = 1;
     for (index, &(count, rows)) in expected.iter().enumerate() {
@@ -101,4 +105,33 @@ fn ordinary_cells_and_cell_unit_mode_keep_their_page_owners() {
     check("single-split-12", &[(11, "행1행2"), (1, "행3")]);
     check("single-split-70", &[(11, "행1행2"), (40, ""), (19, "행3")]);
     check("merged-unit-12", &[(0, "행1"), (12, "행2행3")]);
+}
+
+// 제보의 생성 스크립트에서 병합 칸의 문단 수만 바꾼 한글 2020 인쇄본을 대조했다.
+// 51·91줄은 마지막 쪽을 채우고, 한 줄만 더 쓰면 그 줄 하나가 새 쪽에 남는다.
+#[test]
+fn carried_cell_breaks_only_when_the_next_line_needs_a_page() {
+    let bytes = std::fs::read("samples/issue10904/merged-split-12.hwpx").unwrap();
+    let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+    // 앞 문단 29개 뒤 표의 두 번째 행 오른쪽 칸에는 이미 '줄 01'~'줄 12'가 있다.
+    let mut added = 12;
+    for (lines, expected) in [
+        (51, &[(11, "행1행2행3"), (40, "")][..]),
+        (52, &[(11, "행1행2행3"), (40, ""), (1, "")][..]),
+        (91, &[(11, "행1행2행3"), (40, ""), (40, "")][..]),
+        (92, &[(11, "행1행2행3"), (40, ""), (40, ""), (1, "")][..]),
+    ] {
+        doc.begin_batch_native().unwrap();
+        while added < lines {
+            doc.split_paragraph_in_cell_native(0, 29, 0, 3, added - 1, 4, None)
+                .unwrap();
+            let text = format!("줄 {:02}", added + 1);
+            doc.insert_text_in_cell_native(0, 29, 0, 3, added, 0, &text)
+                .unwrap();
+            added += 1;
+        }
+        doc.end_batch_native().unwrap();
+        let reopened = DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+        check_pages(&reopened, &format!("병합 칸 {lines}줄"), expected);
+    }
 }

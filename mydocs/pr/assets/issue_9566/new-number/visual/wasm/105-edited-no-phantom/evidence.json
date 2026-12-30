@@ -1,0 +1,72 @@
+{
+  "key": "105-edited-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "7d0f5ceccc667ea7ea8b133e0df259960ce5f3f402c6748095fb6beb2006e474",
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "git_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b",
+    "comparison_profile": "print",
+    "raster_backend": "wasm-canvas2d",
+    "hwp": {
+      "name": "105-edited-no-phantom.hwpx",
+      "sha256": "72823e3b3bd4c69e21e8b856551180b5f30a14ca0f3f446eb6ac7e0a39adcadd"
+    },
+    "pdf": {
+      "name": "105-edited-no-phantom-hwpx-2020.pdf",
+      "sha256": "d351ee6e6662da4c04af0825631a119b4a94ff11876d19500aa278329c0862d6"
+    },
+    "rhwp_binary": {
+      "name": "rhwp",
+      "sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "13fcf33fea5370801c30fd642aad6b3ae0f3703ebc9dcf14088546a0889567ab"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "rhwp_sha256": "20f79395d250f520be4bbae76998b93318f9a19e633e20a164138ae21256de3b"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "74f2ac0094f969a65a2103c7254de5eab0b6ecfdb3ce08861e95fe804e2bdf71",
+      "rhwp_sha256": "0f6cfda619480de2b7b65706023b110538cdb48201f105b9149250e356a699df"
+    }
+  ]
+}

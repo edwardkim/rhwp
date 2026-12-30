@@ -1285,6 +1285,7 @@ pub fn linear_gradient_axis(angle: i16, x: f64, y: f64, w: f64, h: f64) -> (f64,
 
 /// 선형 그러데이션의 첫 색은 원본 중심에, 마지막 색은 양쪽 끝에 놓인다.
 /// 한컴 Print의 0/50/100% 중심 대조군에서 50%는 두 방향, 끝 중심은 한 방향 램프다.
+/// 중심이 치우치면 먼 쪽 끝에만 마지막 색이 놓인다.
 /// step/stepCenter로 이미 편 stop의 순서·불연속도 함께 보존한다.
 pub(crate) fn linear_gradient_color_stops(
     gradient: &GradientFillInfo,
@@ -1321,18 +1322,33 @@ pub(crate) fn linear_gradient_color_stops(
     let cy = y + height * f64::from(gradient.center_y) / 100.0;
     // 유효한 0..100% 중심은 상자 안이다. 정사영의 끝자리 부동소수 오차만 정규화한다.
     let center = (((cx - x0) * dx + (cy - y0) * dy) / length_squared).clamp(0.0, 1.0);
+    // 두 방향은 중심에서 먼 끝까지의 거리를 함께 램프 길이로 쓴다. 가까운 쪽은 상자 끝에서
+    // 램프가 잘려 마지막 색에 이르지 못한다(한/글 2020: 상장 리츠 육성 보도자료 17쪽의 중심
+    // 40% 상자 — 아래끝은 #dcdcdc, 위끝은 #e8e8e8 이고 두 방향의 px 당 변화가 같다).
+    let reach = center.max(1.0 - center);
     let mut colors = Vec::with_capacity(gradient.colors.len() * 2);
     let mut stops = Vec::with_capacity(gradient.colors.len() * 2);
-    if center > 0.0 {
-        for (&color, &position) in gradient.colors.iter().zip(&positions).rev() {
-            colors.push(color);
-            stops.push(center * (1.0 - position));
+    for (side, direction) in [(center, -1.0), (1.0 - center, 1.0)] {
+        if side <= 0.0 {
+            continue;
         }
-    }
-    if center < 1.0 {
-        for (&color, &position) in gradient.colors.iter().zip(&positions) {
+        let end = side / reach;
+        let mut ramp: Vec<_> = gradient
+            .colors
+            .iter()
+            .copied()
+            .zip(positions.iter().copied())
+            .filter(|&(_, position)| position <= end)
+            .collect();
+        if end < 1.0 {
+            ramp.push((sample_ramp(&gradient.colors, &positions, end), end));
+        }
+        if direction < 0.0 {
+            ramp.reverse();
+        }
+        for (color, position) in ramp {
             colors.push(color);
-            stops.push(center + (1.0 - center) * position);
+            stops.push((center + direction * reach * position).clamp(0.0, 1.0));
         }
     }
     (colors, stops)
@@ -2232,7 +2248,7 @@ pub(crate) fn cell_first_para_stored_lead(
     spacing_before_px: f64,
     dpi: f64,
 ) -> f64 {
-    if spacing_before_px <= 0.0 {
+    if spacing_before_px <= 0.0 || zero_width_line_hosts_topbottom_table(para) {
         return 0.0;
     }
     let vpos = para
@@ -2244,6 +2260,29 @@ pub(crate) fn cell_first_para_stored_lead(
         return 0.0;
     }
     spacing_before_px.min(vpos)
+}
+
+/// 자리차지 표 하나만 실은 문단의 앵커 줄이 폭 0 으로 저장됐는가.
+///
+/// 줄이 놓일 자리가 없으므로 그 문단은 글줄 없이 표만 연다. 표의 세로 오프셋은 앞 간격을
+/// 더하기 전 문단 위끝에서 재며, 저장 줄의 `vertical_pos`(앞 간격)는 표를 밀지 않는다.
+/// 한컴 인쇄: 앞 간격 200·표 3206HU 칸은 선언 높이 3541 그대로이고, 오프셋 131 인 칸은
+/// 131 + 3206 + 안 여백 282 = 3619HU 로 선언 높이와 같다.
+pub(crate) fn zero_width_line_hosts_topbottom_table(
+    para: &crate::model::paragraph::Paragraph,
+) -> bool {
+    use crate::model::{control::Control, paragraph::LineSeg, shape::VertAlign};
+    let ([Control::Table(table)], [line]) = (para.controls.as_slice(), para.line_segs.as_slice())
+    else {
+        return false;
+    };
+    para.text.is_empty()
+        && line.segment_width == 0
+        && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && float_placement::is_para_topbottom_float(&table.common)
+        && matches!(table.common.vert_align, VertAlign::Top | VertAlign::Inside)
 }
 
 /// 셀 안의 단일 단 정의는 글자·개체를 그리거나 세로 흐름을 전진하지 않는다.
@@ -2302,6 +2341,29 @@ pub(crate) fn cell_paragraph_is_line_box_owned(para: &crate::model::paragraph::P
     para.controls.iter().all(cell_control_is_line_box_owned)
 }
 
+/// 저장 줄 없는 칸 문단이 글 없이 자리차지 표만 가지면, 표의 문단 기준 원점은 앞 간격을
+/// 지나기 전의 문단 위끝이다. 앞 간격은 줄을 내릴 뿐이고 그 띠는 표가 이미 차지하므로
+/// 흐름에 따로 더하지 않는다(공연법 규제영향분석서 4쪽 칸 문단 4: 앞 간격 13.3px,
+/// 한/글 2020 인쇄의 표는 앞 줄의 흐름 끝에서 바로 시작한다).
+fn reflowed_block_table_starts_at_paragraph_top(para: &crate::model::paragraph::Paragraph) -> bool {
+    use crate::model::control::Control;
+    para.text.is_empty()
+        && para_has_no_stored_line_segs(para)
+        && para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Table(_)))
+        && para.controls.iter().all(|control| match control {
+            Control::Table(table) => {
+                float_placement::is_para_topbottom_float(&table.common)
+                    && table.common.flow_with_text
+                    && table.common.vert_align == crate::model::shape::VertAlign::Top
+                    && table.common.vertical_offset as i32 >= 0
+            }
+            other => composer::control_is_width_neutral_marker(other),
+        })
+}
+
 /// Stored cell starts already express their lead in the saved frame. Reflow
 /// starts have no such frame and own the paragraph's declared before-space.
 /// Later paragraphs own that space in both paths.
@@ -2310,7 +2372,9 @@ pub(crate) fn cell_paragraph_spacing_before(
     para_index: usize,
     spacing_before: f64,
 ) -> f64 {
-    if para_index > 0 || para_has_no_stored_line_segs(para) {
+    if reflowed_block_table_starts_at_paragraph_top(para) {
+        0.0
+    } else if para_index > 0 || para_has_no_stored_line_segs(para) {
         spacing_before
     } else {
         0.0
@@ -3917,8 +3981,19 @@ pub(crate) fn closing_text_zone_line_metrics(
     }
 }
 
+/// 줄 높이가 개체 상자를 품는, 글자처럼 취급한 그림·도형.
+fn control_is_inline_drawing(control: &crate::model::control::Control) -> bool {
+    use crate::model::control::Control;
+    match control {
+        Control::Picture(picture) => picture.common.treat_as_char,
+        Control::Shape(shape) => shape.common().treat_as_char,
+        _ => false,
+    }
+}
+
 /// 단일 단 구간의 확정 텍스트 끝에서 다음 구간 간격과 중복되는 후행 줄간격.
-/// 구조 제어만 가진 빈 줄도 줄 상자는 보존하며, 개체·부분 문단·재조판 줄은 제외한다.
+/// 구조 제어만 가진 빈 줄과 글자처럼 취급한 그림·도형 줄도 줄 상자는 보존하며,
+/// 떠 있는 개체·부분 문단·재조판 줄은 제외한다.
 pub(crate) fn solo_zone_trailing_spacing_px(
     items: &[pagination::PageItem],
     paragraphs: &[crate::model::paragraph::Paragraph],
@@ -3950,10 +4025,27 @@ pub(crate) fn solo_zone_trailing_spacing_px(
             _ => 0.0,
         };
     }
-    let Some(pagination::PageItem::FullParagraph { para_index }) = items.last() else {
+    // 글자처럼 취급한 개체는 자기 문단 뒤에 별도 항목으로 놓인다. 그 줄의 소유자는 문단이다.
+    let inline_objects = items
+        .iter()
+        .rev()
+        .take_while(|item| {
+            matches!(item, pagination::PageItem::Shape { para_index, control_index }
+                if paragraphs
+                    .get(*para_index)
+                    .and_then(|para| para.controls.get(*control_index))
+                    .is_some_and(control_is_inline_drawing))
+        })
+        .count();
+    let Some(pagination::PageItem::FullParagraph { para_index }) =
+        items[..items.len() - inline_objects].last()
+    else {
         return 0.0;
     };
-    let Some(para) = paragraphs.get(*para_index) else {
+    let owns_inline_objects = items[items.len() - inline_objects..].iter().all(
+        |item| matches!(item, pagination::PageItem::Shape { para_index: owner, .. } if owner == para_index),
+    );
+    let Some(para) = paragraphs.get(*para_index).filter(|_| owns_inline_objects) else {
         return 0.0;
     };
     if para.stored_text_partition_is_dirty()
@@ -3967,7 +4059,7 @@ pub(crate) fn solo_zone_trailing_spacing_px(
                     | Control::Equation(_)
                     | Control::Form(_)
                     | Control::Unknown(_)
-            )
+            ) && !control_is_inline_drawing(control)
         })
         || (para.text.trim_start().starts_with('<')
             && para.controls.iter().any(|control| {

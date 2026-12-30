@@ -108,6 +108,7 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
         return None;
     }
     let presentation = super::legacy_presentation::parse(contents)?;
+    // 3 은 꺾은선, 11 은 가로 막대 차트다.
     if matches!(presentation.chart_type, 3 | 11) {
         return stored_label_series_axis(&presentation, grid);
     }

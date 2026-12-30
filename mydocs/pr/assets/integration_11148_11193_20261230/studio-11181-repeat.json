@@ -1,0 +1,155 @@
+{
+  "sample": "11181-gstp-concession-effect-report-2020-p66",
+  "build": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+  "wasm": "6cd7f0bc3de236829c37883acc2cebacdfff729d65482c63ab6b029f15ca2623",
+  "runs": [
+    {
+      "browser": "HeadlessChrome/160.0.8195.19",
+      "hard_failures": 2,
+      "images": [
+        {
+          "requested": "canvas2d",
+          "actual": "canvas2d",
+          "missing": null,
+          "png": "255d458d6f7feb08bd4bf02c5e30df8e6ad023961982d26fe8257771457c6b69",
+          "rgb_113_929": [
+            245,
+            245,
+            245
+          ],
+          "diff_bbox": null
+        },
+        {
+          "requested": "canvaskit-compat",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": [
+            113,
+            929,
+            114,
+            930
+          ]
+        },
+        {
+          "requested": "canvaskit-default",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": [
+            113,
+            929,
+            114,
+            930
+          ]
+        }
+      ]
+    },
+    {
+      "browser": "HeadlessChrome/160.0.8195.19",
+      "hard_failures": 0,
+      "images": [
+        {
+          "requested": "canvas2d",
+          "actual": "canvas2d",
+          "missing": null,
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        },
+        {
+          "requested": "canvaskit-compat",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        },
+        {
+          "requested": "canvaskit-default",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        }
+      ]
+    },
+    {
+      "browser": "HeadlessChrome/160.0.8195.19",
+      "hard_failures": 0,
+      "images": [
+        {
+          "requested": "canvas2d",
+          "actual": "canvas2d",
+          "missing": null,
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        },
+        {
+          "requested": "canvaskit-compat",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        },
+        {
+          "requested": "canvaskit-default",
+          "actual": "canvas2d",
+          "missing": [
+            "RHWP Hancom Legacy Equation"
+          ],
+          "png": "7522c8f701927fbe5a17e429894561eac0b90cd3daf00f0503602bca9263bcf9",
+          "rgb_113_929": [
+            240,
+            240,
+            240
+          ],
+          "diff_bbox": null
+        }
+      ]
+    }
+  ]
+}

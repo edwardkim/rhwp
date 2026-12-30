@@ -1,0 +1,58 @@
+{
+  "input": "samples/issue-505-equations.hwp",
+  "input_sha256": "297c2c7df5e7ccf829ab36f75ccf633a3dd272b6bd0f61d76f64f1dab17daa4f",
+  "pdf": "pdf/issue-505-equations-2024.pdf",
+  "pdf_sha256": "7dec27332e380a3f55d8059ecfd5dbc74a6c374f84d85ff744fc33d64200be4b",
+  "bytes": 20611,
+  "creator": "Hwp 2024 13.0.0.4225",
+  "producer": "Hancom PDF 1.3.0.550",
+  "matching_start_status_download_job": true,
+  "request": {
+    "engine": "2024",
+    "target": "pdf"
+  },
+  "job_id": "d55b75b6-29d3-4456-870c-f7570c2265e6",
+  "status": {
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "pdf_page_count": 4,
+    "input_preprocess": "scripts_disabled"
+  },
+  "download": {
+    "engine": "2024",
+    "hancom_version": "13.0.0.4225",
+    "pdf_output_mode": "hancom2024_pdf_driver_one_up",
+    "pdf_print_method": 0,
+    "pdf_page_count": 4,
+    "input_preprocess": "scripts_disabled"
+  },
+  "default_jscript_uncompressed_hex": "00000000000000000000000000000000ffffffff",
+  "original_pdf_diagnostics": {
+    "pdf/issue-505-equations-2022.pdf": {
+      "creator": "Hwp 2022 12.0.0.4426",
+      "sha256": "213e992a27987fc6bb4e57dae500288e9a1d86f60964e130b7582e347fbc709a",
+      "pages": 4,
+      "identical_at_96dpi": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "pdf/issue-505-equations-hwp-2020.pdf": {
+      "creator": "Hwp 2022 0.0.0.0",
+      "sha256": "0bf2ead008a41a2772da628cd3068426c949b02c87a9f5925150135a361e33db",
+      "pages": 4,
+      "identical_at_96dpi": [
+        true,
+        true,
+        true,
+        true
+      ]
+    }
+  },
+  "classification": "diagnostic",
+  "reason": "서버가 input_preprocess=scripts_disabled를 반환했다. 원문 DefaultJScript에는 본문이 없다. none 영수증을 요구하는 자동 감사에서는 정본으로 인정하지 않는다."
+}

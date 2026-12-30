@@ -15,6 +15,12 @@
 //! - Native: 2쪽 / 2쪽, p1 99.97, p2 100.00, 전쪽 최저 99.97 (수정 전 1fd8576c91 은 1쪽으로 쪽수 불일치, p1 29.33)
 //! - fresh WASM: 2쪽 / 2쪽, p1 100.00, p2 100.00, 전쪽 최저 100.00
 //! - 증거: `mydocs/pr/assets/issue_8878/`
+//!
+//! 주석 갱신: 2026-12-30 05:25 KST (직전 변경 2026-11-10 06:53 KST, 커밋 b7b1501072)
+//! 다음 문단의 줄만 500HU 내린 파일(합성)은 이전에 표를 위로 붙이는 대조군이었으나, 그 파일의
+//! 한/글 2020 Print 인쇄본 `pdf/issue8878/36441289-shift500-2020.pdf`(2쪽)에서 표는 원본과 같은
+//! 자리였다. 측정(2026-12-30, 96 DPI, 같은 raw): Native / fresh WASM p1 100.00 / 99.32, p2 100.00 / 99.70
+//! (수정 전은 1쪽으로 쪽수 불일치, p1 26.86). 증거: `mydocs/pr/assets/issue_11055/issue_8878/`
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -78,9 +84,10 @@ fn page_bottom_table_moves_to_second_page_like_hancom() {
     assert!(footer.bbox.height > 0.0);
 }
 
-/// 대조군: 다음 문단이 host 줄 전진 뒤에 없으면 host 줄이 표 상자 뒤에 있다는 저장 증거가 없다.
+/// 다음 문단의 저장 원점이 host 줄 전진과 달라도 host 줄 자신은 표 상자 바로 아래에 저장돼 있다.
+/// 다음 문단의 줄만 500HU 내린 파일을 한/글 2020으로 인쇄해도 글자처럼 취급한 표는 같은 자리다.
 #[test]
-fn host_line_without_following_stored_advance_is_not_read_as_below_the_box() {
+fn host_line_below_the_box_does_not_depend_on_the_next_paragraph() {
     let bytes = sample_bytes();
     let mut doc = rhwp::parser::hwpx::parse_hwpx(&bytes).expect("parse");
     for line in &mut doc.sections[0].paragraphs[1].line_segs {
@@ -88,12 +95,18 @@ fn host_line_without_following_stored_advance_is_not_read_as_below_the_box() {
     }
     let saved = rhwp::serializer::hwpx::serialize_hwpx(&doc).expect("serialize");
     let core = open(&saved);
+    assert_eq!(
+        core.page_count(),
+        2,
+        "줄만 내린 파일의 한/글 2020 인쇄본도 2쪽"
+    );
     let page = core.build_page_render_tree(0).expect("1쪽");
     let header = find_table(&page.root, 0, 2).expect("머리 표");
     let inline = find_table(&page.root, 0, 4).expect("글자처럼 취급한 표");
+    let expected = hu_to_px(852 + 141);
     let gap = inline.bbox.y - (header.bbox.y + header.bbox.height);
     assert!(
-        gap < hu_to_px(852),
-        "저장 등식이 깨진 문서의 표 간격이 {gap:.1}px 이다 — 머리 표 아래 여백으로 내리지 않아야 한다"
+        (gap - expected).abs() <= TOLERANCE_PX,
+        "다음 문단 줄만 내린 문서의 표 간격이 {gap:.1}px 이다 — 두 바깥 여백 합 {expected:.1}px 이어야 한다"
     );
 }

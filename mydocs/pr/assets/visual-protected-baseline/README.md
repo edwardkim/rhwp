@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `4159dd6d767ac9a01de23fb5976d222573f1a56324b72e31fdef31d9c2c5adc2`.
+- TSV SHA-256: `545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d`.
 - 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -343,3 +343,12 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 - `agri-vocational` wasm 28쪽 99.96% → 100.00%.
 
 [전쪽 검증](../issues-oldest-batch28-20261224/protected-validation.json) · [갱신 영수증](updates/issues-oldest-batch28-20261224.json).
+
+## 2026-12-31 중첩 표와 농업직업교육 보고서
+
+검증 코드 `bfdf013f1f71a48d81718813d0cf9177e6183cec`의 Native와 fresh WASM 전쪽을 대조했다.
+중첩 표는 Native 5·8·9·10쪽과 WASM 5·8·9쪽, 농업직업교육 보고서는 양쪽 모두
+245·246·331·332쪽이 올랐다. 5,264행 중 15행을 상향하고 나머지 5,249행은 유지했다.
+하락과 누락은 없었다.
+
+[전쪽 비교](../integration_11148_11193_20261230/protected.tsv) · [상승값](../integration_11148_11193_20261230/differences.tsv) · [갱신 영수증](updates/integration-11148-11193-20261230.json)

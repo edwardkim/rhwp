@@ -19,6 +19,7 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
     let mut elements = 0usize;
     let mut tspan_depth = None;
     let mut tiles = 0;
+    let mut bitmaps = 0;
     let mut dimensions = None;
     let mut closed = false;
     loop {
@@ -33,12 +34,19 @@ pub(super) fn parse_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> 
                 let qualified_name = element.name();
                 let name = qualified_name.as_ref().rsplit(':').next()?;
                 let lower_name = name.to_ascii_lowercase();
-                // WMF 단색 브러시가 만든 8×8 RGB 타일만 허용한다. 다른 image와
+                // WMF의 8×8 무늬와 잘라낸 RGBA 차트 비트맵만 허용한다. 다른 image와
                 // 중첩 SVG에 일반 그림 디코더를 재귀 호출하지 않는다.
                 if name == "image" && !empty && depth > 0 && style_depth == 0 {
-                    tiles += 1;
-                    if tiles > 64 || !is_brush_tile(element.as_ref()) {
-                        return None;
+                    if is_brush_tile(element.as_ref()) {
+                        tiles += 1;
+                        if tiles > 64 {
+                            return None;
+                        }
+                    } else {
+                        bitmaps += 1;
+                        if bitmaps > 8 || !is_chart_bitmap(element.as_ref()) {
+                            return None;
+                        }
                     }
                     depth += 1;
                     continue;
@@ -249,24 +257,50 @@ fn resolve_dimensions(
 }
 
 // src/wmf/converter/svg/util.rs와 Studio svg-image-header.ts가 공유하는 형식.
-// 허용된 단일 RGB IDAT 이외의 청크(APNG, 별도 메타데이터 포함)는 받지 않는다.
+// 허용된 단일 IDAT 이외의 청크(APNG, 별도 메타데이터 포함)는 받지 않는다.
 fn is_brush_tile(tag: &str) -> bool {
-    use base64::Engine;
     let Some(data) = tag
         .strip_prefix(r#"image height="8" href="data:image/png;base64,"#)
         .and_then(|s| s.strip_suffix(r#"" width="8" x="0" y="0""#))
     else {
         return false;
     };
-    if data.len() > 512 {
-        return false;
+    data.len() <= 512 && single_png(data, 8, 8, 2)
+}
+
+// WMF 변환기가 출력한 정수 좌표·내부 clip·일치하는 원본 크기만 허용한다.
+// SVG 한 장당 최대 8 × 512 × 512 RGBA 픽셀로 디코딩 비용을 제한한다.
+fn is_chart_bitmap(tag: &str) -> bool {
+    fn digits(s: &str) -> bool {
+        (1..=6).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_digit())
     }
+    fn parse(tag: &str) -> Option<bool> {
+        let (clip, rest) = tag
+            .strip_prefix("image clip-path=\"url(#clip")?
+            .split_once(")\" height=\"")?;
+        let (height, rest) = rest.split_once("\" href=\"data:image/png;base64,")?;
+        let (data, rest) = rest.split_once("\" id=\"elem")?;
+        let (id, rest) = rest.split_once("\" preserveAspectRatio=\"none\" width=\"")?;
+        let (width, rest) = rest.split_once("\" x=\"")?;
+        let (x, y) = rest.strip_suffix('"')?.split_once("\" y=\"")?;
+        if ![clip, id, width, height, x, y].into_iter().all(digits) || data.len() > 524_288 {
+            return None;
+        }
+        let w = width.parse::<u32>().ok()?;
+        let h = height.parse::<u32>().ok()?;
+        Some((1..=512).contains(&w) && (1..=512).contains(&h) && single_png(data, w, h, 6))
+    }
+    parse(tag).unwrap_or(false)
+}
+
+fn single_png(data: &str, width: u32, height: u32, color_type: u8) -> bool {
+    use base64::Engine;
     let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data) else {
         return false;
     };
     bytes.len() > 57
-        && super::parse_png_header(&bytes).is_some_and(|p| p.width == 8 && p.height == 8)
-        && bytes[24..29] == [8, 2, 0, 0, 0]
+        && super::parse_png_header(&bytes).is_some_and(|p| p.width == width && p.height == height)
+        && bytes[24..29] == [8, color_type, 0, 0, 0]
         && bytes[37..41] == *b"IDAT"
         && super::read_be_u32(&bytes, 33) == Some((bytes.len() - 57) as u32)
         && bytes.ends_with(b"\0\0\0\0IEND\xaeB\x60\x82")

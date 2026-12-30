@@ -1,5 +1,5 @@
 //! 관계형·고정형 회귀. 묶음 글상자의 현재 폭과 본문 줄 간격을 반영한다.
-//! 주석 갱신 2026-12-30 07:48:29 KST. 신규 파일.
+//! 주석 갱신 2026-12-30 15:25:48 KST. 직전 변경 2026-12-30 07:49:16 KST 1401a02fcf106255613fa378a2bf5a639e13eabb.
 //! 2026-12-30 한컴 2020 Hancom PDF 인쇄본과 96 DPI Visual Sweep raw 실루엣(2px 이웃).
 //! 각 입력의 쪽 순서로 Native / fresh WASM 일치율(%)을 기록했다.
 //! widened-group.hwp 전체 1쪽 100.00 / 100.00.
@@ -11,6 +11,9 @@
 //! vertical-scale.hwp 전체 1쪽 100.00 / 100.00.
 //! 전쪽 최저 100.00 / 100.00.
 //! 근거 mydocs/pr/assets/oldest3_20261230/10858/vertical-scale/{native,wasm}/silhouette.tsv.
+//! research-613.hwp 전체 69쪽(한컴 2024 Hancom PDF, `--compat 2022`), 대표 53쪽 100.00 / 100.00
+//! (수정 전 Native 97.18). 전쪽 최저 93.03 / 93.49(31쪽, 2024 인쇄본의 그림 크기 차이).
+//! 근거 mydocs/pr/assets/issue_11055/{native,wasm}/research-613_silhouette.tsv.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -183,4 +186,27 @@ fn paragraph_margin_is_not_extra_line_width() {
 #[test]
 fn a_narrower_paragraph_cannot_invalidate_a_sibling_at_full_width() {
     check_stored_breaks(0, 0, true);
+}
+
+/// 묶음을 늘인 뒤 저장한 줄은 이미 지금 문단 폭에서 나뉘어 있다. 한/글 인쇄본처럼
+/// 그 경계를 지키고 “고용”을 앞 줄로 끌어올리지 않는다.
+#[test]
+fn expanded_group_keeps_rows_already_wrapped_in_the_current_frame() {
+    let doc = DocumentCore::from_bytes(include_bytes!("../../samples/issue8483/research-613.hwp"))
+        .unwrap();
+    let tree = doc.build_page_render_tree(52).unwrap();
+    let mut nodes = Vec::new();
+    collect(&tree.root, &mut nodes);
+    let rows = nodes
+        .iter()
+        .filter(|node| matches!(node.node_type, RenderNodeType::TextBox))
+        .filter_map(|node| textbox_lines(node))
+        .find(|rows| rows.iter().any(|row| row.contains("교육위원회 사무국")))
+        .expect("승인 및 질 관리 글상자");
+    let at = rows
+        .iter()
+        .position(|row| row.contains("교육위원회 사무국"))
+        .unwrap();
+    assert!(rows[at].trim_end().ends_with("매니저"), "{rows:?}");
+    assert_eq!(rows[at + 1].trim(), "고용", "{rows:?}");
 }

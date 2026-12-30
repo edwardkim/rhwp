@@ -1,5 +1,10 @@
 //! 관계형 + 고정형(쪽수). [#9833] 공개문서 두 건의 표 host 줄·중첩 표·쪽 맨 위 TAC 표 저장 형상.
-//! 주석 갱신: 2026-12-06 17:30 KST (처음 작성 2026-12-04, #9900 이 #9922 로 병합된 devel ad9e2efa31 rebase 뒤 측정 갱신)
+//! 주석 갱신: 2026-12-30T23:53:02+09:00 (KST)
+//! 직전 파일 변경 2026-12-08T02:12:45+09:00 (9036ea81b5120f15c750412c7b8444766e2da74b).
+//! A 245쪽 관계형 검사. 2026-12-30 한/글 2020 Print, raw 실루엣 2px, 96 DPI.
+//! ad55562105 단일 쪽 Native 99.64216%, fresh WASM 100.00000%.
+//! 근거 mydocs/tech/investigations/integration_11148_11193_20261230/agri-vertical.md
+//! 이전 주석 갱신: 2026-12-06 17:30 KST (처음 작성 2026-12-04, #9900 이 #9922 로 병합된 devel ad9e2efa31 rebase 뒤 측정 갱신)
 //!
 //! 입력 A: `samples/issue9833/agri_vocational_education_report.hwp` — 공개 보고서
 //! 「농업직업교육체계 개편방안 연구」(1543000-201500047, HWP5, 609쪽). 기준 PDF:
@@ -1132,5 +1137,45 @@ fn report_auto_hanging_bullets_keep_the_source_column() {
                 page + 1
             );
         }
+    }
+}
+
+#[test]
+fn report_vertical_spine_keeps_fixed_space_and_rotated_bracket_advances() {
+    fn visit(node: &RenderNode, runs: &mut Vec<(String, f64)>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            if run.is_vertical {
+                runs.push((run.text.clone(), node.bbox.y + run.baseline));
+            }
+        }
+        for child in &node.children {
+            visit(child, runs);
+        }
+    }
+    let core = open(REPORT);
+    let tree = core.build_page_render_tree(244).expect("책등 인쇄 쪽");
+    let mut runs = Vec::new();
+    visit(&tree.root, &mut runs);
+    let first = runs
+        .iter()
+        .position(|(s, _)| s == "창")
+        .expect("옆 열의 첫 글자");
+    let start = runs.iter().position(|(s, _)| s == "[").expect("책등 괄호");
+    let spine = &runs[start..=start + 9];
+    assert_eq!(
+        spine.iter().map(|r| r.0.as_str()).collect::<String>(),
+        "[\u{2007}○○고등학교\u{2007}]"
+    );
+    // 한컴 2020 Print 96 DPI에서 옆 열 첫 글자와 첫 원의 기준선, 두 원과 한글의 피치.
+    let delta = spine[2].1 - runs[first].1;
+    assert!(
+        (delta - (365.28 - 349.12)).abs() < 1.0,
+        "첫 원까지 {delta}px, {runs:?}"
+    );
+    for pair in spine[2..8].windows(2) {
+        assert!(
+            (pair[1].1 - pair[0].1 - 15.2).abs() < TOLERANCE_PX,
+            "{pair:?}"
+        );
     }
 }

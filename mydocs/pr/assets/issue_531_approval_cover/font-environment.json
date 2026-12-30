@@ -1,0 +1,27 @@
+{
+ "id": "hwp2020-print-562-health",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "맑은 고딕": "Malgun Gothic",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한양해서": "한컴바탕",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "GulimChe",
+  "HCR Batang",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

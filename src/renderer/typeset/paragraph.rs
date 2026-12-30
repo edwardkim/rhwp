@@ -738,7 +738,10 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
     // [#8859] 표 위 틈을 채운 본문 뒤의 흐름은 표 아래에서 이어진다. 조판은 이 표를 host 줄
     // 바로 뒤에 예약했으므로(양수 오프셋 미가산), 실제 표 아래끝은 그 예약 끝보다
     // `오프셋 − host 줄 전진` 만큼 아래다. 틈의 본문이 그보다 짧으면 표 아래끝이 하한이다.
-    let deferred_float_floor = defer_preceding_float
+    let confirmed_gap_span = defer_preceding_float
+        .then(|| placement::deferred_float_confirmed_span(st, paragraphs, para, dpi))
+        .flatten();
+    let deferred_float_floor = (defer_preceding_float && confirmed_gap_span.is_none())
         .then(|| placement::deferred_float_flow_floor(&st.current_items, paragraphs, para, dpi))
         .flatten()
         .map(|extra| st.current_height + extra);
@@ -830,6 +833,10 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
         })
         .unwrap_or(0.0);
     let advance = advance - absorbed_spacing_before;
+    // 표 위 틈에 든 본문은 표 아래끝까지 이미 전진한 흐름을 더 밀지 않는다.
+    let advance = confirmed_gap_span.map_or(advance, |(line_top, float_bottom)| {
+        (line_top + advance).max(float_bottom) - st.current_height
+    });
     if std::env::var("RHWP_DIAG_ADV").is_ok() {
         eprintln!(
             "DIAG_ADV pi={} adv={:.1} total={:.1} h4f={:.1} sb={:.1} sa={:.1} cur={:.1} columns={} page_base={:?} lazy_base={:?} dirty={} trim_before={} stored_successor={:?} stored_guide={:?}",
@@ -1530,6 +1537,7 @@ pub(super) fn try_absorb_rowbreak_guide(
     para: &Paragraph,
     paragraphs: &[Paragraph],
     para_idx: usize,
+    spacing_before: f64,
     dpi: f64,
 ) -> bool {
     match try_absorb_rowbreak_guide_with_storage(
@@ -1538,6 +1546,7 @@ pub(super) fn try_absorb_rowbreak_guide(
         para,
         paragraphs,
         para_idx,
+        spacing_before,
         dpi,
         &crate::storage::Unbounded,
     ) {
@@ -1552,6 +1561,7 @@ pub(super) fn try_absorb_rowbreak_guide_with_storage<S: crate::storage::Storage>
     para: &Paragraph,
     paragraphs: &[Paragraph],
     para_idx: usize,
+    spacing_before: f64,
     dpi: f64,
     storage: &S,
 ) -> Result<bool, S::Error> {
@@ -1579,6 +1589,7 @@ pub(super) fn try_absorb_rowbreak_guide_with_storage<S: crate::storage::Storage>
         paragraphs,
         para_idx,
         st.current_height,
+        spacing_before,
         dpi,
         stored_frame_base,
     ) {

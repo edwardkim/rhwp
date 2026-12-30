@@ -1811,7 +1811,9 @@ impl WebCanvasRenderer {
             0.0,
             &eq.color_str,
             eq.font_size,
-            &|family, glyph| coverage.is_some_and(|fonts| fonts.covers(family, glyph)),
+            &|family, glyph| {
+                coverage.is_some_and(|fonts| fonts.covers_equation_glyph(family, glyph))
+            },
         );
         self.ctx.restore();
     }
@@ -3570,12 +3572,23 @@ impl Renderer for WebCanvasRenderer {
                 2 => draw_line(&self.ctx, ly, 0.5, &[3.0, 3.0]), // 파선
                 3 => {
                     if let Some(dots) = crate::renderer::tab_leader::dot_geometry(
+                        &style.font_family,
                         font_size,
                         leader.start_x,
                         leader_end_x,
                     ) {
                         self.ctx.set_fill_style_str(&stroke_color);
                         for center in dots.centers {
+                            if dots.square {
+                                let size = dots.radius * 2.0;
+                                self.ctx.fill_rect(
+                                    x + center - dots.radius,
+                                    y - dots.rise - dots.radius,
+                                    size,
+                                    size,
+                                );
+                                continue;
+                            }
                             self.ctx.begin_path();
                             let _ = self.ctx.arc(
                                 x + center,
@@ -3684,6 +3697,18 @@ impl WebCanvasRenderer {
         if self.high_quality_images && metafile_print::draw(&self.ctx, data) {
             return;
         }
+        let grid = if self.high_quality_images && data.starts_with(b"<svg") {
+            self.ctx
+                .get_transform()
+                .ok()
+                .filter(|m| m.b() == 0.0 && m.c() == 0.0)
+                .and_then(|m| crate::paint::metafile_print::raster_grid(data, h * m.d()))
+        } else {
+            None
+        };
+        let adjusted = grid.as_deref().map(image_cache::Source::new);
+        let source = adjusted.as_ref().unwrap_or(source);
+        let data = source.bytes();
         let _sampling = self.image_sampling_scope(data, None, w, h);
         if self.high_quality_images
             && self.ctx.image_smoothing_enabled()

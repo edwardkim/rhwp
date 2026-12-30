@@ -1,0 +1,9 @@
+revision	sample	supplied	pages	dots_cap_cup_text_calls	legacy_face_text_calls	legacy_face_text
+base	commands	0	1	9	0	-
+base	slots	0	1	9	0	-
+base	commands	1	1	9	0	-
+base	slots	1	1	9	0	-
+candidate	commands	0	1	3	0	-
+candidate	slots	0	1	0	0	-
+candidate	commands	1	1	9	6	…∩∪…∩∪
+candidate	slots	1	1	9	9	…∩∪…∩∪…∩∪

@@ -1,0 +1,8 @@
+case	sha256	title	section0_sha256	control	differing_zip_members_without_scripts
+105-edited.hwp	0244532b100b77c5dc3762690cb4e10c14c796ba44f9ec460b703ae0e377a5a1	tbl nwno CR	NA	NA	NA
+105-edited.hwpx	b68c484742568483cb108eb663306f1ea8e834a9beafdcd4f4c22363c054db9d	tbl newNum	3c2ca7c7e0de5e7adf33fb7a7db3e354fcd107f881675c48c3858b17e286795d	105-edited-no-phantom.hwpx	version.xml
+105-over.hwp	9033a4715e904ffee2574fa5273f6648ba5994e4b209ea2d6ef99ba582aa02e1	tbl nwno CR	NA	NA	NA
+122-nested-narrow.hwp	e2d37f016699e395bae87228a0318af24fcca327743d7e73bd21715346daf23b	tbl nwno CR	NA	NA	NA
+122-nested-narrow.hwpx	99b288e5902f560eb2c4698ef3ec5626f3dc724a9baaed14cef7ca8ff94e13b7	tbl newNum	6c600edd7adba1cd8f714018f9a4e0ddbae79512c9ef0968f407d11f0436bcdb	122-nested-narrow-no-phantom.hwpx	version.xml
+122-nested-wide.hwp	01b176f62aeb9417df5fd009aa9f9c07d4fc8a6fbe747ec4b5adf971385dc8e0	tbl nwno CR	NA	NA	NA
+122-nested-wide.hwpx	98e7272e9cc3f62162d661a1feefc28b8a1b6631198bb39d7ff7f442d2fb445e	tbl newNum	f8a384d07b70497b2d931b45ef7fc5b016059a351372a359b76c664ea4e4f38a	122-nested-wide-no-phantom.hwpx	version.xml

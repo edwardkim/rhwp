@@ -20,12 +20,16 @@ export function parseSvgImageHeader(bytes: Uint8Array): EncodedImageHeader | nul
   // XML 원문을 바꾸지 않고 검사할 때만 WMF의 제한된 표기를 분리한다.
   // 참조를 URI나 CSS에서 풀거나 임의의 중첩 이미지를 허용하지 않는다.
   let tiles = 0;
+  let bitmaps = 0;
   source = scanSource
     .replace(/<text [^<>]*>/g, tag => tag.replace(/ font-family="[^"]*"/g,
       family => family.replaceAll('&apos;', "'")))
     .replace(/(<tspan x="-?\d+">)&(?:amp|lt|gt);(<\/tspan>)/g, '$1_$2')
     .replace(/<image height="8" href="data:image\/png;base64,([A-Za-z0-9+/=]{1,512})" width="8" x="0" y="0"><\/image>/g,
-      (tag, data: string) => ++tiles <= 64 && isBrushTile(data) ? '<rect></rect>' : tag);
+      (tag, data: string) => ++tiles <= 64 && isBrushTile(data) ? '<rect></rect>' : tag)
+    .replace(/<image clip-path="url\(#clip\d{1,6}\)" height="(\d{1,6})" href="data:image\/png;base64,([A-Za-z0-9+/=]+)" id="elem\d{1,6}" preserveAspectRatio="none" width="(\d{1,6})" x="\d{1,6}" y="\d{1,6}"><\/image>/g,
+      (tag, h: string, data: string, w: string) =>
+        ++bitmaps <= 8 && isChartBitmap(data, Number(w), Number(h)) ? '<rect></rect>' : tag);
   if (/<\?(?!xml\s)/i.test(source)) return null;
   let elements = 0;
   let depth = 0;
@@ -308,15 +312,27 @@ function finiteSvgDimension(value: number): number | null {
   return Number.isFinite(value) && value > 0 && value <= 0xffffffff ? value : null;
 }
 
-// Rust image_header/svg.rs와 같은 8×8 RGB IHDR, 단일 IDAT 및 IEND만 받는다.
+// Rust image_header/svg.rs와 동일하게 WMF 무늬와 잘라낸 차트의 단일 IDAT만 받는다.
 function isBrushTile(data: string): boolean {
-  if (!data.startsWith('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSnc')) return false;
+  return data.startsWith('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSnc') && singlePng(data, 8, 8, 2);
+}
+
+function isChartBitmap(data: string, width: number, height: number): boolean {
+  return width > 0 && width <= 512 && height > 0 && height <= 512 && data.length <= 524288
+    && singlePng(data, width, height, 6);
+}
+
+function singlePng(data: string, width: number, height: number, colorType: number): boolean {
+  if (data.length % 4 !== 0) return false;
   try {
     const bytes = atob(data);
-    return bytes.length > 57 && bytes.slice(37, 41) === 'IDAT'
-      && bytes.endsWith('\x00\x00\x00\x00IEND\xaeB\x60\x82')
-      && bytes.slice(33, 35) === '\x00\x00'
-      && bytes.charCodeAt(35) * 256 + bytes.charCodeAt(36) === bytes.length - 57;
+    const u32 = (i: number) => bytes.charCodeAt(i) * 0x1000000 + bytes.charCodeAt(i + 1) * 65536
+      + bytes.charCodeAt(i + 2) * 256 + bytes.charCodeAt(i + 3);
+    return bytes.length > 57 && bytes.startsWith('\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR')
+      && u32(16) === width && u32(20) === height && bytes.charCodeAt(24) === 8
+      && bytes.charCodeAt(25) === colorType && bytes.slice(26, 29) === '\x00\x00\x00'
+      && bytes.slice(37, 41) === 'IDAT' && u32(33) === bytes.length - 57
+      && bytes.endsWith('\x00\x00\x00\x00IEND\xaeB\x60\x82');
   } catch {
     return false;
   }

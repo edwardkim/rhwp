@@ -36,6 +36,51 @@ pub(crate) fn aligned_image_fill_rect(
     (image_x, image_y, width, height)
 }
 
+/// 오른쪽과 아래쪽을 함께 자른 JPEG 의 자르기 좌표가 픽셀당 75 HWPUNIT 축임을 확인한다.
+///
+/// 원점에서 시작한 끝점은 그림 전체의 끝일 수도 자른 경계일 수도 있다. 파일에 적힌 해상도의
+/// 단위로는 창이 그림 밖으로 나가고, 두 축의 배율도 서로 달라 한 축도 전체 끝이 아니며,
+/// 75 HWPUNIT 으로는 창이 그림 안에 들면 그 단위만 남는다(한/글 2020: 상장 리츠 육성 보도자료
+/// 4쪽 1600×1101px·150dpi JPEG, 끝점 100035×62019 — 폭 0.834배·높이 0.751배만 인쇄된다).
+fn pixel_unit_crop_extent(data: &[u8], crop: (i32, i32, i32, i32)) -> Option<(u32, u32)> {
+    const PIXEL_UNIT: f64 = 75.0;
+    let (left, top, right, bottom) = crop;
+    if left != 0 || top != 0 {
+        return None;
+    }
+    let (density_x, density_y) = jfif_density_dpi(data)?;
+    let (width, height) = super::svg::parse_image_dimensions(data)?;
+    let (right, bottom) = (f64::from(right), f64::from(bottom));
+    let (width_px, height_px) = (f64::from(width), f64::from(height));
+    // 파일 해상도 단위로 읽은 끝점(px). 1px 는 저장 반올림이다.
+    let outside_at_density = right * density_x / 7200.0 > width_px + 1.0
+        || bottom * density_y / 7200.0 > height_px + 1.0;
+    // 전체 끝이면 두 축의 HWPUNIT/px 배율이 같다. 짧은 쪽 끝점을 1px 넘게 옮겨야 같아지면
+    // 적어도 한 축은 자른 경계다.
+    let shared_unit = (right / width_px).max(bottom / height_px);
+    let unequal_axes =
+        width_px - right / shared_unit > 1.0 || height_px - bottom / shared_unit > 1.0;
+    let inside_at_pixel_unit = right / PIXEL_UNIT <= width_px && bottom / PIXEL_UNIT <= height_px;
+    (outside_at_density && unequal_axes && inside_at_pixel_unit)
+        .then(|| width.checked_mul(75).zip(height.checked_mul(75)))
+        .flatten()
+}
+
+/// JFIF APP0 이 물리 단위로 적은 가로·세로 해상도(dpi).
+fn jfif_density_dpi(data: &[u8]) -> Option<(f64, f64)> {
+    let header = data.get(..18)?;
+    if !header.starts_with(&[0xFF, 0xD8, 0xFF, 0xE0]) || &header[6..11] != b"JFIF\0" {
+        return None;
+    }
+    let per_inch = match header[13] {
+        1 => 1.0,
+        2 => 2.54,
+        _ => return None,
+    };
+    let axis = |at: usize| f64::from(u16::from_be_bytes([header[at], header[at + 1]])) * per_inch;
+    Some((axis(14), axis(16))).filter(|(x, y)| *x > 0.0 && *y > 0.0)
+}
+
 /// 전체 크기가 저장되지 않은 비트맵의 자르기 좌표계를 확정한다.
 /// GIF와 밀도 정보가 없는 BMP의 실제 픽셀 좌표는 픽셀당 75 HWPUNIT을 쓴다.
 /// 명시된 원본 크기와 별도 물리 해상도는 우선한다.
@@ -55,6 +100,10 @@ pub(crate) fn normalize_bitmap_crop(image: &mut ImageNode) {
     let Some(data) = image.data.as_deref() else {
         return;
     };
+    if let Some((width, height)) = pixel_unit_crop_extent(data, (left, top, right, bottom)) {
+        image.original_size_hu = Some((width, height));
+        return;
+    }
     let is_gif = data.starts_with(b"GIF87a") || data.starts_with(b"GIF89a");
     let has_default_bmp_density = data.starts_with(b"BM")
         && data

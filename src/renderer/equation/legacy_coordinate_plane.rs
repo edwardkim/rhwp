@@ -39,6 +39,12 @@ fn cjk_letter(character: char) -> bool {
     character.is_alphabetic() && super::text_has_cjk(&character.to_string())
 }
 
+// 빈 버전 HYhwpEQ의 한컴 2020 Print에서 네 명령은 서로 다른 Type3
+// 글꼴로 찍혀도 모두 1000/1000em이다. 논리 전진만 CHAR 평면에 반영한다.
+fn command_advance(character: char) -> Option<f64> {
+    matches!(character, '⋯' | '…' | '∩' | '∪').then_some(9.0 / 2.0)
+}
+
 fn advance(character: char) -> Option<f64> {
     match character {
         'A'..='Z' => Some(UPPER[character as usize - 'A' as usize]),
@@ -48,7 +54,7 @@ fn advance(character: char) -> Option<f64> {
         '%' | '△' | '․' | '=' | '+' | '-' => Some(9.0 / 2.0),
         '/' => Some(9.0 / 4.0),
         c if cjk_letter(c) => Some(9.0 / 2.0),
-        _ => None,
+        _ => command_advance(character),
     }
 }
 
@@ -107,6 +113,16 @@ fn inspect(
                 width += advance(character)?;
             }
             *count += characters;
+            Some(width)
+        }
+        LayoutKind::MathSymbol(text) => {
+            let mut chars = text.chars();
+            let width = command_advance(chars.next()?)?;
+            if chars.next().is_some() {
+                return None;
+            }
+            observe_line(value.font_size, y + value.baseline, frame)?;
+            *count += 1;
             Some(width)
         }
         LayoutKind::Text(text) if !text.is_empty() && text.chars().all(cjk_letter) => {
@@ -199,6 +215,12 @@ fn place_plan(
             run.width = end;
             end
         }
+        LayoutKind::MathSymbol(text) => {
+            let (character, x) = positions.next().expect("대조한 수학 기호");
+            debug_assert_eq!(text.chars().next(), Some(character));
+            value.x = (1.0 + x) * scale;
+            command_advance(character).expect("대조한 기호 전진") * scale
+        }
         LayoutKind::Text(text) => {
             let mut offsets = Vec::with_capacity(text.chars().count());
             let mut end = 0.0;
@@ -227,13 +249,13 @@ fn place_plan(
             let mut end: f64 = 0.0;
             for child in children {
                 place_plan(child, positions, scale);
-                end = end.max(child.width);
+                end = end.max(child.x + child.width);
             }
             end
         }
         LayoutKind::FontStyle { body, .. } => {
             place_plan(body, positions, scale);
-            body.width
+            body.x + body.width
         }
         LayoutKind::Empty => 0.0,
         _ => unreachable!("대조한 단일 글줄의 표시 트리"),
@@ -243,7 +265,7 @@ fn place_plan(
 fn displayed_characters(value: &LayoutBox, out: &mut Vec<char>) {
     match &value.kind {
         LayoutKind::HancomGlyphs(run) => out.extend(run.glyphs.chars()),
-        LayoutKind::Text(text) => out.extend(text.chars()),
+        LayoutKind::Text(text) | LayoutKind::MathSymbol(text) => out.extend(text.chars()),
         LayoutKind::Row(children) => {
             for child in children {
                 displayed_characters(child, out);
@@ -278,6 +300,44 @@ pub(super) fn project(node: &EqNode, value: &mut LayoutBox, width: f64) -> bool 
     place_plan(value, &mut plan.glyphs.into_iter(), scale);
     value.width = width;
     true
+}
+
+/// 글자마다 제 원점을 갖거나 폭으로 자리를 정하는 표시만 가로로 옮길 수 있다.
+/// 괄호·근호·행렬처럼 획 모양이 폭과 묶인 표시는 자연 배치를 그대로 둔다.
+fn scales_horizontally(value: &LayoutBox, fractions: &mut usize) -> bool {
+    match &value.kind {
+        LayoutKind::HancomGlyphs(_)
+        | LayoutKind::Text(_)
+        | LayoutKind::Number(_)
+        | LayoutKind::Symbol(_)
+        | LayoutKind::MathSymbol(_)
+        | LayoutKind::Space(_)
+        | LayoutKind::Empty => true,
+        // 두 글줄 분수를 감싼 괄호는 글리프를 따로 늘여 그린다. 한글 2020 인쇄는 이런 수식을
+        // 선언 폭이 좁아도 자연 폭 그대로 둔다(`hwp3-sample16-hwp5-2022.hwp` 6쪽).
+        LayoutKind::FontGlyph { paint, .. } => paint.is_none_or(|paint| paint.scale_x == 1.0),
+        LayoutKind::Row(items) => items
+            .iter()
+            .all(|item| scales_horizontally(item, fractions)),
+        LayoutKind::Fraction { numer, denom, .. } => {
+            *fractions += 1;
+            scales_horizontally(numer, fractions) && scales_horizontally(denom, fractions)
+        }
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => {
+            scales_horizontally(body, fractions)
+        }
+        _ => false,
+    }
+}
+
+/// 한 글줄 평면(`project`)에 들지 않는 옛 분수식도 저장 선언 폭에 가로로 맞춘다.
+/// 한글 2020 인쇄(문서 #759 35쪽, 12pt 분수식 5개)는 분수선·글자 원점이 모두
+/// 선언 폭 / 자연 폭의 비율로 줄고 글자 크기는 그대로다.
+pub(super) fn project_fractions(value: &mut LayoutBox, width: f64) {
+    let mut fractions = 0;
+    if scales_horizontally(value, &mut fractions) && fractions > 0 {
+        project_implicit_rows(value, width);
+    }
 }
 
 /// 선택 문자열을 생략한 수식의 글줄과 첨자가 같은 선언 폭을 사용한다.

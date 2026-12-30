@@ -3,6 +3,7 @@ import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
 import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
+import { TEXT_SYMBOL_FONT_FAMILY } from '../core/text-symbol-font.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
 import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
 import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../core/enclosed-pua.ts';
@@ -897,6 +898,11 @@ export class CanvasKitLayerRenderer {
       ...(fontNames ?? []),
       ...(fontNames ?? []).flatMap(name => projectedSubstituteTargets(name).map(target => target.face)),
     ];
+    // 일반 텍스트 재생 시 주 글꼴에 없는 기호를 찾을 수 있도록, 이미 감지한
+    // 보조 글꼴만 함께 준비한다. 없더라도 필수 글꼴로 요구하지 않는다.
+    if (candidateNames.some(name => ordinaryTextFontFamilies(name).includes(TEXT_SYMBOL_FONT_FAMILY))) {
+      candidateNames.push(TEXT_SYMBOL_FONT_FAMILY);
+    }
     const requestedAliases = new Set(candidateNames.map(normalizedFontFamily));
     const requestedRecords = getLocalFontRecords({ includeRegistered: true }).filter(record =>
       record.aliases.some(alias => requestedAliases.has(normalizedFontFamily(alias))),
@@ -5022,6 +5028,15 @@ export class CanvasKitLayerRenderer {
 
   private preparedLocalFamily(family: string, style?: LayerTextStyle): CanvasKitLocalTypeface | null {
     const candidates = this.preparedLocalTypefaces(family, style);
+    // 브라우저에서 계열명 하나에 일반·굵은 face가 함께 있으면 이름만으로는
+    // 확정되지 않는다. 다음 대체 계열로 넘기기 전에 준비된 원본의 스타일을 확인한다.
+    if (!hasHostFontProvider()) {
+      const key = normalizedFontFamily(family);
+      return closestLocalFontStyle(candidates[0] ?? null,
+        [...this.localTypefaces.values()].filter(candidate =>
+          candidate.record?.aliases.some(alias => normalizedFontFamily(alias) === key)),
+        style?.bold === true, style?.italic === true);
+    }
     if (candidates.length === 0) return null;
     return candidates.length === 1 ? candidates[0] : { ...candidates[0],
       paragraphTypefaces: candidates.map(candidate => candidate.typeface) };
@@ -5044,13 +5059,7 @@ export class CanvasKitLayerRenderer {
     }
     const key = normalizedFontFamily(fontFamily);
     if (!key) return null;
-    let local = this.preparedLocalFamily(primaryFontFamily(fontFamily), style);
-    if (!hasHostFontProvider()) {
-      local = closestLocalFontStyle(local,
-        [...this.localTypefaces.values()].filter(candidate =>
-          candidate.record?.aliases.some(alias => normalizedFontFamily(alias) === key)),
-        style?.bold === true, style?.italic === true);
-    }
+    const local = this.preparedLocalFamily(primaryFontFamily(fontFamily), style);
     const bundled = this.findBundledTypeface(key, style);
     if (key === normalizedFontFamily(OLD_HANGUL_FONT_FAMILY)) {
       return [this.oldHangulTypeface, local, bundled]
@@ -6005,7 +6014,9 @@ export class CanvasKitLayerRenderer {
     gradient: LayerGradientFill | undefined,
     bounds: LayerBounds,
   ): unknown | null {
-    const colors = gradient?.colors;
+    const ramp = gradient?.gradientType === 1 ? gradient.linearRamp : undefined;
+    const colors = ramp?.colors ?? gradient?.colors;
+    const stops = ramp?.positions ?? gradient?.positions;
     if (!gradient || !Array.isArray(colors) || colors.length < 2) {
       return null;
     }
@@ -6015,8 +6026,8 @@ export class CanvasKitLayerRenderer {
       return [r / 255, g / 255, b / 255, a];
     });
     const positions = colors.map((_, index) => {
-      const raw = index < (gradient.positions?.length ?? 0)
-        ? gradient.positions?.[index]
+      const raw = index < (stops?.length ?? 0)
+        ? stops?.[index]
         : index / lastIndex;
       return Math.max(0, Math.min(1, Number.isFinite(raw) ? (raw as number) : index / lastIndex));
     });
@@ -6076,7 +6087,7 @@ export class CanvasKitLayerRenderer {
         this.canvasKit.TileMode.Clamp,
       ) ?? null;
     }
-    const [x0, y0, x1, y1] = shapeGradientLinearCoords(gradient.angle ?? 0, bounds);
+    const [x0, y0, x1, y1] = ramp?.axis ?? shapeGradientLinearCoords(gradient.angle ?? 0, bounds);
     return shaderApi.MakeLinearGradient?.(
       [x0, y0],
       [x1, y1],

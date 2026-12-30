@@ -236,9 +236,12 @@ pub(crate) fn source_fallback_glyph(
 }
 
 const HANCOM_EQN_FAMILY: &str = "HancomEQN";
+/// 구형 수식의 원 face. 빼기 기호를 공개 코드 '-'에 둔다.
+pub(crate) const LEGACY_FAMILY: &str = super::legacy_glyphs::FONT_FAMILY;
 
+/// 없을 때 공개 글꼴로 대체하는 원 수식 face의 이름. 다른 이름이면 `None`이다.
 pub(crate) fn source_family(name: &str) -> Option<&'static str> {
-    [FONT_FAMILY, HANCOM_EQN_FAMILY]
+    [FONT_FAMILY, HANCOM_EQN_FAMILY, LEGACY_FAMILY]
         .into_iter()
         .find(|family| family.eq_ignore_ascii_case(name))
 }
@@ -330,14 +333,12 @@ pub(crate) struct SourceGlyphFallback {
 pub(crate) enum FontGlyphFallback {
     /// 글리프 런과 같은 의미 문자(`%` 등).
     Semantic(SourceGlyphFallback),
-    /// 의미 문자가 없는 관계 화살표 조각의 공개 윤곽. 좌표는 상자 기준이고 가로 배율을 적용하기 전이다.
+    /// 구형 빼기 기호 또는 관계 화살표 조각의 공통 윤곽. 좌표는 상자 기준이고 가로 배율을 적용하기 전이다.
     Outline(Vec<super::GlyphOutlineCommand>),
 }
 
-/// 낱 글리프 상자가 원 수식 face의 PUA 한 글자를 그리는데 원 face가 그 글리프를 갖지 않으면 대신 그릴 것.
-/// 의미 문자가 있으면 글리프 런과 같은 판정(`semantic_fallback_glyph`)의 문자를, 없으면 HYhwpEQ 관계 화살표
-/// 조각의 공개 윤곽을 돌려준다. 글꼴 목록의 첫 family가 원 수식 face가 아니거나, 글자가 하나가 아니거나,
-/// 원 face가 글리프를 갖거나, 둘 다 없으면 `None`이고 상자를 원래대로 그린다. SVG·Canvas·Native가 같은 판정을 쓴다.
+/// 원 수식 face의 낱글자가 없을 때 구형 빼기 기호와 관계 화살표 조각은 윤곽으로,
+/// 나머지는 글리프 런과 같은 의미 문자로 대체한다. SVG·Canvas·Native가 같은 판정을 쓴다.
 pub(crate) fn font_glyph_source_fallback(
     font_family: &str,
     text: &str,
@@ -356,6 +357,11 @@ pub(crate) fn font_glyph_source_fallback(
         return None;
     };
     // 대체할 것이 있는 글자만 원 face 포함 여부를 묻는다. Native는 이 조회마다 원 face 후보를 만든다.
+    if family == LEGACY_FAMILY && glyph == '-' {
+        return (!source_covers(family, glyph)).then(|| {
+            FontGlyphFallback::Outline(super::legacy_symbol_ink::minus(font_size, baseline))
+        });
+    }
     if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
         return (!source_covers(family, glyph)).then_some(FontGlyphFallback::Semantic(
             SourceGlyphFallback {

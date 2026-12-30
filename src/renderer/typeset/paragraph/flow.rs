@@ -131,6 +131,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         para,
         paragraphs,
         para_idx,
+        fmt.spacing_before,
         dpi,
         storage,
     )? {

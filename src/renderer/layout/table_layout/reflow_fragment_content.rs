@@ -295,7 +295,16 @@ impl LayoutEngine {
             } else {
                 0.0
             };
-            height += before + line.max(object) + after;
+            let line_below = owns_end
+                && crate::renderer::reflow_float_host_line::cell_host_line_follows_table(
+                    para, styles, self.dpi,
+                );
+            let occupied = if line_below {
+                object + line
+            } else {
+                line.max(object)
+            };
+            height += before + occupied + after;
         }
         Some(height)
     }

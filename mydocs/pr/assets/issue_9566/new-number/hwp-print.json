@@ -1,0 +1,152 @@
+{
+  "cases": [
+    {
+      "input": "base-body.hwp",
+      "input_sha256": "8f584d230e06cdb286a6f7d94625bff44e154cd0852703f49c2802458883c327",
+      "pdf": "base-body-hwp-2020.pdf",
+      "pdf_sha256": "b2d3b341ac6ac0111b1288a57ea670c9779049d8dab86e60de5219cd52b744b6",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f2c04968-62fc-49f7-afcf-65ce136f16e0",
+        "print_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 130611,
+          "job_id": "f2c04968-62fc-49f7-afcf-65ce136f16e0"
+        },
+        "download_result": {
+          "engine": "2020",
+          "job_id": "f2c04968-62fc-49f7-afcf-65ce136f16e0",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "size": 130611,
+          "sha256": "b2d3b341ac6ac0111b1288a57ea670c9779049d8dab86e60de5219cd52b744b6",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다."
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    },
+    {
+      "input": "base-cell11-top.hwp",
+      "input_sha256": "499f1af0a31649d57858b920d6f48efdd9e527242ea623941cc2aecd3d9054aa",
+      "pdf": "base-cell11-top-hwp-2020.pdf",
+      "pdf_sha256": "d76a947a45c1eb9f5e74584995f34c5bd53047ca0b22961701b42ebbb59be6b4",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "2b47908e-72ac-42e4-b9f6-d168cfb87c19",
+        "print_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 3,
+          "input_preprocess": "scripts_disabled",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 128239,
+          "job_id": "2b47908e-72ac-42e4-b9f6-d168cfb87c19"
+        },
+        "download_result": {
+          "engine": "2020",
+          "job_id": "2b47908e-72ac-42e4-b9f6-d168cfb87c19",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 3,
+          "input_preprocess": "scripts_disabled",
+          "size": 128239,
+          "sha256": "d76a947a45c1eb9f5e74584995f34c5bd53047ca0b22961701b42ebbb59be6b4",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다."
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    },
+    {
+      "input": "candidate-body.hwp",
+      "input_sha256": "d07f3c41cfd3682cd7ce36e9791ec4854f2f3784fbce42f958e777b3d11f50e3",
+      "pdf": "candidate-body-hwp-2020.pdf",
+      "pdf_sha256": "6a2b595ee41175c4cdee0b9976bf0a0341480e6b24378c7dd7e0d54144c806f8",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "51edf5b7-3645-4ba5-b970-048f3c654635",
+        "print_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 130582,
+          "job_id": "51edf5b7-3645-4ba5-b970-048f3c654635"
+        },
+        "download_result": {
+          "engine": "2020",
+          "job_id": "51edf5b7-3645-4ba5-b970-048f3c654635",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "size": 130582,
+          "sha256": "6a2b595ee41175c4cdee0b9976bf0a0341480e6b24378c7dd7e0d54144c806f8",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다."
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    },
+    {
+      "input": "candidate-cell11-top.hwp",
+      "input_sha256": "ed9d9def2a86e4a30d826f4dd9750322fdb6d3bcae4daf3acce8a0fb1ce8dbc9",
+      "pdf": "candidate-cell11-top-hwp-2020.pdf",
+      "pdf_sha256": "53e862f58cc38192ed01149d1ecdcccd6b1b1feb42d8b5805a5cd908eb313040",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "422fa8b2-60c4-4b09-af94-162a5fe5d85c",
+        "print_result": {
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 127622,
+          "job_id": "422fa8b2-60c4-4b09-af94-162a5fe5d85c"
+        },
+        "download_result": {
+          "engine": "2020",
+          "job_id": "422fa8b2-60c4-4b09-af94-162a5fe5d85c",
+          "hancom_version": "11.0.0.9172",
+          "pdf_print_method": 0,
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_page_count": 2,
+          "input_preprocess": "scripts_disabled",
+          "size": 127622,
+          "sha256": "53e862f58cc38192ed01149d1ecdcccd6b1b1feb42d8b5805a5cd908eb313040",
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다."
+        },
+        "request_options": {
+          "timeout_seconds": 1800
+        }
+      }
+    }
+  ]
+}

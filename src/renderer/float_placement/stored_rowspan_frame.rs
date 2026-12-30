@@ -1,6 +1,7 @@
 //! 저장 글줄과 병합 셀의 물리 높이 제약으로 닫힌 표의 행.
 
 use crate::model::control::Control;
+use crate::model::paragraph::Paragraph;
 use crate::model::shape::{SizeCriterion, VertAlign};
 use crate::model::style::{BorderLineType, CenterLine, HeadType};
 use crate::model::table::{Cell, Table};
@@ -131,6 +132,35 @@ pub(super) fn closed_row_heights(table: &Table) -> Option<Vec<i32>> {
 /// boundaries, including zero-height rows. Accept the result only when the
 /// complete grid closes at the declared table height within HU rounding.
 pub(crate) fn closed_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
+    sparse_text_rows_at_height(table, table.common.height)
+        .or_else(|| padded_sparse_text_rows(table))
+}
+
+/// 칸 여백을 편집한 뒤에도 종전 본체 높이가 남아 있는 문서.
+fn padded_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
+    if !table.common.treat_as_char
+        || table.cell_spacing != 0
+        || table.common.size_protect
+        || table.common.height == 0
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let mut padded = table.cells.iter().filter_map(|cell| {
+        let pad = cell.effective_vertical_padding_hu(&table.padding);
+        (pad > 0).then_some(pad)
+    });
+    let delta = u32::try_from(padded.next()?).ok()?;
+    if padded.next().is_some() {
+        return None;
+    }
+    let total = table.common.height.checked_add(delta)?;
+    sparse_text_rows_at_height(table, total)
+        .or_else(|| sparse_text_rows_at_height(table, total.checked_sub(1)?))
+}
+
+/// 저장된 본체 또는 본체를 단독으로 담은 줄의 높이와 칸 경계를 대조한다.
+pub(crate) fn sparse_text_rows_at_height(table: &Table, height: u32) -> Option<Vec<i32>> {
     let row_count = usize::from(table.row_count);
     if !table.common.treat_as_char
         || table.cell_spacing != 0
@@ -169,7 +199,7 @@ pub(crate) fn closed_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
     {
         return None;
     }
-    let target = f64::from(i32::try_from(table.common.height).ok()?);
+    let target = f64::from(i32::try_from(height).ok()?);
     let remainder = target - rows.iter().sum::<f64>();
     if !(0.0..=1.0).contains(&remainder) {
         return None;
@@ -273,7 +303,8 @@ fn picture_cell_end(cell: &Cell) -> Option<i32> {
         .paragraphs
         .iter()
         .enumerate()
-        .flat_map(|(index, para)| para.controls.iter().map(move |control| (index, control)));
+        .flat_map(|(index, para)| para.controls.iter().map(move |control| (index, control)))
+        .filter(|(index, control)| !line_holds_inline_picture(&cell.paragraphs[*index], control));
     let Some((index, control)) = controls.next() else {
         return Some(text_end);
     };
@@ -318,6 +349,22 @@ fn picture_cell_end(cell: &Cell) -> Option<i32> {
     }
     let shared = super::stored_cell_flow_picture_frame(&cell.paragraphs, index, picture, true)?;
     Some(text_end.max(flow_end).max(shared.bottom_hu))
+}
+
+/// 글자처럼 놓인 그림 하나를 저장 줄이 온전히 담으면 그 줄의 끝이 그림의 끝이다.
+fn line_holds_inline_picture(para: &Paragraph, control: &Control) -> bool {
+    let (Control::Picture(picture), [_], [line]) =
+        (control, para.controls.as_slice(), para.line_segs.as_slice())
+    else {
+        return false;
+    };
+    picture.common.treat_as_char
+        && picture.caption.is_none()
+        && picture.shape_attr.rotation_angle.rem_euclid(360) == 0
+        && i64::from(line.line_height)
+            >= i64::from(picture.common.height)
+                + i64::from(picture.common.margin.top)
+                + i64::from(picture.common.margin.bottom)
 }
 
 /// 병합 칸이 가린 경계에 빈 칸의 같은 세로선만 남으면 안쪽 행 분배는

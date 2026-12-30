@@ -2164,9 +2164,12 @@ fn write_clamped_tab_leaders(buf: &mut String, run: &TextRunNode) -> bool {
             leader.start_x, end_x, leader.fill_type
         );
         if leader.fill_type == 3 {
-            if let Some(dots) =
-                crate::renderer::tab_leader::dot_geometry(font_size, leader.start_x, end_x)
-            {
+            if let Some(dots) = crate::renderer::tab_leader::dot_geometry(
+                &run.style.font_family,
+                font_size,
+                leader.start_x,
+                end_x,
+            ) {
                 let _ = write!(buf, ",\"dotRadius\":{:.6},\"dotCenters\":[", dots.radius);
                 for (index, center) in dots.centers.iter().enumerate() {
                     if index != 0 {
@@ -3301,6 +3304,46 @@ fn write_gradient(buf: &mut String, gradient: &GradientFillInfo, bbox: BoundingB
         let _ = write!(buf, "{:.3}", position);
     }
     buf.push(']');
+    // 원본 스톱은 보존하고 CanvasKit에는 Native·Canvas와 같은 물리 축과 중심 기준
+    // 색을 전달한다. 두 방향의 불연속 스톱은 병합하거나 순서를 바꾸면 안 된다.
+    if gradient.gradient_type == 1
+        && gradient.colors.len() >= 2
+        && bbox.width > 0.0
+        && bbox.height > 0.0
+    {
+        let (x0, y0, x1, y1) = crate::renderer::linear_gradient_axis_for_fill(
+            gradient,
+            bbox.x,
+            bbox.y,
+            bbox.width,
+            bbox.height,
+        );
+        let (colors, positions) = crate::renderer::linear_gradient_color_stops(
+            gradient,
+            bbox.x,
+            bbox.y,
+            bbox.width,
+            bbox.height,
+        );
+        let _ = write!(
+            buf,
+            r#","linearRamp":{{"axis":[{x0:.6},{y0:.6},{x1:.6},{y1:.6}],"colors":["#
+        );
+        for (idx, color) in colors.iter().enumerate() {
+            if idx > 0 {
+                buf.push(',');
+            }
+            buf.push_str(&json_escape(&color_ref_to_css(*color)));
+        }
+        buf.push_str(r#"],"positions":["#);
+        for (idx, position) in positions.iter().enumerate() {
+            if idx > 0 {
+                buf.push(',');
+            }
+            let _ = write!(buf, "{position:.9}");
+        }
+        buf.push_str("]}");
+    }
     if let Some((cx, cy)) = crate::renderer::gradient_geometry::conical_center(
         gradient,
         (bbox.x, bbox.y, bbox.width, bbox.height),

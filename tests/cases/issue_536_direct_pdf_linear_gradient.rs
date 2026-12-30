@@ -1,5 +1,5 @@
 //! 관계형·고정형: 합성 gradient의 벡터 shading·색상 관계와 거부 경계를 검사한다.
-//! 주석 갱신: 2026-11-06T12:48:21+09:00; 직전 파일 커밋: 2026-10-17T12:38:33+09:00 (7bc5f1827f1b9285fd2e85ad9dc77b4dcb2aa5b6).
+//! 주석 갱신: 2026-12-31T03:06:52+09:00 / 직전 파일 변경: 2026-11-06T18:07:13+09:00 (8829dd8f3947d2b9a3525ded8919370fa19dae94).
 //! 합성 알고리즘 계약이며 실물 문서의 절대 조판 좌표나 raw 시각 측정값은 비해당이다.
 //! P81은 type 2만 별도 원형 계약으로 열고 근사·SkSL type과 pattern 거부는 유지한다.
 
@@ -299,4 +299,43 @@ fn native_linear_gradient_keeps_the_first_color_at_the_source_center() {
             assert!(red_dominates(20), "the first color remains at the center");
         }
     }
+}
+
+#[test]
+fn canvas_kit_receives_the_print_axis_and_both_sides_of_a_linear_fill() {
+    let layer_gradient = |center_y| {
+        let mut source = gradient(0);
+        source.center_y = center_y;
+        let page = tree("rectangle", source, bounds());
+        let payload: serde_json::Value = serde_json::from_str(&page.to_json()).unwrap();
+        payload["root"]["ops"][0]["gradient"].clone()
+    };
+    // 80×24 사각형에서 각도 0의 축은 아래에서 위로 향한다.
+    // 중심의 양쪽을 보존하면서 원본(편집용) 색과 위치는 바꾸지 않는다.
+    let centered = layer_gradient(50);
+    assert_eq!(
+        centered["colors"],
+        serde_json::json!(["#ff0000", "#0000ff"])
+    );
+    assert_eq!(centered["positions"], serde_json::json!([0.0, 1.0]));
+    let ramp = &centered["linearRamp"];
+    assert_eq!(ramp["axis"], serde_json::json!([48.0, 32.0, 48.0, 8.0]));
+    assert_eq!(ramp["positions"], serde_json::json!([0.0, 0.5, 0.5, 1.0]));
+    assert_eq!(
+        ramp["colors"],
+        serde_json::json!(["#0000ff", "#ff0000", "#ff0000", "#0000ff"])
+    );
+    let offset = layer_gradient(40);
+    let short = &offset["linearRamp"];
+    assert_eq!(short["positions"], serde_json::json!([0.0, 0.6, 0.6, 1.0]));
+    assert_eq!(short["colors"][3], "#5500aa");
+    let top = layer_gradient(0);
+    assert_eq!(
+        top["linearRamp"]["colors"],
+        serde_json::json!(["#0000ff", "#ff0000"])
+    );
+    assert_eq!(
+        top["linearRamp"]["positions"],
+        serde_json::json!([0.0, 1.0])
+    );
 }

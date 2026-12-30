@@ -1,0 +1,21 @@
+{
+  "id": "research-613-hancom-2024-print",
+  "preserveSourceMetrics": true,
+  "replaceSourceMetricsFor": [
+    "-윤고딕110",
+    "-윤고딕120",
+    "-윤고딕130",
+    "-윤고딕140",
+    "-윤고딕150"
+  ],
+  "substitutions": {
+    "-윤고딕110": "Haansoft Batang",
+    "-윤고딕120": "Haansoft Batang",
+    "-윤고딕130": "Haansoft Batang",
+    "-윤고딕140": "Haansoft Batang",
+    "-윤고딕150": "Haansoft Batang"
+  },
+  "trueTypeFaces": [
+    "Haansoft Batang"
+  ]
+}

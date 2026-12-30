@@ -1,0 +1,81 @@
+{
+  "key": "base-body",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "464c6b707e98afdf3d19e699a5230deacba6e7023cac3e599a1c15e539ff5aa7",
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 48.9434
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false
+  },
+  "provenance": {
+    "comparison_profile": "print",
+    "raster_backend": "wasm-canvas2d",
+    "hwp": {
+      "name": "base-body.hwpx",
+      "sha256": "6552f5ea877e116c63131efbb8b2afae7a8ce7d760d97a5ea59e33cc78c333f9"
+    },
+    "pdf": {
+      "name": "base-body-hwpx-2020.pdf",
+      "sha256": "5e76a001f676ab5b2df572f9e2d0a7fe9ab4ebf5a1eb507f77de7e0aab8d25cd"
+    },
+    "rhwp_binary": {
+      "name": "rhwp",
+      "sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "c121b5356094bf7391bcfb44bf9f2f95ad1120108ebd7244306ad6916e4d2f81"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree",
+      "build_head": "0e98fc0af74fd417d00f1b74cc13b55ad27eee53"
+    },
+    "sweep_script_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b"
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "pdf_png": "hancom/base-body/pdf-001.png",
+      "rhwp_sha256": "20f79395d250f520be4bbae76998b93318f9a19e633e20a164138ae21256de3b",
+      "rhwp_png": "wasm/base-body/rhwp_001.png"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "ae938c56e2cab4d3e3900494144b567bca627f5b21bd24b54f9854328dd21090",
+      "pdf_png": "hancom/base-body/pdf-002.png",
+      "rhwp_sha256": "ca7ffdbeacc98848b93655fbddb7fb59b798b561f685e88c9ba0ac5472eae1b2",
+      "rhwp_png": "wasm/base-body/rhwp_002.png"
+    }
+  ]
+}

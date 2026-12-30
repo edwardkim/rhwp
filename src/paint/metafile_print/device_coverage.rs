@@ -10,6 +10,7 @@ pub(super) fn prepare(data: &[u8], frame: Frame, viewport: (f64, f64)) -> Option
     let parsed = roxmltree::Document::parse(source).ok()?;
     let root = parsed.root_element();
     let mut edits = Vec::new();
+    let grids = super::grid::lines(root);
     for node in root.children().filter(|n| n.is_element()) {
         if node.attribute("fill") != Some("none")
             || node.attribute("stroke-dasharray") != Some("none")
@@ -42,7 +43,11 @@ pub(super) fn prepare(data: &[u8], frame: Frame, viewport: (f64, f64)) -> Option
         ];
         let width =
             frame.layout_dpi() * device_width / crate::renderer::print_picture_pen::DEVICE_DPI;
-        let kind = u8::from(ring);
+        let kind = if grids.contains(&node.id()) {
+            2
+        } else {
+            u8::from(ring)
+        };
         edits.extend(xml::attributes(
             source,
             node,
@@ -78,7 +83,8 @@ pub(super) fn sampled_path(
         )
     } else if ring == 0.0 && left == right && top < bottom {
         ([left - dx, top, right + dx, bottom], None)
-    } else if ring == 0.0 && top == bottom && left < right {
+    } else if (ring == 0.0 || ring == 2.0) && top == bottom && left < right {
+        let dy = if ring == 2.0 { dy.max(0.5) } else { dy };
         ([left, top - dy, right, bottom + dy], None)
     } else {
         return None;

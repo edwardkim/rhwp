@@ -1,0 +1,5647 @@
+{
+  "base": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 102,
+    "local_fonts": {
+      "faces": 1651,
+      "names": 1317,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f3c8038939aca22b7b82e836949d568f49f1ece1a12e9d1695874c534a691436"
+      },
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1cfaeedbc666fa5052432a4c0d3a3c3f0c7c84bb92aae816ac842ceef76fd2fb"
+      },
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1cfaeedbc666fa5052432a4c0d3a3c3f0c7c84bb92aae816ac842ceef76fd2fb"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ebdb09ee299cc622139038d33ac42161aac2bc068f8c58a25164e43fa27c34a1"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "da59b384f84f18d654164c0c11c49bbab364b6f5c71b71bc98dadd5555767a09"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "da59b384f84f18d654164c0c11c49bbab364b6f5c71b71bc98dadd5555767a09"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f32660451922b3915ea4e42be865c4b970251a6e00df0c88d16394b124f590e2"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a7528a4b9799df0f78a9924cfa35f0a7719ebbbd9ea7d46253dc702667e72155"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "18854b80dc1820ab2ced06748ae8aac1e2bec7f8caefa1e4013443da9a3ee0a0"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "37fd5cd6b27e94b24e9ce49d8c7f6395d8fcea423e59b1080de1ea4b5566dd54"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4d664434d081e06f56b7ee8162c31113abeadf868b10359bbea34585227d638f"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4d664434d081e06f56b7ee8162c31113abeadf868b10359bbea34585227d638f"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "aa85f254387f33190d889627b47a370382d28d1b0b8f8961411dffeb86a879e6"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3083eeda42ff849b57d70ca2be90c519416993366af3ae814c3a01b87b3db9ee"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "49f03df5d278f9aa5ffba97b92bae65552589e8458bf4cd7e3fe4e9273b04ccf"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2f27c49e1efc9dd770c411401de5b7bbe0cff663faa1c680d5ef5415cf801ff0"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "634d3d2afbf51f1778ed015163388cbb8a1083644ffba3bd5a8d792cf59d1921"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ee3317dbb0fbf18e327f450122f867033a5dd8852126fcbc066ddc6497a8965"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ee5bea39e96c0ba3c50f2ad1901ba1bc845ba31808b5084764199862db41ff2a"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "78a14488e4137122a3ebdbc938100e123577ea219fb0ef5cf91b8369b9ef8915"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "606db970a43000bfc19e810c60c5129dec6edf64d684dbba14c4cd186d95dc8c"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "24f8976fe21c8736e6239109166d58db05745b660c949414f28106169c9f29e6"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b1a1cde31fd08c54bdcb0d7a8c48311a733c752f2e68ce9f440e4bf9185ded2d"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a14317d6172fb7bc9a80dcda2e597d0d947b7baaae7b853f7061332af6ca0e1c"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "23e68e7b82c7cdce7cb7503c2ec0201af8a9c7bddde5c2cc29928ae812950528"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 9 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "23e68e7b82c7cdce7cb7503c2ec0201af8a9c7bddde5c2cc29928ae812950528"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 9 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "23e68e7b82c7cdce7cb7503c2ec0201af8a9c7bddde5c2cc29928ae812950528"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b18e8ef2fbfa0247bf56cbfcfc7d6c909a9dde3b55e4ae1b693a7989fdddfe12"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4202debc3d1d291891e3365b8d7cd4c60b420cc3dab53b14bdaf3912da1c4ddc"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cfc01c27724ff296eaa320251985de83b917fa4eaa75b6d5ae90fa2ff6108e1a"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a4d0cafb4b87efa93626d83686dcfb4b51eafe66d4764e38ef8efcf234bf0138"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc334dd32808a1c1b190c3d40b069bdbaf79c8406df46c71256b931f4ef53f26"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc334dd32808a1c1b190c3d40b069bdbaf79c8406df46c71256b931f4ef53f26"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e1c5d73f8e50c3f05ac173aefe425fb961d820f9637370ab8b6c3c73553ac3a4"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e33feda75ff3329d785bd42a45b3d9d2859bd17b80d4f45ff81a84c63506cff"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e33feda75ff3329d785bd42a45b3d9d2859bd17b80d4f45ff81a84c63506cff"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "78cedffd94fcdab60c011411fadd1c66e582225736d747f2dd9635976521e811"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a574144d1c2b77f8e7b5734a51a0dbc060bb189b44a2185bd6b657625e17e686"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a574144d1c2b77f8e7b5734a51a0dbc060bb189b44a2185bd6b657625e17e686"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b907a6efc6eed47653a3131b138a07cf3e6cbf41dae9ec13874bd330106a5da6"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9317d683793320b2727abfb7c8c69f0730df9db683dd059472426c92e27f8764"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9317d683793320b2727abfb7c8c69f0730df9db683dd059472426c92e27f8764"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a746e4bbb33b57d387be3625f5b061f70ea3a176e06abd5e2409c0b1af185c97"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7f68997985cc7b4c9ecb55f67883c3c6de0550f771acb5ee67bccf90678c089a"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7f68997985cc7b4c9ecb55f67883c3c6de0550f771acb5ee67bccf90678c089a"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "879d1a054c2c3a441af0d172a7675ca7b8bfeb1f189a7f478b9ca3a1a932a4a3"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1213521034f719a95cd4b298115c813ae7edb1edd7133f02fcbf3ce0d63bc016"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1213521034f719a95cd4b298115c813ae7edb1edd7133f02fcbf3ce0d63bc016"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cab173aaac3957eebcf7032e86e2fb74f6f657f4cfbdf02770426a9bd2d5b430"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b5978fdabaca00503c2dadd87d1f604670e69e53133279735cd71bd4ac0b73e"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3aa7fcafb0047d3da67f39ba76afa6e8f2b5668993a5e0d14b13de84caa0b425"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1ba7365df9b5895e6b0cd6d1a3e92a8c6377a91f0e3928326625d1241ea65db0"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f0ef437d93f4fb666ab5a0070f177f63adb322d224cc097fa2761dd1fe3767ae"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f0ef437d93f4fb666ab5a0070f177f63adb322d224cc097fa2761dd1fe3767ae"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "931b70fe0c5b8dd87236812afc21309ce7d39916619d34c24fd83b0f07f95ad9"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b0ce4d30d5d908c0d5445851545d96a11e0a01885a8c7bbbd42c8343c2ec97a0"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b0ce4d30d5d908c0d5445851545d96a11e0a01885a8c7bbbd42c8343c2ec97a0"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a37bf02e426c9dbdb9bc0c7245d24acd5958109a61fb6eb2dd1cc3576d496e31"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ec93927f041c68f45236cac5dd6f2a1d1d7467e51e4b0e2374dc9cec38112992"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ec93927f041c68f45236cac5dd6f2a1d1d7467e51e4b0e2374dc9cec38112992"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "43420775faa248357277f793aa8f18ca7ce8cf65123fd59ccf271efa9545908e"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e84b200869167e86f2671bbdb47b9fee7553dd0147bb8a49e7ef4a5235fda64"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1e84b200869167e86f2671bbdb47b9fee7553dd0147bb8a49e7ef4a5235fda64"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8fcf44969eee7e2c5e39f326cfcc651450bc8056f4b447928fcc7eeedfa402a3"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4073599a9f03194ecbc8a557dd64a97c429128557bbd3c416ba1e4e283ca633c"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4073599a9f03194ecbc8a557dd64a97c429128557bbd3c416ba1e4e283ca633c"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "58b3644c692cb73bcde61583960053cf14a6cab49d2c9082602eea1544b0d738"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9c893b22e0b14c92c191b5c0aaa5441948a8abe770a90f2ce96101754c7683c5"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9c893b22e0b14c92c191b5c0aaa5441948a8abe770a90f2ce96101754c7683c5"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c9b70f3958a5d7e174ce86e7de9761c6fbabde8c3e8cf1989673eb84138657e3"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신문견명",
+        "missing": [
+          "#신문견명"
+        ],
+        "png": "c9b70f3958a5d7e174ce86e7de9761c6fbabde8c3e8cf1989673eb84138657e3"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신문견명",
+        "missing": [
+          "#신문견명"
+        ],
+        "png": "c9b70f3958a5d7e174ce86e7de9761c6fbabde8c3e8cf1989673eb84138657e3"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "88c77594397f8dbc364feba3cccd3a91e1abe420222581f73897641fe127ef60"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a050ebaaf7aa2bd62f2c01e7c983454379b4f9eb7b599059a41cf80cb1f73248"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a050ebaaf7aa2bd62f2c01e7c983454379b4f9eb7b599059a41cf80cb1f73248"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0a26d0d831988817977a75b5af868483d05d68c42a8b90ce832ee44050bf69b0"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "825931a749222501b8abf847d7969e4cbe44f14cab554175b1eeef2151304c82"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "825931a749222501b8abf847d7969e4cbe44f14cab554175b1eeef2151304c82"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "777cd019732771ac9a67e980b5833b46f00bf93e5a1475f0c71863c2482bab6e"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e74ed8c7af1fce0feb6899c1d346e19a6eedb488ae9115232c871ef585399b3f"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e74ed8c7af1fce0feb6899c1d346e19a6eedb488ae9115232c871ef585399b3f"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ec88548cae991519ce85b4212bdbc8efe09381678233295ccb3b50b1d0478ac9"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dfb4692c143c83a9eca5190b84cf3fa8924cfaaa88ee78728c9f0c0bb1469561"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dfb4692c143c83a9eca5190b84cf3fa8924cfaaa88ee78728c9f0c0bb1469561"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "597179740e8b9c8d99a298f6847475135c9738bb9355490073033d02bdc68653"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fd4706bbc486ab88164496f466ed0ae95f5318d0f320f5911e29c7b1c76ace10"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fd4706bbc486ab88164496f466ed0ae95f5318d0f320f5911e29c7b1c76ace10"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c225ee69695bba44f6781f55ab02c714de1f8e205a49b0fbe515ef564871bb25"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b9770ff052b3a60207aa4f58196126dfc7c0f9c423d66b6f280c9586ba7fc66"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b9770ff052b3a60207aa4f58196126dfc7c0f9c423d66b6f280c9586ba7fc66"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3050d67ec926b516b8d2d195f2fd560843b755d619f27397499784758f063f1f"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ff73bb872a4db052c64c5c0cfe939eb329c36afa93e39a653cd7d278eb58655a"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ff73bb872a4db052c64c5c0cfe939eb329c36afa93e39a653cd7d278eb58655a"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "066468d750d17590aad0b6dfa9e506f5bfa55d5d46f7183f75cd6e6fe884c656"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a15a499c1a49cc7bd33770e9a852f9e3901c3c99c12300e1a5498c26470f9b15"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a15a499c1a49cc7bd33770e9a852f9e3901c3c99c12300e1a5498c26470f9b15"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d95bd0bd1676f2ab791939290bfa4daed802aed707223ef30f0ab74b5bb108b0"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "51972c77ef59f4b6b8efa371ab0d4f07631a1c46fa6cba75f0a40ddc3cd28c81"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "51972c77ef59f4b6b8efa371ab0d4f07631a1c46fa6cba75f0a40ddc3cd28c81"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "be8c061885bf25c9669a78a470d85783a1b5471ac33fb5dd8216810c1ac250fe"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6a5c84824fd97edb8383001bae4ced10b6bf32cc1274948ced5b0e5a20cb8688"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6a5c84824fd97edb8383001bae4ced10b6bf32cc1274948ced5b0e5a20cb8688"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d2ad8448edce31000df59a63e6a7b24e206d2677ae80f7032d51ae702b28f378"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9e9fc09be06c0ddbb1f50cb2de840ed4bbb5908f080234702e484cfa939cafeb"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9e9fc09be06c0ddbb1f50cb2de840ed4bbb5908f080234702e484cfa939cafeb"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "61a07ed9b1a07d46650e2b2b4a5c591f1822197a63dfbcda5ea7689dcc9e526f"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신문견고",
+        "missing": [
+          "#신문견고"
+        ],
+        "png": "61a07ed9b1a07d46650e2b2b4a5c591f1822197a63dfbcda5ea7689dcc9e526f"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: #신문견고",
+        "missing": [
+          "#신문견고"
+        ],
+        "png": "61a07ed9b1a07d46650e2b2b4a5c591f1822197a63dfbcda5ea7689dcc9e526f"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9686263fd047f7bf8e27f4745f1fc84239b7e7c81154a45eaae1e2cf03de51a7"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8d87b8e50a8c8ffee22f79ea5deb9c59efe9efcf682a137db0c741d09e7833d5"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8d87b8e50a8c8ffee22f79ea5deb9c59efe9efcf682a137db0c741d09e7833d5"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3de46af39a7430e30add3c604d18df65af062cddac3b24cd5d78f866c0529438"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b26bfd5298ff5416ecc9a18d2661fbc2b65821775db2f1bbeb4a062e10a8f301"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b26bfd5298ff5416ecc9a18d2661fbc2b65821775db2f1bbeb4a062e10a8f301"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14e4cc681cc1bf2b24ebd6c977cc472ec49cdba67185a14f715b9915ee8ee66c"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6b84e03f5fbcd059d9fd8b654371c3a8da339d9263d2b823fd287247e2e06038"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6b84e03f5fbcd059d9fd8b654371c3a8da339d9263d2b823fd287247e2e06038"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cd429309987d5f45a2dbce7ca99b94c8fbc39a0e4734f0f825c982e0a93815cc"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae981f1b27d6683e30acd76212b58b5f5898e2a4adc41298eba850e718086603"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae981f1b27d6683e30acd76212b58b5f5898e2a4adc41298eba850e718086603"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5a8d151deca0ee6006fc4808ba7385727af152ca7279bfcccd3bf21d23d92696"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6362e18619ae7ebb52591633f65c93ac9550f14e90a4c0092b90f60153b6c038"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6362e18619ae7ebb52591633f65c93ac9550f14e90a4c0092b90f60153b6c038"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "209df64089ed605fd212b82b8569221047f3e2f0cba4781a24ea52b3250f1250"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "209df64089ed605fd212b82b8569221047f3e2f0cba4781a24ea52b3250f1250"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "209df64089ed605fd212b82b8569221047f3e2f0cba4781a24ea52b3250f1250"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d944b670e23eacd52d4d21fbdc636376f5e358cd1534b2b2c450f8b4c80575d2"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2dddea295f96cd8b2930847dd9f4b7836a666f6f1e05306d77399e7e8fd0b51c"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2dddea295f96cd8b2930847dd9f4b7836a666f6f1e05306d77399e7e8fd0b51c"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e7acb2a0c43912940baa959f66af85b4cf6e75fece437ea629b2fb929fb68b9"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "712d0ca9b61d1629114ab08c49a30a6be10f4df2e1884e0f8621553d1e08bf59"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "712d0ca9b61d1629114ab08c49a30a6be10f4df2e1884e0f8621553d1e08bf59"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ac0038283c225473b443dd2e2d999e5fe4eb1e5eb97e31e71d8db772f20f50b2"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a16d317af7b17fc4ddc8974030102769417b282ba983bebb3ab85c9e2c6973b"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a16d317af7b17fc4ddc8974030102769417b282ba983bebb3ab85c9e2c6973b"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "848fca454644896e6183238f05b4d5db29872f0bc7e1cf87b3fd7b419b08558a"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4b54b497740f686f3fab63195a778d9b07774d46edbb882927b1c27343caa08e"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4b54b497740f686f3fab63195a778d9b07774d46edbb882927b1c27343caa08e"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "33e1b2d1d50242a27ea52cfe3f9a4a6050e1eaf5f8c6e4d6b154763b238ce0a6"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d790ea31b9efe8ee031b5a7c837d47fcab92dde380c4d765297e76b8ff96ea42"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d790ea31b9efe8ee031b5a7c837d47fcab92dde380c4d765297e76b8ff96ea42"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "13d610e4ab762d146eac6b69e25e7ec26289a45bbf8c59e7b03217875749f363"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "958ce63a1b356515d25c0cbc7933272b867bd7f7c3ff83cac3de9110ca1913af"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "958ce63a1b356515d25c0cbc7933272b867bd7f7c3ff83cac3de9110ca1913af"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a360ef98af29622481e2438f01dbe942aeef6b05966bf21b7bddaa9f8d2043a2"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09cd7361a6610cf39d51f7d0323220db940f7d4843d0ac0865c3a5432edc64c6"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09cd7361a6610cf39d51f7d0323220db940f7d4843d0ac0865c3a5432edc64c6"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "31485c3628f45891e8de3ed3f55358ef8621750db13c364370f2b60ef438beac"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5633c7ebf79ff066b41aae9b2d3d660378ae52541d6ff72be5c4c8c990b95c97"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5633c7ebf79ff066b41aae9b2d3d660378ae52541d6ff72be5c4c8c990b95c97"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "45119a14a514c36ae3d9ed6b90a79862c50ddf16ea82826ed07a71106e30b2f3"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "68b6304169254e0f246240d6af959abe857459b4cdb4fb950fd1f10043d175a2"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "68b6304169254e0f246240d6af959abe857459b4cdb4fb950fd1f10043d175a2"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5f1f8c661f1f3e9e2dd8334996c1857b1c238488345439526e0c804cff960da6"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73233a1f80ac7b900197f764c4caca7a5df868e345aa17db5f7dc2cb8f4164d9"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "73233a1f80ac7b900197f764c4caca7a5df868e345aa17db5f7dc2cb8f4164d9"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f8b7985be930c3bf79ef9fc57dde747ac0ff8b92c32ab6cd9a6dc25651062ada"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1ab10573724586f679216bcbe6c2feed71faf8ba2916c27ccb08bd1fa2bb91dc"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1ab10573724586f679216bcbe6c2feed71faf8ba2916c27ccb08bd1fa2bb91dc"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "44d95ac60c15f43decbba1a679266d1a244064ca30fc148f0e939b7bd0c22d87"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "10171cd2a39f10bb3900a767ce64f4d0f371be5fc31c06c46e9358fab4ef61a8"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "10171cd2a39f10bb3900a767ce64f4d0f371be5fc31c06c46e9358fab4ef61a8"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "33dc93e170411f088f70d2d2a36912763a0e2c49e5d5744a985ebc80b7d3e97d"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e3ea724994cb643d30361d67293d3705eff96fbb9eecb979fd82593f92965b46"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e3ea724994cb643d30361d67293d3705eff96fbb9eecb979fd82593f92965b46"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "151cb1f9f34095cabaaae5f10be6ea2122fe4b51f96a21f2e52136cb61dcc88d"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9275b26f7be557cbe58b4d818f35a664e06e2aa5d8d16f6767b37ae4f8c2dc8"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9275b26f7be557cbe58b4d818f35a664e06e2aa5d8d16f6767b37ae4f8c2dc8"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fe4b0fe8a53bf4218b8536a68713b072a51fe92554f303030145411eb0738d95"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c17d26256184331f4efe608a159cb490185e02ca7ec228f7867a450c168c6b5"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c17d26256184331f4efe608a159cb490185e02ca7ec228f7867a450c168c6b5"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ab47094d39d2b7b76317436601d3a809c5faec62154c4d6a183780f449c148d9"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "18e8126ab7a930d300300e96a77f2a138125c560f35c6d32375724eaad4ab0da"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "18e8126ab7a930d300300e96a77f2a138125c560f35c6d32375724eaad4ab0da"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6c6bcfb4a3d91ebec2a744bc03137de281b4523fb16e24f7df7c8b10aac88772"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9a4c734577c3f334b9bf8cb3313a7f00ccf923b1125f28c1692f904a14fc4240"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9a4c734577c3f334b9bf8cb3313a7f00ccf923b1125f28c1692f904a14fc4240"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0deb17b542bf14d77974e87f02f383f22ad8b7236cc413a2667f62d90c598b77"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a295948d6e5d495956d3f7a9669df764048931821f28c547c657809f3e08c483"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a295948d6e5d495956d3f7a9669df764048931821f28c547c657809f3e08c483"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f1e1f7b822cea0a73b7cb00bdb99d2aab293dd96031df44847a27997561250e1"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b5fe8cedafe75d623e5dea8451f0d593fcd501da9be78f94d99cddb891e434b"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b5fe8cedafe75d623e5dea8451f0d593fcd501da9be78f94d99cddb891e434b"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ed11963193dd70c6be3f93bca3bce22fd0d6c923256268d6bf4c6b5af903112"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "df259295c45260398b0fc076860df8638ecd4f3a071dbef9994354a1a1b8c0db"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "df259295c45260398b0fc076860df8638ecd4f3a071dbef9994354a1a1b8c0db"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "078aef93a8868722d00f762f3f07729aba8722298b0d4418373a6a704e725203"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f3658d87e85a9d3ff036bc1f4f1a25ed55dae6d2a7bd6b81a20833212965f1bb"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f3658d87e85a9d3ff036bc1f4f1a25ed55dae6d2a7bd6b81a20833212965f1bb"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "40e8d34aa199819b30210ad69f78eee98b6e3a0d3247bcde52143188a92ac049"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "00f6b49dac853e65500edfe821a9cc17c745821cd108e80e1356cdb1a479e91e"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "00f6b49dac853e65500edfe821a9cc17c745821cd108e80e1356cdb1a479e91e"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "86e92793163fc9ee010a8564c6ca3b534b5a3494af3204bac9322412eb017666"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5ef83b41bc8174c8098e2c1dd476fb251590b6aa36be805f7675540cddacb7ae"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "84557df6f34db4b420c64c5d3e6f4fac8b2221719abac831e51534443fe0885d"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "85fece852899b92634f7f64847023884a839a4d98d6f41565d3ed34e238893c3"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "85fece852899b92634f7f64847023884a839a4d98d6f41565d3ed34e238893c3"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "85fece852899b92634f7f64847023884a839a4d98d6f41565d3ed34e238893c3"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "702c9de37a815c108279624f15e675c354f2ca3cb3e3d0c1dcefe4e3d7132a76"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "75506168e562ef9d5772f8c725a7f6681b4a72832c1dbe38e3215d2f3dc91b32"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "75506168e562ef9d5772f8c725a7f6681b4a72832c1dbe38e3215d2f3dc91b32"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9e0657375780df6991f5ad38f5bdf852aed58979d261bef3c739ebe0a8a78ae"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "65e64c15610b43e42fba319ae27600d5e06f7fbf3d5a84f44c9b8af3d528e5c2"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "65e64c15610b43e42fba319ae27600d5e06f7fbf3d5a84f44c9b8af3d528e5c2"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14dfa6e7c625c35330a55a58fdd3346300a38f44483445b5a64ab9eb98202ea3"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cdef445be55c9b126539f9452ae50a47adf80b27707058bad7c8a81515e1f1b3"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5103b247b821cda456d60934521bd70e719d60dd8cd946f60b6e3761ce10c167"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5103b247b821cda456d60934521bd70e719d60dd8cd946f60b6e3761ce10c167"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "95094e880e600bd3f3be1197ec4a26542faa01983f301adf79fca734f377b9b5"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5103b247b821cda456d60934521bd70e719d60dd8cd946f60b6e3761ce10c167"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5103b247b821cda456d60934521bd70e719d60dd8cd946f60b6e3761ce10c167"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bb9a9fc5702600195dd22d0c5befaba3a86a5afa623ac730ec72358216829bb8"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bc01aa0c3c71e83767f891a30e0a03526f46101e77d1f54583925626d01b9ba7"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bc01aa0c3c71e83767f891a30e0a03526f46101e77d1f54583925626d01b9ba7"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bddd3de1b9f67289a412042c2b2f82904b25161a5a9ea9aad88a96eb411e1be4"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "851c11c9754292c90550f02a815a87910c936d637464cf9324c5ab8aa747d416"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "851c11c9754292c90550f02a815a87910c936d637464cf9324c5ab8aa747d416"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f9a34348de39048657e1730991a2f2be2ce6004e0bb82a3a28a32b067694d00e"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "769872de64926665fc9275da65c6756ffb8de1bcdaf7b0131b374d676aee8af8"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "769872de64926665fc9275da65c6756ffb8de1bcdaf7b0131b374d676aee8af8"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c8cf84a2b679a7d88ccf3d66b71eddd155299597d0fd32412cd3bcbb48413e30"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "013cac3944eea658d955ae51f1867480f12178fd76c42018b22fa6663f430109"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "013cac3944eea658d955ae51f1867480f12178fd76c42018b22fa6663f430109"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a360de5a4d21011ce2847acf7e989a7e0b53493aaa27bb30e51892e2782d5bc8"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "218023fb2ba97a25abacac18366057699395c3adfecad3ef055bb6ea99d82520"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "218023fb2ba97a25abacac18366057699395c3adfecad3ef055bb6ea99d82520"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eefa8887f7c3325dd42f21d27df8ddcb13b537d10b4dfe21ddd834eae29475e8"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c6d21ae8971648dea9df4204372136f82002b184f3058bb8c228c865e2cd8a30"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c6d21ae8971648dea9df4204372136f82002b184f3058bb8c228c865e2cd8a30"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ddca3c94e4165c365f78be07a92bdb03f6a18e1216327fadbac4fe9a03762a1b"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b30d6e27276d06156594dc9567a03df3805f963a50ce0038ed90e8b564e32661"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b30d6e27276d06156594dc9567a03df3805f963a50ce0038ed90e8b564e32661"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7081f303aca9fb5cd48309934f537c05a8d92803bae531dcd56cfc80731f01be"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0f23f125e16d9ab9950214e3c2f77777f7156a365bec56dddd2555cba082db3c"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0f23f125e16d9ab9950214e3c2f77777f7156a365bec56dddd2555cba082db3c"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d5bc2aa6a824342a23a679354007537c076ba296e0a8e178ab545d457347f1e9"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "01a4d2ac2c709096742f9adc8b6b8a4eb162a05130e59bfc95a74da85757652f"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "01a4d2ac2c709096742f9adc8b6b8a4eb162a05130e59bfc95a74da85757652f"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d5bc2aa6a824342a23a679354007537c076ba296e0a8e178ab545d457347f1e9"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "01a4d2ac2c709096742f9adc8b6b8a4eb162a05130e59bfc95a74da85757652f"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "01a4d2ac2c709096742f9adc8b6b8a4eb162a05130e59bfc95a74da85757652f"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ecba15b5a0da1b0188d62cc5cb871768dbe98505c9de547d752ba7b7b5f0ab85"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d7918df124a722a6165027f1ac4087eb2cebe125938a0139b6e404e3a876ac62"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ee26061174a93dd66d56c5118c0f22f25d3d23a3717bac3006bb351458872489"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ee26061174a93dd66d56c5118c0f22f25d3d23a3717bac3006bb351458872489"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4bbc694c3679d831f8b8b326e151671f72564e948cabad731fee5d06dcfe1204"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9a1308ad7f17bbd3def828df143bca7d79bf9e122aadd21a26d9f6dcf2e9cc01"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9a1308ad7f17bbd3def828df143bca7d79bf9e122aadd21a26d9f6dcf2e9cc01"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "407a5a5bdf1b0b1ca63ed1355717de28541d8d26798d4a1461bf9486edf5ce6d"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "67781c3a5743b577a51b79078c81f97a02bbfb15b68179aa407818df89d07e7c"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3d03d74e38937104bc8c664a7fe29a15cf9b1e1807c58697539b3c465eb04e8f"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3d03d74e38937104bc8c664a7fe29a15cf9b1e1807c58697539b3c465eb04e8f"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "90112c27155033622e9a66a67cfbf305abe5719ab86a25e770dffbcce58cfd67"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7c9746b44d6e44d6b0d9aff505fb0b6ed3de3dd613ba42a6909e9cc649030c80"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7c9746b44d6e44d6b0d9aff505fb0b6ed3de3dd613ba42a6909e9cc649030c80"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "831f480de739d88c4009e8cac89f9439cc7ee3da8a10dbbdcc68176d6d36435c"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2dce54849e6fd22c3d802bf7c71865ebe65623ad1710f2cd2a66aecb5c992cbd"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2dce54849e6fd22c3d802bf7c71865ebe65623ad1710f2cd2a66aecb5c992cbd"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ecba15b5a0da1b0188d62cc5cb871768dbe98505c9de547d752ba7b7b5f0ab85"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ecba15b5a0da1b0188d62cc5cb871768dbe98505c9de547d752ba7b7b5f0ab85"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b07d9f615093ce8679ad1e3d455e3f37ea355086214147fad92010f1e088a043"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14e4514b96bb6fc30a80a6584510fc733405fa3ab73438307bd6d5301e0602b5"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14e4514b96bb6fc30a80a6584510fc733405fa3ab73438307bd6d5301e0602b5"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "207d0f935e9dcf6b188fc7cb5bf8290b91728f62abed1cc48e40490c2c00fb22"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "207d0f935e9dcf6b188fc7cb5bf8290b91728f62abed1cc48e40490c2c00fb22"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f3e5fffeeb1d4b9fbeaa130285000e868d62a2a3c30aeed56f3350d00e81b2b"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1d05222bc3075fa47f44bd45e1a5b11a4bd67ef383136a0bf8ad11c07a066184"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "02ecde41829d1347d6c2db4da70f896b1b515fde286009d39adb3c1e9f8add72"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "02ecde41829d1347d6c2db4da70f896b1b515fde286009d39adb3c1e9f8add72"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "63718ebf2fadf9f59236c5c2cb4cf80dd870fbad510fa9aa79817ce10c2579a6"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "292da83f52ae0d481f223b26735c7ed007b9f9f182895a752bd4793cbb853778"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "292da83f52ae0d481f223b26735c7ed007b9f9f182895a752bd4793cbb853778"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ed3a6434cbc38b73f6826b6edd8dee0e07d2b2cdcbfd970357bbb6704173ced8"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a118bc028011ba7ab8c2b6f15af2ae4a88c94c95c387baffc4aeb6393b2f2a0a"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a118bc028011ba7ab8c2b6f15af2ae4a88c94c95c387baffc4aeb6393b2f2a0a"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8e880634ec1104fc6777b1f8f22b1d45c6dfaf5f17078d229811b80cee9f0cf3"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "8e880634ec1104fc6777b1f8f22b1d45c6dfaf5f17078d229811b80cee9f0cf3"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "8e880634ec1104fc6777b1f8f22b1d45c6dfaf5f17078d229811b80cee9f0cf3"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "971bd48dfc0c04748ac3d48ab5ef3ca41888f3109d4ee31bdb02369cfd080613"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "971bd48dfc0c04748ac3d48ab5ef3ca41888f3109d4ee31bdb02369cfd080613"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "971bd48dfc0c04748ac3d48ab5ef3ca41888f3109d4ee31bdb02369cfd080613"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "694ac4388cc7b752d674e04bd5f520a0a7be8b24da82f9ef4c075d400313a36d"
+      }
+    ],
+    "violations": [
+      [
+        "11164-graduate-employment-press-release-2020-p9",
+        "canvaskit-compat",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "11164-graduate-employment-press-release-2020-p9",
+        "canvaskit-compat",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "11164-graduate-employment-press-release-2020-p9",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "11164-graduate-employment-press-release-2020-p9",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "canvaskit-default",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-hanyang-graphic-probe-2020-p3",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-hanyang-graphic-probe-2020-p3",
+        "canvaskit-default",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "canvaskit-default",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "canvaskit-default",
+        "runtimeUnexpectedUnsupportedOps"
+      ]
+    ]
+  },
+  "candidate": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 102,
+    "local_fonts": {
+      "faces": 1651,
+      "names": 1317,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b2843b4b27830f6e93bff172db18f067bbb5bbd4c50b57cacd2050cbb60c554f"
+      },
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "79e7b93b4b934b32f38aa551c603b17842c054060bb29b5e0b0808f79c52e3b6"
+      },
+      {
+        "sample": "11148-synth-compound-eq-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "79e7b93b4b934b32f38aa551c603b17842c054060bb29b5e0b0808f79c52e3b6"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e01362364e5f74a16f18551956f2033417f42e6c3fe9dc864df8c0b479e25741"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e71748816dbdb0fc9ee2ce27610ae5e3dd0097a45b2471de40e9f0671a948d9f"
+      },
+      {
+        "sample": "11157-policy-research-review-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e71748816dbdb0fc9ee2ce27610ae5e3dd0097a45b2471de40e9f0671a948d9f"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "914c8acaa92a3af019f3672916ae9e37eb67046bc7bc2d6fc993351c9b2d9e0f"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b4bc7dfd67703d4f044bb509c60bb3556a33d4574a2c23a81ad333677c8fd50"
+      },
+      {
+        "sample": "11160-drug-reevaluation-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0cd62d83dd318c98e965a576728254ea9d8a5e93a152d6afbe25d059c262381e"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e9073fc3b4b2bd39266aa4e28a587581b8dc9bb9d145460b49350f73540e2455"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2568ec03abc5c49243ba1e93cf1ff70bb9f65ab95f475d1ff73ceb3e0ba3c420"
+      },
+      {
+        "sample": "11160-seedling-training-notice-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2568ec03abc5c49243ba1e93cf1ff70bb9f65ab95f475d1ff73ceb3e0ba3c420"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "22c43f370bbefa5495255abb2850293623d47222290c74d0c2f24abc6c207c6b"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "465cd842e0406e04ebf1ff1f4d9bf665325dcaa223e28d438f35998b528bd553"
+      },
+      {
+        "sample": "11160-semiconductor-report-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ef2ebb14d0f2815a701ba6e5cefa5ea31e87d24ec1dbc958ac922f8bd1002303"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83ca1da8ad7070d7dee84615f0a4e84ca77147f31939e9649cd8527b7378433b"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bad7eb97f80ade47a3976cd9df66dc40e5d40d0f7be95a36d989d1d86bb79c2d"
+      },
+      {
+        "sample": "11160-volunteer-launch-2020-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8cc779e25f214825e44e22526e939440f8f1d806bd9c3b2f420198512da3494b"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d12d54d7fd1686308cdf3073e1597d839c084a57e6cd08d05995743aa0c3087"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9baac6d0472bd7cc129a48268bf82f674c6989f3a47483c75ae17f0792e96aa1"
+      },
+      {
+        "sample": "11162-trademark-list-2020-p8",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7edb1bc7bb13270052c7bc5b2b9bc525d795bf2afe29032e1cc131cb96263fd6"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f7142f353a0bbe00fac59bf4072de075c99944050f3055f01f0c0cfdcf32b0b0"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "604ce29f45fe64012c41f4db805f4e45d8de5404af19af9fe9f2072de3e19367"
+      },
+      {
+        "sample": "11164-ansan-health-plan-report-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "01fb998238268cb5e60408dc73ab5dc13c8e0fa4932b0cb864489a1bed81c181"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5a6817af60830514882d03f22af5f9b58bdb3c390aa40c48accaf82a822f0b6e"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b1cd9e9e4d520d95df5dbfb50bee39e791534d3945c232683475592525bda0a7"
+      },
+      {
+        "sample": "11164-graduate-employment-press-release-2020-p9",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b1cd9e9e4d520d95df5dbfb50bee39e791534d3945c232683475592525bda0a7"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "82805d390d3b957b46696d7f993b6921dff4d19858117ac16888e889085b6b35"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "196ebbfb0f550e6ee931fe6854b48218494cff91a0d3b0e0592669e7bf5b3c17"
+      },
+      {
+        "sample": "11164-postal-elderly-care-review-2020-p65",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0cfba80853e9458b4a54e0cd84e32c0619dca1aab4a7ff8c7b37763d70ba7a6c"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0da24617ea9cb9c722feb9d711aa5a563c52ac614303dd2853db4fbee679aae3"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e6f375c1ec12401bcf202111c0ebd3f815cb60a25a0199218769c7462eee3a9d"
+      },
+      {
+        "sample": "11164-training-survey-proposal-2020-p10",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e6f375c1ec12401bcf202111c0ebd3f815cb60a25a0199218769c7462eee3a9d"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6d7206a3b6dec8da2bc330c2b6112b90f56e0dc4f3d1e59073eb965df4b177de"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "390cfc9482e970d0f1b6334540d2a4b784948a3568b3d2ef03d4c54d6a186ea3"
+      },
+      {
+        "sample": "11166-heritage-repair-reasons-2020-p16",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "390cfc9482e970d0f1b6334540d2a4b784948a3568b3d2ef03d4c54d6a186ea3"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "375ad78c7cf6cf2eac9536e9162c09eb8b6328495dcca2d3bad7282eac3455ae"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "796fa6fea73b52b4d6befcb162724aa36f5b4efb0eeed9367acdf783eb7b5ef7"
+      },
+      {
+        "sample": "11166-ship-energy-efficiency-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "796fa6fea73b52b4d6befcb162724aa36f5b4efb0eeed9367acdf783eb7b5ef7"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2aff823270a8d927f26853a53b35ca8cbd00629e3ab228e22758a9c7726b56a9"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5468fbdbb16a1b2c2e5e1eab64e94817486584ea3f64589a6c089bd6ee86e777"
+      },
+      {
+        "sample": "11169-exemption-license-table-2020-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5468fbdbb16a1b2c2e5e1eab64e94817486584ea3f64589a6c089bd6ee86e777"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1c990e0d2ec7aa491c5b354b903b995dfaf97ad2df83920880224438617a0a69"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "250e94b3eafec10f6bd4817ad5fb1aa411ecce8845da56e3900047b5c645b488"
+      },
+      {
+        "sample": "11169-labor-trend-proposal-2020-p10",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "250e94b3eafec10f6bd4817ad5fb1aa411ecce8845da56e3900047b5c645b488"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3038a200d6def34c50f129a0bc305116e41a3631ec6866bf86b9d3214698711e"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "06677395dd29d5def548133f0f5e5e2cf56e1d625f0975f21d596009a9350853"
+      },
+      {
+        "sample": "11169-water-industry-plan-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "06677395dd29d5def548133f0f5e5e2cf56e1d625f0975f21d596009a9350853"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8de80501dbbe0d2ec088ed17973a3b23b1b12a5a244ddd4ff6c647aaef0e0161"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "325f74b80c1a5cd72fd528e206ccfa3df519a6bca434e2a7168f4dfd9d62f5fb"
+      },
+      {
+        "sample": "11171-coast-guard-press-release-2024-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cfc3b10153f20d76a9f1953c05a7c0076457432116bcf2d7944e02c30c7599c3"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6e726715f92f158633d9054c559448317102aa204cf1faf10435c69958e30036"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9bac4d5a7c6effc653593c1e37db00c331e67bc48acedb7256489e931549734e"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-bold-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9bac4d5a7c6effc653593c1e37db00c331e67bc48acedb7256489e931549734e"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a1608752869e4228f9793af6ebdc35a65f9d283cde2d65b09c56cb7ce31fe487"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "57e40e3044268613295563de7832f5bc08fc6d0a80343221c693d2135f642367"
+      },
+      {
+        "sample": "11173-hft-hanyang-graphic-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "57e40e3044268613295563de7832f5bc08fc6d0a80343221c693d2135f642367"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "df0655f9381eeaf0d060a2bff7cae15c842b2349a6f67df3b6f604e64c17e5f1"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b10ba2cc8ceec440bc26f608b40c19b2144f55a9617eb4e6f989883bc9cd297a"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-bold-probe-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b10ba2cc8ceec440bc26f608b40c19b2144f55a9617eb4e6f989883bc9cd297a"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e829b979878b9fcbd3e62de88fb5951a8b15e0d0ee5f861d0e6be48ae6689f83"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "89d32ff9836c95ed8d3aa13c14ad9118a8718c722e281fa30dabb84d0c2cc873"
+      },
+      {
+        "sample": "11173-hft-sinmyeong-taegraphic-probe-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "89d32ff9836c95ed8d3aa13c14ad9118a8718c722e281fa30dabb84d0c2cc873"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "83d34aeec728ee0b06163887ea57ae60ecdfab159de313c2d8885591bb697299"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "db05ddc8ab862d4245e5fa21d8de0c3d436ebf0845a51c0ac3436e0d7503f5e5"
+      },
+      {
+        "sample": "11173-road-dust-feasibility-task-order-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "db05ddc8ab862d4245e5fa21d8de0c3d436ebf0845a51c0ac3436e0d7503f5e5"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dbcfc7f7060d233a2838ae096940e05e26b1e371c270b1a10c617c5a54a4654b"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8709fe439deb910721f2bdd7cd0f59125cc56749f2d2da3f243a1f848ad37924"
+      },
+      {
+        "sample": "11176-aluminium-research-brief-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8709fe439deb910721f2bdd7cd0f59125cc56749f2d2da3f243a1f848ad37924"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ac71fc85530e0b916cb52d94a3a54d379ca8f3a064cfa74983465bd776591eea"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6dc315da0aa3323e2604c58938acf10cc82d1fa1287b44f84721646b577902c4"
+      },
+      {
+        "sample": "11176-listed-reits-press-release-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a0eb183088bbc0b81d2060e99783ec2b44221c399dd52a36fa83dec04f77c0c4"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3ffa912a30d66d3bff2ae0c215963aba564bc66ab644f824aef470bba598f271"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e89255dc93ba6fd318f1bcc25e330250b4b978aa6fd1bccfe5e7e6052f9dfa3c"
+      },
+      {
+        "sample": "11177-line-vertical-rotate90-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e89255dc93ba6fd318f1bcc25e330250b4b978aa6fd1bccfe5e7e6052f9dfa3c"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2c53b4e59334e401eb080a21c9b20a8499a5c67f3eb0ac91498bdad96f7a0f6f"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e538925b74d7a876974979069fb7ccda978f78199273007ecc98cd0eee2d0474"
+      },
+      {
+        "sample": "11180-blank-lines-after-table-tail-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e538925b74d7a876974979069fb7ccda978f78199273007ecc98cd0eee2d0474"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "984327453d378e94c043e17b11dd26f5dda305a204c1f12bb757ab38e2ba5b7c"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8cffa7420ddb77e2ed5a0ffa354540fe8934276e6cdcb9dd94662e4fb861aa60"
+      },
+      {
+        "sample": "11180-body-below-stacked-floats-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8cffa7420ddb77e2ed5a0ffa354540fe8934276e6cdcb9dd94662e4fb861aa60"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "65c6f050817a61694e759f2e8d8a7a01fcc5ab170a4c6bc201a2000f3a597ac4"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "391185b4f47cd125620dd26c0942dd22a7155cc8866ebdf5c5c9d7d8a5f4d912"
+      },
+      {
+        "sample": "11180-body-table-below-title-table-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "391185b4f47cd125620dd26c0942dd22a7155cc8866ebdf5c5c9d7d8a5f4d912"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "987cbf1154a65481998233af8cf3d7a154a12a31a10d4ff4cc0f1e6fd17a1b2e"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae345c2dab4bbdb6e6aa279c85c0ebf247a4f79913e30520bf266603a8b3c9f2"
+      },
+      {
+        "sample": "11180-bullet-shape-opening-page-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae345c2dab4bbdb6e6aa279c85c0ebf247a4f79913e30520bf266603a8b3c9f2"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ac81d96bccdc9a00ad3911728591c5b4b3c76c7d89b6429010c204cd3f6405a"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ceeea0f9ffa11115226d15b3a11eff785c87f2132f98c2b62d6d9d9389d9816"
+      },
+      {
+        "sample": "11180-cell-table-above-stored-line-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ceeea0f9ffa11115226d15b3a11eff785c87f2132f98c2b62d6d9d9389d9816"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d5ee3cb2b9cd3f5b45f8f31d00a19776bce45549fd4f0b1a56dfac6fcafd6057"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7c9faea01b5209e0e42833d17110c4cfead6a0dfb656cef58e694186e9f6d7a0"
+      },
+      {
+        "sample": "11180-cell-tables-on-zero-width-lines-2020-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7c9faea01b5209e0e42833d17110c4cfead6a0dfb656cef58e694186e9f6d7a0"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "47e0a5dcb4a7bbf92817559fe4195c200b50f6ea3fbd69c4bd109296d0d774aa"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e5afcaff679b82ba5876da74a4291b76d4ea34f973b12b80b947e2137e79f910"
+      },
+      {
+        "sample": "11180-host-line-after-column-split-table-2020-p24",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e5afcaff679b82ba5876da74a4291b76d4ea34f973b12b80b947e2137e79f910"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "12e85b8366f86ad7c2f14dc3eeaa36da20a35d069c8a72817f7ae702e7a9a882"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9240d5c3150b50f6e6c1e9c63b9431118f2e2de3e0cbd6dee781fd1b5d69067d"
+      },
+      {
+        "sample": "11180-host-line-after-table-tail-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9240d5c3150b50f6e6c1e9c63b9431118f2e2de3e0cbd6dee781fd1b5d69067d"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a20e5258b621601f0da49ce81e125d7bb678c0f4bb113b817f091866ef4696d8"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e20aec5e2d7245368c47becf2820d8d3b6613adcb280056d2b8592f5a0d9c346"
+      },
+      {
+        "sample": "11180-square-table-in-row-height-2020-p19",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e20aec5e2d7245368c47becf2820d8d3b6613adcb280056d2b8592f5a0d9c346"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "37064e5fed998a82c23ed94e4c9b33c52d23dc5f4c61af4b792754e40a586032"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "086be0bac88fe4064bb38ca29b9ed3b522bf18bba5c4e2ec858a52aa461683b3"
+      },
+      {
+        "sample": "11180-square-table-on-second-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "086be0bac88fe4064bb38ca29b9ed3b522bf18bba5c4e2ec858a52aa461683b3"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bfe12058907ecb59e9aedc17fa76dd3508ccdce010283550bfaadf63a00b2ec5"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09ce581e85601dda194f6fc76d54c402ddf758d2c9349174ae04d670d516abf5"
+      },
+      {
+        "sample": "11180-title-table-under-raised-float-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "09ce581e85601dda194f6fc76d54c402ddf758d2c9349174ae04d670d516abf5"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "dd7a3b7aa8ac3894eb4d957403d2c7f81232559a72f058d9b8bf1c1ff756b56b"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "25aeb1da0d4a8a1ad338077a78f4f7e3fe545700edb4760a446de43731941693"
+      },
+      {
+        "sample": "11180-cell-picture-below-blank-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "25aeb1da0d4a8a1ad338077a78f4f7e3fe545700edb4760a446de43731941693"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4a3aa5f73d87d4582b1677cc5d6b6f0944840578b107481e91344a808bb88a8e"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "46f02db1408b0bf435c623ea0bacb94841c7f5d7bd004f144557dbc6a690d0ce"
+      },
+      {
+        "sample": "11180-float-on-rewound-line-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "46f02db1408b0bf435c623ea0bacb94841c7f5d7bd004f144557dbc6a690d0ce"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "69dc892d818f4381207ba115028de074c35f32902903e031650e369e40204802"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9d17139bbc2ee76893b9992d4052cc2514096fe06359d41f78c4ecbf98de2e8b"
+      },
+      {
+        "sample": "11180-host-line-on-page-after-table-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9d17139bbc2ee76893b9992d4052cc2514096fe06359d41f78c4ecbf98de2e8b"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d628b7bdb50f7fd35aaa78cd79f3b2db1fa3e74cd6a2a2a148c3b889cfb3aa2a"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e931d14e7aabf803dc4d23abc4d7828a746de30b2bc0aa48adeb6fff694545d0"
+      },
+      {
+        "sample": "11180-host-lines-split-before-table-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e931d14e7aabf803dc4d23abc4d7828a746de30b2bc0aa48adeb6fff694545d0"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "be31abddc9acb74987ddc52368bc85aa607d4f7941730cf443a891ce03f0bd76"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bec512e177c9c6c66ac7d031f8f358eaf91fc981653f4987d443c0156b7116bd"
+      },
+      {
+        "sample": "11180-object-band-before-spacing-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bec512e177c9c6c66ac7d031f8f358eaf91fc981653f4987d443c0156b7116bd"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e2f7a5064e4fdc8880237c43afd3bcf915ad3ae292581f48bff56ba9650d253b"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "e2f7a5064e4fdc8880237c43afd3bcf915ad3ae292581f48bff56ba9650d253b"
+      },
+      {
+        "sample": "11180-ole-in-group-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: New Gulim",
+        "missing": [
+          "New Gulim"
+        ],
+        "png": "e2f7a5064e4fdc8880237c43afd3bcf915ad3ae292581f48bff56ba9650d253b"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a02d6628ba4dfc553430ac4ba4981cd81b14606e473fe4bcb6c2d4fcfc6d6694"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5c2fc1e4dda03b958d7e1e909c17b5f5a88a5c9ef37acc3ca229cdf9295f6a44"
+      },
+      {
+        "sample": "11180-picture-on-line-after-blank-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5c2fc1e4dda03b958d7e1e909c17b5f5a88a5c9ef37acc3ca229cdf9295f6a44"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ce424b7b328a0e8a5c4551cd8352da404c9d82dd2179e5dc83535fb144a1a057"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a1c8073bd4f450cbbda4ad9c7237a9ef20d5359bceeaab372a26b48a68a08804"
+      },
+      {
+        "sample": "11180-scaled-box-and-unrotated-group-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a1c8073bd4f450cbbda4ad9c7237a9ef20d5359bceeaab372a26b48a68a08804"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ccf1534fe17ae5ffa6e9e1956f4c9375a162d36af2cd20528476a4dcee3a8935"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "31ab34f0ba10f0ca53db88587de2ba5911d0cd00511c0662ed9a751ffcd48d4b"
+      },
+      {
+        "sample": "11180-split-table-below-text-line-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "31ab34f0ba10f0ca53db88587de2ba5911d0cd00511c0662ed9a751ffcd48d4b"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0b779c03447ee521999cda4d2608ab5dfbc8ac7ffe70ffe7ed2cbc8418362597"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e3f633dfb9135f6932a8ed347eb33c9f9e810743a5a6cf9961c358683c636158"
+      },
+      {
+        "sample": "11180-text-in-gap-above-table-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e3f633dfb9135f6932a8ed347eb33c9f9e810743a5a6cf9961c358683c636158"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "937606103ec00b7ce95f8c32397270da9dfd249a9c0cb8cb391643efbbce65d7"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9650a27bdfba15d570e1b8db5747dcc83a73b22f6ecb064d2bc9c6474ab684bd"
+      },
+      {
+        "sample": "11180-textbox-bullets-and-borders-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9650a27bdfba15d570e1b8db5747dcc83a73b22f6ecb064d2bc9c6474ab684bd"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ff861a8825933aa9b150a4a5a7179d805e776466261604567dee1d4cb314640"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d56b1dd0dbf1616c89a73cb543b427f58a56deeced754bfe6c1fb432b0b335a"
+      },
+      {
+        "sample": "11180-blank-line-and-inline-table-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d56b1dd0dbf1616c89a73cb543b427f58a56deeced754bfe6c1fb432b0b335a"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8337232bdd5e46fcf31b031c61b695d0cc64727b437ea9302670cde76dae9fd9"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c6c570ae826e824425b2ea0a125c3c19d478893404f00a763090c6b1bfafb19"
+      },
+      {
+        "sample": "11180-blank-line-below-float-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0c6c570ae826e824425b2ea0a125c3c19d478893404f00a763090c6b1bfafb19"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4d1118347d70eaa69539c908845f975db7a8779b0a55ba11d6e82ff2f014df8f"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3dabbb058a38d2a828e78a8425507ce36025fe4dff8aeb6ba0b7cd651340863a"
+      },
+      {
+        "sample": "11180-cell-ladder-gap-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3dabbb058a38d2a828e78a8425507ce36025fe4dff8aeb6ba0b7cd651340863a"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "45119a14a514c36ae3d9ed6b90a79862c50ddf16ea82826ed07a71106e30b2f3"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "68b6304169254e0f246240d6af959abe857459b4cdb4fb950fd1f10043d175a2"
+      },
+      {
+        "sample": "11180-cell-line-between-neighbours-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "68b6304169254e0f246240d6af959abe857459b4cdb4fb950fd1f10043d175a2"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a45afc05ebdc31b6a914bd78339ae81e3326b09c7692c1a02651a787ca8e0e56"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8aeac77b8905a04b580ae8e647ff30043b78ada6111a714b92a42ec100805735"
+      },
+      {
+        "sample": "11180-centered-cell-with-blank-tail-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8aeac77b8905a04b580ae8e647ff30043b78ada6111a714b92a42ec100805735"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f8b7985be930c3bf79ef9fc57dde747ac0ff8b92c32ab6cd9a6dc25651062ada"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1ab10573724586f679216bcbe6c2feed71faf8ba2916c27ccb08bd1fa2bb91dc"
+      },
+      {
+        "sample": "11180-footer-shape-above-line-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1ab10573724586f679216bcbe6c2feed71faf8ba2916c27ccb08bd1fa2bb91dc"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0007275d22061fbc1b3a301ebb2c2b06d184de87edefa4f042adadebc8a54d89"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2437d541fe0b6de29a32cb0d478fbb048870548e62a58b0c6e818ea216bf391a"
+      },
+      {
+        "sample": "11180-line-below-picture-in-centered-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2437d541fe0b6de29a32cb0d478fbb048870548e62a58b0c6e818ea216bf391a"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "296c71d4eeefe561c1ce176e09822f1ef3e2a8c71f557e623fe6a4d6fbf83cb0"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "54157a4fe8865a75ad7d773c073b865e1ea3f2a79fe262ad38f7b06951c798d5"
+      },
+      {
+        "sample": "11180-nested-table-in-long-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "54157a4fe8865a75ad7d773c073b865e1ea3f2a79fe262ad38f7b06951c798d5"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "04731d60236a5eb428212b86f7eeb796c5a4b141c8d78b2c947e7ea0ef35425c"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "84eda40a772b7c2914703b3fda343c9b5bf76b7b6a79367e72772d19d7e3d7dd"
+      },
+      {
+        "sample": "11180-overlay-on-blank-line-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "84eda40a772b7c2914703b3fda343c9b5bf76b7b6a79367e72772d19d7e3d7dd"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c3404cd29dc35a624331f838182b6808fa2094d8adff0041ad4a14a4c684e33e"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "08e07bf6b987c377088036e059ff462ba1bf361a33b1da89dced7c79a9b6b77d"
+      },
+      {
+        "sample": "11180-picture-above-caption-in-page-cell-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "08e07bf6b987c377088036e059ff462ba1bf361a33b1da89dced7c79a9b6b77d"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7fdd7ea410facb02458b757db4bd675d9b059545e84aa75ac81c83e8153d13be"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f2d9f0e0835e6ef4c751fa463f8864a840bd46dcc0841a9dd280f833f41b698a"
+      },
+      {
+        "sample": "11180-picture-below-carried-blank-2020-p4",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f2d9f0e0835e6ef4c751fa463f8864a840bd46dcc0841a9dd280f833f41b698a"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f6d757110b14e78ea09436d105165201fc0a89bf5250990a580d789ed5226e58"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f840e52ab935e12148ed3a7ebeb779334491d61130da9a05413e4ebe256ced28"
+      },
+      {
+        "sample": "11180-picture-stack-above-text-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f840e52ab935e12148ed3a7ebeb779334491d61130da9a05413e4ebe256ced28"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "69c4d65a45c9c972ae1fe88ee30b04fc9e69dce25a69a63c7f3ca69371e46f6f"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "204644d14f026edf6fff1cf92ed64e2aef1510f964a4ab77037c07163023c3ba"
+      },
+      {
+        "sample": "11180-pictures-stacked-in-cell-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "204644d14f026edf6fff1cf92ed64e2aef1510f964a4ab77037c07163023c3ba"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4ff5a493855a2d8ff2a14a0c26cf1a35eb63317702e631b5b0dccc57b1c28f6b"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "25614bf2d5edce4ccdfbd638c9a87b995cae146412cf97acbbc4f41276150adc"
+      },
+      {
+        "sample": "11180-pictures-stacked-over-pages-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "25614bf2d5edce4ccdfbd638c9a87b995cae146412cf97acbbc4f41276150adc"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bc8f38af6fee0e76a40018b245dfe4731c5ec03ba42bd454c7e0715b5f832451"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2e317b275925feeaadbddc80baf31a8ec1da0bd42c00aaa2d108b540564c6ed0"
+      },
+      {
+        "sample": "11180-raised-group-in-body-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2e317b275925feeaadbddc80baf31a8ec1da0bd42c00aaa2d108b540564c6ed0"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5375f8aaf9330220fa5540f4c94b21117b182751d2992e2b18b73258a8e6c64c"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f9e8584f834671dee1faa93c7477bc97cbb9478b8882ffee70198f5bc3b667d6"
+      },
+      {
+        "sample": "11180-row-cut-at-page-frame-2020-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f9e8584f834671dee1faa93c7477bc97cbb9478b8882ffee70198f5bc3b667d6"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ac1dff1b4c7e1d6e949812183162bd6c24eda2fe448f891f92fdbb3ae1a4278b"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "18c2296a193d2bfe95d95888177946d77096db03671181cf6c59d6e7ae00a88f"
+      },
+      {
+        "sample": "11180-square-object-beside-line-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "18c2296a193d2bfe95d95888177946d77096db03671181cf6c59d6e7ae00a88f"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ccb3986b9fcd5d0b4f112c687f6f6fb9abb0fe082b05cf30932c9b482ebcd951"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5b4c608ce60ffc0fa022d97528a4cdd97c982ae0e695545be7d4dd0c7ee61078"
+      },
+      {
+        "sample": "11180-36441289-shift500-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ed91751a31984ca564c9aff73e283f14d9ecaa92aba78a66ddc299aff2cd9a48"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2076aa46e3004188258760b15ab1ce771ed5cac61b29c71fc803fdb9278ebc76"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "2076aa46e3004188258760b15ab1ce771ed5cac61b29c71fc803fdb9278ebc76"
+      },
+      {
+        "sample": "11181-gstp-concession-effect-report-2020-p66",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "2076aa46e3004188258760b15ab1ce771ed5cac61b29c71fc803fdb9278ebc76"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a5bd348875e3c3ae33d46c94b51fbb03b2b961346d4b4d3f6ad1a3ae786a3bd6"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d76690ff50d169c886fcd9bc8def1e062d0b2f085983ffbeac3761114ec5014"
+      },
+      {
+        "sample": "11184-110-landscape-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d76690ff50d169c886fcd9bc8def1e062d0b2f085983ffbeac3761114ec5014"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ecb95eb17626dce0c035fae352abecce87c1d657aaf89834e96adac6d87475e7"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11184-110-master-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f91e16ba8ceb1a07909d3043496ad7338cf96ad5bf0f2fd144dd6906644710a6"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11184-110-notes-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f91e16ba8ceb1a07909d3043496ad7338cf96ad5bf0f2fd144dd6906644710a6"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11184-110-varied-hwpx-2020-p3",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "99f4a4a21d78e35ec9be48ee6267b3a8123da53f39d12c09b727b3a34cd3bd22"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-105-edited-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ef01540b4b07bb256bd3f94cfb13e2e4a2394cb99f2a70ef92f9a59f1129fb7"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-105-edited-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3c29c62af5be3d88cad9a9950c4a9df876419c4db0ead40023ba85a7bf7533d2"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9b4b4a93cee927f32e8c7f0ab2abdb8c76387fa773f33dd86263bcd8966de6ca"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9b4b4a93cee927f32e8c7f0ab2abdb8c76387fa773f33dd86263bcd8966de6ca"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "44de84f81850b7e04156cb58b5e9f51bbf17d5fb01d61b4f8cb204fe1c203ae9"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f1a02c120e357a7e7c4130d812c1aff2f8b1f7d8bd8a5cc5967affff09db1b90"
+      },
+      {
+        "sample": "11186-122-cell11-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f1a02c120e357a7e7c4130d812c1aff2f8b1f7d8bd8a5cc5967affff09db1b90"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8d26570eb5f0b7ff8a2a6aa2df11a05f5d82ada14b4c22d27c3101f6b17864df"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7277fb68b3b1292f0a6611ad92dc7ade64fd9be077a727a4f6baf0ca9506fd42"
+      },
+      {
+        "sample": "11186-122-cell11-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7277fb68b3b1292f0a6611ad92dc7ade64fd9be077a727a4f6baf0ca9506fd42"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ce6791e4ebb52b39817d15425468face0596a2f7d027475b82fa2fec0d018ab8"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "19cb113061066bd9f5692c99e0c0872b4442e6650fc7bd266f25d8f1e8789f20"
+      },
+      {
+        "sample": "11186-122-cell11-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "19cb113061066bd9f5692c99e0c0872b4442e6650fc7bd266f25d8f1e8789f20"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "21d3ab117d7063f162197c7c112a5048d0da3712bb941208e1125d9a06595cd7"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d98782b34a75548f7191e249c8877bb20cc5da117e4c27b7cbebfb4983066fa"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7d98782b34a75548f7191e249c8877bb20cc5da117e4c27b7cbebfb4983066fa"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6f429f34c01037c3eccf2ace2d4652bb4446d3356f8036c7f4f08d22c85b3099"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d81216c5d391454c21838b0cd0156121dcca8f05f374a9061b5088302f9fc148"
+      },
+      {
+        "sample": "11186-122-cell88-bottom-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d81216c5d391454c21838b0cd0156121dcca8f05f374a9061b5088302f9fc148"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ddca3c94e4165c365f78be07a92bdb03f6a18e1216327fadbac4fe9a03762a1b"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7cede2faeb37278617fdf722af5b28dd0de016a4016a04d4a2a65c548307e231"
+      },
+      {
+        "sample": "11186-122-cell88-top-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7cede2faeb37278617fdf722af5b28dd0de016a4016a04d4a2a65c548307e231"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9bd90bed3f819d07261698a226ad49be1bec29c1f3f61a95748e4a38e532826d"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0fb3c49ac442686dcdefc0c3e8d7f6e0ab837cbab43007a57ecdc77f59e0c8a3"
+      },
+      {
+        "sample": "11186-122-cell88-top-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0fb3c49ac442686dcdefc0c3e8d7f6e0ab837cbab43007a57ecdc77f59e0c8a3"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "38b22a8bb8a2852e7e7dac6d1f3ef28043f4a29a3f7ca1c9ee684f08b1417abe"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9d75e590dbbc785648a98638366a854941f702d1a337bb59042b08a7409e19fd"
+      },
+      {
+        "sample": "11186-122-nested-narrow-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9d75e590dbbc785648a98638366a854941f702d1a337bb59042b08a7409e19fd"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "49bbefbbd663e9e8ec09e7e1edf4e5780404f7be9cb83815f8fc40df15a8f999"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6414be1f8361587427129f754ad0e13bf8535b5eeef5327a5adc3e624c0860eb"
+      },
+      {
+        "sample": "11186-122-nested-narrow-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6414be1f8361587427129f754ad0e13bf8535b5eeef5327a5adc3e624c0860eb"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-122-nested-wide-no-phantom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ef01540b4b07bb256bd3f94cfb13e2e4a2394cb99f2a70ef92f9a59f1129fb7"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-122-nested-wide-print-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9ef01540b4b07bb256bd3f94cfb13e2e4a2394cb99f2a70ef92f9a59f1129fb7"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-base-body-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c783a0ad356bed863a0eaee02eaffa8da486cbcbfbb31979fbc19ece3d9adda8"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "95969a5195e238c9d251c55aa1a604a86efa8d7edcb263619c21156e2924185c"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3b6cd577dec6f741d0dd03afa6f0be8292ee18e6e3d00cb162338a3b9eba1944"
+      },
+      {
+        "sample": "11186-base-body-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3b6cd577dec6f741d0dd03afa6f0be8292ee18e6e3d00cb162338a3b9eba1944"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a4e09d29c91a17403640d8dca10df17073a10f7f7ab6c47baa7d713786315c71"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "283ec8feaf6796383afefb551f678fc7b98672207226c80559a1b1ba8713a9c5"
+      },
+      {
+        "sample": "11186-base-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "283ec8feaf6796383afefb551f678fc7b98672207226c80559a1b1ba8713a9c5"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4f617a56d910838834041b49ae8cc15ee1c18ee45d3a2492bc79f45f690db7fa"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9b00b5b3cf140ee09b904bf7e4d591533ec38f5411b60f8c45e4ecaa5574e082"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9b00b5b3cf140ee09b904bf7e4d591533ec38f5411b60f8c45e4ecaa5574e082"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c0276267dfcff15d882b50e1c7626856e576f1950ca6c801c75ea27787515413"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a98d8e325eef566fec0d9485b0bd235d676776e9d65ca832d5455c4b27dbee2"
+      },
+      {
+        "sample": "11186-base-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a98d8e325eef566fec0d9485b0bd235d676776e9d65ca832d5455c4b27dbee2"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "08a194ff6de9f6a31ef3bfe2f05f2a37d410dad90b032de4d11b1fef8a269425"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6d3350c1ee6930dade50a205336884c371ac0294aa57f710859ac313b2509573"
+      },
+      {
+        "sample": "11186-base-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6d3350c1ee6930dade50a205336884c371ac0294aa57f710859ac313b2509573"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4b9bb59362ef02367bb0f3fcb489ba8f0e720cf8b0952ffbef67377c5ace86d6"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "488416dfd573637173b73aca7c4743d048a532b5d7707b1ee414e77c2465da3b"
+      },
+      {
+        "sample": "11186-base-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "488416dfd573637173b73aca7c4743d048a532b5d7707b1ee414e77c2465da3b"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-candidate-body-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-candidate-body-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "93482339204a9abf826fcb4d05633806d5757c0d095be5d2a935a76aa1c74bc5"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2b4044b2edb3741887f28d8bdc1b2ccfc4e37f0fcf1674af9a241f3c59733079"
+      },
+      {
+        "sample": "11186-candidate-cell11-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2b4044b2edb3741887f28d8bdc1b2ccfc4e37f0fcf1674af9a241f3c59733079"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b817bc1683311c6a4882f42575ebc1bc5fe6f9f1f38842dbc302298387ede0c"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f4b63ba7e7a3c0666db7462e8c35af12a5ce98856fda63cd409326ba82837601"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwp-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f4b63ba7e7a3c0666db7462e8c35af12a5ce98856fda63cd409326ba82837601"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b817bc1683311c6a4882f42575ebc1bc5fe6f9f1f38842dbc302298387ede0c"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f4b63ba7e7a3c0666db7462e8c35af12a5ce98856fda63cd409326ba82837601"
+      },
+      {
+        "sample": "11186-candidate-cell11-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f4b63ba7e7a3c0666db7462e8c35af12a5ce98856fda63cd409326ba82837601"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2f41cd69b7c35cb812fdba6ed087bb39b939457f028cb4a4ab8bbbfcf361b74a"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e8b7f233edf44db9e55e9a75400a1d6df5e2650a08a8b455397cbe2b49d539af"
+      },
+      {
+        "sample": "11186-candidate-cell88-bottom-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e8b7f233edf44db9e55e9a75400a1d6df5e2650a08a8b455397cbe2b49d539af"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7f4841ce0347a0c93553786edb07e7c2379814afd4f0dabbbc9b2cb005862587"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ee0bc823235eab89d0fbc531fd8b412014807edeee99dafb80b77f574fcce498"
+      },
+      {
+        "sample": "11186-candidate-cell88-top-hwpx-2020-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ee0bc823235eab89d0fbc531fd8b412014807edeee99dafb80b77f574fcce498"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "b83a3108ba8fb2d6a5c31816f1f56dd7ef9755dcb00b98b59e8f88cae11d1321"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "abea4f7d3f2eb78d318278e86cd7fffa559efcda2c642950e168909ac6e610fd"
+      },
+      {
+        "sample": "11187-theater-safety-rule-analysis-2020-p15",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "abea4f7d3f2eb78d318278e86cd7fffa559efcda2c642950e168909ac6e610fd"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ef6f54b35933bf8faae04cb5a1411a2e893a208d4f56df7122a393563944e0c3"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "ef6f54b35933bf8faae04cb5a1411a2e893a208d4f56df7122a393563944e0c3"
+      },
+      {
+        "sample": "11193-legacy-hy-commands-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "ef6f54b35933bf8faae04cb5a1411a2e893a208d4f56df7122a393563944e0c3"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "5c02e70faaa5ea1ab61f4c48981569876afa537520559c6e1b40d97d02b09959"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "5c02e70faaa5ea1ab61f4c48981569876afa537520559c6e1b40d97d02b09959"
+      },
+      {
+        "sample": "11193-legacy-hy-slots-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit font family가 준비되지 않았습니다: RHWP Hancom Legacy Equation",
+        "missing": [
+          "RHWP Hancom Legacy Equation"
+        ],
+        "png": "5c02e70faaa5ea1ab61f4c48981569876afa537520559c6e1b40d97d02b09959"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "917dea0abaa4452eb137de4d9207899318d1cef4efe88be36d1538830ca8e587"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      },
+      {
+        "sample": "11186-original-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7420a2b8a4a0549910f5a2a96e48cf3091cf47859963a4cb2202d68f48b6c59e"
+      }
+    ],
+    "violations": []
+  }
+}

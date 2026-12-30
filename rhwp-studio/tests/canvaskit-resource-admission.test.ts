@@ -1,4 +1,5 @@
 import { oleChartImage } from '../src/view/canvaskit/ole-chart.ts';
+// 2026-12-30 21:55 KST, 직전 29f7ee0197. WMF 변환 PNG의 크기, 형식과 수량 경계를 추가로 검사한다.
 // 관계형·고정형 검사. 그림 자원 승인과 소수 길이 SVG의 래스터 크기를 검사한다.
 // 주석 갱신 2026-12-21 04:53 KST. 직전 파일 변경 2026-12-21 04:50:58 KST (752735554f).
 // 합성 입력의 비교 근거는 브라우저에서 확인한 1057198.hwp의 첫 쪽 SVG다.
@@ -140,6 +141,22 @@ test('OLE chart retains its frame and checks the static SVG and nested brush', (
   for (const invalid of [svg.replace(tile, tile.repeat(65)), svg.replace('image/png', 'image/svg+xml'),
     svg.replace('iVBOR', 'aVBOR'), svg.replace('&amp;', '&#x41;'), svg.replace('&apos;', '&#39;'),
     svg.replace(tile, '<image href="https://example.invalid/a"/>'), svg.replace('&amp;', '<script/>')]) {
+    assert.equal(header(invalid), null);
+  }
+});
+
+test('WMF clipped chart requires a matching bounded RGBA PNG and local clip', () => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwHwQBEPgD/U6VwW8AAAAASUVORK5CYII=';
+  const bitmap = '<image clip-path="url(#clip27)" height="1" href="data:image/png;base64,' + png
+    + '" id="elem32" preserveAspectRatio="none" width="2" x="110" y="67"></image>';
+  const header = (s: string) => replayableEncodedImageHeader(new TextEncoder().encode(
+    '<svg width="385" height="241" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>',
+  ));
+  assert.deepEqual(header(bitmap.repeat(8)), { format: 'svg', width: 385, height: 241 });
+  for (const invalid of [bitmap.repeat(9), bitmap.replace('width="2"', 'width="3"'),
+    bitmap.replace('#clip27', 'https://example.invalid/a'), bitmap.replace('image/png', 'image/svg+xml'),
+    bitmap.replace('iVBOR', 'aVBOR'), bitmap.replace(png, png.slice(0, -4)),
+    bitmap.replace('id=', 'onload="x" id='), bitmap.replace('elem32', 'elem32&amp;')]) {
     assert.equal(header(invalid), null);
   }
 });

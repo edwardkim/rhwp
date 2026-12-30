@@ -595,17 +595,7 @@ fn stored_successor_records_carried_row_band(
     if band <= 0.5 || row + 1 > row_heights.len() {
         return false;
     }
-    let Some(next) = paragraphs.get(para_idx + 1) else {
-        return false;
-    };
-    if next.stored_text_partition_is_dirty() || next.cell_format_vpos_dirty {
-        return false;
-    }
-    let Some(line) = next
-        .line_segs
-        .first()
-        .filter(|line| !is_synthetic_line_seg(line))
-    else {
+    let Some(origin) = stored_successor_origin(paragraphs, para_idx, dpi) else {
         return false;
     };
     let tail_rows = row_heights.len() - (row + 1);
@@ -614,5 +604,50 @@ fn stored_successor_records_carried_row_band(
         i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
         dpi,
     );
-    (hwpunit_to_px(line.vertical_pos, dpi) - (band + tail + margins)).abs() <= 0.5
+    (origin - (band + tail + margins)).abs() <= 0.5
+}
+
+/// 표 문단 뒤 문단의 첫 저장 줄 원점(px). 편집되었거나 합성된 줄은 근거가 아니다.
+fn stored_successor_origin(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    dpi: f64,
+) -> Option<f64> {
+    let next = paragraphs.get(para_idx + 1)?;
+    if next.stored_text_partition_is_dirty() || next.cell_format_vpos_dirty {
+        return None;
+    }
+    next.line_segs
+        .first()
+        .filter(|line| !is_synthetic_line_seg(line))
+        .map(|line| hwpunit_to_px(line.vertical_pos, dpi))
+}
+
+/// 표 뒤 문단의 저장 원점이 «`row` 부터 끝까지의 온전한 행 + 바깥 위·아래 여백»과 같으면
+/// 한/글은 마지막 조각을 `row` 에서 시작했다. 첫 행이면 표가 한 쪽에 든 배치라 제외한다.
+pub(super) fn stored_successor_last_fragment_row(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    table: &crate::model::table::Table,
+    row_heights: &[f64],
+    cell_spacing: f64,
+    dpi: f64,
+) -> Option<usize> {
+    let origin = stored_successor_origin(paragraphs, para_idx, dpi)?;
+    let margins = hwpunit_to_px(
+        i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+        dpi,
+    );
+    let mut tail = 0.0;
+    for row in (1..row_heights.len()).rev() {
+        tail += row_heights[row];
+        if (origin - (tail + margins)).abs() <= 0.5 {
+            return Some(row);
+        }
+        if tail + margins > origin {
+            return None;
+        }
+        tail += cell_spacing;
+    }
+    None
 }

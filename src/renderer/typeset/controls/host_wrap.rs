@@ -121,6 +121,7 @@ pub(super) fn host_anchor(
             anchor_cs,
             anchor_sw,
             band_y_range: None,
+            host_line_start: None,
         })
     } else {
         None

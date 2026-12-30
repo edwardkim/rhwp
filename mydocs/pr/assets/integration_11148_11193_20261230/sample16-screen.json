@@ -1,0 +1,70 @@
+{
+  "hwpx": {
+    "base": {
+      "actual": "canvas2d",
+      "reason": "CanvasKit cannot replay page 18 image (resolved=formatConverted;unsupportedEncodedImage;crop)",
+      "sha256": "ee03a75304edb655e65582d8feca4a73ad3e1fad8411cd4220739be327333e69",
+      "screen_to_print": 99.77,
+      "violations": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable",
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    },
+    "grid": {
+      "actual": "canvas2d",
+      "reason": "CanvasKit cannot replay page 18 image (resolved=formatConverted;unsupportedEncodedImage;crop)",
+      "sha256": "ed92d7ff1eb3e833a8c4f8aff6333273c277ebe1335fc5705443c1f66a503689",
+      "screen_to_print": 99.8,
+      "violations": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable",
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    },
+    "bbox": [
+      427,
+      923,
+      480,
+      944
+    ],
+    "diff": 56,
+    "reference": "6466ff795d640be5989b7e038221b609bf5075ff977527ed137a71fffc840a1a"
+  },
+  "hwp": {
+    "base": {
+      "actual": "canvas2d",
+      "reason": "CanvasKit cannot replay page 18 image (resolved=formatConverted;unsupportedEncodedImage;crop)",
+      "sha256": "ee03a75304edb655e65582d8feca4a73ad3e1fad8411cd4220739be327333e69",
+      "screen_to_print": 99.77,
+      "violations": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable",
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    },
+    "grid": {
+      "actual": "canvas2d",
+      "reason": "CanvasKit cannot replay page 18 image (resolved=formatConverted;unsupportedEncodedImage;crop)",
+      "sha256": "ed92d7ff1eb3e833a8c4f8aff6333273c277ebe1335fc5705443c1f66a503689",
+      "screen_to_print": 99.8,
+      "violations": [
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable",
+        "runtimeBackendMismatch",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    },
+    "bbox": [
+      427,
+      923,
+      480,
+      944
+    ],
+    "diff": 56,
+    "reference": "6466ff795d640be5989b7e038221b609bf5075ff977527ed137a71fffc840a1a"
+  }
+}

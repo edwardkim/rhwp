@@ -273,6 +273,16 @@ pub(crate) fn flanking_successor_host_advance_hu(
         .then_some(frame.host_advance);
     }
     let row = &row[..row_len];
+    // 뒤 문단이 글자 없이 자리차지 개체만 실으면 그 앵커 줄은 폭 0 으로 저장된다. 조각의
+    // 좌우를 견줄 수는 없지만, 그 줄이 표 상자 안에서 host 줄 바로 다음에 시작한다는
+    // 저장 좌표가 표 높이를 흐름에 싣지 않았다는 같은 증거다.
+    if matches!(row, [(_, 0)])
+        && next.line_height > 0
+        && i64::from(next.vertical_pos) == frame.host_end
+        && frame.host_end < frame.bottom
+    {
+        return Some(frame.host_advance);
+    }
     // 한 줄이 상자 왼쪽·오른쪽 조각으로 나뉜 경우만 다룬다. 한쪽 차선만 쓰는 줄은 띠 한 칸
     // (`cs/sw`)으로 표현되어 기존 차선 흡수 경로가 저장 좌표로 놓는다.
     let on_left = row

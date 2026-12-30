@@ -1,5 +1,5 @@
 // 검사 유형: 관계형·고정형(합성 replay 계약값); 실물 페이지의 절대 px 핀은 추가하지 않는다.
-// 주석 갱신: 2026-11-12T20:12:56+09:00; 직전 파일 커밋: 31f3cd4aa4, 2026-11-08T15:07:49+09:00.
+// 주석 갱신: 2026-12-31T07:26:51+09:00; 직전 파일 커밋: 2815038c83, 2026-12-29T23:59:15+09:00.
 // 시각 측정: 2026-11-05, 96 DPI·2px raw. outline.hwp 전1쪽 Native/fresh WASM 각각 100.00%.
 // PDF 명시 TextPaint 대조군 전7쪽도 양쪽 최저 100.00%; 누락·쪽수 차이 없음. producer d53115fabc92bd392044d9b906c599baddb4368d.
 // 근거: mydocs/pr/assets/semanticist21-20261105-next10/validation/post8622/{summary.json,direct-reading.md}.
@@ -572,11 +572,6 @@ requireSnippet(
 );
 requireSnippet(
   canvaskitSource,
-  /private resolvePreparedTypeface\([\s\S]*?let local =[\s\S]*?const bundled =[\s\S]*?if \(local\) return local;[\s\S]*?if \(bundled\) return bundled;/,
-  'CanvasKit should prefer an exact prepared local face over its bundled fallback alias',
-);
-requireSnippet(
-  canvaskitSource,
   /requiresShapingManager[\s\S]*?OLD_HANGUL_FONT_FAMILY[\s\S]*?!prepared\.fontManager[\s\S]*?shaping font source 준비 실패/,
   'Old-Hangul font preparation should require a shaping-capable font manager',
 );
@@ -777,6 +772,22 @@ try {
   }
 } finally {
   await vite.close();
+}
+
+// Test selection through the actual resolver, independent of how it declares local variables.
+{
+  const local = { typeface: {}, fontFamily: 'Example' };
+  const bundled = { typeface: {}, fontFamily: 'Bundled' };
+  const renderer = Object.assign(Object.create(CanvasKitLayerRendererRuntime.prototype), {
+    preparedLocalFamily: family => family === 'Example' ? local : null,
+    bundledTypefaceAliases: new Map([['example', [bundled]], ['alias', [bundled]]]),
+  });
+  assert.equal(renderer.resolvePreparedTypeface('Example'), local,
+    '준비한 로컬 글꼴이 같은 이름의 번들 별칭보다 우선한다');
+  assert.equal(renderer.resolvePreparedTypeface('Alias'), bundled,
+    '해당 로컬 글꼴이 없으면 번들 별칭을 사용한다');
+  assert.equal(renderer.resolvePreparedTypeface('Alias, Example'), local,
+    '문서가 지정한 대체 로컬 글꼴도 첫 이름의 번들 별칭보다 우선한다');
 }
 
 // Only the latest edit in a burst should trigger the quiet renderer recheck.

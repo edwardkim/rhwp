@@ -1,5 +1,6 @@
 //! 관계형·고정형. 표와 주석의 순서, 제목 앞의 저장 빈 줄, 쪽 소속과 인쇄 JPEG의 크기.
-//! 주석 갱신 2026-12-17 15:57:12 KST (Asia/Seoul).
+//! 주석 갱신 2026-12-31 05:26:17 KST (Asia/Seoul). 직전 수정 f9c2c8fb07 (2026-12-17 18:35:00 KST).
+//! 613의 표지 검사는 아래 독립 인쇄본 1쪽의 표 앞줄 전진을 저장 글자 높이와 줄 간격의 합으로 대조한다.
 //! 2026-12-17 7a9063c020, 한컴 2024 Print, visual_sweep.py --silhouette-only --compat 2024
 //! --dpi 96 --print-bmp-full-color --print-png-full-color, 보정 전 2px 실루엣 Native / fresh WASM.
 //! research-536.hwp 173쪽 최저 98.45/98.47%, 3·4쪽 100.00/100.00%, 136쪽 99.97/99.97%.
@@ -99,4 +100,37 @@ fn cropped_gif_is_one_print_window() {
         .build_page_layer_tree_with_profile(30, RenderProfile::Print)
         .unwrap();
     assert_eq!(gif_windows(&page.root), 1);
+}
+
+#[test]
+fn independently_formatted_prefix_advances_the_cover_table_once() {
+    let core = open(613);
+    assert_eq!(core.page_count(), 69);
+    let host = &core.document().sections[0].paragraphs[0];
+    let [prefix, object] = host.line_segs.as_slice() else {
+        panic!("expected the control line and the inline table");
+    };
+    assert_eq!(prefix.line_height, object.line_height);
+    assert_ne!(prefix.line_spacing, object.line_spacing);
+    let advance = prefix.text_height + prefix.line_spacing;
+    assert_eq!(object.vertical_pos - prefix.vertical_pos, advance);
+
+    let tree = core.build_page_render_tree(0).unwrap();
+    let column = tree
+        .root
+        .children
+        .iter()
+        .flat_map(|n| &n.children)
+        .find(|n| matches!(n.node_type, RenderNodeType::Column(0)))
+        .unwrap();
+    let mut covers = column
+        .children
+        .iter()
+        .filter(|n| matches!(&n.node_type, RenderNodeType::Table(t) if t.para_index == Some(0)));
+    let cover = covers.next().expect("cover table in the first column");
+    assert!(covers.next().is_none());
+    // 표 높이를 한 번 더 더하거나, 글자 높이와 줄 간격을 함께 회수해선 안 된다.
+    let expected = f64::from(advance) * 96.0 / 7200.0;
+    let offset = cover.bbox.y - column.bbox.y;
+    assert!((offset - expected).abs() <= 0.1, "{offset} vs {expected}");
 }

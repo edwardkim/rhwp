@@ -6,6 +6,9 @@ mod device_coverage;
 mod device_stroke;
 mod frame;
 pub(super) mod gray_mask;
+mod grid;
+#[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
+pub(crate) use grid::raster_grid;
 mod images;
 mod masks;
 mod metrics;

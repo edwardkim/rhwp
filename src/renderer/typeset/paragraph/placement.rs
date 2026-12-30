@@ -157,3 +157,42 @@ pub(in crate::renderer::typeset) fn deferred_float_flow_floor(
         dpi,
     ))
 }
+
+/// 표를 host 앵커에서 오프셋만큼 내려 이미 확정한 경우의 `(본문 줄 원점, 표 아래끝)`(px).
+/// 이때 현재 흐름이 곧 실제 표 아래끝이므로, 틈을 채운 본문은 표 아래에 줄을 더 만들지 않는다.
+/// 표를 host 줄 바로 뒤에 예약한 경우는 `deferred_float_flow_floor` 가 맡는다.
+pub(in crate::renderer::typeset) fn deferred_float_confirmed_span(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    para: &Paragraph,
+    dpi: f64,
+) -> Option<(f64, f64)> {
+    let Some(PageItem::Table {
+        para_index,
+        control_index,
+    }) = st.current_items.last()
+    else {
+        return None;
+    };
+    let host = paragraphs.get(*para_index)?;
+    let Control::Table(table) = host.controls.get(*control_index)? else {
+        return None;
+    };
+    let (_, host_advance_hu) = empty_offset_float_deferred_text_ladder_hu(host, table, para)?;
+    let placement = st
+        .paragraph_float_placements
+        .get(&(*para_index, *control_index))?;
+    let offset = crate::renderer::hwpunit_to_px(
+        crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset),
+        dpi,
+    );
+    let one_hu = dpi / 7200.0;
+    (placement.table_top - placement.anchor_y + one_hu >= offset
+        && (placement.occupied_bottom - st.current_height).abs() <= one_hu)
+        .then(|| {
+            (
+                placement.anchor_y + crate::renderer::hwpunit_to_px(host_advance_hu, dpi),
+                placement.occupied_bottom,
+            )
+        })
+}

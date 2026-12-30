@@ -1,0 +1,15 @@
+name	backend	prior_rhwp_pages	prior_hancom_pages	prior_p1_pct	prior_p2_pct	prior_p3_pct	isolated_rhwp_pages	isolated_hancom_pages	isolated_p1_pct	isolated_p2_pct	isolated_p3_pct
+105-edited	native	2	2	98.58	53.15	NA	2	2	98.58	97.69	NA
+105-edited	wasm	2	2	98.57	53.05	NA	2	2	98.50	97.69	NA
+122-cell11-top	native	2	3	98.58	48.55	NA	2	2	98.58	99.99	NA
+122-cell11-top	wasm	2	3	98.57	48.39	NA	2	2	98.50	99.99	NA
+122-cell11-bottom	native	2	3	98.58	48.47	NA	2	2	98.58	99.99	NA
+122-cell11-bottom	wasm	2	3	98.57	48.31	NA	2	2	98.50	99.99	NA
+122-cell88-top	native	2	3	98.58	48.69	NA	2	2	98.58	99.99	NA
+122-cell88-top	wasm	2	3	98.57	48.54	NA	2	2	98.50	99.99	NA
+122-cell88-bottom	native	2	3	98.58	48.80	NA	2	2	98.58	99.99	NA
+122-cell88-bottom	wasm	2	3	98.57	48.65	NA	2	2	98.50	99.99	NA
+122-nested-narrow	native	3	3	98.58	52.48	99.98	3	3	98.58	54.40	49.20
+122-nested-narrow	wasm	3	3	98.57	52.37	99.98	3	3	98.50	54.33	49.23
+122-nested-wide	native	3	3	98.58	53.16	99.98	3	3	98.58	99.99	99.98
+122-nested-wide	wasm	3	3	98.57	53.05	99.98	3	3	98.50	99.99	99.98

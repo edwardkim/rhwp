@@ -26,6 +26,7 @@ pub(super) fn hide_rowbreak_guide(
     paragraphs: &[Paragraph],
     para_idx: usize,
     current_height: f64,
+    spacing_before: f64,
     dpi: f64,
     stored_frame_base: Option<i32>,
 ) -> bool {
@@ -42,6 +43,12 @@ pub(super) fn hide_rowbreak_guide(
         // 뒤 문단의 되감김은 다음 쪽의 경계일 수도 있다. 인증한 같은 저장
         // 프레임에서 이 빈 줄이 수용한 표 조각 끝에 이어지면 실제 줄 상자다.
         // 안내 줄로 없애지 않고 일반 fit과 쪽 첫 두 줄 감추기가 점유를 정한다.
+        // 저장 줄 위끝은 문단 앞 간격을 이미 더한 자리다. 표 끝이거나 표 끝 + 앞 간격이면 같은
+        // 흐름이다(문서 이슈 #396 2쪽: 표 끝 528.6px + 3.8px = 빈 줄 저장 39930HU).
+        let on_flow = |top: f64, tolerance: f64| {
+            (top - current_height).abs() <= tolerance
+                || (top - current_height - spacing_before).abs() <= tolerance
+        };
         let line = &para.line_segs[0];
         if !para.stored_text_partition_is_dirty()
             && !para.cell_format_vpos_dirty
@@ -49,8 +56,10 @@ pub(super) fn hide_rowbreak_guide(
             && stored_frame_base.is_some_and(|base| {
                 line.vertical_pos.checked_sub(base).is_some_and(|top| {
                     top >= 0
-                        && (crate::renderer::hwpunit_to_px(top, dpi) - current_height).abs()
-                            <= dpi / crate::renderer::HWPUNIT_PER_INCH
+                        && on_flow(
+                            crate::renderer::hwpunit_to_px(top, dpi),
+                            dpi / crate::renderer::HWPUNIT_PER_INCH,
+                        )
                 })
             })
         {
@@ -73,9 +82,10 @@ pub(super) fn hide_rowbreak_guide(
             // 이 빈 줄의 저장 위치가 표 조각이 끝난 지금 흐름 위치와 같으면 옛 좌표의
             // guide 가 아니라 이 쪽에서 표 바로 아래에 조판된 줄이다. 뒤 앵커가 되감겨도
             // 그 줄 상자는 이 쪽에 남는다.
-            let continues_current_flow =
-                (crate::renderer::hwpunit_to_px(curr, dpi) - current_height).abs()
-                    <= STORED_ADVANCE_ROUNDING_PX;
+            let continues_current_flow = on_flow(
+                crate::renderer::hwpunit_to_px(curr, dpi),
+                STORED_ADVANCE_ROUNDING_PX,
+            );
             if curr > next + EMPTY_GUIDE_RESET_GAP_HU && !continues_current_flow {
                 // 되감긴 다음 앵커의 저장 위치가 지금 흐름 위치에서 이 빈 줄들의 저장 전진을
                 // 모두 담을 만큼 아래면, 한컴은 새 쪽에서도 빈 줄 자리를 남겼다. 그 줄은

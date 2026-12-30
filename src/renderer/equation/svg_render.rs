@@ -77,6 +77,14 @@ fn render_box(
 
     match &lb.kind {
         LayoutKind::HancomGlyphs(run) => {
+            if let Some(commands) = run.legacy_symbol_ink(fs, lb.baseline, svg.source_covers) {
+                let _ = writeln!(
+                    svg.content,
+                    r#"<path d="{}" transform="translate({x:.4},{y:.4})" fill="{color}"/>"#,
+                    super::multiplication_outline::path_data(&commands),
+                );
+                return;
+            }
             for ((glyph, offset), shear) in run.glyphs.chars().zip(&run.positions).zip(&run.shears)
             {
                 let fallback = svg.source_covers.and_then(|covers| {

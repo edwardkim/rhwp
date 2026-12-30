@@ -7684,8 +7684,22 @@ impl DocumentCore {
                             Ok((measured.total_height.is_finite() && measured.total_height > 0.0).then(|| crate::renderer::px_to_hwpunit(measured.total_height, self.dpi)))
                         }, storage)?;
                     }
+                    let mut extra = 0;
+                    if projected.is_none() {
+                        if let Some((copy, step)) =
+                            crate::renderer::composer::inline_box_rows::project_wrapped_space(
+                                paragraph,
+                                &self.styles,
+                                self.dpi,
+                                storage,
+                            )?
+                        {
+                            extra = step;
+                            projected = Some(copy);
+                        }
+                    }
                     if let Some(projected) = projected {
-                        storage.push(&mut inline_frames, (index, projected))?;
+                        storage.push(&mut inline_frames, (index, projected, extra))?;
                     }
                 }
             }
@@ -7746,15 +7760,19 @@ impl DocumentCore {
                     previous_source_end = source.line_segs.last().map(|line| line.vertical_pos);
                     let projected = frames
                         .peek()
-                        .is_some_and(|(i, _)| *i == index)
-                        .then(|| frames.next().unwrap().1);
-                    if let Some(projected) = projected {
+                        .is_some_and(|(i, _, _)| *i == index)
+                        .then(|| frames.next().unwrap());
+                    if let Some((_, projected, extra)) = projected {
                         let old_height =
                             source.line_segs.first().map_or(0, |line| line.line_height);
-                        let new_height = projected
-                            .line_segs
-                            .first()
-                            .map_or(old_height, |line| line.line_height);
+                        let new_height = if extra > 0 {
+                            old_height.saturating_add(extra)
+                        } else {
+                            projected
+                                .line_segs
+                                .first()
+                                .map_or(old_height, |line| line.line_height)
+                        };
                         *paragraph = projected;
                         if shift_hu != 0 {
                             for line in &mut paragraph.line_segs {
@@ -8465,11 +8483,14 @@ impl DocumentCore {
         let next_stored_vpos = (para_index + 1 < body_len)
             .then(|| paragraphs.get(para_index + 1))
             .flatten()
-            .and_then(|next| next.line_segs.first())
-            .filter(|line| {
-                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-            })
-            .map(|line| line.vertical_pos);
+            .and_then(|next| {
+                crate::renderer::typeset::next_paragraph_stored_origin(
+                    para,
+                    next,
+                    &self.styles,
+                    self.dpi,
+                )
+            });
         Some(typesetter.dump_formatted_paragraph_height(
             para,
             composed,

@@ -64,6 +64,14 @@ fn render_box(
 
     match &lb.kind {
         LayoutKind::HancomGlyphs(run) => {
+            if let Some(commands) = run.legacy_symbol_ink(
+                fs,
+                lb.baseline,
+                Some(&|family, glyph| source_face_covers(fonts, family, glyph)),
+            ) {
+                super::equation_glyph::draw_outline(canvas, &commands, x, y, color, None);
+                return;
+            }
             draw_hancom_glyphs(
                 canvas,
                 fonts,
