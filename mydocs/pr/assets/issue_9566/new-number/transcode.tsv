@@ -1,0 +1,5 @@
+phase	first_save	second_save	title_text	page_count
+base	hwp	hwpx	" "	2
+base	hwpx	hwp	" "	2
+candidate	hwp	hwpx	""	2
+candidate	hwpx	hwp	""	2

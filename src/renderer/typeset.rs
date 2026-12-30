@@ -1605,6 +1605,7 @@ fn square_picture_wrap_anchor_for_para(
         anchor_cs: st.wrap_around_cs,
         anchor_sw: st.wrap_around_sw,
         band_y_range: None,
+        host_line_start: None,
     })
 }
 
@@ -3778,6 +3779,7 @@ pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
 #[doc(hidden)]
 pub use notes::endnotes::replay_resume::{extent_replay_verdict, ExtentReplayProbe};
 mod paragraph;
+pub(crate) use paragraph::context::next_paragraph_stored_origin;
 mod section;
 pub(crate) use section::{SectionLayoutCheckpoint, SectionLayoutCursor, SectionLayoutInput};
 mod state;
@@ -6856,6 +6858,31 @@ impl TypesetEngine {
                 })
                 .flatten()
                 .filter(|(band_bottom, _)| st.current_height + 0.5 < *band_bottom);
+            // 뒤에 쪽·용지 기준 표만 더 있는 host 는 첫 표에서 띠 아래끝까지만 간다. host 줄은
+            // 마지막 표 뒤에 전진하므로, 표 높이에 붙은 줄간격을 여기서 세면 두 번 센다(한/글
+            // 2020: 안산시 지역보건의료계획 결과보고 1쪽 — 결재 표 띠 아래끝 33171 = host 줄 저장
+            // vpos. 부서명 표가 뒤따르고, 아래 개요 상자가 종전 6.0px 낮았다).
+            let page_band_before_absolute_tables = (!table.common.treat_as_char
+                && is_first_placed
+                && !is_last_placed
+                && pre_height <= 0.0
+                && para.controls.iter().skip(ctrl_idx + 1).all(|control| {
+                    !matches!(control, Control::Table(later)
+                        if later.common.treat_as_char
+                            || later.common.text_wrap
+                                != crate::model::shape::TextWrap::TopAndBottom
+                            || later.common.vert_rel_to == crate::model::shape::VertRelTo::Para)
+                }))
+            .then(|| {
+                st.page_band_host_line
+                    .filter(|(para, ctrl, ..)| *para == para_idx && *ctrl == ctrl_idx)
+                    .map(|(_, _, band_bottom, _)| band_bottom)
+            })
+            .flatten()
+            .filter(|band_bottom| {
+                st.current_height + 0.5 < *band_bottom
+                    && *band_bottom < st.current_height + table_total_height
+            });
             // [#9274] 쪽·종이 기준 자리차지 표는 흐름 밖 절대 위치의 밴드다. host 줄이 밴드
             // 위끝에 닿지 않으면 한/글은 host 에서 흐름을 내리지 않고 뒤 문단을 밴드 위에
             // 먼저 채운 뒤, 밴드에 닿는 줄부터 밴드 아래로 보낸다(그림 밴드 #7696 과 같은
@@ -6894,6 +6921,8 @@ impl TypesetEngine {
                 st.push_page_anchored_band(para_idx, top, bottom);
                 band_host_line_advance = Some(line_advance);
                 band_host_line_starts_successor = below_band;
+            } else if let Some(band_bottom) = page_band_before_absolute_tables {
+                st.align_flow_to(band_bottom);
             } else if hwp3_topbottom_no_reserve {
                 st.advance_flow_by(pre_height + stored_host_line_px.unwrap_or(0.0));
             } else if let Some((host_line_top_hu, host_advance_hu)) =

@@ -253,7 +253,19 @@ impl LayoutEngine {
                         let slot = if half_advance { 0.5 } else { 1.0 };
                         let glyph_height = text_style.font_size * slot;
                         // 자간은 글자의 잉크 높이 대신 다음 세로 원점을 바꾼다.
-                        let advance = if stored_vertical {
+                        // 저장 세로줄에서 90도 돌린 대괄호는 가로 전진을 쓴다.
+                        // 고정폭 빈칸(제어 31)과 리터럴 U+2007도 공통 측정에서 구분한다.
+                        let advance = if stored_vertical && matches!(ch, '[' | ']' | '\u{2007}') {
+                            super::text_measurement::char_width_decision(
+                                &[ch],
+                                &[1],
+                                0,
+                                &text_style,
+                                false,
+                            )
+                            .final_width_px
+                            .max(0.0)
+                        } else if stored_vertical {
                             ((text_style.font_size + text_style.letter_spacing) * slot).max(0.0)
                         } else {
                             glyph_height

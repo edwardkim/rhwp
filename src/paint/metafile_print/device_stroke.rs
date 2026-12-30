@@ -89,6 +89,8 @@ fn placed_strokes(
         return None;
     }
     let mut edits = Vec::new();
+    let grids = super::grid::lines(root);
+    let mut has_grid = false;
     for node in root.children().filter(|node| node.is_element()) {
         // 채움과 같은 색의 한 장치 픽셀 이하 펜은 채움 상자에 묻혀 따로 인쇄되지 않는다.
         if let Some((name, points)) = same_color_hairline_boxes(node, sx.min(sy), &map) {
@@ -116,8 +118,25 @@ fn placed_strokes(
         }
         let half = pen * dpi / 1200.0;
         if let Some([a, b]) = line_points(node) {
-            let [x1, y1] = map(a);
-            let [x2, y2] = map(b);
+            let [x1, mut y1] = map(a);
+            let [x2, mut y2] = map(b);
+            if grids.contains(&node.id()) {
+                if let Some((start, scale, unit)) =
+                    super::frame::Frame::new(page, origin, frame, dpi)?
+                        .a4_pen_frame((width, height))
+                {
+                    // 눈금은 점 중심이 아니라 WMF 창 양 끝 사이의 장치 경계에 맞춘다.
+                    let y = (start[1] + a[1] * scale[1]).ceil() * unit[1];
+                    y1 = (y - frame.y) * local_y;
+                    y2 = y1;
+                    edits.extend(xml::attributes(
+                        source,
+                        node,
+                        &[(super::grid::MARK, "1".to_string())],
+                    )?);
+                    has_grid = true;
+                }
+            }
             let stroke = if a[1] == b[1] { local_y } else { local_x };
             edits.extend(xml::attributes(
                 source,
@@ -153,6 +172,13 @@ fn placed_strokes(
     }
     if edits.is_empty() {
         return None;
+    }
+    if has_grid {
+        edits.extend(xml::attributes(
+            source,
+            root,
+            &[(super::grid::MARK, "1".to_string())],
+        )?);
     }
     xml::apply(source, edits)
 }

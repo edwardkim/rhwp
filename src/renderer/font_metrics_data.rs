@@ -307,7 +307,7 @@ fn verified_ring_operator(metric: &FontMetric, ch: char) -> Option<u16> {
 }
 
 /// 함초롬바탕·돋움 일반/굵은체의 cmap과 hmtx에서 공통으로 확인한
-/// 화살표·원문자·도형·단위 기호. 서로 폭이 다른 ㊞ 등은 포함하지 않는다.
+/// 화살표·원문자·괘선·도형·단위 기호. 서로 폭이 다른 ㊞ 등은 포함하지 않는다.
 fn hcr_symbol_advance(metric: &FontMetric, ch: char) -> Option<u16> {
     if metric.em_size != 1000
         || metric.italic
@@ -319,9 +319,21 @@ fn hcr_symbol_advance(metric: &FontMetric, ch: char) -> Option<u16> {
         return None;
     }
     match ch as u32 {
-        0x2190..=0x21FF
-        | 0x2460..=0x24FF
-        | 0x25A0..=0x25FF
+        0x2160..=0x2184
+        | 0x2190..=0x21FF
+        | 0x2460..=0x261B
+        | 0x261F..=0x269C
+        | 0x2701..=0x2704
+        | 0x2706..=0x2709
+        | 0x270C..=0x2727
+        | 0x2729..=0x274B
+        | 0x274D
+        | 0x274F..=0x2752
+        | 0x2756
+        | 0x2758..=0x275E
+        | 0x2761..=0x2794
+        | 0x2798..=0x27AF
+        | 0x27B1..=0x27BE
         | 0x3200..=0x321E
         | 0x3220..=0x3243
         | 0x3250..=0x3298
@@ -380,6 +392,10 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
     // Haansoft Batang으로 출력한다. 이름 별칭은 기존 메트릭 선택기가 해소한다.
     if is_moeum_t(face) {
         return &["Haansoft Dotum"];
+    }
+    // HMFMMUEX.TTC 의 ExpoM-HM 도 U+2024 가 없다. 인쇄 환경은 프로그램 이름으로 부른다.
+    if matches!(face, "휴먼엑스포" | "Expo M") {
+        return &["Haansoft Batang"];
     }
     match find_metric(face, false, false).map(|found| found.metric.name) {
         Some(
@@ -534,6 +550,13 @@ pub(crate) fn verified_missing_glyph_supplier(
         // H2GTRM.TTF 의 cmap 에도 U+2024 가 없다. 39191(docs#378) 18쪽의 독립 한컴 Print 는
         // HY중고딕 본문 사이의 `․`만 Haansoft Batang 으로 그린다.
         ("HYGothic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2MJRE.TTF 의 cmap 에도 U+2024 가 없다. 알루미늄 가공산업 연구계획서(docs#761) 4쪽의
+        // 독립 한컴 2020 Print 는 HY견명조 사이의 `․`만 Haansoft Batang 으로 그리고, 14pt 에서
+        // 2.40pt·자간 −13% 30pt 에서 4.56pt(둘 다 178/1024em) 전진한다.
+        ("HYMyeongJo-Extra", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2GPRM.TTF 의 cmap 에도 U+2024 가 없다. 상장 리츠 보도자료(docs#646) 1쪽의 독립 한컴
+        // 2020 Print 는 HY그래픽M 사이의 `․`만 Haansoft Batang 으로 그린다.
+        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         _ => None,
     }
 }

@@ -1415,8 +1415,11 @@ pub struct WrapAnchorRef {
     /// 이 구간과 교차하는 줄에만 anchor cs/sw 를 적용한다(출석부 형상). None 이면
     /// 기존처럼 문단 전체에 적용.
     pub band_y_range: Option<(f64, f64)>,
+    /// 앵커 문단의 저장 전폭 줄 시작(HWPUNIT). Some 이면 저장 cs 가 문단 왼 여백까지 담은
+    /// 좌표이므로, 배치는 여백을 다시 더하지 않고 이 시작점과의 차이만 옮긴다.
+    pub host_line_start: Option<i32>,
 }
-crate::storage::clone_fields!(WrapAnchorRef, {anchor_para_index, anchor_cs, anchor_sw, band_y_range});
+crate::storage::clone_fields!(WrapAnchorRef, {anchor_para_index, anchor_cs, anchor_sw, band_y_range, host_line_start});
 
 /// A spanning cell carries accepted content independently of page-end blank space.
 #[derive(Debug, Clone, PartialEq)]
@@ -2233,6 +2236,7 @@ impl PaginationResult {
                                         anchor_cs: v.anchor_cs,
                                         anchor_sw: v.anchor_sw,
                                         band_y_range: v.band_y_range,
+                                        host_line_start: None,
                                     },
                                 )
                             })

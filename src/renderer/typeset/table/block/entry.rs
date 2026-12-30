@@ -3471,6 +3471,14 @@ impl TypesetEngine {
             if !input.is_first_placed || !input.is_last_placed {
                 return None;
             }
+            if let Some(placement) = self.rewound_stored_host_plan(
+                st,
+                input,
+                placement_para_start_height,
+                whole_placement_height,
+            ) {
+                return Some(placement);
+            }
             fmt.host_composition.as_ref()?;
             let lines = fmt.computed_host_lines.as_deref()?;
             crate::renderer::float_placement::ParagraphFloatPlacement::from_split_computed_host(

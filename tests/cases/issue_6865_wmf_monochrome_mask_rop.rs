@@ -1,5 +1,11 @@
+//! 주석 갱신: 2026-12-31T00:46:15+09:00 (KST)
+//! 직전 파일 변경 2026-12-30T19:25:46+09:00 (174d72c9a062ed820486827cee64626576dc467c).
+//! #11082 관계형 검사. 단독 선과 반복 눈금선의 1배 및 4배 인쇄 피복량을 비교한다.
+//! 보도자료 156515390 14쪽, 한/글 2020 Print, 96 DPI, raw 실루엣 2px.
+//! bfdf013f1f Native 98.10239%, fresh WASM 99.78432%.
+//! 근거 mydocs/tech/investigations/integration_11148_11193_20261230/11082.md
 //! 관계형: WMF 마스크의 색 선택과 비트 연산 계약.
-//! 주석 갱신: 2026-10-30T10:05:44+09:00; 직전 파일 커밋: 2026-10-30T02:17:47+09:00 (55d447871d).
+//! 이전 주석 갱신: 2026-12-28T20:49:00+09:00; 직전 파일 커밋: 2026-10-30T19:50:11+09:00 (c417310cab).
 //! 합성 비트 연산과 기존 WMF 자원 관계 검사로 문서별 raw 시각 측정은 해당하지 않는다.
 //! 근거: tests/fixtures/wmf_monthly_trade_curve.wmf, src/wmf/converter/svg/ternary_raster_operator.rs.
 //! 합성 WMF와 기존 curve 바이트의 연산·자원 관계 검사이며 문서 전쪽 시각 측정은 별도다.
@@ -220,6 +226,52 @@ fn issue_6865_complete_mask_selects_brush_or_original_destination() {
     assert!(
         !curve.contains("height=\"162\" id=\"elem524\""),
         "마지막 XOR을 붉은 면으로 칠하지 않는다"
+    );
+}
+
+/// [#11082] 두 XOR 사이에 막대 도형을 따로 적은 차트는 막대마다 제 윤곽의 마스크를 갖는다.
+#[test]
+fn issue_11082_every_bar_between_two_xors_keeps_its_own_mask() {
+    let words = |values: &[i16]| values.iter().flat_map(|v| i16le(*v)).collect::<Vec<_>>();
+    let mut bytes = header();
+    for part in [
+        solid_brush((0xD9, 0xD9, 0xD9)),
+        dib_pattern_brush(1),
+        record(0x02FA, &words(&[5, 0, 0, 0, 0])), // PS_NULL 펜
+        select_object(0),
+        select_object(2),
+        brush_blit(PATINVERT),
+        record(0x0104, &u16le(9)), // R2_MASKPEN
+        select_object(1),
+        record(0x0324, &words(&[4, 12, 20, 22, 20, 22, 58, 12, 58])),
+        record(0x0538, &words(&[1, 4, 30, 30, 40, 30, 40, 58, 30, 58])),
+        record(0x0104, &u16le(13)), // R2_COPYPEN
+        select_object(0),
+        brush_blit(PATINVERT),
+        eof(),
+    ] {
+        bytes.extend_from_slice(&part);
+    }
+    let svg = to_svg(&bytes);
+    let doc = roxmltree::Document::parse(&svg).expect("SVG");
+    let hidden = |node: &roxmltree::Node| {
+        node.ancestors()
+            .any(|n| n.has_tag_name("defs") || n.has_tag_name("mask"))
+    };
+    let painted: Vec<_> = doc
+        .descendants()
+        .filter(|node| node.attribute("fill") == Some("#D9D9D9") && !hidden(node))
+        .collect();
+    let mut masks: Vec<_> = painted
+        .iter()
+        .map(|node| node.attribute("mask").expect("브러시 색은 마스크를 거친다"))
+        .collect();
+    masks.sort_unstable();
+    masks.dedup();
+    assert_eq!(
+        (painted.len(), masks.len()),
+        (2, 2),
+        "막대 둘, 마스크 둘:\n{svg}"
     );
 }
 
@@ -665,4 +717,63 @@ fn print_device_mask_reduction_preserves_source_bit_coverage() {
             );
         }
     }
+}
+
+#[cfg(feature = "native-skia")]
+#[test]
+fn issue_11082_chart_grid_uses_one_raster_pixel_only_when_downscaled() {
+    use rhwp::paint::{LayerBuilder, RenderProfile};
+    use rhwp::renderer::{
+        layer_renderer::RasterRenderOptions,
+        render_tree::{BoundingBox, ImageNode, PageRenderTree, RenderNode, RenderNodeType},
+        skia::SkiaLayerRenderer,
+    };
+    fn profile(ys: &[i16], scale: f64) -> Vec<u8> {
+        let mut source = header();
+        // 유효한 EMF가 없는 채로 외부 WMF의 가로 실선을 사용한다.
+        source.extend(record(0x0626, &[15, 0, 4, 0, b'W', b'M', b'F', b'C']));
+        source.extend(record(0x02fa, &[0, 0, 1, 0, 0, 0, 217, 217, 217, 0]));
+        source.extend(select_object(0));
+        for &y in ys {
+            source.extend(record(0x0214, &[i16le(y), i16le(10)].concat()));
+            source.extend(record(0x0213, &[i16le(y), i16le(90)].concat()));
+        }
+        source.extend(eof());
+        let mut tree = PageRenderTree::new(0, 100., 100.);
+        tree.root.children.push(RenderNode::new(
+            1,
+            RenderNodeType::Image(ImageNode::new(1, Some(source))),
+            BoundingBox::new(0., 0., 64., 64.),
+        ));
+        let layer = LayerBuilder::new(RenderProfile::Print).build(&tree);
+        let output = SkiaLayerRenderer::new()
+            .render_raster_with_options(
+                &layer,
+                RasterRenderOptions {
+                    scale,
+                    transparent: false,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        let png = image::load_from_memory(&output.bytes).unwrap().to_rgb8();
+        (0..png.height())
+            .map(|y| 255 - png.get_pixel((32. * scale) as u32, y)[0])
+            .collect()
+    }
+
+    // RGB(217,217,217)과 흰 배경의 차는 38. 600 dpi 장치의 네 점이
+    // 96 dpi에서 0.64px, 4배 인쇄에서는 2.56px를 차지한다.
+    fn ink(line: &[u8]) -> u32 {
+        line.iter().map(|&v| u32::from(v)).sum()
+    }
+    let single = profile(&[45], 1.);
+    let grid = profile(&[15, 45, 75], 1.);
+    let enlarged = profile(&[15, 45, 75], 4.);
+    assert!(ink(&single).abs_diff(24) <= 3, "단독 선 {single:?}");
+    assert!(ink(&grid).abs_diff(3 * 38) <= 9, "반복 선 {grid:?}");
+    assert!(
+        ink(&enlarged).abs_diff(3 * 97) <= 24,
+        "확대 시 물리 폭 {enlarged:?}"
+    );
 }

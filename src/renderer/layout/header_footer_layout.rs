@@ -1157,7 +1157,8 @@ fn stored_footer_overlay_advance_hu(paragraphs: &[Paragraph], band_height_hu: u3
 
 /// '쪽 영역 안으로 제한'인 자리차지 도형의 음수 세로 오프셋은 꼬리말에서도 문단 원점 위로
 /// 올라가지 않는다. 본문·셀과 같은 규칙이다(문서 #862 꼬리말 굵은 선 −850: 한/글 2020 Print 는
-/// 문단 원점에 두고, 저장 줄도 그 선 아래 300에서 시작한다).
+/// 문단 원점에 두고, 저장 줄도 그 선 아래 300에서 시작한다. 질병관리청 보도자료 꼬리말: 오프셋 −5198,
+/// 첫 줄 vpos 5198).
 fn topbottom_offset_stops_at_origin(common: &crate::model::shape::CommonObjAttr) -> bool {
     crate::renderer::float_placement::body_para_topbottom_vertical_offset_hu(common)
         != signed_hwpunit(common.vertical_offset)

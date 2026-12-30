@@ -1,0 +1,138 @@
+{
+  "before": {
+    "code": "c0fc8c6cfe80fc2fa6aa626717eed815ebd336ce",
+    "hwpx_sha256": "0950c6562cbc116e9ac8a65793c4893ada76985abfdbd73abdbd35faf7692c64",
+    "native": {
+      "raw": 98.30623,
+      "rasterizer": "native-skia",
+      "native_sha256": "b7281b00a3f6690311edb71ce1ebefe3a0ef6bfa63d9b05b5bb45deb06a18779",
+      "wasm_sha256": null,
+      "fonts": {
+        "함초롬바탕": "HCRBatang",
+        "H2gtrE": "NotoSansKR-Regular",
+        "HCR Batang": "NotoSansKR-Regular",
+        "GulimChe": "NotoSansKR-Regular"
+      },
+      "resources": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+          "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "native_face": "HCRBatang"
+        },
+        {
+          "url": "fonts/NotoSansKR-Regular.woff2",
+          "source_sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a",
+          "native_sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+          "native_face": "NotoSansKR-Regular"
+        }
+      ],
+      "silhouette.tsv": "6a3e273693d7714d77ae7a86165df96d00d312023bd1a66411ac6c143acf9848",
+      "review.png": "228698b2915ba2b5b3585fb880e91d18ff1b0aa8babbb95948996c1720d8aaff",
+      "overlay.png": "a9a4d334d590ec120df21c82a4e4613b53e2567c61f31d9ba80763e21ceacf6e"
+    },
+    "wasm": {
+      "raw": 98.16101,
+      "rasterizer": "wasm-canvas2d",
+      "native_sha256": "b7281b00a3f6690311edb71ce1ebefe3a0ef6bfa63d9b05b5bb45deb06a18779",
+      "wasm_sha256": "c121b5356094bf7391bcfb44bf9f2f95ad1120108ebd7244306ad6916e4d2f81",
+      "fonts": {
+        "함초롬바탕": "HCRBatang",
+        "H2gtrE": "NotoSansKR-Regular",
+        "HCR Batang": "NotoSansKR-Regular",
+        "GulimChe": "NotoSansKR-Regular"
+      },
+      "resources": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+          "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "native_face": "HCRBatang"
+        },
+        {
+          "url": "fonts/NotoSansKR-Regular.woff2",
+          "source_sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a",
+          "native_sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+          "native_face": "NotoSansKR-Regular"
+        }
+      ],
+      "silhouette.tsv": "08d4aeda64ead60583e86c6efceb646bcc17c41b6b999da3a3b3f64fb2b31b15",
+      "review.png": "dc5b65f5962a29399a3c890d5ebe67b591dc6eef3e1414a26cf6236a20337b22",
+      "overlay.png": "331669152a0aadc162513a996f08d25ed5d1c63bf316f1c5652917fc02e19361"
+    }
+  },
+  "after": {
+    "code": "71d768b74d6fa9ec81190f8113c02e22e9db4834",
+    "hwpx_sha256": "f7761ed61cd2961cabad0855242ff5b994e430aefeffd43242fc5dfb606d0ac2",
+    "native": {
+      "raw": 98.64799,
+      "rasterizer": "native-skia",
+      "native_sha256": "43258b9341f8c3e22b7f427e39c482c3a8b97324bbcf30f509b841103f5f9a8a",
+      "wasm_sha256": null,
+      "fonts": {
+        "함초롬바탕": "HCRBatang",
+        "HY견고딕": "NotoSansKRThin-Bold",
+        "HCR Batang": "NotoSansKR-Regular",
+        "GulimChe": "NotoSansKR-Regular"
+      },
+      "resources": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+          "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "native_face": "HCRBatang"
+        },
+        {
+          "url": "fonts/NotoSansKR-Bold.woff2",
+          "source_sha256": "dab3d492daa687386292cff1499225db580f931f800ee0d124eb0636378c6020",
+          "native_sha256": "68e21f4ed0189ce481d4a18fdf654f410d6e94d6e5b4936f0b20874e9e5b97a6",
+          "native_face": "NotoSansKRThin-Bold"
+        },
+        {
+          "url": "fonts/NotoSansKR-Regular.woff2",
+          "source_sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a",
+          "native_sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+          "native_face": "NotoSansKR-Regular"
+        }
+      ],
+      "silhouette.tsv": "9060f0206fd4242bb35f7e68085fd2fc30f047cf4731a8e4b4770fdef89eaaa4",
+      "review.png": "241e967ba4bf23dd802fe6789e1a03171536212df5ac993ca51e1443b8787dae",
+      "overlay.png": "3113ec04016630be7c11a31d01febe469cf949381a9e68c042a09c6f32eb0cda"
+    },
+    "wasm": {
+      "raw": 98.47678,
+      "rasterizer": "wasm-canvas2d",
+      "native_sha256": "b7281b00a3f6690311edb71ce1ebefe3a0ef6bfa63d9b05b5bb45deb06a18779",
+      "wasm_sha256": "bba0f0cd025c571e499ac0fcb56f637fada929028c1a4ec39435c9c1e359e519",
+      "fonts": {
+        "함초롬바탕": "HCRBatang",
+        "HY견고딕": "NotoSansKRThin-Bold",
+        "HCR Batang": "NotoSansKR-Regular",
+        "GulimChe": "NotoSansKR-Regular"
+      },
+      "resources": [
+        {
+          "url": "https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2104@512436cbf5ffdd5806e355c58586947096016dd5/HANBatang.woff",
+          "source_sha256": "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c",
+          "native_sha256": "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "native_face": "HCRBatang"
+        },
+        {
+          "url": "fonts/NotoSansKR-Bold.woff2",
+          "source_sha256": "dab3d492daa687386292cff1499225db580f931f800ee0d124eb0636378c6020",
+          "native_sha256": "68e21f4ed0189ce481d4a18fdf654f410d6e94d6e5b4936f0b20874e9e5b97a6",
+          "native_face": "NotoSansKRThin-Bold"
+        },
+        {
+          "url": "fonts/NotoSansKR-Regular.woff2",
+          "source_sha256": "d1bf8649914a4fe9477a8735bf056383e44e466141fb3d61897252e06d900c1a",
+          "native_sha256": "af6268b76ab738e0d8a7ffaa149480d949898443dc11560f9262c3d3c1893834",
+          "native_face": "NotoSansKR-Regular"
+        }
+      ],
+      "silhouette.tsv": "05d7470b42b432f0b0b6a0906c329c7be46b82b48781b9743792d275b3759dad",
+      "review.png": "710a13e6802f88271fb947041d5640e12bdebac1d8a3ccc492ee93ba93477168",
+      "overlay.png": "e757a23223de9709596baf5bcf9a03af58258226b73fec728e2b68aa6952a3e8"
+    }
+  }
+}

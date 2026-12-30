@@ -385,6 +385,9 @@ pub struct ShapeComponentAttr {
     pub vert_flip: bool,
     /// 회전각
     pub rotation_angle: HwpUnit16,
+    /// 저장 회전 행렬이 모두 단위 행렬이라 화면에 쓰지 않는 각도 필드의 원본 값.
+    /// 변환을 편집하지 않은 채 HWP5로 다시 저장할 때만 되돌린다.
+    pub idle_rotation_angle: HwpUnit16,
     /// HWPX rotationInfo@rotateimage 보존.
     ///
     /// HWP5 SHAPE_COMPONENT offset 36 storage field의 0x0008_0000 bit로 materialize된다.
@@ -456,6 +459,7 @@ impl Default for ShapeComponentAttr {
             horz_flip: false,
             vert_flip: false,
             rotation_angle: 0,
+            idle_rotation_angle: 0,
             rotate_image: false,
             rotation_center: Point::default(),
             raw_rendering: Vec::new(),
@@ -762,6 +766,7 @@ impl ShapeObject {
         // (회전 뒤 외곽 상자)가 소유하므로 현재 높이를 더하지 않는다.
         let current = if attr.current_height_was_zero
             || attr.rotation_angle != 0
+            || self.rendered_height_matches_frame()
             || (matches!(self, ShapeObject::Group(_)) && self.common().height > 0)
         {
             0
@@ -774,6 +779,21 @@ impl ShapeObject {
             .max(current)
             .max(self.restricted_textbox_table_height_hu().unwrap_or(0))
             .max(self.inline_textbox_stored_content_height_hu().unwrap_or(0))
+    }
+
+    /// 원본 크기에 렌더링 행렬의 세로 배율을 곱한 실제 표시 높이가 저장 프레임과 같은지.
+    ///
+    /// 이때 어긋난 현재 높이는 갱신되지 않은 값이다. 문서 이슈 #757 7쪽 넷째 상자: 원본
+    /// 3848HU × 0.814 = 3132HU = 프레임 = 저장 줄 높이, 현재 높이만 3785HU. 한/글은 상자를
+    /// 3132HU 줄 위끝에 그린다.
+    fn rendered_height_matches_frame(&self) -> bool {
+        let attr = self.shape_attr();
+        let frame = f64::from(self.common().height as i32);
+        frame > 0.0
+            && attr.original_height > 0
+            && attr.render_b == 0.0
+            && attr.render_c == 0.0
+            && (f64::from(attr.original_height as i32) * attr.render_sy.abs() - frame).abs() <= 2.0
     }
 
     /// 글자처럼 취급한 글상자가 저장 글줄과 위·아래 안 여백으로 차지하는 높이.
@@ -1048,6 +1068,10 @@ pub struct RectangleShape {
     pub x_coords: [i32; 4],
     /// 꼭짓점 Y 좌표 (4개)
     pub y_coords: [i32; 4],
+    /// 글맵시(`$tat`) 전용 레코드 원문. 아직 그리지 못해 사각형 자리로 읽지만, 저장할 때 글맵시로
+    /// 되돌려 써야 글자가 파일에서 없어지지 않는다. 있으면 이 도형은 사각형이 아니라 글맵시다.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub text_art_record: Option<Vec<u8>>,
 }
 
 /// 사각형 기하의 구조적 컨트롤 종류. 글자·그림·채움·선 속성과 독립적이다.

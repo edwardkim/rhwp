@@ -4488,6 +4488,14 @@ impl LayoutEngine {
         {
             return None;
         }
+        // 줄 정보가 없으면 앞 글과 표를 합한 폭이 줄을 넘을 때 표가 다음 줄로 내려간다. 앞 글의
+        // 폭은 앞 줄의 몫이므로 그 펜을 넘겨주지 않는다.
+        if stored.is_none()
+            && prefix_width > 0.0
+            && occupied_width > width + hwpunit_to_px(1, self.dpi)
+        {
+            return None;
+        }
         let free_width = (width - occupied_width).max(0.0);
         let alignment = match style.alignment {
             Alignment::Center | Alignment::Distribute => free_width / 2.0,
@@ -7570,6 +7578,8 @@ impl LayoutEngine {
                         })
                     })
             });
+        // 되감기지 않은 사다리는 쪽 시작 좌표만큼 단 상단에서 떨어져 있다.
+        let column_vpos_base = self.unreset_column_vpos_base_hu.get();
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
             if cell_ctx.is_none()
                 && (has_para_topbottom_float
@@ -7592,7 +7602,7 @@ impl LayoutEngine {
                         // 다음 쪽 본문 밖에 그려져 하단 문구가 소실된다. 이때는
                         // 흐름 y(분할 조각 하단)로 폴백한다.
                         && range.iter().all(|seg| {
-                            hwpunit_to_px(seg.vertical_pos, self.dpi)
+                            hwpunit_to_px(seg.vertical_pos - column_vpos_base, self.dpi)
                                 <= col_area.height + 60.0
                         })
                         // [편집 세션] Enter로 자란 자리차지 표의 post-text가 다음 쪽으로
@@ -7607,7 +7617,11 @@ impl LayoutEngine {
                         && !(self.profile.get().session_edited()
                             && range.first().is_some_and(|seg| {
                                 let snap_y =
-                                    col_area.y + hwpunit_to_px(seg.vertical_pos, self.dpi);
+                                    col_area.y
+                                        + hwpunit_to_px(
+                                            seg.vertical_pos - column_vpos_base,
+                                            self.dpi,
+                                        );
                                 snap_y > y + col_area.height * 0.5 || y - snap_y > 8.0
                             }))
                     {
@@ -7632,7 +7646,7 @@ impl LayoutEngine {
                         // (#1459 자리차지 그림 + TAC 그림 스택)도 그 밀림이 vpos 에 이미
                         // 담겨 있어 그대로 재현된다. 첫 줄 vpos 를 기준 삼으면 그 밀림이
                         // 사라져 두 그림이 같은 y 에 겹친다 — 실제로 겪은 회귀다.
-                        Some((0, col_area.y))
+                        Some((column_vpos_base, col_area.y))
                     } else {
                         None
                     }
@@ -8951,8 +8965,10 @@ impl LayoutEngine {
                         None
                     };
                     (absorbed_cs, sw_px)
-                } else if let Some((base_cs, base_end)) = para
-                    .and_then(stored_full_width_line_box)
+                } else if let Some((base_cs, base_end)) = anchor
+                    .host_line_start
+                    .map(|start| (start, cs + sw))
+                    .or_else(|| para.and_then(stored_full_width_line_box))
                     .filter(|_| seg.is_some())
                 {
                     // [#7548] 같은 문단의 전폭 저장 줄을 기준으로 이 줄이 얼마나 좁혀졌는지만
@@ -9130,8 +9146,18 @@ impl LayoutEngine {
                 //
                 // 그런 줄의 바닥은 개체가 정한 줄 높이 자체다. `step < line_height` 와 함께
                 // 걸리므로 이 줄은 저장 걸음을 쓰지 않고 `line_height` 로 전진한다.
+                // 개체의 저장 위치가 다음 줄 시작 뒤면 그 개체는 다음 줄의 것이다. 공백만 있는
+                // 이 줄의 저장 높이가 개체를 덮어도 전진은 저장 걸음(글자 높이 + 간격)이다.
+                let owned_by_next_line = |control_index: usize| {
+                    p.line_segs.len() == composed.lines.len()
+                        && next.text_start > seg.text_start
+                        && p.control_utf16_positions()
+                            .get(control_index)
+                            .is_some_and(|position| *position >= next.text_start)
+                };
                 let line_has_as_char_object = composed.inline_controls.iter().any(|c| {
                     c.line_index == line_idx
+                        && !owned_by_next_line(c.control_index)
                         && matches!(
                             c.control_type,
                             crate::renderer::composer::InlineControlType::Table
@@ -10350,6 +10376,7 @@ impl LayoutEngine {
             if comp_line.runs.is_empty() {
                 let empty_line_slots = self.layout_empty_runs_line(
                     tree,
+                    col_node,
                     &mut line_node,
                     comp_line,
                     composed,
@@ -12376,6 +12403,19 @@ impl LayoutEngine {
                                     )
                                 };
                                 let img_y = base_img_y + sibling_reserved_px + margin_top;
+                                let img_y = img_y
+                                    + self.layout_cell_inline_picture_caption(
+                                        tree,
+                                        col_node,
+                                        pic,
+                                        styles,
+                                        col_area,
+                                        cell_ctx.as_ref(),
+                                        (x + margin_left, img_y),
+                                        (pic_w, pic_h),
+                                        bdc,
+                                        (section_index, para_index, tac_ci),
+                                    );
                                 let bin_data_id = pic.image_attr.bin_data_id;
                                 let image_data = find_bin_data_bytes(bdc, bin_data_id);
                                 let crop = pic.render_crop_rect();
@@ -14199,6 +14239,7 @@ impl LayoutEngine {
     fn layout_empty_runs_line(
         &self,
         tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
         line_node: &mut RenderNode,
         comp_line: &crate::renderer::composer::ComposedLine,
         composed: &ComposedParagraph,
@@ -14485,6 +14526,19 @@ impl LayoutEngine {
                                     &pic.common,
                                     p,
                                     self.dpi,
+                                );
+                            let img_y = img_y
+                                + self.layout_cell_inline_picture_caption(
+                                    tree,
+                                    col_node,
+                                    pic,
+                                    styles,
+                                    col_area,
+                                    cell_ctx.as_ref(),
+                                    (img_left, img_y),
+                                    (pic_w, pic_h),
+                                    bdc,
+                                    (vars.section_index, vars.para_index, tac_ci),
                                 );
                             let bin_data_id = pic.image_attr.bin_data_id;
                             let image_data = find_bin_data_bytes(bdc, bin_data_id);

@@ -1,5 +1,5 @@
 // 검사 유형: 관계형 — 실제 설치 글꼴이나 페이지 픽셀에 의존하지 않는 face 소유 계약.
-// 주석 갱신: 2026-11-18T16:20:20+09:00; 직전 파일 변경 f8234f6f90 2026-11-15T08:17:05+09:00.
+// 주석 갱신: 2026-12-31T03:06:52+09:00 / 직전 파일 변경: 2026-11-19T03:00:33+09:00 (dc5f347ae87f5156247ea14d40ab2b61209b6fc8).
 import assert from 'node:assert/strict';
 import test, { before, after } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -103,4 +103,35 @@ test('중복 PostScript 식별자의 모호성을 준비된 임의 face로 덮�
     assert.equal(renderer.hasPreparedFontFamily('Ambiguous'), false);
     assert.deepEqual(renderer.ordinaryTextTypefaces('Ambiguous', {}), []);
   } finally { await localFonts.setHostFontProvider(null); }
+});
+
+test('처음 선언된 브라우저 계열의 일반·굵은 face를 다음 대체 계열보다 우선한다', async () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'queryLocalFonts');
+  const regular = face('Primary-Regular');
+  const bold = face('Primary-Bold', 700);
+  bold.record.style = 'Bold';
+  const fallback = face('Backup-Regular');
+  fallback.record.family = 'Backup';
+  fallback.record.aliases = ['Backup'];
+  const available = [fallback, bold, regular];
+  Object.defineProperty(globalThis, 'queryLocalFonts', { configurable: true,
+    value: async () => available.map(item => item.record) });
+  localFonts.resetLocalFontsForTests();
+  try {
+    await localFonts.detectLocalFonts({ force: true, includeRegistered: true });
+    assert.equal(localFonts.resolveLocalFont('Contract Family'), null);
+    assert.equal(localFonts.resolveLocalFont('Backup')?.fullName, fallback.id);
+    const renderer = Object.create(prototype);
+    const chain = '"Contract Family", "Backup"';
+    for (const faces of [available, [...available].reverse(), [fallback]]) {
+      renderer.localTypefaces = new Map(faces.map(item => [localFonts.localFontFaceKey(item.record), item]));
+      renderer.fallbackFamilyCache = new Map();
+      assert.equal(renderer.findPreparedTypeface(chain, {}), faces.includes(regular) ? regular : fallback);
+      assert.equal(renderer.findPreparedTypeface(chain, { bold: true }), faces.includes(bold) ? bold : fallback);
+    }
+  } finally {
+    localFonts.resetLocalFontsForTests();
+    if (previous) Object.defineProperty(globalThis, 'queryLocalFonts', previous);
+    else Reflect.deleteProperty(globalThis, 'queryLocalFonts');
+  }
 });

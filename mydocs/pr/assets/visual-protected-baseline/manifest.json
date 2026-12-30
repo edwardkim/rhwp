@@ -3,7 +3,7 @@
   "created_at": "2026-11-08T22:37:56.286882+09:00",
   "baseline_kind": "수용된 전쪽 검증과 개별 승인 조정을 반영한 보호 하한. CI·병합 상태는 별도 기록한다.",
   "table": "final.tsv",
-  "table_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+  "table_sha256": "545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d",
   "row_count": 5264,
   "document_count": 24,
   "dataset_count": 48,
@@ -3384,8 +3384,20 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-17T17:43:33.442339+09:00",
+      "accepted_at": "2026-12-31T02:57:30.887264+09:00",
       "source": {
+        "pr": null,
+        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/nested.json",
+        "condition_evidence_sha256": "6e45855e8da9e24b21770c25b1ab90de964b7b94f261c5a6480476298787898b",
+        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/nested.tsv",
+        "sha256": "43b83b1d45dc60bb50878165353f6b1e76d9963ccd09b192a87f96f41f509e23",
+        "page_column": "page",
+        "metric_column": "silhouette_raw_match_percent",
+        "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
+      },
+      "minimum_display": "99.61",
+      "previous_source": {
         "pr": null,
         "code_commit": "04c9a39052cf34864d211d4e3edb5f68f77b7e71",
         "condition_evidence": "mydocs/pr/assets/integration_20261217_10442_10453/protected/native/nested/conditions.json",
@@ -3395,20 +3407,6 @@
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
-      },
-      "minimum_display": "99.61",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
-        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
-        "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
-        "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
-        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/native/candidate.tsv",
-        "sha256": "0d87f047ad8d039e01802fae3318fa74c45ee488a9d113d8f106d7f1f86f76e7",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "휴먼명조를 공급해 같은 한컴 2020 Print에 비교한 전쪽 TSV의 두 자리 표시값",
-        "document_filter": null
       },
       "source_history": [
         {
@@ -3633,8 +3631,20 @@
         "radius_px": 2
       },
       "page_count": 17,
-      "accepted_at": "2026-12-17T17:43:33.442339+09:00",
+      "accepted_at": "2026-12-31T02:57:30.887264+09:00",
       "source": {
+        "pr": null,
+        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/nested.json",
+        "condition_evidence_sha256": "c543c1c7d68d6d5c316e4d0c0def6c12129573f85fb32b1e9933f3e1934cf87f",
+        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/nested.tsv",
+        "sha256": "3f4962630228c74c9d0f35d3cc8a3ca59e626502d03ef8ad651008375539c7f0",
+        "page_column": "page",
+        "metric_column": "silhouette_raw_match_percent",
+        "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
+      },
+      "minimum_display": "99.83",
+      "previous_source": {
         "pr": null,
         "code_commit": "04c9a39052cf34864d211d4e3edb5f68f77b7e71",
         "condition_evidence": "mydocs/pr/assets/integration_20261217_10442_10453/protected/wasm/nested/conditions.json",
@@ -3644,20 +3654,6 @@
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
-      },
-      "minimum_display": "99.82",
-      "previous_source": {
-        "pr": null,
-        "evidence_commit": "b5b4a65728ca99f86e65323b31c7dd4a0e02c0c2",
-        "code_commit": "b62a153b735b2878210b9895aba8ba3483341a87",
-        "condition_evidence": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/validation.json",
-        "condition_evidence_sha256": "e630c9688860465f719ca36474f3722c8bc0806f002d7644f4ffe608f23b17cb",
-        "path": "mydocs/pr/assets/issue2007/win10-ted-print-20261206/wasm/candidate.tsv",
-        "sha256": "713bc312351fe75bfffb9f83b3d102bdfb2ce188552984eba0c9c504596946f2",
-        "metric_column": "silhouette_raw_match_percent",
-        "page_column": "page",
-        "precision": "휴먼명조를 공급해 같은 한컴 2020 Print에 비교한 전쪽 TSV의 두 자리 표시값",
-        "document_filter": null
       },
       "source_history": [
         {
@@ -7725,8 +7721,20 @@
         "radius_px": 2
       },
       "page_count": 609,
-      "accepted_at": "2026-12-24T07:08:40.946869+09:00",
+      "accepted_at": "2026-12-31T02:57:30.887264+09:00",
       "source": {
+        "pr": null,
+        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/agri-vocational.json",
+        "condition_evidence_sha256": "a0a8c44a2fcf11651c70e9c9445225bcdeb2005fc6446135605c70f5b3c711f8",
+        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/agri-vocational.tsv",
+        "sha256": "80138ea7d6ec02f52473455c02cf3199a19854c68720fbbd75660243fef7ee09",
+        "page_column": "page",
+        "metric_column": "silhouette_raw_match_percent",
+        "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
+      },
+      "minimum_display": "99.28",
+      "previous_source": {
         "pr": null,
         "code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
         "condition_evidence": "mydocs/pr/assets/issues-oldest-batch28-20261224/protected/native/agri-vocational/conditions.json",
@@ -7736,18 +7744,6 @@
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
-      },
-      "minimum_display": "99.28",
-      "previous_source": {
-        "pr": null,
-        "code_commit": "4fcc4f5e53818201d7eaa1a5331a7bcd2a80c625",
-        "condition_evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/agri-vocational/conditions.json",
-        "condition_evidence_sha256": "de239a2eccff7a076430f62c259063822d9c3b6da403ca50ee1139edb9421813",
-        "path": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/native/agri-vocational.tsv",
-        "sha256": "cb51f1d12b54088a5c8985fc3efbcd28f5b2d433aff880eaeedeacae5ba8d98c",
-        "page_column": "page",
-        "metric_column": "silhouette_raw_match_percent",
-        "precision": "동일 원본·한컴 Print·글꼴 공급의 전쪽 Visual Sweep 두 자리 표시값"
       }
     },
     {
@@ -7774,14 +7770,14 @@
         "radius_px": 2
       },
       "page_count": 609,
-      "accepted_at": "2026-12-24T07:08:40.946869+09:00",
+      "accepted_at": "2026-12-31T02:57:30.887264+09:00",
       "source": {
         "pr": null,
-        "code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
-        "condition_evidence": "mydocs/pr/assets/issues-oldest-batch28-20261224/protected/wasm/agri-vocational/conditions.json",
-        "condition_evidence_sha256": "37986cc3133551fc16371b53bbedc3bbf329b3c0586e409087a111c5511579b3",
-        "path": "mydocs/pr/assets/issues-oldest-batch28-20261224/protected/wasm/agri-vocational.tsv",
-        "sha256": "693969fd26f6508a50ccfde970067bce66bb08610e286f69f7d788a9b6e682c8",
+        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/agri-vocational.json",
+        "condition_evidence_sha256": "4a55da58f6194be7dfa11fc725060e00975e758062dbd8df8abd4dc6afde9201",
+        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/agri-vocational.tsv",
+        "sha256": "add1dc9e439be9931fca2b0921c668531abae06df1f08930fd5fba0a95b3f7a4",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
@@ -7814,14 +7810,14 @@
       ],
       "previous_source": {
         "pr": null,
-        "code_commit": "4fcc4f5e53818201d7eaa1a5331a7bcd2a80c625",
-        "condition_evidence": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/agri-vocational/conditions.json",
-        "condition_evidence_sha256": "02a4be3d0361100a0348b31b013dbf8980d182b546b139b2981011defc93d422",
-        "path": "mydocs/pr/assets/issues-oldest-batch15-20261222/protected/wasm/agri-vocational.tsv",
-        "sha256": "71cb113b1eba34108736c5d4b634e18f1c398ccec0aa521b17832ae7ac264183",
+        "code_commit": "b9f6c125e0727fd5d7926438187f2825897fa513",
+        "condition_evidence": "mydocs/pr/assets/issues-oldest-batch28-20261224/protected/wasm/agri-vocational/conditions.json",
+        "condition_evidence_sha256": "37986cc3133551fc16371b53bbedc3bbf329b3c0586e409087a111c5511579b3",
+        "path": "mydocs/pr/assets/issues-oldest-batch28-20261224/protected/wasm/agri-vocational.tsv",
+        "sha256": "693969fd26f6508a50ccfde970067bce66bb08610e286f69f7d788a9b6e682c8",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
-        "precision": "동일 원본·한컴 Print·글꼴 공급의 전쪽 Visual Sweep 두 자리 표시값"
+        "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
       }
     }
   ],
@@ -8867,9 +8863,23 @@
       "condition_evidence_sha256": "74d4e00e34b3bfc4890cfb877fd5bc85b6f6a2dec66d2346f66e23dbdbc5c43d",
       "acceptance_basis": "동일 원본·독립 한컴 Print·글꼴 프로그램의 Native 및 fresh WASM 전쪽 실측에 따른 상승값 반영",
       "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/issues-oldest-batch28-20261224.json"
+    },
+    {
+      "accepted_at": "2026-12-31T02:57:30.887264+09:00",
+      "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
+      "previous_table_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
+      "table_sha256": "545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d",
+      "evaluated_row_count": 5264,
+      "increased_row_count": 15,
+      "decreased_row_count": 0,
+      "unchanged_row_count": 5249,
+      "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected-validation.json",
+      "condition_evidence_sha256": "cb008090832592c8eed312461c00e0b854dba7b102942d8717996a16a657ec12",
+      "acceptance_basis": "같은 입력·독립 한컴 인쇄본·글꼴 공급에서 Native와 fresh WASM 전쪽 검증으로 확인한 상승값 반영",
+      "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/integration-11148-11193-20261230.json"
     }
   ],
-  "updated_at": "2026-12-24T07:08:40.946869+09:00",
-  "previous_table_sha256": "41c9dbbb56a8a2f62dde0ac5ed606cfd8d17d6c1c5ea7eceab106d931ad39087",
+  "updated_at": "2026-12-31T02:57:30.887264+09:00",
+  "previous_table_sha256": "ee6024fe67c8054d9e68d0156bb074f9e9d55ee2fa2c15cef32c2af77432172a",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }

@@ -32,9 +32,12 @@ fn placed_first_tac_table_line_y(
 
 /// 글자 없는 host 의 저장 줄에서 다음 문단까지의 저장 거리가 개체 점유 높이 이상이고,
 /// 현재 커서가 이미 그만큼 내려왔는가. 저장 좌표로 확인되지 않으면 `false` 다.
+/// 다음 문단의 저장 줄은 그 문단 앞 간격 아래에서 시작하므로, 앞 간격을 뺀 문단 원점까지
+/// 내려온 커서도 같은 증거다.
 fn stored_successor_clears_object_band(
     para: &Paragraph,
     successor: Option<&Paragraph>,
+    successor_before: f64,
     consumed: f64,
     band: f64,
     dpi: f64,
@@ -59,7 +62,9 @@ fn stored_successor_clears_object_band(
     }
     let unit = dpi / 7200.0;
     let stored = hwpunit_to_px(first.vertical_pos - host.vertical_pos, dpi);
-    stored + unit >= band && (consumed - stored).abs() <= unit
+    [stored, stored - successor_before.max(0.0)]
+        .into_iter()
+        .any(|origin| origin + unit >= band && (consumed - origin).abs() <= unit)
 }
 
 impl LayoutEngine {
@@ -374,6 +379,9 @@ impl LayoutEngine {
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                                 })
                                 .unwrap_or(0.0);
+                            // 새 쪽 맨 위로 이월한 그림의 앵커 줄은 앞 쪽에 있다. 그 줄까지의 거리를 이 쪽에서
+                            // 다시 더하면 그림이 앞 쪽의 줄 수만큼 내려간다.
+                            let pic_y = if deferred_page_start_square { para_base_y } else { pic_y };
                             let saved_y_offset = y_offset;
                             // [Task #1079] 파일 vpos 가 이미 그림 공간을 반영(그림 para 줄 앞
                             // gap ≥ 그림 높이)하면 그림 높이 추가 진행 생략(typeset pushdown
@@ -784,6 +792,32 @@ impl LayoutEngine {
                                     }
                                 }
                             }
+                            // 캡션 달린 그림의 빈 호스트 줄이 저장 사다리에서 그림·캡션 띠 바로 아래
+                            // 서 있으면 다음 문단은 그 줄 끝에서 시작한다. 문서 #884 18쪽 문단 280:
+                            // 저장 줄 27638 = 띠 끝(위 캡션 3줄 + 그림), 문단 281 = 29842.
+                            if !picture_outside_column
+                                && pic.caption.is_some()
+                                && matches!(pic.common.text_wrap, TextWrap::TopAndBottom)
+                                && matches!(pic.common.vert_rel_to, VertRelTo::Para)
+                                && !para.stored_text_partition_is_dirty()
+                                && !para.cell_format_vpos_dirty
+                                && !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+                            {
+                                let successor = paragraphs
+                                    .get(para_index + 1)
+                                    .and_then(|next| next.line_segs.first());
+                                if let ([line], Some(next)) = (para.line_segs.as_slice(), successor) {
+                                    let advance = line.line_height + line.line_spacing;
+                                    let line_y =
+                                        col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi);
+                                    if line.line_height > 0
+                                        && next.vertical_pos - line.vertical_pos == advance
+                                        && (line_y - result_y).abs() <= 1.0
+                                    {
+                                        result_y = line_y + hwpunit_to_px(advance, self.dpi);
+                                    }
+                                }
+                            }
                             // Square wrap + Para-relative: 그림 높이로 column y를 밀지 않는다.
                             // 텍스트는 그림 옆에 segment_width로 제어되어 흐르므로
                             // 후속 문단은 앵커 단락 직후(shape item y_offset)부터 시작해야 한다.
@@ -1064,6 +1098,12 @@ impl LayoutEngine {
                                 stored_successor_clears_object_band(
                                     para,
                                     paragraphs.get(para_index + 1),
+                                    paragraphs
+                                        .get(para_index + 1)
+                                        .and_then(|next| {
+                                            styles.para_styles.get(next.para_shape_id as usize)
+                                        })
+                                        .map_or(0.0, |style| style.spacing_before),
                                     y_offset - host_y,
                                     margin_top + shape_h + margin_bottom,
                                     self.dpi,

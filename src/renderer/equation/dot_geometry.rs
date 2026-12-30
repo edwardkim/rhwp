@@ -17,16 +17,20 @@ pub(super) fn commands(text: &str, fs: f64, dpi: f64, baseline: f64) -> Option<V
         - (bottom + top) * scale / 2.0;
     let rx = (right - left) * scale / 2.0;
     let ry = (top - bottom) * scale / 2.0;
+    Some(ellipse(cx, cy, rx, ry).into())
+}
+
+pub(super) fn ellipse(cx: f64, cy: f64, rx: f64, ry: f64) -> [Command; 6] {
     // 단위 원의 표준 4분원 cubic 근사. 특정 글꼴의 제어점을 가져오지 않는다.
     let kappa = 4.0 * (2.0_f64.sqrt() - 1.0) / 3.0;
     let kx = rx * kappa;
     let ky = ry * kappa;
-    Some(vec![
+    [
         Command::Move((cx + rx, cy)),
         Command::Cubic([(cx + rx, cy + ky), (cx + kx, cy + ry), (cx, cy + ry)]),
         Command::Cubic([(cx - kx, cy + ry), (cx - rx, cy + ky), (cx - rx, cy)]),
         Command::Cubic([(cx - rx, cy - ky), (cx - kx, cy - ry), (cx, cy - ry)]),
         Command::Cubic([(cx + kx, cy - ry), (cx + rx, cy - ky), (cx + rx, cy)]),
         Command::Close,
-    ])
+    ]
 }

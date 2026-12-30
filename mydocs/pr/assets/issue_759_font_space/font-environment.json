@@ -1,0 +1,27 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 3,
+   "languageSlot": 1,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  }
+ ],
+ "id": "hwp2020-print-759-gstp",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "휴먼명조"
+ ]
+}

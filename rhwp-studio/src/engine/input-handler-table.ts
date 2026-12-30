@@ -279,8 +279,13 @@ export function startResizeDrag(this: any,
   const affectedCellIndices = logicalAffectedCellIndices.length > 0
     ? logicalAffectedCellIndices
     : coordinateAffectedCellIndices;
-  if (affectedCellIndices.length === 0) return;
-  const resizeBounds = computeResizePositionBounds(this, edge, pageBboxes);
+  // 왼쪽·위쪽 바깥 선에는 끌어서 크기를 바꿀 칸이 없다. 선을 제자리에 묶어 두고, 놓으면 오른쪽·아래쪽
+  // 바깥 선을 눌렀을 때처럼 표를 고른다.
+  const isFixedOuterEdge = affectedCellIndices.length === 0;
+  if (isFixedOuterEdge && !isOuterResizeEdge(this, edge, pageBboxes)) return;
+  const resizeBounds = isFixedOuterEdge
+    ? { min: borderOriginalPos, max: borderOriginalPos }
+    : computeResizePositionBounds(this, edge, pageBboxes);
 
   this.isResizeDragging = true;
   this.resizeDragState = {

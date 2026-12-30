@@ -9,9 +9,28 @@ pub(crate) const MAX_DOT_CENTERS: usize = 4096;
 pub(crate) struct DotLeaderGeometry {
     pub centers: Vec<f64>,
     pub radius: f64,
+    /// 한 변이 `radius * 2` 인 정사각형 점.
+    pub square: bool,
+    /// 기준선에서 점 중심까지의 높이.
+    pub rise: f64,
 }
 
-pub(crate) fn dot_geometry(font_size: f64, start: f64, end: f64) -> Option<DotLeaderGeometry> {
+/// 휴먼엑스포(HMFMMUEX.TTC, upem 512)의 U+00B7 은 (217,143)–(297,224) 사각형이다.
+/// 한컴 2020 Print(문서 #646 9쪽 차례)도 리더를 이 글리프로 찍고 셀 수·배분은 같다.
+fn is_square_dot_face(font_family: &str) -> bool {
+    let face = font_family.split(',').next().unwrap_or_default();
+    matches!(
+        face.trim().trim_matches(['\'', '"']),
+        "휴먼엑스포" | "Expo M"
+    )
+}
+
+pub(crate) fn dot_geometry(
+    font_family: &str,
+    font_size: f64,
+    start: f64,
+    end: f64,
+) -> Option<DotLeaderGeometry> {
     if !font_size.is_finite() || font_size <= 0.0 || !start.is_finite() || !end.is_finite() {
         return None;
     }
@@ -26,10 +45,18 @@ pub(crate) fn dot_geometry(font_size: f64, start: f64, end: f64) -> Option<DotLe
     } else {
         width / count as f64
     };
+    let square = is_square_dot_face(font_family);
+    let (center, radius, rise) = if square {
+        (257.0 / 512.0, 40.25 / 512.0, 183.5 / 512.0)
+    } else {
+        (0.192, super::render_tree::MIDDLE_DOT_RADIUS_EM, 0.35)
+    };
     Some(DotLeaderGeometry {
         centers: (0..count)
-            .map(|index| start + index as f64 * step + font_size * 0.192)
+            .map(|index| start + index as f64 * step + font_size * center)
             .collect(),
-        radius: font_size * super::render_tree::MIDDLE_DOT_RADIUS_EM,
+        radius: font_size * radius,
+        square,
+        rise: font_size * rise,
     })
 }

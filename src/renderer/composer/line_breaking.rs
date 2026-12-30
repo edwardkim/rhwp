@@ -6004,12 +6004,12 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
     let mut cursor = FillCursor::replay_from_boundary(&tokens, start_char, start_char == 0);
     // 확정된 상자에서 저장 줄 없이 자동 조판한 문단은 마지막 음절까지
     // 실제 글자 폭으로 담는다. 한컴 2024 인쇄의 본문과 표 칸에서 동일하다.
-    // 폭을 소비하지 않는 표식은 본문과 같은 폭을 쓴다. 명시 개행·필드 값·개체에는
-    // 종전의 끝 전진 계약을 적용한다.
+    // 폭을 소비하지 않는 표식은 본문과 같은 폭을 쓴다. 강제 줄바꿈 앞 줄의 마지막 음절도
+    // 같다(공연법 규제영향분석서 13쪽 칸 `법 제28조⏎제3호`, 자간 -16%: 한/글 2020 인쇄는
+    // `법` 뒤에서 나눈다). 필드 값·개체에는 종전의 끝 전진 계약을 적용한다.
     let unsegmented_plain_paragraph = para.line_segs.is_empty()
         && para.layout_field_values.is_empty()
-        && para.controls.iter().all(control_is_width_neutral_marker)
-        && !para.text.contains(['\n', '\r']);
+        && para.controls.iter().all(control_is_width_neutral_marker);
     cursor.fit_terminal_ink = unsegmented_plain_paragraph
         || (start_char == 0
             && !frame.models_exclusions()

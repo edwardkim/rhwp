@@ -231,6 +231,16 @@ impl FontCoverage {
         }
         found
     }
+
+    /// 등록된 수식 원 face가 글리프를 갖는가. 위 비트가 담지 않는 공개 문자(구형 face의 '-')는 같은 등록의 cmap으로 본다.
+    pub(crate) fn covers_equation_glyph(&self, family: &str, glyph: char) -> bool {
+        if bit_index(glyph).is_some() {
+            return self.covers(family, glyph);
+        }
+        self.text_faces
+            .select(family, &glyph.to_string(), false, false)
+            .is_some()
+    }
 }
 
 #[derive(serde::Serialize)]

@@ -1409,6 +1409,8 @@ export interface LayerGradientFill {
   centerY?: number;
   colors?: string[];
   positions?: number[];
+  /** 형식 1의 페이지 좌표 축과 양쪽 중심 스톱. 원본 colors와 positions는 그대로 둔다. */
+  linearRamp?: { axis: [number, number, number, number]; colors: string[]; positions: number[] };
   /** 공통 paint 생산자가 확정한 물리 중심 x/y와 반경. 원형 형식2에만 존재한다. */
   radialCircle?: [number, number, number];
   /** Page-space origin of a Print-qualified, mirrored conical ramp. */

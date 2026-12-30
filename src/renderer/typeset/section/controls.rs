@@ -531,6 +531,40 @@ impl TypesetEngine {
                                 st.register_side_wrap_picture(para_idx, ctrl_idx, para, Some(placement.anchor_y), styles);
                             }
                         }
+                        // 이 쪽 맨 위로 이월한 왼쪽 그림과 겹치는 자기 그림은 그 아래에 둔다.
+                        if let Some(anchor_y) = (st.pages.len(), st.current_column)
+                            .eq(&(picture_host_origin.0, picture_host_origin.1))
+                            .then(|| {
+                                st.anchor_below_page_start_picture(
+                                    paragraphs,
+                                    (para_idx, ctrl_idx),
+                                    picture_host_origin.2,
+                                    self.dpi,
+                                )
+                            })
+                            .flatten()
+                        {
+                            st.record_paragraph_float_placement_with_storage(
+                                (para_idx, ctrl_idx),
+                                crate::renderer::float_placement::ParagraphFloatPlacement {
+                                    flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                                    anchor_y,
+                                    stored_host_origin: Some(picture_host_origin.2),
+                                    stored_successor_line_origin: None,
+                                    table_left: None,
+                                    table_top: 0.0,
+                                    occupied_bottom: 0.0,
+                                },
+                                storage,
+                            )?;
+                            st.register_side_wrap_picture(
+                                para_idx,
+                                ctrl_idx,
+                                para,
+                                Some(anchor_y),
+                                styles,
+                            );
+                        }
                         // 빈 저장 호스트 앞을 같은 앵커의 겹침 금지 그림들이 닫으면,
                         // 측정한 전체 프레임 예약과 각 그림의 개별 원점을 함께 발행한다.
                         let opening_picture_stack = st.col_count == 1

@@ -338,6 +338,17 @@ fn section_last_margin_is_page_relative(
             .any(|control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char))
 }
 
+/// 한 문단의 저장 줄이 앞 줄 끝에서 이어지는가.
+fn stored_lines_are_contiguous(lines: &[crate::model::paragraph::LineSeg]) -> bool {
+    !lines.is_empty()
+        && lines.windows(2).all(|pair| {
+            i64::from(pair[0].vertical_pos)
+                + i64::from(pair[0].line_height)
+                + i64::from(pair[0].line_spacing)
+                == i64::from(pair[1].vertical_pos)
+        })
+}
+
 /// 쪽 첫 저장 줄의 vpos가 문단 앞 간격을 포함하면 쪽 원점은 0이다.
 /// 다음 문단의 저장 사다리도 앞 간격을 계상하는지 확인하여 측정과 배치가
 /// 같은 원점을 소비한다. 명시적 쪽 나눔도 원본 앞 간격과 다음 줄이 같은
@@ -504,11 +515,13 @@ pub(crate) fn stored_first_margin_is_page_relative(
     // + 앞 간격 20pt). 다음 문단이 개체를 가지면 그 개체가 원점을 함께 소유하므로(#6797 7쪽)
     // 명시적 쪽 나눔의 끝 도형만 받는다.
     let inline_title_fits_line = match (first.line_segs.as_slice(), first.controls.as_slice()) {
-        ([line], [Control::Shape(shape)])
-            if ((first.column_type == crate::model::paragraph::ColumnBreakType::Page
+        (lines, [Control::Shape(shape)])
+            if ((lines.len() == 1
+                && first.column_type == crate::model::paragraph::ColumnBreakType::Page
                 && first.control_text_positions().first()
                     == Some(&first.text.chars().count()))
                 || next.controls.is_empty())
+                && stored_lines_are_contiguous(lines)
                 && shape.common().treat_as_char
                 && !shape.common().affect_line_spacing
                 && shape.common().vertical_offset == 0
@@ -523,7 +536,12 @@ pub(crate) fn stored_first_margin_is_page_relative(
             let frame = i64::from(shape.flow_height_hu())
                 + i64::from(shape.common().margin.top)
                 + i64::from(shape.common().margin.bottom);
-            frame > 0 && frame <= i64::from(line.line_height)
+            // 여러 줄 문단은 도형을 품은 그 줄의 높이와 비교한다(문서 이슈 #286 2쪽: 넉 줄 문단의
+            // 첫 줄 1600 안에 글머리 묶음 1412).
+            let owner = super::layout::control_line_seg_index(first, 0).unwrap_or(0);
+            lines
+                .get(owner)
+                .is_some_and(|line| frame > 0 && frame <= i64::from(line.line_height))
         }
         _ => false,
     };

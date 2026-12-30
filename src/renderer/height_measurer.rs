@@ -268,6 +268,7 @@ fn stored_square_picture_wrap_anchor_for_control(
         anchor_cs: first_seg.column_start as i32,
         anchor_sw: first_seg.segment_width as i32,
         band_y_range: None,
+        host_line_start: None,
     };
     if target_para_idx.is_some_and(|target_idx| target_idx != target) {
         return None;
@@ -1058,10 +1059,17 @@ pub(crate) fn reflowed_tac_table_host_trailing_spacing_px(
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace())
         || !hosts_only_tables(p)
-        || (!single_unstored_inline_table_host(p)
-            && p.controls
-                .iter()
-                .any(|c| matches!(c, Control::Table(t) if !t.common.treat_as_char)))
+        // 글 앞·글 뒤 표는 줄에 서지도 흐름을 밀지도 않는다. 글자처럼 취급한 표와 같은
+        // 문단에 있어도 그 줄은 여전히 글자처럼 취급한 표만의 줄이다.
+        || p.controls.iter().any(|c| {
+            matches!(c, Control::Table(t) if !t.common.treat_as_char
+                && !crate::renderer::float_placement::nested_table_is_overlay(t)
+                && !crate::renderer::float_placement::nested_table_is_page_overlay(t))
+        })
+        || !p
+            .controls
+            .iter()
+            .any(|c| matches!(c, Control::Table(t) if t.common.treat_as_char))
     {
         return None;
     }
@@ -2355,7 +2363,11 @@ pub(crate) fn stored_seg_is_row_fragment(para: &Paragraph, idx: usize) -> bool {
 /// 텍스트가 없고, 글자처럼 취급되는 그림이 그 범위를 소유하며, 모든 저장 줄이 첫
 /// 그림 상자 안에서 서로 겹친다는 세 조건을 요구한다. 일반 다줄 셀·겹친 도형·표는
 /// 이 경로를 사용하지 않는다.
-fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<f64> {
+///
+/// 줄간격 0% 문단은 모든 줄을 같은 위에 놓는다. 음수 줄간격이 그 겹침을 기록하므로 첫 줄이
+/// 가장 큰 그림을 담지 않아도 겹친 범위를 쓴다(#11167). 줄간격이 음수가 아닌 같은 `vpos` 는
+/// 새 쪽의 원점일 수 있어 합치지 않는다. 측정과 배치의 행 높이가 함께 쓴다.
+pub(crate) fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<f64> {
     if !para.text.trim().is_empty() {
         return None;
     }
@@ -2386,6 +2398,19 @@ fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<
 
     let first_top = i64::from(first.vertical_pos);
     let first_bottom = first_top + i64::from(first.line_height);
+    let lines_share_top = segs.iter().all(|seg| {
+        seg.vertical_pos == first.vertical_pos
+            && seg.column_start == first.column_start
+            && seg.line_height > 0
+            && seg.line_spacing < 0
+    });
+    let bottom = segs
+        .iter()
+        .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
+        .max()?;
+    if lines_share_top && bottom - first_top >= picture_height {
+        return Some(hwpunit_to_px((bottom - first_top) as i32, dpi));
+    }
     if i64::from(first.line_height) < picture_height
         || !segs.iter().all(|seg| {
             let top = i64::from(seg.vertical_pos);
@@ -2396,10 +2421,6 @@ fn object_only_tac_picture_line_extent_px(para: &Paragraph, dpi: f64) -> Option<
         return None;
     }
 
-    let bottom = segs
-        .iter()
-        .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
-        .max()?;
     Some(hwpunit_to_px((bottom - first_top) as i32, dpi))
 }
 
@@ -4475,6 +4496,9 @@ let body_height=match nested_body_heights
                     let para_top = p
                         .line_segs
                         .first()
+                        .filter(|_| {
+                            pidx > 0 || !crate::renderer::zero_width_line_hosts_topbottom_table(p)
+                        })
                         .map(|s| hwpunit_to_px(s.vertical_pos, self.dpi))
                         .unwrap_or(0.0);
                     // 절대배치의 직접 증거는 "표의 공간이 호스트 줄 **위**에 이미
@@ -5084,8 +5108,8 @@ let body_height=match nested_body_heights
                                     hwpunit_to_px(400, self.dpi)
                                 };
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, h, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, h, reflow_nested_height,
                                     ).unwrap_or(h) - reflow_nested_height
                                 } else { h } + spacing_after
                             } else {
@@ -5198,8 +5222,8 @@ let body_height=match nested_body_heights
                                     .map(|(_, h)| h)
                                     .sum();
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, lines_total, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, lines_total, reflow_nested_height,
                                     ).unwrap_or(lines_total) - reflow_nested_height
                                 } else { lines_total } + spacing_after
                             })
@@ -6081,6 +6105,7 @@ let body_height=match nested_body_heights
         );
         let initial_span_rows = crate::storage::try_clone(&row_heights, storage)?;
         let mut span_content_requirements = Vec::new();
+        let mut expanded_spans = Vec::new();
         // 2-b단계: 병합 셀에서 미지 행 높이를 반복적으로 해결
         {
             let mut constraints: Vec<(usize, usize, f64)> = Vec::new();
@@ -6146,6 +6171,7 @@ let body_height=match nested_body_heights
                 let cell_inner_width = crate::renderer::composer::cell_inner_text_width(
                     cell_w_px, pad_left, pad_right, self.dpi,
                 );
+                let mut span_rewrapped = false;
                 let mut frame_paragraphs = None;
                 let mut para_flow_heights = Vec::new();
                 let square_floor_cell =
@@ -6186,6 +6212,14 @@ let body_height=match nested_body_heights
                                     let measured = self.measure_table_impl_with_storage(nested, 0, 0, styles, depth + 1, stretch, storage)?;
     Ok(measured.total_height - measured.caption_height)
 }, storage)?;
+                            if table.common.treat_as_char && !self.is_hwp3_variant
+                                && !self.session_edited
+                                && !p.line_segs.is_empty()
+                                && comp.lines.len() > p.line_segs.len()
+                                && undersized_plain_stored_cell(table, cell)
+                            {
+                                span_rewrapped = true;
+                            }
                             if square_floor_cell {
                                 square_floor_comps.push(comp.clone());
                             }
@@ -6299,8 +6333,8 @@ let body_height=match nested_body_heights
                                     hwpunit_to_px(400, self.dpi)
                                 };
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, h, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, h, reflow_nested_height,
                                     ).unwrap_or(h) - reflow_nested_height
                                 } else { h } + spacing_after
                             } else {
@@ -6413,8 +6447,8 @@ let body_height=match nested_body_heights
                                     .map(|(_, h)| h)
                                     .sum();
                                 spacing_before + if reflow_nested_height > 0.0 {
-                                    crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                        p, lines_total, reflow_nested_height,
+                                    crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                        p, styles, self.dpi, lines_total, reflow_nested_height,
                                     ).unwrap_or(lines_total) - reflow_nested_height
                                 } else { lines_total } + spacing_after
                             })
@@ -6511,6 +6545,9 @@ let body_height=match nested_body_heights
                     let content_height = (flow_height + non_inline_h).max(wrap_bottom);
                     content_height + pad_top + pad_bottom
                 };
+                if span_rewrapped {
+                    storage.push(&mut expanded_spans, (r, span, required_height))?;
+                }
                 let closed_plain_frame = (!self.session_edited
                     && (self.is_native_hwp5 || self.hwpx_stored_layout)
                     && !self.is_hwp3_variant
@@ -6619,6 +6656,22 @@ let body_height=match nested_body_heights
             } else {
                 row_heights =
                     storage.collect(rows.iter().map(|height| hwpunit_to_px(*height, self.dpi)))?;
+            }
+            // 옛 한 줄이 병합 칸에서 실제로 다시 나뉘면 저장 경계를
+            // 먼저 복원한 뒤 모자란 높이만 병합의 마지막 행에 더한다.
+            if !expanded_spans.is_empty() && rows.contains(&0) {
+                for (start, span, needed) in expanded_spans {
+                    let end = start + span;
+                    let available = row_heights[start..end].iter().sum::<f64>()
+                        + hwpunit_to_px(1, self.dpi) * table.inner_cell_spacing_hu(span) as f64;
+                    if needed > available {
+                        row_heights[end - 1] += needed - available;
+                        if stale_recomposed_rows.is_empty() {
+                            stale_recomposed_rows = storage.filled(row_count, false)?;
+                        }
+                        stale_recomposed_rows[end - 1] = true;
+                    }
+                }
             }
         } else if stored {
             if let Some(frame) = self.render_normalization.stored_opening_row_frame(table) {
@@ -6955,6 +7008,10 @@ let body_height=match nested_body_heights
                 table,
                 &mut row_heights,
                 common_h - raw_table_height,
+            ) && !crate::renderer::table_row_frame::fit_square_child_rows_to_declared_height(
+                table,
+                &mut row_heights,
+                self.dpi,
             ) {
                 let scale = common_h / raw_table_height;
                 for h in &mut row_heights {
@@ -7216,8 +7273,8 @@ let body_height=match nested_body_heights
                         if reflow_block_hosts {
                             let line_height: f64 = line_heights[line_start..].iter().sum();
                             let nested_height = unabsorbed_height(cell_index, pi, std::slice::from_ref(p))?;
-                            if let Some(occupied) = crate::renderer::float_placement::reflow_block_table_host_occupied_height(
-                                p, line_height - spacing_before - spacing_after, nested_height,
+                            if let Some(occupied) = crate::renderer::float_placement::reflow_block_table_host_flow_height(
+                                p, styles, self.dpi, line_height - spacing_before - spacing_after, nested_height,
                             ) {
                                 // These are text-line metrics, not recursive child cuts.
                                 // Preserve their line ownership; the complete extent includes

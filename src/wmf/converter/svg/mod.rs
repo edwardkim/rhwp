@@ -34,6 +34,8 @@ pub struct SVGPlayer {
     elements: Vec<Node>,
     /// SaveDC 안에서 명시한 창을 가득 채운 단일 비트맵의 출력 범위.
     bitmap_window: Option<device_context::Window>,
+    /// 바깥 창을 복원한 단일 비트맵은 그 장치 경계에서 잘린다.
+    nested_bitmap_extent: Option<(i16, i16)>,
     object_selected: SelectedGraphicsObject,
     current_clip: Option<std::rc::Rc<clipping::DeviceClip>>,
     /// 출력에 정의를 실은 클립만 담는다.
@@ -209,6 +211,16 @@ impl SVGPlayer {
         {
             self.bitmap_window = Some(window.clone());
         }
+        if self.elements.is_empty()
+            && !self.context_stack.is_empty()
+            && element.has_name("image")
+            && element.attr("x") == Some("0")
+            && element.attr("y") == Some("0")
+            && element.attr("transform").is_none()
+            && element.attr("clip-path").is_none()
+        {
+            self.nested_bitmap_extent = window.nested_device_extent();
+        }
         self.elements.push(element);
     }
 
@@ -283,6 +295,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         let Self {
             mut context_current,
             bitmap_window,
+            nested_bitmap_extent,
             definitions,
             brush_only_rop_sequence,
             elements,
@@ -329,7 +342,14 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // [fuzz] 요소 좌표는 포화된 i32 끝값일 수 있다 — 합·차를 포화시킨다.
         let mut vb_right = vb_x.saturating_add(vb_w_i32);
         let mut vb_bottom = vb_y.saturating_add(vb_h_i32);
-        for elem in elements.iter().filter(|_| !fixed_window) {
+        let restored_bitmap = elements.len() == 1
+            && elements[0].has_name("image")
+            && context_current.window.ext_explicitly_set
+            && nested_bitmap_extent == Some((vb_w, vb_h));
+        for elem in elements
+            .iter()
+            .filter(|_| !fixed_window && !restored_bitmap)
+        {
             // 출력에 적용한 같은 물리 클립만 표시 외곽에도 반영한다.
             // 큰 원본 비트맵의 잘린 부분으로 viewBox를 늘리면 남은 그림까지 축소된다.
             let (max_x, max_y) = clipping::visible_element_maxima(elem, &clip_bounds);
@@ -2675,7 +2695,11 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_SETWINDOWEXT,
     ) -> Result<Self, PlayError> {
-        self.context_current = self.context_current.window_ext(record.x, record.y);
+        self.context_current = if self.context_stack.is_empty() {
+            self.context_current.window_ext(record.x, record.y)
+        } else {
+            self.context_current.nested_window_ext(record.x, record.y)
+        };
 
         Ok(self)
     }

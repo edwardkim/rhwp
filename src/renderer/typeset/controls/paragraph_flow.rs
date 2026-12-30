@@ -77,12 +77,33 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
         )? {
             return Ok(false);
         }
-        if st.current_items.is_empty()
-            || plan
-                .rows
-                .first()
-                .is_none_or(|row| row.y + row.height <= st.available_height())
+        let count = fitting_rows(&plan, st.available_height());
+        if count > 0
+            && count < plan.rows.len()
+            && !styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| style.keep_lines || style.widow_orphan)
+            && plan.rows[count..]
+                .iter()
+                .all(|row| row.height <= st.base_available_height())
         {
+            // 표 줄도 문단의 한 줄이다. 앞줄이 이 쪽에 들어가면 그 줄은 남고 넘치는 줄부터
+            // 다음 쪽 맨 위에서 잇는다(한/글 2020: 문서 #674 2·3쪽 — 공백 줄은 2쪽 끝, 표 줄은
+            // 3쪽 맨 위).
+            let last = commit_rows_across_columns(
+                st,
+                para_idx,
+                plan,
+                count,
+                &|_, plan, available| fitting_rows(plan, available),
+                storage,
+            )?;
+            st.commit_inline_flow_with_storage(para_idx, last, storage)?;
+            register_anchored_square_tables(st, para_idx, para, storage)?;
+            return Ok(true);
+        }
+        if st.current_items.is_empty() || plan.rows.is_empty() || count > 0 {
             return Ok(false);
         }
         let Some(candidate) = build(st, 0.0, false)? else {
@@ -101,6 +122,16 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
         plan = candidate;
     }
     st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+    register_anchored_square_tables(st, para_idx, para, storage)?;
+    Ok(true)
+}
+
+fn register_anchored_square_tables<S: crate::storage::Storage>(
+    st: &mut TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    storage: &S,
+) -> Result<(), S::Error> {
     for (control, item) in para.controls.iter().enumerate() {
         if let Control::Table(table) = item {
             st.register_page_anchored_square_table_with_storage(
@@ -108,7 +139,39 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
             )?;
         }
     }
-    Ok(true)
+    Ok(())
+}
+
+/// 이 단에 놓을 수 있는 앞쪽 행 수.
+fn fitting_rows(plan: &crate::renderer::inline_flow::InlineFlowPlan, available: f64) -> usize {
+    plan.rows
+        .iter()
+        .take_while(|row| row.y + row.height <= available)
+        .count()
+}
+
+/// 앞쪽 `count`행을 이 단에 놓고 남은 행을 다음 단 맨 위에서 이어 놓는다.
+fn commit_rows_across_columns<S: crate::storage::Storage>(
+    st: &mut TypesetState,
+    para_idx: usize,
+    mut plan: crate::renderer::inline_flow::InlineFlowPlan,
+    mut count: usize,
+    fitting: &impl Fn(&TypesetState, &crate::renderer::inline_flow::InlineFlowPlan, f64) -> usize,
+    storage: &S,
+) -> Result<crate::renderer::inline_flow::InlineFlowPlan, S::Error> {
+    while count < plan.rows.len() {
+        // 빈 단에도 들어가지 않는 줄은 그 단에 그대로 둔다.
+        let mut rest = plan.split_off_rows_with_storage(count.max(1), 0.0, storage)?;
+        st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+        st.advance_column_or_new_page_with_storage(storage)?;
+        rest.move_to(st.current_height);
+        plan = rest;
+        count = fitting(st, &plan, st.available_height());
+        if count == 0 && plan.rows.len() == 1 {
+            break;
+        }
+    }
+    Ok(plan)
 }
 
 /// 문단 기준으로 뜬 표와 그 표를 피한 글줄을 놓는다. 뜬 표와 첫 줄은 같은 쪽에 두고, 넘치는 줄은
@@ -136,10 +199,7 @@ fn place_wrap_table_rows_with_storage<S: crate::storage::Storage>(
         if !tables_fit {
             return 0;
         }
-        plan.rows
-            .iter()
-            .take_while(|row| row.y + row.height <= available)
-            .count()
+        fitting_rows(plan, available)
     };
     let mut count = fitting(st, &plan, st.available_height());
     if count == 0 {
@@ -159,18 +219,7 @@ fn place_wrap_table_rows_with_storage<S: crate::storage::Storage>(
         plan = candidate;
         count = fitting(st, &plan, st.available_height());
     }
-    while count < plan.rows.len() {
-        // 빈 단에도 들어가지 않는 줄은 그 단에 그대로 둔다.
-        let mut rest = plan.split_off_rows_with_storage(count.max(1), 0.0, storage)?;
-        st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
-        st.advance_column_or_new_page_with_storage(storage)?;
-        rest.move_to(st.current_height);
-        plan = rest;
-        count = fitting(st, &plan, st.available_height());
-        if count == 0 && plan.rows.len() == 1 {
-            break;
-        }
-    }
+    let plan = commit_rows_across_columns(st, para_idx, plan, count, &fitting, storage)?;
     let zones = storage.collect(plan.wrap_zones.iter().cloned())?;
     let flow_end = plan.end;
     st.commit_inline_flow_with_storage(para_idx, plan, storage)?;

@@ -20,6 +20,8 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::model::control::Control;
+use rhwp::model::paragraph::Paragraph;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 
 const DOC_78494: &str = "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx";
@@ -106,6 +108,27 @@ fn lines(root: &RenderNode) -> Vec<(f64, f64, String)> {
         .collect()
 }
 
+/// 칸 안까지 내려가며 찾은 `rows`×`cols` 표의 바깥 위 여백.
+fn outer_margin_top_px(paragraphs: &[Paragraph], rows: u16, cols: u16) -> f64 {
+    fn find(paragraphs: &[Paragraph], rows: u16, cols: u16) -> Option<i16> {
+        paragraphs
+            .iter()
+            .flat_map(|para| &para.controls)
+            .find_map(|control| match control {
+                Control::Table(table) if table.row_count == rows && table.col_count == cols => {
+                    Some(table.outer_margin_top)
+                }
+                Control::Table(table) => table
+                    .cells
+                    .iter()
+                    .find_map(|cell| find(&cell.paragraphs, rows, cols)),
+                _ => None,
+            })
+    }
+    let margin = find(paragraphs, rows, cols).expect("중첩 표의 바깥 위 여백");
+    f64::from(margin) * 96.0 / 7200.0
+}
+
 fn near(actual: f64, expected: f64, tol: f64, what: &str) {
     assert!(
         (actual - expected).abs() <= tol,
@@ -188,13 +211,15 @@ fn continued_list_paragraph_lines_keep_the_marker_area() {
 fn host_line_spacing_is_not_added_again_over_a_synthesized_host_line() {
     let core = load(DOC_36384689);
     let root = page(&core, 0);
-    let host_top = nodes(&root)
+    let table_top = nodes(&root)
         .into_iter()
         .find_map(|n| match &n.node_type {
             RenderNodeType::Table(t) if t.row_count == 8 && t.col_count == 3 => Some(n.bbox.y),
             _ => None,
         })
         .expect("칸[2] 의 8×3 중첩 표");
+    // 표는 host 줄 안에서 바깥 위 여백 아래에 그려지므로 줄 위끝은 그만큼 위다.
+    let host_top = table_top - outer_margin_top_px(&core.document().sections[0].paragraphs, 8, 3);
     let all = lines(&root);
     let line = all
         .iter()

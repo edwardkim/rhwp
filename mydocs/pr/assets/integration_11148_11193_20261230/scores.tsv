@@ -1,0 +1,1313 @@
+pr	key	path	page	submitted	standalone	base	candidate	group
+11148	11148-synth_compound_eq-2020	native	1			100.0	100.0	pr22
+11157	11157-policy_research_review-2020	native	1	99.98	99.94	99.94	99.94	pr22
+11157	11157-policy_research_review-2020	native	2	99.99	100.0	100.0	100.0	pr22
+11157	11157-policy_research_review-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11157	11157-policy_research_review-2020	native	4	100.0	100.0	99.01	100.0	pr22
+11157	11157-policy_research_review-2020	native	5	100.0	100.0	69.75	100.0	pr22
+11157	11157-policy_research_review-2020	native	6	100.0	100.0	80.76	100.0	pr22
+11157	11157-policy_research_review-2020	native	7	100.0	100.0	74.45	100.0	pr22
+11160	11160-drug_reevaluation-2020	native	1	99.96	99.97	89.65	99.97	pr22
+11160	11160-drug_reevaluation-2020	native	2	99.85	99.92	99.92	99.92	pr22
+11160	11160-drug_reevaluation-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11160	11160-drug_reevaluation-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11160	11160-drug_reevaluation-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11160	11160-drug_reevaluation-2020	native	6	99.94	99.99	99.99	99.99	pr22
+11160	11160-drug_reevaluation-2020	native	7	99.95	99.97	99.97	99.97	pr22
+11160	11160-seedling_training_notice-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11160	11160-seedling_training_notice-2020	native	2	99.99	99.99	99.99	99.99	pr22
+11160	11160-seedling_training_notice-2020	native	3	99.97	99.97	99.97	99.97	pr22
+11160	11160-seedling_training_notice-2020	native	4	100.0	100.0	72.94	100.0	pr22
+11160	11160-semiconductor_report-2020	native	1	100.0	99.99	99.99	99.99	pr22
+11160	11160-semiconductor_report-2020	native	2	99.84	99.83	79.18	99.83	pr22
+11160	11160-volunteer_launch-2020	native	1	99.28	99.3	99.3	99.3	pr22
+11160	11160-volunteer_launch-2020	native	2	99.96	99.98	99.98	99.98	pr22
+11160	11160-volunteer_launch-2020	native	3	99.88	99.82	99.82	99.82	pr22
+11160	11160-volunteer_launch-2020	native	4	99.68	99.62	99.62	99.62	pr22
+11160	11160-volunteer_launch-2020	native	5	99.83	99.93	99.93	99.93	pr22
+11160	11160-volunteer_launch-2020	native	6	99.98	99.98	89.54	99.98	pr22
+11160	11160-volunteer_launch-2020	native	7	100.0	100.0	70.22	100.0	pr22
+11162	11162-trademark_list-2020	native	1	99.82	99.78	99.78	99.78	pr22
+11162	11162-trademark_list-2020	native	2	99.99	99.97	99.97	99.97	pr22
+11162	11162-trademark_list-2020	native	3	99.99	99.99	99.99	99.99	pr22
+11162	11162-trademark_list-2020	native	4	99.99	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	native	7	100.0	100.0	94.35	100.0	pr22
+11162	11162-trademark_list-2020	native	8	100.0	100.0	41.68	100.0	pr22
+11162	11162-trademark_list-2020	native	9	100.0	100.0	56.35	100.0	pr22
+11164	11164-ansan-health-plan-report-2020	native	1	99.99	99.99	81.54	99.99	pr22
+11164	11164-ansan-health-plan-report-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11164	11164-ansan-health-plan-report-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11164	11164-ansan-health-plan-report-2020	native	4	99.48	99.48	99.48	99.48	pr22
+11164	11164-ansan-health-plan-report-2020	native	5	99.77	99.77	99.77	99.77	pr22
+11164	11164-ansan-health-plan-report-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11164	11164-ansan-health-plan-report-2020	native	7	100.0	100.0	100.0	100.0	pr22
+11164	11164-graduate-employment-press-release-2020	native	1	99.86	99.85	99.85	99.85	pr22
+11164	11164-graduate-employment-press-release-2020	native	2	99.26	99.18	99.18	99.18	pr22
+11164	11164-graduate-employment-press-release-2020	native	3	99.85	99.85	99.85	99.85	pr22
+11164	11164-graduate-employment-press-release-2020	native	4	99.91	99.92	99.92	99.92	pr22
+11164	11164-graduate-employment-press-release-2020	native	5	99.97	99.97	99.97	99.97	pr22
+11164	11164-graduate-employment-press-release-2020	native	6	99.98	99.98	99.98	99.98	pr22
+11164	11164-graduate-employment-press-release-2020	native	7	99.4	99.36	99.36	99.36	pr22
+11164	11164-graduate-employment-press-release-2020	native	8	100.0	100.0	100.0	100.0	pr22
+11164	11164-graduate-employment-press-release-2020	native	9	99.83	99.74	71.63	99.74	pr22
+11164	11164-graduate-employment-press-release-2020	native	10	100.0	100.0	100.0	100.0	pr22
+11164	11164-graduate-employment-press-release-2020	native	11	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	7	99.96	99.96	99.96	99.96	pr22
+11164	11164-postal-elderly-care-review-2020	native	8	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	9	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	10	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	11	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	12	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	13	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	14	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	15	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	16	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	17	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	18	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	19	99.99	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	20	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	21	99.96	99.95	99.95	99.95	pr22
+11164	11164-postal-elderly-care-review-2020	native	22	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	23	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	24	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	25	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	26	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	27	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	28	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	29	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	30	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	31	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	32	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	33	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	34	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	35	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	36	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	37	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	38	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	39	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	40	99.98	99.98	99.98	99.98	pr22
+11164	11164-postal-elderly-care-review-2020	native	41	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	42	99.94	99.94	99.94	99.94	pr22
+11164	11164-postal-elderly-care-review-2020	native	43	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	44	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	45	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	46	99.86	99.86	99.86	99.86	pr22
+11164	11164-postal-elderly-care-review-2020	native	47	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	48	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	49	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	50	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	51	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	52	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	53	99.99	99.99	99.99	99.99	pr22
+11164	11164-postal-elderly-care-review-2020	native	54	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	55	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	56	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	57	99.96	99.96	99.96	99.96	pr22
+11164	11164-postal-elderly-care-review-2020	native	58	99.98	99.98	99.98	99.98	pr22
+11164	11164-postal-elderly-care-review-2020	native	59	99.04	99.04	99.04	99.04	pr22
+11164	11164-postal-elderly-care-review-2020	native	60	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	61	99.9	99.9	99.9	99.9	pr22
+11164	11164-postal-elderly-care-review-2020	native	62	98.45	98.45	98.45	98.45	pr22
+11164	11164-postal-elderly-care-review-2020	native	63	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	64	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	65	99.98	99.98	71.83	99.98	pr22
+11164	11164-postal-elderly-care-review-2020	native	66	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	67	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	68	99.96	99.96	99.96	99.96	pr22
+11164	11164-postal-elderly-care-review-2020	native	69	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	70	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	71	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	72	99.66	99.67	99.67	99.67	pr22
+11164	11164-postal-elderly-care-review-2020	native	73	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	74	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	75	99.98	99.98	99.98	99.98	pr22
+11164	11164-postal-elderly-care-review-2020	native	76	99.99	99.99	99.99	99.99	pr22
+11164	11164-postal-elderly-care-review-2020	native	77	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	78	99.99	99.99	99.99	99.99	pr22
+11164	11164-postal-elderly-care-review-2020	native	79	99.98	99.98	99.98	99.98	pr22
+11164	11164-postal-elderly-care-review-2020	native	80	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	81	99.98	99.97	99.97	99.97	pr22
+11164	11164-postal-elderly-care-review-2020	native	82	99.83	99.83	99.83	99.83	pr22
+11164	11164-postal-elderly-care-review-2020	native	83	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	84	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	85	100.0	100.0	100.0	100.0	pr22
+11164	11164-postal-elderly-care-review-2020	native	86	100.0	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	1	99.99	99.99	99.99	99.99	pr22
+11164	11164-training-survey-proposal-2020	native	2	99.86	99.86	99.86	99.86	pr22
+11164	11164-training-survey-proposal-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	4	99.99	99.99	99.99	99.99	pr22
+11164	11164-training-survey-proposal-2020	native	5	99.92	99.93	99.93	99.93	pr22
+11164	11164-training-survey-proposal-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	7	99.91	99.92	99.92	99.92	pr22
+11164	11164-training-survey-proposal-2020	native	8	99.88	99.88	99.88	99.88	pr22
+11164	11164-training-survey-proposal-2020	native	9	99.91	99.91	95.72	99.91	pr22
+11164	11164-training-survey-proposal-2020	native	10	99.95	99.95	52.93	99.95	pr22
+11164	11164-training-survey-proposal-2020	native	11	99.96	99.94	99.94	99.94	pr22
+11164	11164-training-survey-proposal-2020	native	12	99.96	99.96	99.96	99.96	pr22
+11164	11164-training-survey-proposal-2020	native	13	99.96	99.96	99.96	99.96	pr22
+11164	11164-training-survey-proposal-2020	native	14	99.88	99.92	99.92	99.92	pr22
+11164	11164-training-survey-proposal-2020	native	15	99.94	99.94	99.94	99.94	pr22
+11164	11164-training-survey-proposal-2020	native	16	99.9	99.93	99.93	99.93	pr22
+11164	11164-training-survey-proposal-2020	native	17	99.94	99.93	99.93	99.93	pr22
+11164	11164-training-survey-proposal-2020	native	18	99.78	99.85	99.85	99.85	pr22
+11164	11164-training-survey-proposal-2020	native	19	99.89	99.87	99.87	99.87	pr22
+11164	11164-training-survey-proposal-2020	native	20	99.9	99.91	99.91	99.91	pr22
+11164	11164-training-survey-proposal-2020	native	21	100.0	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	22	99.99	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	23	99.75	99.9	99.9	99.9	pr22
+11164	11164-training-survey-proposal-2020	native	24	99.63	99.84	99.84	99.84	pr22
+11164	11164-training-survey-proposal-2020	native	25	99.72	99.94	99.94	99.94	pr22
+11164	11164-training-survey-proposal-2020	native	26	99.97	99.97	99.97	99.97	pr22
+11164	11164-training-survey-proposal-2020	native	27	99.99	100.0	100.0	100.0	pr22
+11164	11164-training-survey-proposal-2020	native	28	99.71	99.69	99.69	99.69	pr22
+11166	11166-heritage_repair_reasons-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11166	11166-heritage_repair_reasons-2020	native	2	99.92	99.99	99.99	99.99	pr22
+11166	11166-heritage_repair_reasons-2020	native	3	99.92	99.95	99.95	99.95	pr22
+11166	11166-heritage_repair_reasons-2020	native	4	99.99	100.0	100.0	100.0	pr22
+11166	11166-heritage_repair_reasons-2020	native	5	99.82	99.89	99.89	99.89	pr22
+11166	11166-heritage_repair_reasons-2020	native	6	99.99	100.0	100.0	100.0	pr22
+11166	11166-heritage_repair_reasons-2020	native	7	99.92	99.95	99.95	99.95	pr22
+11166	11166-heritage_repair_reasons-2020	native	8	99.9	99.98	99.98	99.98	pr22
+11166	11166-heritage_repair_reasons-2020	native	9	99.88	99.99	99.99	99.99	pr22
+11166	11166-heritage_repair_reasons-2020	native	10	99.87	100.0	100.0	100.0	pr22
+11166	11166-heritage_repair_reasons-2020	native	11	99.78	99.82	99.82	99.82	pr22
+11166	11166-heritage_repair_reasons-2020	native	12	99.77	99.95	99.95	99.95	pr22
+11166	11166-heritage_repair_reasons-2020	native	13	99.96	99.95	99.95	99.95	pr22
+11166	11166-heritage_repair_reasons-2020	native	14	99.91	99.91	73.85	99.91	pr22
+11166	11166-heritage_repair_reasons-2020	native	15	99.99	99.99	46.37	99.99	pr22
+11166	11166-heritage_repair_reasons-2020	native	16	100.0	100.0	25.99	100.0	pr22
+11166	11166-ship_energy_efficiency-2020	native	1	99.93	99.95	55.57	99.95	pr22
+11166	11166-ship_energy_efficiency-2020	native	2	99.95	99.98	55.23	99.98	pr22
+11166	11166-ship_energy_efficiency-2020	native	3	100.0	100.0	44.83	100.0	pr22
+11169	11169-exemption_license_table-2020	native	1	99.94	99.94	99.94	99.94	pr22
+11169	11169-exemption_license_table-2020	native	2	100.0	100.0	43.63	100.0	pr22
+11169	11169-exemption_license_table-2020	native	3	100.0	100.0	42.34	100.0	pr22
+11169	11169-exemption_license_table-2020	native	4	100.0	100.0	45.3	100.0	pr22
+11169	11169-exemption_license_table-2020	native	5	100.0	100.0	50.5	100.0	pr22
+11169	11169-exemption_license_table-2020	native	6	100.0	100.0	39.47	100.0	pr22
+11169	11169-labor_trend_proposal-2020	native	1	99.74	99.97	99.97	99.97	pr22
+11169	11169-labor_trend_proposal-2020	native	2	99.93	99.98	99.98	99.98	pr22
+11169	11169-labor_trend_proposal-2020	native	3	99.96	99.98	99.98	99.98	pr22
+11169	11169-labor_trend_proposal-2020	native	4	99.98	99.97	99.97	99.97	pr22
+11169	11169-labor_trend_proposal-2020	native	5	99.94	99.99	99.99	99.99	pr22
+11169	11169-labor_trend_proposal-2020	native	6	99.95	100.0	100.0	100.0	pr22
+11169	11169-labor_trend_proposal-2020	native	7	99.97	100.0	100.0	100.0	pr22
+11169	11169-labor_trend_proposal-2020	native	8	99.95	99.94	99.94	99.94	pr22
+11169	11169-labor_trend_proposal-2020	native	9	99.9	99.9	99.9	99.9	pr22
+11169	11169-labor_trend_proposal-2020	native	10	99.95	99.95	76.76	99.95	pr22
+11169	11169-labor_trend_proposal-2020	native	11	99.86	99.85	99.85	99.85	pr22
+11169	11169-labor_trend_proposal-2020	native	12	99.89	99.9	99.9	99.9	pr22
+11169	11169-water_industry_plan-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11169	11169-water_industry_plan-2020	native	2	99.78	99.78	99.78	99.78	pr22
+11169	11169-water_industry_plan-2020	native	3	99.87	99.85	36.41	99.85	pr22
+11169	11169-water_industry_plan-2020	native	4	99.91	99.87	35.19	99.87	pr22
+11169	11169-water_industry_plan-2020	native	5	99.81	99.75	48.26	99.75	pr22
+11171	11171-coast_guard_press_release-2024	native	1	100.0		100.0	100.0	pr22
+11171	11171-coast_guard_press_release-2024	native	2	99.99		77.69	99.99	pr22
+11173	11173-hft-hanyang-graphic-bold-probe-2020	native	1		100.0	99.75	100.0	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	native	2		99.95	99.42	99.95	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	native	3		99.58	98.9	99.58	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	native	4		97.79	97.61	99.53	print73
+11173	11173-hft-hanyang-graphic-probe-2020	native	1		100.0	89.08	100.0	print73
+11173	11173-hft-hanyang-graphic-probe-2020	native	2		99.95	89.65	99.95	print73
+11173	11173-hft-hanyang-graphic-probe-2020	native	3		99.55	84.32	99.55	print73
+11173	11173-hft-hanyang-graphic-probe-2020	native	4		97.54	86.11	99.39	print73
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	native	1		100.0	96.61	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	native	2		100.0	97.19	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	native	3		98.45	95.85	98.45	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	native	4		97.8	96.8	99.6	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	native	1		100.0	100.0	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	native	2		100.0	100.0	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	native	3		98.32	98.32	98.32	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	native	4		97.7	97.7	99.64	actualgraphic
+11173	11173-road-dust-feasibility-task-order-2020	native	1	99.67	99.67	99.67	99.67	pr22
+11173	11173-road-dust-feasibility-task-order-2020	native	2	99.9	99.9	95.97	99.9	pr22
+11173	11173-road-dust-feasibility-task-order-2020	native	3	99.99	99.99	98.62	99.99	pr22
+11173	11173-road-dust-feasibility-task-order-2020	native	4	100.0	100.0	99.0	100.0	pr22
+11173	11173-road-dust-feasibility-task-order-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11173	11173-road-dust-feasibility-task-order-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	1	98.58	98.58	98.58	98.58	pr22
+11176	11176-aluminium-research-brief-2020	native	2	99.85	99.85	99.85	99.85	pr22
+11176	11176-aluminium-research-brief-2020	native	3	99.98	99.97	99.97	99.97	pr22
+11176	11176-aluminium-research-brief-2020	native	4	100.0	100.0	72.15	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	6	99.99	99.99	99.99	99.99	pr22
+11176	11176-aluminium-research-brief-2020	native	7	99.98	99.94	99.94	99.94	pr22
+11176	11176-aluminium-research-brief-2020	native	8	100.0	100.0	95.49	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	9	99.75	99.75	97.68	99.75	pr22
+11176	11176-aluminium-research-brief-2020	native	10	100.0	100.0	97.21	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	11	100.0	100.0	98.62	100.0	pr22
+11176	11176-aluminium-research-brief-2020	native	12	99.94	99.94	99.94	99.94	pr22
+11176	11176-aluminium-research-brief-2020	native	13	99.86	100.0	100.0	100.0	pr22
+11176	11176-listed-reits-press-release-2020	native	1	99.99	99.99	90.88	99.99	pr22
+11176	11176-listed-reits-press-release-2020	native	2	99.62	99.64	99.64	99.64	pr22
+11176	11176-listed-reits-press-release-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11176	11176-listed-reits-press-release-2020	native	4	99.88	99.88	76.87	99.88	pr22
+11176	11176-listed-reits-press-release-2020	native	5	99.84	99.87	99.87	99.87	pr22
+11176	11176-listed-reits-press-release-2020	native	6	98.26	98.27	98.27	98.27	pr22
+11176	11176-listed-reits-press-release-2020	native	7	99.99	99.98	99.98	99.98	pr22
+11176	11176-listed-reits-press-release-2020	native	8	100.0	100.0	100.0	100.0	pr22
+11176	11176-listed-reits-press-release-2020	native	9	100.0	100.0	95.62	100.0	pr22
+11176	11176-listed-reits-press-release-2020	native	10	99.0	99.0	99.0	99.0	pr22
+11176	11176-listed-reits-press-release-2020	native	11	99.62	99.69	99.69	99.69	pr22
+11176	11176-listed-reits-press-release-2020	native	12	99.7	99.73	99.73	99.73	pr22
+11176	11176-listed-reits-press-release-2020	native	13	99.94	99.95	99.95	99.95	pr22
+11176	11176-listed-reits-press-release-2020	native	14	99.8	99.84	99.84	99.84	pr22
+11176	11176-listed-reits-press-release-2020	native	15	98.7	98.71	98.71	98.71	pr22
+11176	11176-listed-reits-press-release-2020	native	16	99.94	99.95	99.95	99.95	pr22
+11176	11176-listed-reits-press-release-2020	native	17	99.95	99.95	95.74	99.95	pr22
+11176	11176-listed-reits-press-release-2020	native	18	99.18	99.22	99.22	99.22	pr22
+11176	11176-listed-reits-press-release-2020	native	19	98.33	98.32	98.32	98.32	pr22
+11176	11176-listed-reits-press-release-2020	native	20	99.44	99.44	99.44	99.44	pr22
+11176	11176-listed-reits-press-release-2020	native	21	99.91	99.91	99.91	99.91	pr22
+11176	11176-listed-reits-press-release-2020	native	22	99.95	99.95	99.95	99.95	pr22
+11176	11176-listed-reits-press-release-2020	native	23	99.92	99.93	99.93	99.93	pr22
+11176	11176-listed-reits-press-release-2020	native	24	99.7	99.71	99.71	99.71	pr22
+11176	11176-listed-reits-press-release-2020	native	25	99.9	99.91	99.91	99.91	pr22
+11176	11176-listed-reits-press-release-2020	native	26	99.97	99.99	99.99	99.99	pr22
+11176	11176-listed-reits-press-release-2020	native	27	99.96	99.99	99.99	99.99	pr22
+11176	11176-listed-reits-press-release-2020	native	28	99.11	99.12	99.12	99.12	pr22
+11176	11176-listed-reits-press-release-2020	native	29	99.93	99.97	99.97	99.97	pr22
+11177	11177-line_vertical_rotate90-2020	native	1	100.0		19.54	100.0	pr22
+11180	11180-blank-lines-after-table-tail-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-blank-lines-after-table-tail-2020	native	2	100.0	100.0	99.25	100.0	pr22
+11180	11180-blank-lines-after-table-tail-2020	native	3	100.0	100.0	54.28	100.0	pr22
+11180	11180-blank-lines-after-table-tail-2020	native	4	100.0	100.0	59.08	100.0	pr22
+11180	11180-body-below-stacked-floats-2020	native	1	100.0	100.0	50.32	100.0	pr22
+11180	11180-body-below-stacked-floats-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-body-below-stacked-floats-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11180	11180-body-below-stacked-floats-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-body-below-stacked-floats-2020	native	5	99.96	99.75	99.75	99.75	pr22
+11180	11180-body-below-stacked-floats-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11180	11180-body-table-below-title-table-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-body-table-below-title-table-2020	native	2	99.99	100.0	100.0	100.0	pr22
+11180	11180-body-table-below-title-table-2020	native	3	99.82	100.0	100.0	100.0	pr22
+11180	11180-body-table-below-title-table-2020	native	4	98.56	98.55	98.55	98.55	pr22
+11180	11180-body-table-below-title-table-2020	native	5	99.06	98.78	42.26	98.78	pr22
+11180	11180-bullet-shape-opening-page-2020	native	1	99.94	99.9	99.9	99.9	pr22
+11180	11180-bullet-shape-opening-page-2020	native	2	99.91	99.97	28.45	99.97	pr22
+11180	11180-bullet-shape-opening-page-2020	native	3	99.85	99.88	99.88	99.88	pr22
+11180	11180-bullet-shape-opening-page-2020	native	4	99.87	99.98	99.98	99.98	pr22
+11180	11180-bullet-shape-opening-page-2020	native	5	99.98	99.97	99.97	99.97	pr22
+11180	11180-bullet-shape-opening-page-2020	native	6	98.51	99.94	99.94	99.94	pr22
+11180	11180-cell-table-above-stored-line-2020	native	1	99.98	99.99	99.99	99.99	pr22
+11180	11180-cell-table-above-stored-line-2020	native	2	99.95	100.0	100.0	100.0	pr22
+11180	11180-cell-table-above-stored-line-2020	native	3	100.0	99.92	99.92	99.92	pr22
+11180	11180-cell-table-above-stored-line-2020	native	4	100.0	99.99	74.32	99.99	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	2	99.73	99.62	99.62	99.62	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	5	99.94	100.0	100.0	100.0	pr22
+11180	11180-cell-tables-on-zero-width-lines-2020	native	6	100.0	100.0	39.64	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	1	99.98	99.99	99.99	99.99	pr22
+11180	11180-host-line-after-column-split-table-2020	native	2	99.98	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	3	100.0	99.99	99.99	99.99	pr22
+11180	11180-host-line-after-column-split-table-2020	native	4	99.97	99.81	99.81	99.81	pr22
+11180	11180-host-line-after-column-split-table-2020	native	5	100.0	99.98	99.98	99.98	pr22
+11180	11180-host-line-after-column-split-table-2020	native	6	99.91	99.96	99.96	99.96	pr22
+11180	11180-host-line-after-column-split-table-2020	native	7	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	8	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	9	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	10	99.93	99.89	99.89	99.89	pr22
+11180	11180-host-line-after-column-split-table-2020	native	11	99.95	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	12	99.97	99.96	99.96	99.96	pr22
+11180	11180-host-line-after-column-split-table-2020	native	13	99.9	99.95	99.95	99.95	pr22
+11180	11180-host-line-after-column-split-table-2020	native	14	99.97	99.97	99.97	99.97	pr22
+11180	11180-host-line-after-column-split-table-2020	native	15	99.92	99.93	99.93	99.93	pr22
+11180	11180-host-line-after-column-split-table-2020	native	16	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	17	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	18	99.81	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	19	100.0	99.98	99.98	99.98	pr22
+11180	11180-host-line-after-column-split-table-2020	native	20	99.89	99.95	99.95	99.95	pr22
+11180	11180-host-line-after-column-split-table-2020	native	21	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	22	99.93	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-column-split-table-2020	native	23	99.9	99.84	99.84	99.84	pr22
+11180	11180-host-line-after-column-split-table-2020	native	24	99.85	99.92	81.12	99.92	pr22
+11180	11180-host-line-after-table-tail-2020	native	1	99.97	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	3	100.0	100.0	70.52	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	4	99.53	99.68	99.68	99.68	pr22
+11180	11180-host-line-after-table-tail-2020	native	5	99.1	99.39	99.39	99.39	pr22
+11180	11180-host-line-after-table-tail-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	7	99.96	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	8	99.94	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	9	99.97	100.0	100.0	100.0	pr22
+11180	11180-host-line-after-table-tail-2020	native	10	99.85	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	1	99.79	99.75	99.75	99.75	pr22
+11180	11180-square-table-in-row-height-2020	native	2	99.93	99.96	99.96	99.96	pr22
+11180	11180-square-table-in-row-height-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	5	99.8	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	6	99.89	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	7	99.86	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	8	99.89	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	9	99.88	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	10	99.86	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	11	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	12	99.93	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	13	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	14	99.94	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	15	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	16	99.94	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	17	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	18	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	19	100.0	100.0	27.24	100.0	pr22
+11180	11180-square-table-in-row-height-2020	native	20	98.82	99.02	99.02	99.02	pr22
+11180	11180-square-table-on-second-line-2020	native	1	99.98	99.97	99.97	99.97	pr22
+11180	11180-square-table-on-second-line-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-table-on-second-line-2020	native	3	99.98	99.98	59.89	99.98	pr22
+11180	11180-square-table-on-second-line-2020	native	4	99.69	99.97	85.57	99.97	pr22
+11180	11180-square-table-on-second-line-2020	native	5	99.95	99.95	99.95	99.95	pr22
+11180	11180-square-table-on-second-line-2020	native	6	99.82	99.98	99.98	99.98	pr22
+11180	11180-title-table-under-raised-float-2020	native	1	99.28	99.25	52.07	99.25	pr22
+11180	11180-title-table-under-raised-float-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-picture-below-blank-line-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-picture-below-blank-line-2020	native	2	100.0	99.93	99.93	99.93	pr22
+11180	11180-cell-picture-below-blank-line-2020	native	3	100.0	100.0	94.71	100.0	pr22
+11180	11180-cell-picture-below-blank-line-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-picture-below-blank-line-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11180	11180-float-on-rewound-line-2020	native	1	99.98	99.98	99.98	99.98	pr22
+11180	11180-float-on-rewound-line-2020	native	2	100.0	100.0	41.88	100.0	pr22
+11180	11180-float-on-rewound-line-2020	native	3	100.0	100.0	43.33	100.0	pr22
+11180	11180-float-on-rewound-line-2020	native	4	99.95	99.95	1.51	99.95	pr22
+11180	11180-host-line-on-page-after-table-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-on-page-after-table-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-host-line-on-page-after-table-2020	native	3	100.0	100.0	99.5	100.0	pr22
+11180	11180-host-line-on-page-after-table-2020	native	4	100.0	100.0	74.43	100.0	pr22
+11180	11180-host-lines-split-before-table-2020	native	1	100.0	99.99	99.99	99.99	pr22
+11180	11180-host-lines-split-before-table-2020	native	2	99.91	99.91	92.35	99.91	pr22
+11180	11180-host-lines-split-before-table-2020	native	3	99.98	99.95	46.83	99.95	pr22
+11180	11180-host-lines-split-before-table-2020	native	4	99.96	99.91	99.91	99.91	pr22
+11180	11180-host-lines-split-before-table-2020	native	5	99.84	99.67	99.67	99.67	pr22
+11180	11180-object-band-before-spacing-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-object-band-before-spacing-2020	native	2	100.0	100.0	87.55	100.0	pr22
+11180	11180-ole-in-group-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-ole-in-group-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-ole-in-group-2020	native	3	100.0	100.0	61.48	100.0	pr22
+11180	11180-ole-in-group-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-on-line-after-blank-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-on-line-after-blank-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-on-line-after-blank-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-on-line-after-blank-2020	native	4	99.25	99.25	13.63	99.25	pr22
+11180	11180-picture-on-line-after-blank-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-on-line-after-blank-2020	native	6	100.0	99.91	99.91	99.91	pr22
+11180	11180-scaled-box-and-unrotated-group-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-scaled-box-and-unrotated-group-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-scaled-box-and-unrotated-group-2020	native	3	99.79	99.79	42.21	99.79	pr22
+11180	11180-scaled-box-and-unrotated-group-2020	native	4	99.75	99.82	99.82	99.82	pr22
+11180	11180-split-table-below-text-line-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-split-table-below-text-line-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-split-table-below-text-line-2020	native	3	99.99	100.0	72.23	100.0	pr22
+11180	11180-split-table-below-text-line-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-split-table-below-text-line-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11180	11180-text-in-gap-above-table-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-text-in-gap-above-table-2020	native	2	100.0	100.0	73.43	100.0	pr22
+11180	11180-text-in-gap-above-table-2020	native	3	99.6	99.6	54.38	99.6	pr22
+11180	11180-text-in-gap-above-table-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-text-in-gap-above-table-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11180	11180-textbox-bullets-and-borders-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-textbox-bullets-and-borders-2020	native	2	99.98	99.97	99.97	99.97	pr22
+11180	11180-textbox-bullets-and-borders-2020	native	3	100.0	100.0	62.84	100.0	pr22
+11180	11180-blank-line-and-inline-table-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-blank-line-and-inline-table-2020	native	2	100.0	100.0	82.88	100.0	pr22
+11180	11180-blank-line-below-float-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-blank-line-below-float-2020	native	2	100.0	100.0	100.0	100.0	pr22
+11180	11180-blank-line-below-float-2020	native	3	100.0	100.0	58.3	100.0	pr22
+11180	11180-blank-line-below-float-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-ladder-gap-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-ladder-gap-2020	native	2	99.93	99.85	73.42	99.85	pr22
+11180	11180-cell-ladder-gap-2020	native	3	99.88	99.71	45.93	99.71	pr22
+11180	11180-cell-ladder-gap-2020	native	4	99.88	99.72	49.44	99.72	pr22
+11180	11180-cell-line-between-neighbours-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-cell-line-between-neighbours-2020	native	2	99.89	100.0	66.53	100.0	pr22
+11180	11180-cell-line-between-neighbours-2020	native	3	98.45	100.0	34.72	100.0	pr22
+11180	11180-centered-cell-with-blank-tail-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-centered-cell-with-blank-tail-2020	native	2	100.0	100.0	33.85	100.0	pr22
+11180	11180-centered-cell-with-blank-tail-2020	native	3	100.0	100.0	40.25	100.0	pr22
+11180	11180-footer-shape-above-line-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-footer-shape-above-line-2020	native	2	99.88	100.0	100.0	100.0	pr22
+11180	11180-line-below-picture-in-centered-cell-2020	native	1	99.95	99.95	99.95	99.95	pr22
+11180	11180-line-below-picture-in-centered-cell-2020	native	2	99.76	99.76	95.04	99.76	pr22
+11180	11180-nested-table-in-long-cell-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-nested-table-in-long-cell-2020	native	2	99.95	99.97	35.14	99.97	pr22
+11180	11180-nested-table-in-long-cell-2020	native	3	99.99	99.99	99.99	99.99	pr22
+11180	11180-overlay-on-blank-line-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-overlay-on-blank-line-2020	native	2	98.0	100.0	43.86	100.0	pr22
+11180	11180-picture-above-caption-in-page-cell-2020	native	1	99.95	99.97	31.42	99.97	pr22
+11180	11180-picture-above-caption-in-page-cell-2020	native	2	99.88	99.91	46.33	99.91	pr22
+11180	11180-picture-below-carried-blank-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-below-carried-blank-2020	native	2	100.0	100.0	83.41	100.0	pr22
+11180	11180-picture-below-carried-blank-2020	native	3	100.0	100.0	81.27	100.0	pr22
+11180	11180-picture-below-carried-blank-2020	native	4	100.0	100.0	16.68	100.0	pr22
+11180	11180-picture-stack-above-text-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-picture-stack-above-text-2020	native	2	99.5	99.49	70.6	99.49	pr22
+11180	11180-pictures-stacked-in-cell-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-pictures-stacked-in-cell-2020	native	2	100.0	100.0	46.59	100.0	pr22
+11180	11180-pictures-stacked-over-pages-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-pictures-stacked-over-pages-2020	native	2	100.0	100.0	95.51	100.0	pr22
+11180	11180-pictures-stacked-over-pages-2020	native	3	100.0	100.0	52.4	100.0	pr22
+11180	11180-raised-group-in-body-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-raised-group-in-body-2020	native	2	100.0	100.0	44.21	100.0	pr22
+11180	11180-row-cut-at-page-frame-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11180	11180-row-cut-at-page-frame-2020	native	2	99.99	100.0	100.0	100.0	pr22
+11180	11180-row-cut-at-page-frame-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11180	11180-row-cut-at-page-frame-2020	native	4	99.18	99.18	99.18	99.18	pr22
+11180	11180-row-cut-at-page-frame-2020	native	5	100.0	100.0	66.2	100.0	pr22
+11180	11180-row-cut-at-page-frame-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11180	11180-square-object-beside-line-2020	native	1	99.23	100.0	39.49	100.0	pr22
+11180	11180-36441289-shift500-2020	native	1	100.0	100.0	26.87	100.0	pr22
+11180	11180-36441289-shift500-2020	native	2	100.0	100.0		100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	1	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	2	99.79	99.8	99.8	99.8	pr22
+11181	11181-gstp-concession-effect-report-2020	native	3	99.8	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	4	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	7	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	8	99.98	99.89	99.89	99.89	pr22
+11181	11181-gstp-concession-effect-report-2020	native	9	100.0	99.91	99.91	99.91	pr22
+11181	11181-gstp-concession-effect-report-2020	native	10	100.0	99.94	99.94	99.94	pr22
+11181	11181-gstp-concession-effect-report-2020	native	11	100.0	99.94	99.94	99.94	pr22
+11181	11181-gstp-concession-effect-report-2020	native	12	100.0	99.98	97.85	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	13	99.84	99.83	97.0	99.83	pr22
+11181	11181-gstp-concession-effect-report-2020	native	14	99.89	98.58	97.72	98.58	pr22
+11181	11181-gstp-concession-effect-report-2020	native	15	100.0	99.94	97.05	99.94	pr22
+11181	11181-gstp-concession-effect-report-2020	native	16	100.0	99.88	96.44	99.88	pr22
+11181	11181-gstp-concession-effect-report-2020	native	17	100.0	99.97	98.58	99.97	pr22
+11181	11181-gstp-concession-effect-report-2020	native	18	100.0	99.92	99.92	99.92	pr22
+11181	11181-gstp-concession-effect-report-2020	native	19	99.99	99.76	99.76	99.76	pr22
+11181	11181-gstp-concession-effect-report-2020	native	20	100.0	99.57	99.57	99.57	pr22
+11181	11181-gstp-concession-effect-report-2020	native	21	99.95	99.71	99.71	99.71	pr22
+11181	11181-gstp-concession-effect-report-2020	native	22	99.89	99.66	99.66	99.66	pr22
+11181	11181-gstp-concession-effect-report-2020	native	23	100.0	99.95	99.95	99.95	pr22
+11181	11181-gstp-concession-effect-report-2020	native	24	99.99	99.97	99.97	99.97	pr22
+11181	11181-gstp-concession-effect-report-2020	native	25	100.0	99.68	99.68	99.68	pr22
+11181	11181-gstp-concession-effect-report-2020	native	26	100.0	99.3	99.3	99.3	pr22
+11181	11181-gstp-concession-effect-report-2020	native	27	100.0	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	28	99.99	99.87	99.87	99.87	pr22
+11181	11181-gstp-concession-effect-report-2020	native	29	100.0	99.88	99.88	99.88	pr22
+11181	11181-gstp-concession-effect-report-2020	native	30	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	31	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	32	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	33	99.97	99.93	99.93	99.93	pr22
+11181	11181-gstp-concession-effect-report-2020	native	34	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	35	99.8	99.68	97.44	99.68	pr22
+11181	11181-gstp-concession-effect-report-2020	native	36	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	37	99.99	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	38	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	39	99.98	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	40	99.97	99.97	99.97	99.97	pr22
+11181	11181-gstp-concession-effect-report-2020	native	41	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	42	99.99	99.99	99.99	99.99	pr22
+11181	11181-gstp-concession-effect-report-2020	native	43	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	44	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	45	99.92	99.92	99.92	99.92	pr22
+11181	11181-gstp-concession-effect-report-2020	native	46	99.79	99.77	99.77	99.77	pr22
+11181	11181-gstp-concession-effect-report-2020	native	47	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	48	99.91	99.9	99.9	99.9	pr22
+11181	11181-gstp-concession-effect-report-2020	native	49	99.77	99.75	99.75	99.75	pr22
+11181	11181-gstp-concession-effect-report-2020	native	50	99.98	99.67	98.73	99.67	pr22
+11181	11181-gstp-concession-effect-report-2020	native	51	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	52	99.85	99.8	99.8	99.8	pr22
+11181	11181-gstp-concession-effect-report-2020	native	53	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	54	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	55	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	56	100.0	99.94	99.94	99.94	pr22
+11181	11181-gstp-concession-effect-report-2020	native	57	100.0	99.82	99.82	99.82	pr22
+11181	11181-gstp-concession-effect-report-2020	native	58	100.0	99.95	99.95	99.95	pr22
+11181	11181-gstp-concession-effect-report-2020	native	59	99.82	99.82	99.82	99.82	pr22
+11181	11181-gstp-concession-effect-report-2020	native	60	99.75	99.74	99.74	99.74	pr22
+11181	11181-gstp-concession-effect-report-2020	native	61	99.98	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	62	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	63	100.0	99.46	99.46	99.46	pr22
+11181	11181-gstp-concession-effect-report-2020	native	64	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	65	100.0	100.0	98.78	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	66	100.0	100.0	93.58	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	67	100.0	99.93	98.22	99.93	pr22
+11181	11181-gstp-concession-effect-report-2020	native	68	100.0	99.96	99.96	99.96	pr22
+11181	11181-gstp-concession-effect-report-2020	native	69	100.0	99.97	99.97	99.97	pr22
+11181	11181-gstp-concession-effect-report-2020	native	70	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	71	98.48	98.42	98.42	98.42	pr22
+11181	11181-gstp-concession-effect-report-2020	native	72	100.0	100.0	100.0	100.0	pr22
+11181	11181-gstp-concession-effect-report-2020	native	73	100.0	99.98	99.98	99.98	pr22
+11181	11181-gstp-concession-effect-report-2020	native	74	100.0	99.89	99.89	99.89	pr22
+11181	11181-gstp-concession-effect-report-2020	native	75	100.0	99.89	99.89	99.89	pr22
+11181	11181-gstp-concession-effect-report-2020	native	76	99.98	99.92	99.92	99.92	pr22
+11181	11181-gstp-concession-effect-report-2020	native	77	100.0	99.81	99.81	99.81	pr22
+11181	11181-gstp-concession-effect-report-2020	native	78	100.0	99.84	99.84	99.84	pr22
+11181	11181-gstp-concession-effect-report-2020	native	79	99.99	99.97	99.97	99.97	pr22
+11181	11181-gstp-concession-effect-report-2020	native	80	100.0	99.86	99.86	99.86	pr22
+11181	11181-gstp-concession-effect-report-2020	native	81	100.0	100.0	100.0	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	native	1	99.73		60.52	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	native	2	98.5		100.0	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	native	3	98.91		45.94	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	native	4	99.74		46.53	100.0	pr22
+11184	11184-110-master-hwpx-2020	native	1	99.65		62.04	100.0	pr22
+11184	11184-110-master-hwpx-2020	native	2	98.42		100.0	100.0	pr22
+11184	11184-110-master-hwpx-2020	native	3	98.9		46.09	100.0	pr22
+11184	11184-110-master-hwpx-2020	native	4	99.74		46.51	100.0	pr22
+11184	11184-110-notes-hwpx-2020	native	1	99.65		62.04	100.0	pr22
+11184	11184-110-notes-hwpx-2020	native	2	98.42		100.0	100.0	pr22
+11184	11184-110-notes-hwpx-2020	native	3	98.9		46.09	100.0	pr22
+11184	11184-110-notes-hwpx-2020	native	4	99.74		46.51	100.0	pr22
+11184	11184-110-varied-hwpx-2020	native	1	99.65		62.04	100.0	pr22
+11184	11184-110-varied-hwpx-2020	native	2	98.42		100.0	100.0	pr22
+11184	11184-110-varied-hwpx-2020	native	3	98.9		46.09	100.0	pr22
+11184	11184-110-varied-hwpx-2020	native	4	99.74		46.51	100.0	pr22
+11186	11186-105-edited-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-105-edited-no-phantom-hwpx-2020	native	2	97.69	97.45	97.45	99.96	pr22
+11186	11186-105-edited-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-105-edited-print-hwpx-2020	native	2		53.0	53.0	99.95	pr22
+11186	11186-122-cell11-bottom-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-cell11-bottom-no-phantom-hwpx-2020	native	2	99.99	99.95	99.95	99.95	pr22
+11186	11186-122-cell11-bottom-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-cell11-bottom-print-hwpx-2020	native	2		48.11	48.11	99.95	pr22
+11186	11186-122-cell11-bottom-print-hwpx-2020	native	3				100.0	pr22
+11186	11186-122-cell11-top-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-cell11-top-no-phantom-hwpx-2020	native	2	99.99	99.95	99.95	99.95	pr22
+11186	11186-122-cell11-top-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-cell11-top-print-hwpx-2020	native	2		48.18	48.18	99.95	pr22
+11186	11186-122-cell11-top-print-hwpx-2020	native	3				100.0	pr22
+11186	11186-122-cell88-bottom-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-cell88-bottom-no-phantom-hwpx-2020	native	2	99.99	99.95	99.95	99.95	pr22
+11186	11186-122-cell88-bottom-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-cell88-bottom-print-hwpx-2020	native	2		48.43	48.43	99.95	pr22
+11186	11186-122-cell88-bottom-print-hwpx-2020	native	3				100.0	pr22
+11186	11186-122-cell88-top-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-cell88-top-no-phantom-hwpx-2020	native	2	99.99	99.95	99.95	99.95	pr22
+11186	11186-122-cell88-top-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-cell88-top-print-hwpx-2020	native	2		48.32	48.32	99.95	pr22
+11186	11186-122-cell88-top-print-hwpx-2020	native	3				100.0	pr22
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	native	2	54.4	53.83	53.83	99.85	pr22
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	native	3	49.2	49.28	49.28	99.37	pr22
+11186	11186-122-nested-narrow-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-nested-narrow-print-hwpx-2020	native	2		46.63	46.63	99.84	pr22
+11186	11186-122-nested-narrow-print-hwpx-2020	native	3		49.28	49.28	99.37	pr22
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	native	2	99.99	99.96	99.96	99.96	pr22
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	native	3	99.98	99.9	99.9	99.9	pr22
+11186	11186-122-nested-wide-print-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-122-nested-wide-print-hwpx-2020	native	2		53.03	53.03	99.95	pr22
+11186	11186-122-nested-wide-print-hwpx-2020	native	3		99.9	99.9	99.9	pr22
+11186	11186-base-body-hwp-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-body-hwp-2020	native	2		52.99	52.99	99.96	pr22
+11186	11186-base-body-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-body-hwpx-2020	native	2		48.65	48.65	99.95	pr22
+11186	11186-base-cell11-bottom-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-cell11-bottom-hwpx-2020	native	2		41.74	41.74	99.95	pr22
+11186	11186-base-cell11-bottom-hwpx-2020	native	3				100.0	pr22
+11186	11186-base-cell11-top-hwp-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-cell11-top-hwp-2020	native	2		45.89	45.89	99.96	pr22
+11186	11186-base-cell11-top-hwp-2020	native	3				100.0	pr22
+11186	11186-base-cell11-top-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-cell11-top-hwpx-2020	native	2		41.82	41.82	99.95	pr22
+11186	11186-base-cell11-top-hwpx-2020	native	3				100.0	pr22
+11186	11186-base-cell88-bottom-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-cell88-bottom-hwpx-2020	native	2		42.23	42.23	99.95	pr22
+11186	11186-base-cell88-bottom-hwpx-2020	native	3				100.0	pr22
+11186	11186-base-cell88-top-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-base-cell88-top-hwpx-2020	native	2		42.11	42.11	99.95	pr22
+11186	11186-base-cell88-top-hwpx-2020	native	3				100.0	pr22
+11186	11186-candidate-body-hwp-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-body-hwp-2020	native	2		99.96	99.96	99.96	pr22
+11186	11186-candidate-body-hwpx-2020	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-candidate-body-hwpx-2020	native	2	99.99	99.96	99.96	99.96	pr22
+11186	11186-candidate-cell11-bottom-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-cell11-bottom-hwpx-2020	native	2		57.9	57.9	99.95	pr22
+11186	11186-candidate-cell11-top-hwp-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-cell11-top-hwp-2020	native	2		57.8	57.8	99.96	pr22
+11186	11186-candidate-cell11-top-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-cell11-top-hwpx-2020	native	2		57.9	57.9	99.95	pr22
+11186	11186-candidate-cell88-bottom-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-cell88-bottom-hwpx-2020	native	2		57.93	57.93	99.95	pr22
+11186	11186-candidate-cell88-top-hwpx-2020	native	1		99.75	99.75	99.75	pr22
+11186	11186-candidate-cell88-top-hwpx-2020	native	2		57.93	57.93	99.95	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	1	100.0	99.97	99.97	99.97	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	2	100.0	99.97	99.97	99.97	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	3	100.0	100.0	100.0	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	4	100.0	100.0	59.55	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	5	100.0	100.0	100.0	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	6	100.0	100.0	100.0	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	7	100.0	100.0	47.77	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	8	99.99	99.98	99.98	99.98	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	9	99.98	99.98	99.98	99.98	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	10	99.89	99.89	99.89	99.89	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	11	99.95	99.93	99.93	99.93	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	12	99.74	99.63	99.63	99.63	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	13	100.0	99.97	78.86	99.97	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	14	100.0	99.95	60.66	99.95	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	15	100.0	100.0	38.33	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	16	99.99	99.99	99.99	99.99	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	17	100.0	100.0	100.0	100.0	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	18	99.98	99.98	99.98	99.98	pr22
+11187	11187-theater_safety_rule_analysis-2020	native	19	100.0	100.0	100.0	100.0	pr22
+11193	11193-legacy-hy-commands-2020	native	1	99.59	99.83	63.06	99.83	pr22
+11193	11193-legacy-hy-slots-2020	native	1	99.61	99.47	66.08	99.47	pr22
+11186	11186-original	native	1	98.58	99.75	99.75	99.75	pr22
+11186	11186-original	native	2	99.99	99.96	99.96	99.96	pr22
+11148	11148-synth_compound_eq-2020	wasm	1			100.0	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	1	99.99	99.96	99.96	99.96	pr22
+11157	11157-policy_research_review-2020	wasm	2	100.0	100.0	100.0	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	3	100.0	100.0	100.0	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	4	100.0	100.0	99.01	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	5	100.0	100.0	69.76	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	6	100.0	100.0	80.76	100.0	pr22
+11157	11157-policy_research_review-2020	wasm	7	100.0	100.0	74.46	100.0	pr22
+11160	11160-drug_reevaluation-2020	wasm	1	99.97	99.97	89.76	99.97	controlled
+11160	11160-drug_reevaluation-2020	wasm	2	99.91	99.92	99.92	99.92	controlled
+11160	11160-drug_reevaluation-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11160	11160-drug_reevaluation-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11160	11160-drug_reevaluation-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11160	11160-drug_reevaluation-2020	wasm	6	99.96	99.99	99.99	99.99	controlled
+11160	11160-drug_reevaluation-2020	wasm	7	99.93	99.97	99.97	99.97	controlled
+11160	11160-seedling_training_notice-2020	wasm	1	100.0	100.0	100.0	100.0	seed-haan-hdrm
+11160	11160-seedling_training_notice-2020	wasm	2	99.99	99.99	99.99	99.99	seed-haan-hdrm
+11160	11160-seedling_training_notice-2020	wasm	3	99.84	99.84	99.84	99.84	seed-haan-hdrm
+11160	11160-seedling_training_notice-2020	wasm	4	100.0	100.0	72.77	100.0	seed-haan-hdrm
+11160	11160-semiconductor_report-2020	wasm	1	99.99	99.53	99.53	99.53	controlled
+11160	11160-semiconductor_report-2020	wasm	2	99.84	99.83	79.18	99.83	controlled
+11160	11160-volunteer_launch-2020	wasm	1	99.25	99.18	99.18	99.18	controlled
+11160	11160-volunteer_launch-2020	wasm	2	99.96	99.98	99.98	99.98	controlled
+11160	11160-volunteer_launch-2020	wasm	3	99.89	99.74	99.74	99.74	controlled
+11160	11160-volunteer_launch-2020	wasm	4	99.67	99.43	99.43	99.43	controlled
+11160	11160-volunteer_launch-2020	wasm	5	99.99	99.88	99.88	99.88	controlled
+11160	11160-volunteer_launch-2020	wasm	6	99.99	99.99	89.6	99.99	controlled
+11160	11160-volunteer_launch-2020	wasm	7	100.0	100.0	70.39	100.0	controlled
+11162	11162-trademark_list-2020	wasm	1	99.82	99.76	99.76	99.76	pr22
+11162	11162-trademark_list-2020	wasm	2	99.99	99.96	99.96	99.96	pr22
+11162	11162-trademark_list-2020	wasm	3	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	wasm	4	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	wasm	5	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	wasm	6	100.0	100.0	100.0	100.0	pr22
+11162	11162-trademark_list-2020	wasm	7	100.0	100.0	94.3	100.0	pr22
+11162	11162-trademark_list-2020	wasm	8	100.0	100.0	41.71	100.0	pr22
+11162	11162-trademark_list-2020	wasm	9	100.0	100.0	56.35	100.0	pr22
+11164	11164-ansan-health-plan-report-2020	wasm	1	99.94	99.99	81.79	99.99	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	4	99.47	99.47	99.47	99.47	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	5	99.77	99.77	99.77	99.77	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11164	11164-ansan-health-plan-report-2020	wasm	7	100.0	100.0	100.0	100.0	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	1	99.75	99.85	99.85	99.85	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	2	99.29	99.22	99.22	99.22	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	3	99.86	99.86	99.86	99.86	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	4	99.91	99.91	99.91	99.91	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	5	99.97	99.96	99.96	99.96	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	6	99.98	99.98	99.98	99.98	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	7	99.37	99.38	99.38	99.38	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	8	100.0	100.0	100.0	100.0	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	9	100.0	99.93	71.4	99.93	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	10	100.0	100.0	100.0	100.0	controlled
+11164	11164-graduate-employment-press-release-2020	wasm	11	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	7	99.97	99.97	99.97	99.97	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	8	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	9	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	10	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	11	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	12	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	13	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	14	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	15	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	16	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	17	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	18	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	19	99.99	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	20	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	21	99.96	99.96	99.96	99.96	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	22	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	23	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	24	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	25	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	26	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	27	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	28	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	29	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	30	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	31	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	32	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	33	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	34	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	35	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	36	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	37	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	38	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	39	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	40	99.98	99.98	99.98	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	41	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	42	99.94	99.94	99.94	99.94	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	43	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	44	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	45	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	46	99.86	99.86	99.86	99.86	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	47	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	48	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	49	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	50	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	51	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	52	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	53	99.99	99.99	99.99	99.99	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	54	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	55	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	56	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	57	99.96	99.96	99.96	99.96	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	58	99.98	99.98	99.98	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	59	99.05	99.04	99.04	99.04	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	60	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	61	99.9	99.89	99.89	99.89	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	62	98.65	98.45	98.45	98.45	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	63	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	64	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	65	99.98	99.98	72.19	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	66	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	67	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	68	99.97	99.97	99.97	99.97	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	69	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	70	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	71	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	72	99.67	99.67	99.67	99.67	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	73	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	74	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	75	99.97	99.98	99.98	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	76	99.99	99.99	99.99	99.99	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	77	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	78	99.99	99.99	99.99	99.99	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	79	99.98	99.98	99.98	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	80	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	81	99.98	99.98	99.98	99.98	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	82	99.83	99.83	99.83	99.83	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	83	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	84	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	85	100.0	100.0	100.0	100.0	controlled
+11164	11164-postal-elderly-care-review-2020	wasm	86	100.0	100.0	100.0	100.0	controlled
+11164	11164-training-survey-proposal-2020	wasm	1	99.99	99.99	99.99	99.99	controlled
+11164	11164-training-survey-proposal-2020	wasm	2	99.84	99.89	99.89	99.89	controlled
+11164	11164-training-survey-proposal-2020	wasm	3	99.98	100.0	100.0	100.0	controlled
+11164	11164-training-survey-proposal-2020	wasm	4	99.96	99.98	99.98	99.98	controlled
+11164	11164-training-survey-proposal-2020	wasm	5	99.89	99.95	99.95	99.95	controlled
+11164	11164-training-survey-proposal-2020	wasm	6	99.97	100.0	100.0	100.0	controlled
+11164	11164-training-survey-proposal-2020	wasm	7	99.87	99.93	99.93	99.93	controlled
+11164	11164-training-survey-proposal-2020	wasm	8	99.85	99.87	99.87	99.87	controlled
+11164	11164-training-survey-proposal-2020	wasm	9	99.9	99.94	95.58	99.94	controlled
+11164	11164-training-survey-proposal-2020	wasm	10	99.94	99.95	53.02	99.95	controlled
+11164	11164-training-survey-proposal-2020	wasm	11	99.91	99.95	99.95	99.95	controlled
+11164	11164-training-survey-proposal-2020	wasm	12	99.89	99.97	99.97	99.97	controlled
+11164	11164-training-survey-proposal-2020	wasm	13	99.91	99.98	99.98	99.98	controlled
+11164	11164-training-survey-proposal-2020	wasm	14	99.86	99.94	99.94	99.94	controlled
+11164	11164-training-survey-proposal-2020	wasm	15	99.88	99.95	99.95	99.95	controlled
+11164	11164-training-survey-proposal-2020	wasm	16	99.88	99.92	99.92	99.92	controlled
+11164	11164-training-survey-proposal-2020	wasm	17	99.87	99.93	99.93	99.93	controlled
+11164	11164-training-survey-proposal-2020	wasm	18	99.73	99.91	99.91	99.91	controlled
+11164	11164-training-survey-proposal-2020	wasm	19	99.84	99.91	99.91	99.91	controlled
+11164	11164-training-survey-proposal-2020	wasm	20	99.88	99.9	99.9	99.9	controlled
+11164	11164-training-survey-proposal-2020	wasm	21	99.97	100.0	100.0	100.0	controlled
+11164	11164-training-survey-proposal-2020	wasm	22	99.95	100.0	100.0	100.0	controlled
+11164	11164-training-survey-proposal-2020	wasm	23	99.75	99.93	99.93	99.93	controlled
+11164	11164-training-survey-proposal-2020	wasm	24	99.66	99.78	99.78	99.78	controlled
+11164	11164-training-survey-proposal-2020	wasm	25	99.73	99.9	99.9	99.9	controlled
+11164	11164-training-survey-proposal-2020	wasm	26	99.93	99.97	99.97	99.97	controlled
+11164	11164-training-survey-proposal-2020	wasm	27	99.93	99.98	99.98	99.98	controlled
+11164	11164-training-survey-proposal-2020	wasm	28	99.68	99.74	99.74	99.74	controlled
+11166	11166-heritage_repair_reasons-2020	wasm	1	100.0	100.0	100.0	100.0	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	2	99.91	99.98	99.98	99.98	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	3	99.95	99.96	99.96	99.96	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	4	100.0	100.0	100.0	100.0	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	5	99.92	99.89	99.89	99.89	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	6	100.0	100.0	100.0	100.0	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	7	99.96	99.95	99.95	99.95	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	8	99.99	99.99	99.99	99.99	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	9	100.0	99.99	99.99	99.99	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	10	99.91	100.0	100.0	100.0	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	11	99.84	99.82	99.82	99.82	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	12	99.85	99.95	99.95	99.95	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	13	100.0	99.95	99.95	99.95	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	14	99.92	99.91	73.85	99.91	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	15	99.99	99.99	46.38	99.99	hdrm
+11166	11166-heritage_repair_reasons-2020	wasm	16	100.0	100.0	26.0	100.0	hdrm
+11166	11166-ship_energy_efficiency-2020	wasm	1	99.84	99.95	55.57	99.95	pr22
+11166	11166-ship_energy_efficiency-2020	wasm	2	99.95	99.98	55.22	99.98	pr22
+11166	11166-ship_energy_efficiency-2020	wasm	3	100.0	100.0	44.83	100.0	pr22
+11169	11169-exemption_license_table-2020	wasm	1	99.92	99.94	99.94	99.94	controlled
+11169	11169-exemption_license_table-2020	wasm	2	100.0	100.0	43.72	100.0	controlled
+11169	11169-exemption_license_table-2020	wasm	3	100.0	100.0	42.43	100.0	controlled
+11169	11169-exemption_license_table-2020	wasm	4	100.0	100.0	45.43	100.0	controlled
+11169	11169-exemption_license_table-2020	wasm	5	100.0	100.0	50.64	100.0	controlled
+11169	11169-exemption_license_table-2020	wasm	6	100.0	100.0	39.39	100.0	controlled
+11169	11169-labor_trend_proposal-2020	wasm	1	99.81	99.97	99.97	99.97	controlled
+11169	11169-labor_trend_proposal-2020	wasm	2	99.98	99.98	99.98	99.98	controlled
+11169	11169-labor_trend_proposal-2020	wasm	3	100.0	99.98	99.98	99.98	controlled
+11169	11169-labor_trend_proposal-2020	wasm	4	100.0	99.97	99.97	99.97	controlled
+11169	11169-labor_trend_proposal-2020	wasm	5	99.97	99.99	99.99	99.99	controlled
+11169	11169-labor_trend_proposal-2020	wasm	6	99.83	100.0	100.0	100.0	controlled
+11169	11169-labor_trend_proposal-2020	wasm	7	99.98	100.0	100.0	100.0	controlled
+11169	11169-labor_trend_proposal-2020	wasm	8	99.98	99.94	99.94	99.94	controlled
+11169	11169-labor_trend_proposal-2020	wasm	9	99.96	99.9	99.9	99.9	controlled
+11169	11169-labor_trend_proposal-2020	wasm	10	99.99	99.95	76.94	99.95	controlled
+11169	11169-labor_trend_proposal-2020	wasm	11	99.94	99.85	99.85	99.85	controlled
+11169	11169-labor_trend_proposal-2020	wasm	12	99.9	99.9	99.9	99.9	controlled
+11169	11169-water_industry_plan-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11169	11169-water_industry_plan-2020	wasm	2	99.85	99.78	99.78	99.78	controlled
+11169	11169-water_industry_plan-2020	wasm	3	99.81	99.85	36.71	99.85	controlled
+11169	11169-water_industry_plan-2020	wasm	4	99.92	99.87	35.29	99.87	controlled
+11169	11169-water_industry_plan-2020	wasm	5	99.85	99.75	47.6	99.75	controlled
+11171	11171-coast_guard_press_release-2024	wasm	1	100.0		100.0	100.0	pr22
+11171	11171-coast_guard_press_release-2024	wasm	2	99.99		77.88	99.99	pr22
+11173	11173-hft-hanyang-graphic-bold-probe-2020	wasm	1		100.0	99.76	100.0	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	wasm	2		99.96	99.42	99.96	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	wasm	3		99.58	98.83	99.58	print73
+11173	11173-hft-hanyang-graphic-bold-probe-2020	wasm	4		97.9	97.69	99.52	print73
+11173	11173-hft-hanyang-graphic-probe-2020	wasm	1		99.99	89.01	99.99	print73
+11173	11173-hft-hanyang-graphic-probe-2020	wasm	2		99.95	89.29	99.95	print73
+11173	11173-hft-hanyang-graphic-probe-2020	wasm	3		99.55	84.08	99.55	print73
+11173	11173-hft-hanyang-graphic-probe-2020	wasm	4		97.71	86.13	99.39	print73
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	wasm	1		100.0	96.61	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	wasm	2		100.0	97.19	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	wasm	3		98.46	95.8	98.46	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-bold-probe-2020	wasm	4		97.85	96.82	99.64	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	wasm	1		100.0	100.0	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	wasm	2		100.0	100.0	100.0	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	wasm	3		98.16	98.16	98.16	actualgraphic
+11173	11173-hft-sinmyeong-taegraphic-probe-2020	wasm	4		97.73	97.73	99.67	actualgraphic
+11173	11173-road-dust-feasibility-task-order-2020	wasm	1	99.68	99.67	99.67	99.67	pr22
+11173	11173-road-dust-feasibility-task-order-2020	wasm	2	99.9	99.9	96.04	99.9	pr22
+11173	11173-road-dust-feasibility-task-order-2020	wasm	3	99.98	99.99	98.61	99.99	pr22
+11173	11173-road-dust-feasibility-task-order-2020	wasm	4	100.0	100.0	99.0	100.0	pr22
+11173	11173-road-dust-feasibility-task-order-2020	wasm	5	100.0	100.0	100.0	100.0	pr22
+11173	11173-road-dust-feasibility-task-order-2020	wasm	6	100.0	100.0	100.0	100.0	pr22
+11176	11176-aluminium-research-brief-2020	wasm	1	98.55	98.6	98.6	98.6	controlled
+11176	11176-aluminium-research-brief-2020	wasm	2	99.85	99.85	99.85	99.85	controlled
+11176	11176-aluminium-research-brief-2020	wasm	3	99.97	99.98	99.98	99.98	controlled
+11176	11176-aluminium-research-brief-2020	wasm	4	100.0	100.0	72.12	100.0	controlled
+11176	11176-aluminium-research-brief-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11176	11176-aluminium-research-brief-2020	wasm	6	99.99	99.99	99.99	99.99	controlled
+11176	11176-aluminium-research-brief-2020	wasm	7	99.98	99.94	99.94	99.94	controlled
+11176	11176-aluminium-research-brief-2020	wasm	8	100.0	100.0	95.81	100.0	controlled
+11176	11176-aluminium-research-brief-2020	wasm	9	99.75	99.77	97.75	99.77	controlled
+11176	11176-aluminium-research-brief-2020	wasm	10	100.0	100.0	97.4	100.0	controlled
+11176	11176-aluminium-research-brief-2020	wasm	11	100.0	100.0	98.98	100.0	controlled
+11176	11176-aluminium-research-brief-2020	wasm	12	99.94	99.97	99.97	99.97	controlled
+11176	11176-aluminium-research-brief-2020	wasm	13	99.85	100.0	100.0	100.0	controlled
+11176	11176-listed-reits-press-release-2020	wasm	1	99.99	99.99	90.91	99.99	controlled
+11176	11176-listed-reits-press-release-2020	wasm	2	99.64	99.7	99.7	99.7	controlled
+11176	11176-listed-reits-press-release-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11176	11176-listed-reits-press-release-2020	wasm	4	99.95	99.9	76.74	99.9	controlled
+11176	11176-listed-reits-press-release-2020	wasm	5	99.84	99.89	99.89	99.89	controlled
+11176	11176-listed-reits-press-release-2020	wasm	6	98.26	98.26	98.26	98.26	controlled
+11176	11176-listed-reits-press-release-2020	wasm	7	99.99	99.99	99.99	99.99	controlled
+11176	11176-listed-reits-press-release-2020	wasm	8	100.0	100.0	100.0	100.0	controlled
+11176	11176-listed-reits-press-release-2020	wasm	9	100.0	100.0	95.66	100.0	controlled
+11176	11176-listed-reits-press-release-2020	wasm	10	98.98	99.03	99.03	99.03	controlled
+11176	11176-listed-reits-press-release-2020	wasm	11	99.53	99.74	99.74	99.74	controlled
+11176	11176-listed-reits-press-release-2020	wasm	12	99.72	99.8	99.8	99.8	controlled
+11176	11176-listed-reits-press-release-2020	wasm	13	99.94	99.96	99.96	99.96	controlled
+11176	11176-listed-reits-press-release-2020	wasm	14	99.81	99.89	99.89	99.89	controlled
+11176	11176-listed-reits-press-release-2020	wasm	15	98.67	98.73	98.73	98.73	controlled
+11176	11176-listed-reits-press-release-2020	wasm	16	99.93	99.95	99.95	99.95	controlled
+11176	11176-listed-reits-press-release-2020	wasm	17	99.96	99.95	95.83	99.95	controlled
+11176	11176-listed-reits-press-release-2020	wasm	18	99.18	99.23	99.23	99.23	controlled
+11176	11176-listed-reits-press-release-2020	wasm	19	98.36	98.34	98.34	98.34	controlled
+11176	11176-listed-reits-press-release-2020	wasm	20	99.43	99.44	99.44	99.44	controlled
+11176	11176-listed-reits-press-release-2020	wasm	21	99.91	99.91	99.91	99.91	controlled
+11176	11176-listed-reits-press-release-2020	wasm	22	99.94	99.96	99.96	99.96	controlled
+11176	11176-listed-reits-press-release-2020	wasm	23	99.94	99.95	99.95	99.95	controlled
+11176	11176-listed-reits-press-release-2020	wasm	24	99.61	99.78	99.78	99.78	controlled
+11176	11176-listed-reits-press-release-2020	wasm	25	99.91	99.92	99.92	99.92	controlled
+11176	11176-listed-reits-press-release-2020	wasm	26	99.95	99.98	99.98	99.98	controlled
+11176	11176-listed-reits-press-release-2020	wasm	27	99.96	99.98	99.98	99.98	controlled
+11176	11176-listed-reits-press-release-2020	wasm	28	99.03	99.12	99.12	99.12	controlled
+11176	11176-listed-reits-press-release-2020	wasm	29	99.93	99.95	99.95	99.95	controlled
+11177	11177-line_vertical_rotate90-2020	wasm	1	100.0		19.54	100.0	pr22
+11180	11180-blank-lines-after-table-tail-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-blank-lines-after-table-tail-2020	wasm	2	100.0	100.0	99.18	100.0	controlled
+11180	11180-blank-lines-after-table-tail-2020	wasm	3	100.0	100.0	54.33	100.0	controlled
+11180	11180-blank-lines-after-table-tail-2020	wasm	4	100.0	100.0	59.54	100.0	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	1	99.93	100.0	49.96	100.0	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	2	99.97	100.0	100.0	100.0	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	3	99.97	100.0	100.0	100.0	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	4	99.98	100.0	100.0	100.0	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	5	99.58	99.76	99.76	99.76	controlled
+11180	11180-body-below-stacked-floats-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11180	11180-body-table-below-title-table-2020	wasm	1	99.92	100.0	100.0	100.0	controlled
+11180	11180-body-table-below-title-table-2020	wasm	2	99.99	100.0	100.0	100.0	controlled
+11180	11180-body-table-below-title-table-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-body-table-below-title-table-2020	wasm	4	98.56	98.58	98.58	98.58	controlled
+11180	11180-body-table-below-title-table-2020	wasm	5	98.8	98.34	41.71	98.34	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	1	99.66	99.9	99.9	99.9	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	2	99.89	99.97	28.39	99.97	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	3	99.92	99.88	99.88	99.88	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	4	99.96	99.98	99.98	99.98	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	5	99.95	99.97	99.97	99.97	controlled
+11180	11180-bullet-shape-opening-page-2020	wasm	6	98.46	99.94	99.94	99.94	controlled
+11180	11180-cell-table-above-stored-line-2020	wasm	1	99.87	100.0	100.0	100.0	controlled
+11180	11180-cell-table-above-stored-line-2020	wasm	2	99.94	100.0	100.0	100.0	controlled
+11180	11180-cell-table-above-stored-line-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-table-above-stored-line-2020	wasm	4	99.63	100.0	74.26	100.0	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	1	99.59	100.0	100.0	100.0	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	2	99.96	99.62	99.62	99.62	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	5	100.0	99.94	99.94	99.94	controlled
+11180	11180-cell-tables-on-zero-width-lines-2020	wasm	6	100.0	100.0	39.38	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	1	99.89	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	2	99.97	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	4	99.98	99.81	99.81	99.81	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	6	99.83	99.96	99.96	99.96	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	7	99.99	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	8	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	9	99.94	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	10	99.81	99.89	99.89	99.89	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	11	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	12	99.93	99.96	99.96	99.96	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	13	99.86	99.95	99.95	99.95	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	14	99.94	99.97	99.97	99.97	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	15	99.85	99.94	99.94	99.94	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	16	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	17	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	18	99.97	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	19	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	20	99.92	99.95	99.95	99.95	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	21	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	22	99.99	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	23	99.77	99.85	99.85	99.85	controlled
+11180	11180-host-line-after-column-split-table-2020	wasm	24	99.77	99.93	81.29	99.93	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	1	99.95	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	2	99.79	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	3	99.91	100.0	70.32	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	4	99.58	99.53	99.53	99.53	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	5	99.0	99.09	99.09	99.09	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	7	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	8	99.97	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	9	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-after-table-tail-2020	wasm	10	99.9	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	1	99.78	99.75	99.75	99.75	controlled
+11180	11180-square-table-in-row-height-2020	wasm	2	99.91	99.96	99.96	99.96	controlled
+11180	11180-square-table-in-row-height-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	5	99.81	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	6	99.89	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	7	99.86	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	8	99.89	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	9	99.87	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	10	99.86	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	11	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	12	99.93	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	13	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	14	99.94	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	15	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	16	99.94	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	17	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	18	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	19	100.0	100.0	27.24	100.0	controlled
+11180	11180-square-table-in-row-height-2020	wasm	20	98.77	99.02	99.02	99.02	controlled
+11180	11180-square-table-on-second-line-2020	wasm	1	99.97	99.97	99.97	99.97	controlled
+11180	11180-square-table-on-second-line-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-table-on-second-line-2020	wasm	3	99.98	99.98	59.89	99.98	controlled
+11180	11180-square-table-on-second-line-2020	wasm	4	99.69	99.97	85.57	99.97	controlled
+11180	11180-square-table-on-second-line-2020	wasm	5	99.95	99.95	99.95	99.95	controlled
+11180	11180-square-table-on-second-line-2020	wasm	6	99.82	99.98	99.98	99.98	controlled
+11180	11180-title-table-under-raised-float-2020	wasm	1	99.94	99.97	52.67	99.97	controlled
+11180	11180-title-table-under-raised-float-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-picture-below-blank-line-2020	wasm	1	100.0	100.0	100.0	100.0	kopub
+11180	11180-cell-picture-below-blank-line-2020	wasm	2	100.0	100.0	100.0	100.0	kopub
+11180	11180-cell-picture-below-blank-line-2020	wasm	3	100.0	100.0	94.85	100.0	kopub
+11180	11180-cell-picture-below-blank-line-2020	wasm	4	100.0	100.0	100.0	100.0	kopub
+11180	11180-cell-picture-below-blank-line-2020	wasm	5	100.0	100.0	100.0	100.0	kopub
+11180	11180-float-on-rewound-line-2020	wasm	1	99.82	100.0	100.0	100.0	controlled
+11180	11180-float-on-rewound-line-2020	wasm	2	100.0	100.0	41.95	100.0	controlled
+11180	11180-float-on-rewound-line-2020	wasm	3	100.0	100.0	43.48	100.0	controlled
+11180	11180-float-on-rewound-line-2020	wasm	4	99.79	100.0	1.51	100.0	controlled
+11180	11180-host-line-on-page-after-table-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-on-page-after-table-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-line-on-page-after-table-2020	wasm	3	99.97	100.0	99.61	100.0	controlled
+11180	11180-host-line-on-page-after-table-2020	wasm	4	100.0	100.0	74.78	100.0	controlled
+11180	11180-host-lines-split-before-table-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-host-lines-split-before-table-2020	wasm	2	99.91	99.91	92.42	99.91	controlled
+11180	11180-host-lines-split-before-table-2020	wasm	3	99.95	99.95	47.68	99.95	controlled
+11180	11180-host-lines-split-before-table-2020	wasm	4	99.91	99.92	99.92	99.92	controlled
+11180	11180-host-lines-split-before-table-2020	wasm	5	99.79	99.69	99.69	99.69	controlled
+11180	11180-object-band-before-spacing-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-object-band-before-spacing-2020	wasm	2	99.67	99.67	87.24	99.67	controlled
+11180	11180-ole-in-group-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-ole-in-group-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-ole-in-group-2020	wasm	3	100.0	100.0	61.87	100.0	controlled
+11180	11180-ole-in-group-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	4	99.26	99.24	13.87	99.24	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-on-line-after-blank-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11180	11180-scaled-box-and-unrotated-group-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-scaled-box-and-unrotated-group-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-scaled-box-and-unrotated-group-2020	wasm	3	99.6	99.79	42.21	99.79	controlled
+11180	11180-scaled-box-and-unrotated-group-2020	wasm	4	99.91	99.82	99.82	99.82	controlled
+11180	11180-split-table-below-text-line-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-split-table-below-text-line-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-split-table-below-text-line-2020	wasm	3	99.98	100.0	72.23	100.0	controlled
+11180	11180-split-table-below-text-line-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-split-table-below-text-line-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11180	11180-text-in-gap-above-table-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-text-in-gap-above-table-2020	wasm	2	100.0	100.0	73.24	100.0	controlled
+11180	11180-text-in-gap-above-table-2020	wasm	3	99.63	99.61	53.88	99.61	controlled
+11180	11180-text-in-gap-above-table-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-text-in-gap-above-table-2020	wasm	5	100.0	100.0	100.0	100.0	controlled
+11180	11180-textbox-bullets-and-borders-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-textbox-bullets-and-borders-2020	wasm	2	99.94	99.97	99.97	99.97	controlled
+11180	11180-textbox-bullets-and-borders-2020	wasm	3	100.0	100.0	62.84	100.0	controlled
+11180	11180-blank-line-and-inline-table-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-blank-line-and-inline-table-2020	wasm	2	99.99	100.0	82.91	100.0	controlled
+11180	11180-blank-line-below-float-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-blank-line-below-float-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-blank-line-below-float-2020	wasm	3	99.72	100.0	58.7	100.0	controlled
+11180	11180-blank-line-below-float-2020	wasm	4	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-ladder-gap-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-ladder-gap-2020	wasm	2	99.84	99.85	73.18	99.85	controlled
+11180	11180-cell-ladder-gap-2020	wasm	3	99.33	99.72	46.02	99.72	controlled
+11180	11180-cell-ladder-gap-2020	wasm	4	99.73	99.73	49.26	99.73	controlled
+11180	11180-cell-line-between-neighbours-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-cell-line-between-neighbours-2020	wasm	2	99.97	100.0	66.56	100.0	controlled
+11180	11180-cell-line-between-neighbours-2020	wasm	3	99.95	100.0	34.72	100.0	controlled
+11180	11180-centered-cell-with-blank-tail-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-centered-cell-with-blank-tail-2020	wasm	2	99.99	100.0	33.77	100.0	controlled
+11180	11180-centered-cell-with-blank-tail-2020	wasm	3	99.99	100.0	40.22	100.0	controlled
+11180	11180-footer-shape-above-line-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-footer-shape-above-line-2020	wasm	2	100.0	100.0	100.0	100.0	controlled
+11180	11180-line-below-picture-in-centered-cell-2020	wasm	1	99.94	99.95	99.95	99.95	controlled
+11180	11180-line-below-picture-in-centered-cell-2020	wasm	2	99.76	99.76	95.07	99.76	controlled
+11180	11180-nested-table-in-long-cell-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-nested-table-in-long-cell-2020	wasm	2	99.99	99.97	35.09	99.97	controlled
+11180	11180-nested-table-in-long-cell-2020	wasm	3	100.0	99.99	99.99	99.99	controlled
+11180	11180-overlay-on-blank-line-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-overlay-on-blank-line-2020	wasm	2	98.89	98.89	44.02	98.89	controlled
+11180	11180-picture-above-caption-in-page-cell-2020	wasm	1	99.98	99.98	31.53	99.98	controlled
+11180	11180-picture-above-caption-in-page-cell-2020	wasm	2	99.92	99.92	46.46	99.92	controlled
+11180	11180-picture-below-carried-blank-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-below-carried-blank-2020	wasm	2	100.0	100.0	83.4	100.0	controlled
+11180	11180-picture-below-carried-blank-2020	wasm	3	100.0	100.0	81.25	100.0	controlled
+11180	11180-picture-below-carried-blank-2020	wasm	4	100.0	100.0	16.79	100.0	controlled
+11180	11180-picture-stack-above-text-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-picture-stack-above-text-2020	wasm	2	99.49	99.49	70.5	99.49	controlled
+11180	11180-pictures-stacked-in-cell-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-pictures-stacked-in-cell-2020	wasm	2	100.0	100.0	46.55	100.0	controlled
+11180	11180-pictures-stacked-over-pages-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-pictures-stacked-over-pages-2020	wasm	2	100.0	100.0	95.51	100.0	controlled
+11180	11180-pictures-stacked-over-pages-2020	wasm	3	100.0	100.0	52.39	100.0	controlled
+11180	11180-raised-group-in-body-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-raised-group-in-body-2020	wasm	2	100.0	100.0	44.35	100.0	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	1	100.0	100.0	100.0	100.0	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	2	99.99	100.0	100.0	100.0	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	4	99.21	99.19	99.19	99.19	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	5	100.0	100.0	66.55	100.0	controlled
+11180	11180-row-cut-at-page-frame-2020	wasm	6	100.0	100.0	100.0	100.0	controlled
+11180	11180-square-object-beside-line-2020	wasm	1	99.22	99.3	39.19	100.0	hdrm
+11180	11180-36441289-shift500-2020	wasm	1	99.32	100.0	26.77	100.0	controlled
+11180	11180-36441289-shift500-2020	wasm	2	99.7	100.0		100.0	controlled
+11181	11181-gstp-concession-effect-report-2020	wasm	1	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	2	99.78	99.81	99.81	99.81	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	3	99.81	99.8	99.8	99.8	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	4	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	5	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	6	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	7	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	8	99.98	99.91	99.91	99.91	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	9	100.0	99.92	99.92	99.92	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	10	100.0	99.94	99.94	99.94	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	11	100.0	99.95	99.95	99.95	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	12	100.0	99.98	98.07	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	13	99.84	99.84	97.11	99.84	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	14	99.89	98.45	97.63	98.45	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	15	100.0	99.95	97.18	99.95	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	16	100.0	99.88	96.48	99.88	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	17	100.0	99.98	98.8	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	18	100.0	99.91	99.91	99.91	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	19	99.99	99.77	99.77	99.77	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	20	100.0	99.58	99.58	99.58	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	21	99.95	99.73	99.73	99.73	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	22	99.89	99.7	99.7	99.7	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	23	100.0	99.96	99.96	99.96	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	24	99.99	99.97	99.97	99.97	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	25	100.0	99.69	99.69	99.69	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	26	100.0	99.4	99.4	99.4	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	27	100.0	99.98	99.98	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	28	99.99	99.88	99.88	99.88	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	29	100.0	99.91	99.91	99.91	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	30	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	31	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	32	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	33	99.97	99.94	99.94	99.94	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	34	99.99	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	35	99.68	99.54	97.16	99.57	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	36	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	37	99.99	99.99	99.99	99.99	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	38	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	39	99.98	99.98	99.98	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	40	99.97	99.97	99.97	99.97	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	41	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	42	99.99	99.99	99.99	99.99	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	43	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	44	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	45	99.92	99.93	99.93	99.93	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	46	99.79	99.8	99.8	99.8	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	47	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	48	99.9	99.91	99.91	99.91	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	49	99.78	99.78	99.78	99.78	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	50	99.8	99.75	98.74	99.75	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	51	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	52	99.84	99.82	99.82	99.82	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	53	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	54	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	55	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	56	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	57	99.95	99.87	99.87	99.87	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	58	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	59	99.8	99.79	99.79	99.79	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	60	99.74	99.69	99.69	99.69	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	61	99.98	99.98	99.98	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	62	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	63	100.0	99.48	99.48	99.48	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	64	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	65	100.0	99.99	98.7	99.99	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	66	100.0	100.0	93.73	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	67	100.0	100.0	98.45	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	68	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	69	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	70	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	71	98.48	98.48	98.48	98.48	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	72	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	73	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	74	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	75	100.0	100.0	100.0	100.0	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	76	99.98	99.98	99.98	99.98	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	77	100.0	99.84	99.84	99.84	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	78	100.0	99.89	99.89	99.89	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	79	99.99	99.99	99.99	99.99	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	80	99.99	99.88	99.88	99.88	759-office
+11181	11181-gstp-concession-effect-report-2020	wasm	81	100.0	100.0	100.0	100.0	759-office
+11184	11184-110-landscape-hwpx-2020	wasm	1	99.1		61.05	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	wasm	2	98.59		100.0	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	wasm	3	98.33		46.06	100.0	pr22
+11184	11184-110-landscape-hwpx-2020	wasm	4	99.31		46.38	100.0	pr22
+11184	11184-110-master-hwpx-2020	wasm	1	99.03		62.23	100.0	pr22
+11184	11184-110-master-hwpx-2020	wasm	2	98.51		100.0	100.0	pr22
+11184	11184-110-master-hwpx-2020	wasm	3	98.16		46.31	100.0	pr22
+11184	11184-110-master-hwpx-2020	wasm	4	99.05		46.67	100.0	pr22
+11184	11184-110-notes-hwpx-2020	wasm	1	99.03		62.23	100.0	pr22
+11184	11184-110-notes-hwpx-2020	wasm	2	98.51		100.0	100.0	pr22
+11184	11184-110-notes-hwpx-2020	wasm	3	98.16		46.31	100.0	pr22
+11184	11184-110-notes-hwpx-2020	wasm	4	99.05		46.67	100.0	pr22
+11184	11184-110-varied-hwpx-2020	wasm	1	99.03		62.23	100.0	pr22
+11184	11184-110-varied-hwpx-2020	wasm	2	98.51		100.0	100.0	pr22
+11184	11184-110-varied-hwpx-2020	wasm	3	98.16		46.31	100.0	pr22
+11184	11184-110-varied-hwpx-2020	wasm	4	99.05		46.67	100.0	pr22
+11186	11186-105-edited-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-105-edited-no-phantom-hwpx-2020	wasm	2	97.69	97.51	97.51	99.97	controlled
+11186	11186-105-edited-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-105-edited-print-hwpx-2020	wasm	2		53.24	53.24	99.97	controlled
+11186	11186-122-cell11-bottom-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-cell11-bottom-no-phantom-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-122-cell11-bottom-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-cell11-bottom-print-hwpx-2020	wasm	2		48.46	48.46	99.96	controlled
+11186	11186-122-cell11-bottom-print-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-122-cell11-top-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-cell11-top-no-phantom-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-122-cell11-top-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-cell11-top-print-hwpx-2020	wasm	2		48.53	48.53	99.96	controlled
+11186	11186-122-cell11-top-print-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-122-cell88-bottom-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-cell88-bottom-no-phantom-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-122-cell88-bottom-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-cell88-bottom-print-hwpx-2020	wasm	2		48.79	48.79	99.96	controlled
+11186	11186-122-cell88-bottom-print-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-122-cell88-top-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-cell88-top-no-phantom-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-122-cell88-top-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-cell88-top-print-hwpx-2020	wasm	2		48.68	48.68	99.96	controlled
+11186	11186-122-cell88-top-print-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	wasm	2	54.33	54.12	54.12	99.86	controlled
+11186	11186-122-nested-narrow-no-phantom-hwpx-2020	wasm	3	49.23	49.42	49.42	99.41	controlled
+11186	11186-122-nested-narrow-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-nested-narrow-print-hwpx-2020	wasm	2		46.7	46.7	99.86	controlled
+11186	11186-122-nested-narrow-print-hwpx-2020	wasm	3		49.42	49.42	99.41	controlled
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-122-nested-wide-no-phantom-hwpx-2020	wasm	3	99.98	99.95	99.95	99.95	controlled
+11186	11186-122-nested-wide-print-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-122-nested-wide-print-hwpx-2020	wasm	2		53.26	53.26	99.97	controlled
+11186	11186-122-nested-wide-print-hwpx-2020	wasm	3		99.95	99.95	99.95	controlled
+11186	11186-base-body-hwp-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-body-hwp-2020	wasm	2		53.21	53.21	99.97	controlled
+11186	11186-base-body-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-body-hwpx-2020	wasm	2		48.99	48.99	99.97	controlled
+11186	11186-base-cell11-bottom-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-cell11-bottom-hwpx-2020	wasm	2		41.84	41.84	99.96	controlled
+11186	11186-base-cell11-bottom-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-base-cell11-top-hwp-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-cell11-top-hwp-2020	wasm	2		45.89	45.89	99.97	controlled
+11186	11186-base-cell11-top-hwp-2020	wasm	3				100.0	controlled
+11186	11186-base-cell11-top-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-cell11-top-hwpx-2020	wasm	2		41.92	41.92	99.96	controlled
+11186	11186-base-cell11-top-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-base-cell88-bottom-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-cell88-bottom-hwpx-2020	wasm	2		42.31	42.31	99.96	controlled
+11186	11186-base-cell88-bottom-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-base-cell88-top-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-base-cell88-top-hwpx-2020	wasm	2		42.19	42.19	99.96	controlled
+11186	11186-base-cell88-top-hwpx-2020	wasm	3				100.0	controlled
+11186	11186-candidate-body-hwp-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-body-hwp-2020	wasm	2		99.97	99.97	99.97	controlled
+11186	11186-candidate-body-hwpx-2020	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-candidate-body-hwpx-2020	wasm	2	99.99	99.97	99.97	99.97	controlled
+11186	11186-candidate-cell11-bottom-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-cell11-bottom-hwpx-2020	wasm	2		58.2	58.2	99.97	controlled
+11186	11186-candidate-cell11-top-hwp-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-cell11-top-hwp-2020	wasm	2		58.14	58.14	99.97	controlled
+11186	11186-candidate-cell11-top-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-cell11-top-hwpx-2020	wasm	2		58.2	58.2	99.97	controlled
+11186	11186-candidate-cell88-bottom-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-cell88-bottom-hwpx-2020	wasm	2		58.22	58.22	99.97	controlled
+11186	11186-candidate-cell88-top-hwpx-2020	wasm	1		99.75	99.75	99.75	controlled
+11186	11186-candidate-cell88-top-hwpx-2020	wasm	2		58.22	58.22	99.97	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	1	100.0	99.99	99.99	99.99	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	2	100.0	99.98	99.98	99.98	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	3	100.0	100.0	100.0	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	4	100.0	100.0	59.39	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	5	99.93	100.0	100.0	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	6	99.96	100.0	100.0	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	7	100.0	100.0	47.79	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	8	99.99	99.99	99.99	99.99	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	9	99.98	99.99	99.99	99.99	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	10	99.89	99.94	99.94	99.94	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	11	99.95	99.96	99.96	99.96	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	12	99.74	99.74	99.74	99.74	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	13	100.0	100.0	79.1	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	14	100.0	100.0	60.85	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	15	100.0	100.0	38.85	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	16	99.98	99.99	99.99	99.99	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	17	100.0	100.0	100.0	100.0	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	18	99.98	99.98	99.98	99.98	controlled
+11187	11187-theater_safety_rule_analysis-2020	wasm	19	100.0	100.0	100.0	100.0	controlled
+11193	11193-legacy-hy-commands-2020	wasm	1	98.62	98.85	61.55	98.85	pr22
+11193	11193-legacy-hy-slots-2020	wasm	1	98.25	98.11	67.2	98.11	pr22
+11186	11186-original	wasm	1	98.5	99.75	99.75	99.75	controlled
+11186	11186-original	wasm	2	99.99	99.97	99.97	99.97	controlled

@@ -807,6 +807,7 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
     let stored_control_lines = if !para.stored_text_partition_dirty
         && ((!flow.session_edited() && para.empty_control_stream_position(0).is_some())
             || (!flow.session_edited() && stored_line_follows_float_below_inline_table(para))
+            || (!flow.session_edited() && crate::renderer::float_placement::stored_float_line_opens_page_after_inline_table(para))
             || (!has_negative_para_float
                 && !para.cell_format_vpos_dirty
                 && fmt.computed_host_lines.is_none()

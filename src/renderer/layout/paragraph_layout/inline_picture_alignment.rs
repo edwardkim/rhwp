@@ -2,11 +2,19 @@
 
 use super::{tac_object_box_height_px, tac_picture_outer_margins_px};
 use crate::model::{
-    bin_data::BinDataContent, control::Control, image::Picture, paragraph::Paragraph,
-    shape::ShapeObject,
+    bin_data::BinDataContent,
+    control::Control,
+    image::Picture,
+    paragraph::Paragraph,
+    shape::{CaptionDirection, ShapeObject},
+};
+use crate::renderer::hwpunit_to_px;
+use crate::renderer::layout::{CellContext, LayoutEngine};
+use crate::renderer::page_layout::LayoutRect;
+use crate::renderer::render_tree::{
+    CaptionControlKind, CaptionOwner, PageLayoutContext, RenderNode,
 };
 use crate::renderer::style_resolver::ResolvedStyleSet;
-use crate::renderer::{hwpunit_to_px, layout::LayoutEngine};
 
 impl LayoutEngine {
     pub(super) fn inline_picture_top(
@@ -22,6 +30,71 @@ impl LayoutEngine {
         // 다시 계산하면 저장 줄의 기준선과 서로 다른 크기를 빼게 된다.
         let box_height = self.inline_picture_box_height(picture);
         self.inline_object_top(para, styles, line_offsets, line_y, baseline, box_height)
+    }
+
+    /// 표 칸이나 캡션 문단의 글줄이 직접 그리는 그림의 위·아래 캡션을 놓고, 그림이 내려갈 거리를 돌려준다.
+    ///
+    /// 줄 상자([`Self::inline_picture_top`])는 이미 캡션을 품는다. 본문 그림은 뒤의 그림 항목이
+    /// 캡션을 그리지만, 칸의 그림 패스는 글줄이 그린 그림을 건너뛰므로 여기서 함께 그린다.
+    /// 캡션 줄은 그림이 든 줄의 자식이 아니라 형제다. 줄 안에 줄을 넣으면 바깥 줄이 캡션 글자까지 품는다.
+    /// `top`은 캡션을 품은 상자의 위끝(바깥 위 여백 안쪽), `size`는 그림의 표시 크기다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn layout_cell_inline_picture_caption(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        picture: &Picture,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        cell_ctx: Option<&CellContext>,
+        (left, top): (f64, f64),
+        (width, height): (f64, f64),
+        bin_data_content: &[BinDataContent],
+        (section_index, para_index, control_index): (usize, usize, usize),
+    ) -> f64 {
+        let (Some(cell_ctx), Some(caption)) = (cell_ctx, picture.caption.as_ref()) else {
+            return 0.0;
+        };
+        let spacing = hwpunit_to_px(i32::from(caption.spacing), self.dpi);
+        let (caption_top, picture_shift) = match caption.direction {
+            CaptionDirection::Top => (
+                top,
+                self.calculate_caption_height(&picture.caption, styles) + spacing,
+            ),
+            CaptionDirection::Bottom => (top + height + spacing, 0.0),
+            CaptionDirection::Left | CaptionDirection::Right => return 0.0,
+        };
+        let (span_left, span_width) = crate::renderer::layout::utils::picture_caption_span(
+            picture, caption, left, width, self.dpi,
+        );
+        let mut caption_ctx = cell_ctx.clone();
+        caption_ctx
+            .path
+            .push(crate::renderer::layout::CellPathEntry {
+                control_index,
+                cell_index: 0,
+                cell_para_index: 0,
+                text_direction: 0,
+            });
+        self.layout_caption(
+            tree,
+            col_node,
+            caption,
+            styles,
+            col_area,
+            span_left,
+            span_width,
+            caption_top,
+            bin_data_content,
+            Some(caption_ctx),
+            CaptionOwner::new(
+                Some(section_index),
+                Some(para_index),
+                Some(control_index),
+                CaptionControlKind::Image,
+            ),
+        );
+        picture_shift
     }
 
     pub(super) fn inline_shape_top(

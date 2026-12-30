@@ -236,16 +236,18 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
 
 /// 문서 최초 열기와 글꼴 환경 재해석 모두 최종 언어별 메트릭에 적용한다.
 pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut ResolvedStyleSet) {
-    // 한컴 2018 이후 HWP5의 한글·영문 슬롯이 모두 원본 한양신명조 HFT일 때,
+    // 한글 2005(6.x) 이후 HWP5의 한글·영문 슬롯이 모두 원본 한양신명조 HFT일 때,
     // useFontSpace의 공백은 표시용 한양신명조 일반 표의 518/1024em과 다르다.
     // 한컴 2020 Print의 강황 표준화 8쪽에서 15pt의 첫 공백이 7.20px이고
     // 자간 -1%인 줄의 여덟 공백은 1/1800인치 인쇄 격자에서 각각 7.147px다.
-    // 구형 저장본(#10032)과 한글 슬롯이 다른 시험지의 반각 공백은 유지한다.
+    // 6.7.5 저장본(문서 #759 13쪽, 12pt 5.8px)과 6.0.5 저장본(#9291 13쪽, 2024 Print 9pt 4.3px)도
+    // 한컴 2020 Print에서 같은 0.36em이다. 이 속성이 없던 한글 2002의 5.7.6 저장본
+    // (#10032 10쪽, 12pt 8.0px)과 한글 슬롯이 다른 시험지의 반각 공백은 유지한다.
     if document.provenance.format == crate::model::provenance::SourceFormat::Hwp5
         && document
             .provenance
             .hancom_save_major
-            .is_some_and(|major| major >= 10)
+            .is_some_and(|major| major >= 6)
         && !styles.hangul2024_layout
         && !styles.word_compat_target
     {
@@ -975,9 +977,25 @@ pub(crate) fn resolve_styles_with_environment(
                 .font_faces
                 .first()
                 .and_then(|fonts| fonts.get(shape.font_ids[0] as usize));
+            // 한글 구버전의 휴먼명조 HFT도 2024에서 대체 글꼴로 재면 굵은
+            // 한글의 전진이 줄어든다. 실제 원본 프로그램을 쓰는 경우는 제외한다.
+            // 저장한 줄 전체를 옛 전진으로 재현할 수 있는지는 조판할 때 확인한다.
+            if cs.source_hft_for_lang(0) {
+                cs.legacy_bold_candidate = cs.bold
+                    && !cs.italic
+                    && !document.provenance.hwpx_lineage
+                    && cs.metric_face_for_lang(0)
+                        != Some(super::legacy_font_advances::HUMAN_HFT_METRIC_FACE)
+                    && face.is_some_and(|font| {
+                        !font.is_embedded
+                            && font.native_program.is_none()
+                            && font.name == "휴먼명조"
+                            && primary_font_name(cs.font_family_for_lang(0)) == font.name
+                    });
+                continue;
+            }
             cs.legacy_bold_candidate = cs.bold
                 && !cs.italic
-                && !cs.source_hft_for_lang(0)
                 && cs.metric_face_for_lang(0).is_none()
                 && cs.font_metric_trusted_for_lang(0)
                 && !cs
@@ -1522,7 +1540,9 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
                 .is_some_and(|found| found.metric.hangul.is_none())
                 // 한글·영문 슬롯이 서로 다른 TrueType 이면 영문 글꼴에 한글이 있어도 한/글은 ASCII
                 // 구두점을 영문 슬롯으로 찍는다(HY헤드라인M 한글 + HY견고딕 영문의 괄호, #8684).
-                || (font_families_source_ttf[0] && font_families_source_ttf[1])));
+                // 한글 슬롯이 HFT 여도 같다(휴먼명조 한글 + 굴림 영문의 쉼표·쌍점·빗금, docs#761 8쪽).
+                || ((font_families_source_ttf[0] || font_families_source_hft[0])
+                    && font_families_source_ttf[1])));
 
     // 한국어(0번) 값을 기본값으로 사용
     let font_family = storage.string(&font_families[0])?;

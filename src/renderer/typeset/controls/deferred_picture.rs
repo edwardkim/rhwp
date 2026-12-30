@@ -34,6 +34,11 @@ pub(in crate::renderer::typeset) fn next_page_owner(
     let Control::Picture(picture) = ctrl else {
         return None;
     };
+    if let Some(owner) =
+        left_picture_owner(&page, &available_height, dpi, para_idx, paragraphs, picture)
+    {
+        return Some(owner);
+    }
     let common = &picture.common;
     let has_bottom_caption = picture
         .caption
@@ -146,8 +151,184 @@ pub(in crate::renderer::typeset) fn next_page_owner(
             anchor_cs: reset_seg.column_start,
             anchor_sw: reset_seg.segment_width as i32,
             band_y_range: None,
+            host_line_start: None,
         },
     ))
+}
+
+/// 단 왼쪽 어울림 그림이 호스트를 앞 쪽에 두고 다음 쪽 맨 위로 넘어간 저장 형상을 찾는다.
+///
+/// 그림이 호스트 옆에 있으면 호스트의 줄이 그림 폭만큼 좁아진다. 호스트의 저장 줄이 모두
+/// 그림 자리에서 시작하고, 쪽을 새로 연 다음 본문 문단의 첫 줄(`vpos=0`)이 정확히
+/// `그림 폭 + 좌우 바깥 여백` 만큼 들어가며 줄 끝은 호스트와 같으면, 그 띠를 만든 개체는
+/// 이 그림뿐이다. 사이에는 개체 없는 빈 문단만 허용한다.
+fn left_picture_owner(
+    page: &DeferredPicturePage<'_>,
+    available_height: &impl Fn() -> f64,
+    dpi: f64,
+    para_idx: usize,
+    paragraphs: &[Paragraph],
+    picture: &crate::model::image::Picture,
+) -> Option<(Vec<usize>, crate::renderer::pagination::WrapAnchorRef)> {
+    use crate::model::paragraph::ColumnBreakType;
+    use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap, VertAlign, VertRelTo};
+
+    let common = &picture.common;
+    let para = paragraphs.get(para_idx)?;
+    if !(page.profile.hwp5_stored_pagination_layout() || page.profile.hwpx_stored_layout())
+        || page.profile.session_edited()
+        || page.col_count != 1
+        || page.current_items.is_empty()
+        || !para_has_visible_text(para)
+        || picture.caption.is_some()
+        || common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.vertical_offset != 0
+        || common.horz_rel_to != HorzRelTo::Column
+        || common.horz_align != HorzAlign::Left
+        || common.horizontal_offset != 0
+    {
+        return None;
+    }
+    let stored = |para: &Paragraph| {
+        !para.stored_text_partition_is_dirty()
+            && !para.line_segs.is_empty()
+            && !para.line_segs.iter().any(is_synthetic_line_seg)
+    };
+    let (width, height) = crate::renderer::layout::picture_flow_frame_size_hu(picture);
+    let frame_width = width
+        .checked_add(i32::from(common.margin.left))?
+        .checked_add(i32::from(common.margin.right))?;
+    let frame_height = height
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    let host = para.line_segs.first()?;
+    let line_end = host.column_start.checked_add(host.segment_width)?;
+    if !stored(para)
+        || width <= 0
+        || height <= 0
+        || host.column_start >= frame_width
+        || para.line_segs.iter().any(|line| {
+            line.column_start != host.column_start || line.segment_width != host.segment_width
+        })
+    {
+        return None;
+    }
+
+    let mut previous = para.line_segs.last()?.vertical_pos;
+    let mut opening = None;
+    for (index, next) in paragraphs.iter().enumerate().skip(para_idx + 1) {
+        if !stored(next) || next.column_type != ColumnBreakType::None {
+            return None;
+        }
+        if next.line_segs[0].vertical_pos < previous {
+            opening = Some((index, next));
+            break;
+        }
+        if para_has_visible_text(next) || !next.controls.is_empty() {
+            return None;
+        }
+        previous = next.line_segs.last()?.vertical_pos;
+    }
+    let (opening_idx, opening) = opening?;
+    let band = &opening.line_segs[0];
+    if band.vertical_pos != 0
+        || band.column_start != frame_width
+        || band.column_start.checked_add(band.segment_width)? != line_end
+        || !para_has_visible_text(opening)
+    {
+        return None;
+    }
+    // 새 쪽 첫 줄 옆에 자기 그림을 둔 문단은 앞 그림의 이월을 증명하지 못한다.
+    let own_frame_opens_band = opening.controls.iter().any(|control| {
+        let common = match control {
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            Control::Table(table) => &table.common,
+            _ => return false,
+        };
+        !common.treat_as_char
+            && common.text_wrap == TextWrap::Square
+            && crate::renderer::float_placement::signed_hwpunit(common.vertical_offset)
+                < band.line_height
+    });
+    if own_frame_opens_band
+        || page.current_height + hwpunit_to_px(frame_height, dpi) <= available_height() + 0.5
+    {
+        return None;
+    }
+    let targets = square_picture_wrap_band_target_paragraphs(
+        paragraphs,
+        opening_idx,
+        0,
+        frame_height,
+        band.column_start,
+        band.segment_width,
+    );
+    (!targets.is_empty()).then_some((
+        targets,
+        crate::renderer::pagination::WrapAnchorRef {
+            anchor_para_index: para_idx,
+            anchor_cs: band.column_start,
+            anchor_sw: band.segment_width,
+            band_y_range: None,
+            host_line_start: Some(host.column_start),
+        },
+    ))
+}
+
+/// 쪽 맨 위로 이월한 왼쪽 그림과 겹치는 자기 그림을 그 바깥 상자 아래로 민다.
+///
+/// 두 그림이 모두 겹침을 허용하지 않으면 뒤 그림은 앞 그림 아래에서 시작한다.
+/// 반환값은 단 위끝에서 잰 새 앵커(px)이며 세로 오프셋은 배치가 다시 더한다.
+pub(in crate::renderer::typeset) fn picture_below_page_start_picture(
+    opened: &crate::model::image::Picture,
+    own: &crate::model::image::Picture,
+    host_top: f64,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap, VertAlign, VertRelTo};
+    let square = |picture: &crate::model::image::Picture| {
+        let common = &picture.common;
+        !common.treat_as_char
+            && !common.allow_overlap
+            && common.text_wrap == TextWrap::Square
+            && common.vert_rel_to == VertRelTo::Para
+            && common.vert_align == VertAlign::Top
+            && common.horz_rel_to == HorzRelTo::Column
+            && common.horz_align == HorzAlign::Left
+            && picture.caption.is_none()
+    };
+    if !square(opened) || !square(own) {
+        return None;
+    }
+    let left = |picture: &crate::model::image::Picture| {
+        crate::renderer::float_placement::signed_hwpunit(picture.common.horizontal_offset)
+    };
+    let right = |picture: &crate::model::image::Picture| {
+        left(picture)
+            + crate::renderer::layout::picture_flow_frame_size_hu(picture).0
+            + i32::from(picture.common.margin.left)
+            + i32::from(picture.common.margin.right)
+    };
+    if left(own) >= right(opened) || left(opened) >= right(own) {
+        return None;
+    }
+    let bottom = hwpunit_to_px(
+        crate::renderer::layout::picture_flow_frame_size_hu(opened).1
+            + i32::from(opened.common.margin.top)
+            + i32::from(opened.common.margin.bottom),
+        dpi,
+    );
+    let offset = hwpunit_to_px(
+        crate::renderer::float_placement::signed_hwpunit(own.common.vertical_offset),
+        dpi,
+    );
+    (host_top + offset < bottom - 0.5).then_some(bottom - offset)
 }
 
 /// 다음 물리 쪽을 소유한 자리차지 그림의 저장 어울림 띠에 속하는 연속 문단을 찾는다.

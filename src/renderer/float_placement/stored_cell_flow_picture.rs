@@ -118,6 +118,21 @@ pub(crate) fn stored_cell_flow_picture_frame(
         });
     }
     let host = &para.line_segs[0];
+    // 앞 문단 끝에 그림 높이를 더한 자리가 저장 줄이면 그림이 제 줄을 아래로 민 것이다. 그림은
+    // 그 줄 위에 있고 줄 위끝이 그림 바닥이다. 줄에서 그림을 시작하면 같은 높이를 두 번 센다.
+    let pushed_top = (common.margin.top == 0 && common.margin.bottom == 0)
+        .then(|| super::stored_origin_above_pushed_line_hu(paragraphs, index))
+        .flatten()
+        .and_then(|origin| origin.checked_add(super::topbottom_flow_vertical_offset_hu(common)));
+    if let Some(top_hu) = pushed_top {
+        return Some(StoredCellFlowPictureFrame {
+            top_hu,
+            bottom_hu: top_hu.checked_add(height_hu)?,
+            closed_by_next_line: true,
+            leading_top_caption: false,
+        });
+    }
+    let host = &para.line_segs[0];
     let top_without_overlap = !common.allow_overlap
         && common.vert_align == VertAlign::Top
         && common.margin.top == 0

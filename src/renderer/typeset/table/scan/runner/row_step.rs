@@ -660,6 +660,25 @@ impl TypesetEngine {
                     crate::model::shape::TextWrap::TopAndBottom
                 )
                 && Self::row_has_no_text_or_controls(table, r);
+            // 온전한 행이 닫는 선에 닿거나 넘고, 표 뒤 문단의 저장 원점도 이 행부터 끝까지가
+            // 다음 조각이라고 증언하면 이 조각을 앞 행에서 닫는다. 두 근거가 함께 있을 때만
+            // 적용하므로 저장 원점이 다른 온전한 행은 종전대로 받는다(한/글 2020: 문서 #759
+            // 65쪽 102×6 표 — 행 56 은 본문 아래에 든 채 정확히 닫는 선에서 끝나지만 66쪽
+            // 첫머리로 가고, 뒤 문단 원점 59254HU = 46행 × 1282HU + 바깥 여백 282HU 다).
+            if v.source_last_fragment_row == Some(r)
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && consumed + cs_before + row_total + 0.05 >= fragment_closing_avail
+            {
+                end_row = r;
+                return false;
+            }
             let avail_for_rows = if r + 1 < row_count
                 && (!row_start_cut.is_empty() || blank_spacer_row)
                 && mt.allows_row_break_split()
@@ -1023,6 +1042,55 @@ impl TypesetEngine {
                     r, cursor_row, avail_for_rows, consumed, cs_before, padding,
                     content_budget, budget, res.consumed_height, res.fully_consumed, res.end_cut
                 );
+            }
+            // 이어받은 조각의 끝에서 온전한 행을 새로 가를 때 앞 조각의 상자는 본문 아래에서
+            // 바깥 아래 여백과 비끝 조각 inset 을 뺀 닫는 선까지다. 고른 첫 컷의 상자가 그 선을
+            // 넘으면 행을 통째로 다음 쪽에서 시작한다(한/글 2020: 직업능력개발훈련 제안서 9쪽
+            // 32×6 표 행 24 — 남은 18.21px 에는 한 줄 상자 1276HU=17.01px 가 들지만 닫는 선까지는
+            // 16.88px 라 10쪽 첫머리로 간다. 인쇄본의 9쪽 아래 괘선이 그 닫는 선이다). 첫 조각은
+            // 예산에서 앵커 줄 높이를 따로 덜어 닫는 선을 여기서 셈할 수 없어 제외한다.
+            // 더 뒤에서 자른 컷은 줄을 덜어 닫는 선 안에 들 수 있으므로 행을 옮길 근거가 아니다
+            // (`samples/issue10191/nested-merged-clean.hwpx` 117쪽: 한/글 2020도 행 130을
+            // 앞 쪽에서 가르고 전체 142쪽이다).
+            let fresh_cut_closing_rest = v.avail_for_rows
+                - v.unreserved_outer_bottom
+                - crate::renderer::hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                )
+                - consumed
+                - cs_before;
+            if is_continuation
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !res.fully_consumed
+                && !res.hit_hard_break
+                && res.end_cut.iter().all(|&cut| cut <= 1)
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && layout_engine.row_cut_content_height(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) > fresh_cut_closing_rest + source_cell_rounding_slack
+            {
+                if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                    eprintln!(
+                        "DIAG_SCAN DEFER_PAST_CLOSING_LINE r={r} rest={fresh_cut_closing_rest:.3} end_cut={:?}",
+                        res.end_cut
+                    );
+                }
+                end_row = r;
+                return false;
             }
             let source_tail_query = table::scan::source_tail::SourceTailQuery {
                 row: &row_query,
@@ -1856,14 +1924,27 @@ impl TypesetEngine {
             // 판정은 렌더러가 실제로 그리는 이 높이를 사용한다(content 24px + pad 3.8px).
             if !res.fully_consumed && !res.hit_hard_break && !rowspan_touched[r] {
                 let available = (v.blank_row_available_height() - consumed - cs_before).max(0.0);
-                if let Some(band) = layout_engine.reflow_nested_opening_minimum_band(
-                    table,
-                    r,
-                    row_start_cut,
-                    &res.end_cut,
-                    available,
-                    styles,
-                ) {
+                if let Some(band) = layout_engine
+                    .reflow_nested_opening_minimum_band(
+                        table,
+                        r,
+                        row_start_cut,
+                        &res.end_cut,
+                        available,
+                        styles,
+                    )
+                    .or_else(|| {
+                        layout_engine.reflow_text_host_opening_band(
+                            table,
+                            r,
+                            row_start_cut,
+                            &res.end_cut,
+                            available,
+                            true,
+                            styles,
+                        )
+                    })
+                {
                     res.physical_height = Some(band.parent_height);
                 }
             }
@@ -2301,6 +2382,21 @@ impl TypesetEngine {
                 && !uses_source_frame_tail
                 && !rowbreak_row_has_internal_saved_vpos_reset(table, r)
                 && !row_has_stored_cross_paragraph_zero_reset(table, r);
+            // 글자처럼 취급한 그림 칸이 통째로 밀리면 저장 줄에 되감김이 없는 행은 나누지 않는다.
+            let defer_stranded_inline_picture_row = (st.profile.hwp5_stored_pagination_layout()
+                || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && mt.allows_row_break_split()
+                && r > cursor_row
+                && row_start_cut.is_empty()
+                && !rowspan_touched[r]
+                && !self.render_normalization.table_text_reflowed(table)
+                && !res.fully_consumed
+                && !res.hit_hard_break
+                && row_total <= (st.layout.body_area.height - header_overhead).max(0.0)
+                && !rowbreak_row_has_internal_saved_vpos_reset(table, r)
+                && !row_has_stored_cross_paragraph_zero_reset(table, r)
+                && layout_engine.row_cut_strands_inline_picture(table, r, &res.end_cut, styles);
             let closed_paragraph_restart_keep = row_start_cut.is_empty()
                 && layout_engine.row_cut_ends_at_closed_paragraph_restart(
                     table,
@@ -2311,6 +2407,7 @@ impl TypesetEngine {
             if r > cursor_row
                 && !repaginated_terminal_line
                 && (defer_single_unit_row_start
+                    || defer_stranded_inline_picture_row
                     || (!cellbreak_complete_unit_keep
                         && !plain_paragraph_keep_contract
                         && picture_opening_box.is_none()

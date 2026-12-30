@@ -60,6 +60,28 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
 /// 가로선이 실제 주 프로그램에 있거나 사용자가 대체 폭을 선택했으면 그 전진을 존중한다.
 /// 일반 유니코드 ─ 와 ═ 는 이 경로에서 처리하지 않는다.
 pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle) -> Option<f64> {
+    // 한컴 2020 인쇄본의 가·기호·가 대조에서 확인한 원 프로그램 폭.
+    // U+302A..U+302F는 앞 글자에 붙고 뒤 글자의 원점을 밀지 않는다.
+    if style.source_font_is_hft
+        && matches!(
+            style.metric_font_family.as_deref(),
+            Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)")
+        )
+        && matches!(character, '\u{302a}'..='\u{302f}')
+    {
+        return Some(0.0);
+    }
+    if style.source_font_is_hft && !style.glyph_fallback_advance_explicit {
+        match (style.metric_font_family.as_deref(), character) {
+            (Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)"), '\u{303f}' | '―') => {
+                return Some(1.0)
+            }
+            (Some("한양그래픽 (HFT)"), '\u{3000}') => return Some(0.5),
+            (Some("신명 태그래픽 (HFT)"), '…') => return Some(1.0),
+            (Some("신명 태그래픽 (HFT)"), '‧') => return Some(0.5),
+            _ => {}
+        }
+    }
     match character {
         '\u{A827}' | '\u{F0827}' => Some(0.5),
         '\u{F080F}'
@@ -552,6 +574,15 @@ pub(crate) fn original_glyph_advance_em(
     italic: bool,
     character: char,
 ) -> Option<f64> {
+    // HMFMMUEX.TTC(Expo M) hmtx 의 가운뎃점과 따옴표는 1em 이다. 한컴 2020 Print
+    // (`pr8036-seoul-official.hwpx` 10쪽 `공정·갈등`, 19pt·장평 95%)도 같은 폭으로 전진한다.
+    // 좁은 문장부호로 어림한 0.3em 을 쓰면 뒤 글자가 16px 당겨진다.
+    if matches!(face, "휴먼엑스포" | "Expo M")
+        && !italic
+        && matches!(character, '·' | '‘' | '’' | '“' | '”')
+    {
+        return Some(1.0);
+    }
     if face == "HCI Tulip" && !bold && !italic {
         return HCI_TULIP_REGULAR_ADVANCES
             .iter()
@@ -1091,6 +1122,21 @@ static HANYOONGOTHIC760_HANGUL: HangulMetric = HangulMetric {
     jong_map: &FONT_0_HANGUL_JONG,
     widths: &HANYOONGOTHIC760_HANGUL_WIDTHS,
 };
+// 휴먼엑스포 — HMFMMUEX.TTC 의 두 번째 face(Expo M, upem 512) hmtx 의 ASCII 전량. 숫자 1 과
+// 마침표가 반각보다 훨씬 좁다. 한/글 2020 Print(문서 #646 9쪽 차례, 24px)의 `1`·`.`·`2` 원점
+// 간격 8.8·4.8·15.2px 가 188·104·325/512 em 과 같다. 한글 음절은 모두 1em 이라 표가 없다.
+static HUMAN_EXPO_LATIN_0: [u16; 95] = [
+    205, 154, 161, 394, 313, 468, 367, 84, 122, 122, 197, 274, 104, 280, 104, 207, 442, 188, 325,
+    319, 322, 314, 318, 307, 324, 315, 117, 117, 175, 303, 175, 295, 393, 428, 343, 445, 396, 338,
+    333, 456, 390, 126, 324, 352, 328, 481, 389, 456, 343, 451, 344, 309, 333, 371, 416, 479, 410,
+    379, 319, 154, 232, 154, 256, 256, 84, 364, 361, 328, 366, 333, 203, 364, 343, 117, 137, 337,
+    123, 482, 350, 338, 358, 366, 210, 250, 203, 353, 313, 436, 322, 312, 289, 163, 117, 163, 406,
+];
+static HUMAN_EXPO_LATIN_RANGES: [LatinRange; 1] = [LatinRange {
+    start: 0x0020,
+    end: 0x007E,
+    widths: &HUMAN_EXPO_LATIN_0,
+}];
 // [#7293] 신명 중명조 — 한/글 2020 정본(engine 2020)의 Type3 `/Widths` 실측.
 //
 // 이 face 는 `layout-name`·`paint` 평면에는 규칙이 있는데 **metric 평면에만 없어서**,
@@ -1473,7 +1519,7 @@ static NOTO_SYMBOLS2_CIRCLE_RANGES: [LatinRange; 1] = [LatinRange {
     widths: &NOTO_SYMBOLS2_SHADOWED_CIRCLES,
 }];
 
-static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 18] = [
+static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 20] = [
     FontMetric {
         name: "HanyangSinMyeongJo",
         bold: false,
@@ -1539,6 +1585,22 @@ static MEASURED_FONT_METRIC_OVERLAYS: [FontMetric; 18] = [
         em_size: 1000,
         latin_ranges: &HANYOONGOTHIC760_LATIN_RANGES,
         hangul: Some(&HANYOONGOTHIC760_HANGUL),
+    },
+    FontMetric {
+        name: "휴먼엑스포",
+        bold: false,
+        italic: false,
+        em_size: 512,
+        latin_ranges: &HUMAN_EXPO_LATIN_RANGES,
+        hangul: None,
+    },
+    FontMetric {
+        name: "Expo M",
+        bold: false,
+        italic: false,
+        em_size: 512,
+        latin_ranges: &HUMAN_EXPO_LATIN_RANGES,
+        hangul: None,
     },
     FontMetric {
         name: "신명 중명조",

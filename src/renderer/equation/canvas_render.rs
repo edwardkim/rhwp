@@ -98,6 +98,10 @@ fn render_box(
             let source_font = format!("{:.2}px {}", fs, run.font_family);
             // 원 face 요청은 호스트가 실제 프로그램을 공급·등록하는 신호다. 대체할 때도 남긴다.
             ctx.set_font(&source_font);
+            if let Some(commands) = run.legacy_symbol_ink(fs, lb.baseline, ctx.source_covers) {
+                draw_delimiter_outline(ctx, &commands, x, y, color);
+                return;
+            }
             ctx.set_fill_style_str(color);
             let mut source_selected = true;
             for ((glyph, offset), shear) in run.glyphs.chars().zip(&run.positions).zip(&run.shears)

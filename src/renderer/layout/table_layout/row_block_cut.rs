@@ -182,7 +182,12 @@ impl<'a> CellCutFrame<'a> {
         let physical = self.height(end, content_advance).max(
             self.engine
                 .stored_complete_cell_slot_capacity(
-                    self.cell, self.table, self.units, self.start, end,
+                    self.cell,
+                    self.table,
+                    self.units,
+                    self.start,
+                    end,
+                    self.styles,
                 )
                 .unwrap_or(0.0),
         );

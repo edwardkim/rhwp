@@ -1,0 +1,25 @@
+input	backend	pdf_pages	base_pages	candidate_pages	note
+11180-cell-line-between-neighbours-2020	native	3	4	3	기준판 초과 1쪽, 공통 쪽만 대조
+11180-picture-above-caption-in-page-cell-2020	native	2	3	2	기준판 초과 1쪽, 공통 쪽만 대조
+11180-36441289-shift500-2020	native	2	1	2	기준판 마지막 쪽 없음
+11186-122-cell11-bottom-print-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell11-top-print-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell88-bottom-print-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell88-top-print-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-bottom-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-top-hwp-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-top-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell88-bottom-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell88-top-hwpx-2020	native	3	2	3	기준판 마지막 쪽 없음
+11180-cell-line-between-neighbours-2020	wasm	3	4	3	기준판 초과 1쪽, 공통 쪽만 대조
+11180-picture-above-caption-in-page-cell-2020	wasm	2	3	2	기준판 초과 1쪽, 공통 쪽만 대조
+11180-36441289-shift500-2020	wasm	2	1	2	기준판 마지막 쪽 없음
+11186-122-cell11-bottom-print-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell11-top-print-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell88-bottom-print-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-122-cell88-top-print-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-bottom-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-top-hwp-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell11-top-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell88-bottom-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음
+11186-base-cell88-top-hwpx-2020	wasm	3	2	3	기준판 마지막 쪽 없음

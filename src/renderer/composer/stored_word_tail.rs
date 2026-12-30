@@ -519,7 +519,10 @@ pub(crate) fn project_current_source_program_rows_with_storage<S: crate::storage
                 styles
                     .char_styles
                     .get(shape.char_shape_id as usize)
-                    .is_some_and(|cs| cs.legacy_bold_candidate)
+                    .is_some_and(|cs| {
+                        cs.legacy_bold_candidate
+                            && (!cs.source_hft_for_lang(0) || para.controls.is_empty())
+                    })
             });
         if !legacy_bold
             && styles.source_program_projection_slots.is_empty()

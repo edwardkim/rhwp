@@ -48,6 +48,9 @@ fn advance(character: char, role: Role) -> Option<u16> {
         // 일부 문자 결측 때문에 0.5 같은 숫자 run 전체를 다른 face로 보내지 않는다.
         Role::Number if character.is_ascii_digit() || character == '.' => Some(500),
         Role::LegacyLiteral if matches!(character, '%' | '△' | '․') => Some(1000),
+        // 한컴 2020의 구형 수식에서 아래 점열도 수학축 위의 1em 글자다.
+        // 작은 집합 기호와 함께 구형 원 face를 먼저 요청한다.
+        Role::SmallOperator if matches!(character, '…' | '∩' | '∪') => Some(1000),
         Role::Operator => match character {
             '+' | '-' | '=' | '⋅' => Some(1000),
             ',' | '.' | '/' | '<' | '>' => Some(500),
@@ -96,6 +99,7 @@ pub(super) fn measure(
             }
             // 원 CHAR의 추가 문자 수용으로 생략 표시의 기존 fallback을 바꾸지 않는다.
             (AdvanceFrame::ImplicitLegacy, Role::Operator) if character == '⋅' => return None,
+            (AdvanceFrame::ImplicitLegacy, Role::SmallOperator) => return None,
             _ => role,
         };
         let units = advance(character, advance_role)?;

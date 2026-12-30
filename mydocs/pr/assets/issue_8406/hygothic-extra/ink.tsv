@@ -1,0 +1,13 @@
+version	renderer	area	fallback	pdf_px2	rhwp_px2	page_raw_percent
+before	native	title	NotoSansKR-Regular	2665.15	1482.47	98.31
+before	native	recipient	NotoSansKR-Regular	1577.01	758.71	98.31
+before	native	summary	control	673.27	286.79	98.31
+before	wasm	title	NotoSansKR-Regular	2665.15	1521.33	98.16
+before	wasm	recipient	NotoSansKR-Regular	1577.01	750.62	98.16
+before	wasm	summary	control	673.27	287.67	98.16
+after	native	title	NotoSansKRThin-Bold	2665.15	2131.0	98.65
+after	native	recipient	NotoSansKRThin-Bold	1577.01	1082.02	98.65
+after	native	summary	control	673.27	286.79	98.65
+after	wasm	title	NotoSansKRThin-Bold	2665.15	2135.12	98.48
+after	wasm	recipient	NotoSansKRThin-Bold	1577.01	1095.45	98.48
+after	wasm	summary	control	673.27	287.67	98.48

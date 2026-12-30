@@ -241,6 +241,47 @@ pub(crate) fn hwp_topbottom_band_host_metrics(
     Some(((flow - leading - object_flow).max(0.0), leading, font_size))
 }
 
+/// 표만 가진 빈 문단의 줄이 표와 별개인 자기 폭을 갖는지.
+/// 양수 첫줄 들여쓰기와, 앞 문단에서 연 누름틀의 끝 표지는 글자 없이도 줄 안쪽을 차지한다.
+fn line_has_own_extent(para: &Paragraph, style: &ResolvedParaStyle) -> bool {
+    style.indent > 0.0 || !para.orphan_field_ends.is_empty()
+}
+
+/// 칸 안에서 표 하나만 가진 저장 줄 없는 빈 문단의 글줄이 표 **아래**에 놓이는지.
+/// 본문의 [`trailing_advance`]와 같은 규칙이다. 줄이 표 위 띠에 들어가면 표 아래에는 없다.
+pub(crate) fn cell_host_line_follows_table(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    if !super::para_has_no_stored_line_segs(para) || !para.text.is_empty() {
+        return false;
+    }
+    let mut table = None;
+    for control in &para.controls {
+        match control {
+            Control::Table(found) if table.is_none() => table = Some(found),
+            Control::ColumnDef(_) => {}
+            _ => return false,
+        }
+    }
+    let Some(table) = table.filter(|table| {
+        is_para_topbottom_float(&table.common)
+            && table.common.flow_with_text
+            && table.common.vert_align == VertAlign::Top
+            && signed_hwpunit(table.common.vertical_offset) >= 0
+    }) else {
+        return false;
+    };
+    let band_top = super::hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi);
+    styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .is_some_and(|style| line_has_own_extent(para, style))
+        && super::float_placement::reflow_host_line_height(para, styles, dpi, true)
+            .is_some_and(|height| height > band_top)
+}
+
 /// 양수 첫줄 들여쓰기는 텍스트 없이도 줄 안쪽을 차지한다.
 /// 왼쪽 여백과 내어쓰기는 줄 밖의 기하이며, 빈 개체 줄을 만들지 않는다.
 /// 자리차지 밴드 위에 줄 높이가 들어가면 그 줄은 표 뒤 꼬리가 아니다.
@@ -280,7 +321,7 @@ pub(crate) fn trailing_advance(
     let owns_line = signed_hwpunit(table.common.vertical_offset) >= 0
         && para.controls.iter().any(is_non_flow_decoration);
     let word_compat = styles.word_compat_target;
-    if style.indent <= 0.0 && !owns_line && !word_compat {
+    if !line_has_own_extent(para, style) && !owns_line && !word_compat {
         return Some(0.0);
     }
     // 종단 글자 모양이 빈 줄 상자를 소유한다. 개체 제어 문자의

@@ -158,6 +158,12 @@ impl DeviceContext {
         self
     }
 
+    /// SaveDC 안에서 이미 정한 창을 다른 크기로 다시 정하는 META_SETWINDOWEXT.
+    pub fn nested_window_ext(mut self, x: i16, y: i16) -> Self {
+        self.window = self.window.nested_ext(x, y);
+        self
+    }
+
     pub fn window_origin(mut self, x: i16, y: i16) -> Self {
         self.window = self.window.origin(x, y);
         self
@@ -223,6 +229,24 @@ impl DeviceContext {
     /// y-up 창(SetWindowExt y<0)의 음수 높이 DIB 는 두 부호가 상쇄돼 바로 선 그림이다
     /// (bitmap.hwp OLE 표현, 156462405 7쪽 인물 사진).
     pub fn blit_dest_rect(&self, x: i16, y: i16, width: i16, height: i16) -> BlitDestRect {
+        // #11056 마지막 화소 번호로 적힌 축은 장치 좌표로 확대하기 전에
+        // 양쪽이 모두 닫히는지 검사한다. 부분 비트맵은 원래 배율을 유지한다.
+        if x == 0
+            && y == 0
+            && (0..=1).contains(&(i32::from(width) - i32::from(self.window.x)))
+            && (0..=1).contains(&(i32::from(height) - i32::from(self.window.y)))
+        {
+            if let Some((w, h)) = self.window.nested_device_extent() {
+                return BlitDestRect {
+                    x: 0,
+                    y: 0,
+                    width: i32::from(w),
+                    height: i32::from(h),
+                    flip_x: false,
+                    flip_y: false,
+                };
+            }
+        }
         let (x0, y0) = self.window.to_device(f32::from(x), f32::from(y));
         let (x1, y1) = self.window.to_device(
             f32::from(x) + f32::from(width),
@@ -284,6 +308,8 @@ pub struct Window {
     /// 그림 안에 끼워 넣은 하위 메타파일은 `ScaleViewportExt` 로 뷰포트를 줄이고
     /// 자기 창 원점·범위를 새로 둔다(MS-WMF META_SCALEVIEWPORTEXT).
     pub viewport: Option<Viewport>,
+    /// 뷰포트가 유지하는 바깥 창의 크기. 안쪽 창을 복원하지 않고 끝난 그림도 이 범위로 그린다.
+    pub device_ext: Option<(i16, i16)>,
 }
 
 /// 장치(viewBox) 좌표의 뷰포트 원점·범위.
@@ -308,6 +334,7 @@ impl Default for Window {
             x_inverted: false,
             y_inverted: false,
             viewport: None,
+            device_ext: None,
         }
     }
 }
@@ -325,6 +352,30 @@ impl Window {
         self.x_inverted = x < 0;
         self.y_inverted = y < 0;
         self
+    }
+
+    /// 창을 다시 정해도 장치 뷰포트는 그대로다(MS-WMF META_SETWINDOWEXT). SaveDC 안에서
+    /// 창을 줄이면 새 논리 범위가 바깥 창이 차지하던 장치 범위를 채운다. RestoreDC 뒤의
+    /// viewBox는 바깥 창이므로 이 비율을 잃으면 그림이 왼쪽 위에 작게 남는다.
+    /// 창을 키우는 경우는 장치 좌표가 정수라 정밀도를 잃으므로 viewBox 확장에 맡긴다.
+    pub fn nested_ext(mut self, x: i16, y: i16) -> Self {
+        if self.viewport.is_none()
+            && self.ext_explicitly_set
+            && x != 0
+            && y != 0
+            && (x.saturating_abs(), y.saturating_abs()) != (self.x, self.y)
+            && x.saturating_abs() <= self.x
+            && y.saturating_abs() <= self.y
+        {
+            self.viewport = Some(Viewport {
+                origin_x: 0.0,
+                origin_y: 0.0,
+                ext_x: f32::from(self.x),
+                ext_y: f32::from(self.y),
+            });
+            self.device_ext.get_or_insert((self.x, self.y));
+        }
+        self.ext(x, y)
     }
 
     /// [#6617] 논리 좌표를 창 원점 기준 장치(viewBox) 좌표로 옮긴다.
@@ -349,6 +400,28 @@ impl Window {
             }
             None => (ux, uy),
         }
+    }
+
+    /// SaveDC 안에서 논리 창만 줄여 바깥 장치 크기를 유지한 경우.
+    pub(super) fn nested_device_extent(&self) -> Option<(i16, i16)> {
+        let (w, h) = self.device_ext?;
+        let v = self.viewport?;
+        (self.origin_x == 0
+            && self.origin_y == 0
+            && !self.x_inverted
+            && !self.y_inverted
+            && self.scale_x == 1.0
+            && self.scale_y == 1.0
+            && self.x > 0
+            && self.y > 0
+            && self.x <= w
+            && self.y <= h
+            && (self.x, self.y) != (w, h)
+            && v.origin_x == 0.0
+            && v.origin_y == 0.0
+            && v.ext_x == f32::from(w)
+            && v.ext_y == f32::from(h))
+        .then_some((w, h))
     }
 
     fn viewport_ratio(&self, v: Viewport) -> (f32, f32) {
@@ -384,6 +457,7 @@ impl Window {
         v.ext_x = v.ext_x * f32::from(x_num) / f32::from(x_denom);
         v.ext_y = v.ext_y * f32::from(y_num) / f32::from(y_denom);
         self.viewport = Some(v);
+        self.device_ext.get_or_insert((self.x, self.y));
         self
     }
 
@@ -405,6 +479,7 @@ impl Window {
         // 변환 (Task #864). viewBox 도 이 device 공간 (0, 0, ext_x, ext_y) 으로 정합.
         // (Task #860 Stage D 의 (origin_x, origin_y, ...) 변경 revert — image 와 text
         // 의 좌표 공간이 mismatch 였던 본질을 정정.)
-        (0, 0, self.x.saturating_abs(), self.y.saturating_abs())
+        let (x, y) = self.device_ext.unwrap_or((self.x, self.y));
+        (0, 0, x.saturating_abs(), y.saturating_abs())
     }
 }

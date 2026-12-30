@@ -65,19 +65,21 @@ pub(super) fn owns_axis_rotation(line: &LineShape) -> bool {
     }
     // 단순히 작은 폭인 선을 고르지 않는다. 원본 행렬이 출력 축 하나를
     // 정확히 접었다는 계약이 있어야 메타데이터와 실제 점의 소유를 구별한다.
-    if !((sa.render_sx == 0.0 && sa.render_b == 0.0) || (sa.render_c == 0.0 && sa.render_sy == 0.0))
-    {
+    let x_collapsed = sa.render_sx == 0.0 && sa.render_b == 0.0;
+    let y_collapsed = sa.render_c == 0.0 && sa.render_sy == 0.0;
+    if !(x_collapsed || y_collapsed) {
         return false;
     }
     let dx = f64::from(line.end.x) - f64::from(line.start.x);
     let dy = f64::from(line.end.y) - f64::from(line.start.y);
     let width = (sa.render_sx * dx + sa.render_b * dy).abs();
     let height = (sa.render_c * dx + sa.render_sy * dy).abs();
-    // 선의 0축은 공통 상자에서 1HU sentinel로 보존되기도 한다.
-    // 정수 HWPUNIT의 한 단위만 허용하며 화면 픽셀 허용치로 판정하지 않는다.
+    // 선의 0축은 공통 상자에서 1~4HU로 보존되기도 한다. 접힌 축만 4HU까지,
+    // 나머지 축은 한 단위만 허용하며 화면 픽셀 허용치로 판정하지 않는다.
+    let tolerance = |collapsed: bool| if collapsed { 4.0 } else { 1.0 };
     let closes = |w: f64, h: f64| {
-        (w - f64::from(line.common.width)).abs() <= 1.0
-            && (h - f64::from(line.common.height)).abs() <= 1.0
+        (w - f64::from(line.common.width)).abs() <= tolerance(x_collapsed)
+            && (h - f64::from(line.common.height)).abs() <= tolerance(y_collapsed)
     };
     let angle = f64::from(sa.rotation_angle).to_radians();
     let (sin, cos) = angle.sin_cos();

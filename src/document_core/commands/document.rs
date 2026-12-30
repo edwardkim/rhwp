@@ -3193,12 +3193,40 @@ impl DocumentCore {
             .filter(|text_start| *text_start > 0)
             .min();
 
+        // 앞뒤 문단의 저장 줄이 이 문단에 꼭 한 줄을 남겨 두었으면 한컴도 한 줄로 조판한
+        // 것이다. 셀 높이가 남아도 그 문단에는 줄을 더하지 않는다.
+        let neighbours_leave_one_line = |idx: usize| {
+            let stored_line = |line: &&LineSeg| !is_synthetic(line);
+            let before = idx
+                .checked_sub(1)
+                .and_then(|before| cell.paragraphs[before].line_segs.last())
+                .filter(stored_line);
+            let after = cell
+                .paragraphs
+                .get(idx + 1)
+                .and_then(|after| after.line_segs.first().map(|line| (after, line)))
+                .filter(|(_, line)| !is_synthetic(line));
+            let (Some(before), Some((after_para, after))) = (before, after) else {
+                return false;
+            };
+            let room = i64::from(after.vertical_pos)
+                - i64::from(before.vertical_pos)
+                - i64::from(before.line_height)
+                - i64::from(before.line_spacing);
+            let own = i64::from(paragraph_height(&cell.paragraphs[idx]))
+                + i64::from(spacing_before_hu(after_para));
+            (room - own).abs() <= 1
+        };
+
         let mut candidates: Vec<usize> = cell
             .paragraphs
             .iter()
             .enumerate()
             .filter_map(|(idx, para)| {
-                if para_is_synthetic(para) && para.line_segs.len() == 1 {
+                if para_is_synthetic(para)
+                    && para.line_segs.len() == 1
+                    && !neighbours_leave_one_line(idx)
+                {
                     Some((idx, para.text.chars().count()))
                 } else {
                     None

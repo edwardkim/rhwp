@@ -813,9 +813,10 @@ fn parse_para_text(data: &[u8]) -> ParaTextParts {
                     _ => {}
                 }
             }
-            // 자동번호(0x12) / 새번호(0x12): 텍스트에 공백 placeholder 추가
-            // → 렌더러가 이 자리표 글자의 표시 문자열로 번호를 투영한다
-            if ch == 0x0012 {
+            // 0x12를 공유하는 자동 번호(atno)와 새 번호 지정(nwno)을 구분한다.
+            // 새 번호는 0x15로 기록됐을 때와 같이 8유닛만 차지한다. 자리표를
+            // 만들면 HWP·HWPX로 다시 저장할 때 본문에 실제 공백이 생긴다.
+            if ch == 0x0012 && !data[pos + 2..].starts_with(&tags::CTRL_NEW_NUMBER.to_le_bytes()) {
                 char_offsets.push(code_unit_pos);
                 text.push(' ');
                 char_count += 1;

@@ -240,8 +240,11 @@ impl LayoutEngine {
         height: f64,
         styles: &ResolvedStyleSet,
     ) -> Option<ReflowNestedBand> {
-        if let Some(band) =
-            self.reflow_nested_opening_minimum_band(table, row, start, end, height, styles)
+        if let Some(band) = self
+            .reflow_nested_opening_minimum_band(table, row, start, end, height, styles)
+            .or_else(|| {
+                self.reflow_text_host_opening_band(table, row, start, end, height, false, styles)
+            })
         {
             return Some(band);
         }

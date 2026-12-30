@@ -1,0 +1,43 @@
+{
+ "id": "hwp2020-print-646-reits",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "#견명조": "NotoSansKR-Regular",
+  "#신문견명": "NotoSansKR-Regular",
+  "#태명조": "NotoSansKR-Regular",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY그래픽M": "NotoSansKR-Regular",
+  "HY울릉도B": "HYwulB",
+  "HY울릉도M": "HYwulM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼엑스포": "Expo M",
+  "휴먼옛체": "휴먼옛체"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Expo M",
+  "Gulim",
+  "GulimChe",
+  "HCR Batang",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "HYwulB",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조",
+  "휴먼옛체"
+ ]
+}

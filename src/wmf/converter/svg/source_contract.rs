@@ -13,6 +13,11 @@ pub(super) struct SourceContract {
 }
 
 fn window(element: Node, source: &Window) -> Node {
+    // 뷰포트로 옮긴 요소의 좌표는 바깥 창(viewBox) 단위다. 안쪽 창을 적으면 소비자가
+    // 같은 배율을 한 번 더 적용한다.
+    if let Some((x, y)) = source.device_ext {
+        return element.set("data-rhwp-wmf-window", format!("0 0 {x} {y} 1 1 0 0"));
+    }
     element.set(
         "data-rhwp-wmf-window",
         format!(
@@ -46,6 +51,12 @@ impl SourceContract {
             if font.pitch_and_family.pitch == crate::wmf::parser::PitchFont::FIXED_PITCH {
                 element = element.set("data-rhwp-wmf-fixed-pitch", "1");
             }
+            // 글꼴 크기도 창과 같은 단위로 적는다.
+            let (width_factor, height_factor) = if context.window.device_ext.is_some() {
+                context.window.size_factor()
+            } else {
+                (1.0, 1.0)
+            };
             element = window(element, &context.window)
                 .set("data-rhwp-wmf-polygon-seen", u8::from(self.polygon_seen))
                 .set("data-rhwp-wmf-map-mode", context.map_mode as u16)
@@ -62,8 +73,8 @@ impl SourceContract {
                     "data-rhwp-wmf-font",
                     format!(
                         "{} {} {} {} {} {}",
-                        font.height,
-                        font.width,
+                        f32::from(font.height) * height_factor,
+                        f32::from(font.width) * width_factor,
                         font.escapement,
                         font.orientation,
                         font.weight,

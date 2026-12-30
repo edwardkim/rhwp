@@ -36,9 +36,11 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
                         && host.vertical_pos < before.vertical_pos
             )
     });
+    let host_line_follows_tail = host_line_rewinds_to_tail_page
+        || prev_para.is_some_and(|prev| host_line_is_stored_inside_split_table(prev, para, table));
     if host_line_consumed
         || (is_continuation
-            && !host_line_rewinds_to_tail_page
+            && !host_line_follows_tail
             && !para
                 .text
                 .chars()
@@ -58,6 +60,7 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
             table,
             next_para,
             host_spacing_after_hu,
+            host_line_follows_tail,
         )
     } else {
         crate::renderer::float_placement::native_empty_host_rowbreak_line_advance_hu(
@@ -67,4 +70,36 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
             next_para,
         )
     }
+}
+
+/// 나뉜 표의 호스트 줄이 앞 문단 끝과 표 전체 높이 사이에 저장돼 있는가.
+///
+/// 문단 위 끝에 놓인 자리차지 표의 호스트 줄은 표 아래에 온다. 표가 나뉘지 않았으면 그 줄은
+/// 앞 문단 끝에서 표 높이 이상 떨어지고, 머리 조각과 같은 쪽의 표 앞 줄이면 앞 문단 끝에
+/// 붙는다. 그 사이의 저장 위치는 다음 쪽에서 끝난 꼬리 조각의 아래끝이다.
+fn host_line_is_stored_inside_split_table(
+    prev: &Paragraph,
+    para: &Paragraph,
+    table: &Table,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    if prev.stored_text_partition_is_dirty()
+        || prev.cell_format_vpos_dirty
+        || table.common.vertical_offset != 0
+        || !prev.controls.is_empty()
+    {
+        return false;
+    }
+    let (Some(before), Some(host)) = (prev.line_segs.last(), para.line_segs.first()) else {
+        return false;
+    };
+    if (before.tag | host.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+        return false;
+    }
+    let before_end = i64::from(before.vertical_pos)
+        + i64::from(before.line_height)
+        + i64::from(before.line_spacing);
+    let gap = i64::from(host.vertical_pos) - before_end;
+    gap > i64::from(host.line_height) + i64::from(host.line_spacing)
+        && gap < i64::from(table.common.height)
 }

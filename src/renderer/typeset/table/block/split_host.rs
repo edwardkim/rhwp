@@ -71,6 +71,69 @@ impl FormattedHostTail {
 }
 
 impl TypesetEngine {
+    /// 저장 글줄이 문단 중간에서 다음 쪽 위로 되감기고, 표는 마지막 줄 아래에 매달린 호스트.
+    ///
+    /// 한/글은 앞 줄을 앞 쪽에 남기고 되감긴 줄부터 다음 쪽에 이으며, 표를 그 쪽의 앵커 줄
+    /// 위 + 세로 오프셋에 둔다. 조판 커서로 센 쪽 나눔이 저장 되감김과 같은 줄일 때만 쓴다.
+    pub(super) fn rewound_stored_host_plan(
+        &self,
+        st: &TypesetState,
+        input: BlockTableInput<'_>,
+        para_start: f64,
+        table_height: f64,
+    ) -> Option<ParagraphFloatPlacement> {
+        let (para, table, fmt) = (input.para, input.table, input.fmt);
+        let lines = para.line_segs.as_slice();
+        let last = lines.last()?;
+        let px = |value: i32| crate::renderer::typeset::hwpunit_to_px(value, self.dpi);
+        let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
+        if st.profile.session_edited()
+            || lines.len() != fmt.line_count()
+            || lines
+                .iter()
+                .any(crate::renderer::typeset::is_synthetic_line_seg)
+            || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            || table.common.vert_align != crate::model::shape::VertAlign::Top
+            || offset < last.line_height
+            || !para
+                .control_utf16_positions()
+                .get(input.ctrl_idx)
+                .is_some_and(|position| *position >= last.text_start)
+        {
+            return None;
+        }
+        let mut rewinds = (1..lines.len())
+            .filter(|&index| lines[index].vertical_pos < lines[index - 1].vertical_pos);
+        let rewind = rewinds.next()?;
+        if rewinds.next().is_some() || lines[rewind].vertical_pos != 0 {
+            return None;
+        }
+        let origin = para_start + fmt.spacing_before;
+        let bottom = |line: usize| origin + fmt.line_advances_sum(0..line) + fmt.line_heights[line];
+        let outer_top = px(i32::from(table.outer_margin_top));
+        let below_anchor =
+            px(offset) + outer_top + table_height + px(i32::from(table.outer_margin_bottom));
+        let count = fmt.line_count();
+        if bottom(rewind - 1) > st.available_height()
+            || bottom(rewind) <= st.available_height()
+            || fmt.line_advances_sum(rewind..count - 1) + below_anchor > st.base_available_height()
+        {
+            return None;
+        }
+        let anchor_top = origin + fmt.line_advances_sum(0..count - 1);
+        Some(ParagraphFloatPlacement {
+            flow: crate::renderer::float_placement::ParagraphFloatFlow::SplitHost {
+                prefix_lines: count,
+            },
+            anchor_y: origin + fmt.line_advances_sum(0..count),
+            stored_host_origin: Some(origin),
+            stored_successor_line_origin: None,
+            table_left: None,
+            table_top: anchor_top + px(offset) + outer_top,
+            occupied_bottom: anchor_top + below_anchor,
+        })
+    }
+
     pub(super) fn place_computed_split_host(
         &self,
         st: &mut TypesetState,
@@ -80,17 +143,21 @@ impl TypesetEngine {
     ) -> Option<SplitHostHandoff> {
         let prefix = placement.split_host_prefix()?;
         let fmt = input.fmt;
-        let host = fmt.host_composition.as_deref()?;
         input.mt.filter(|table| !table.row_heights.is_empty())?;
         // 여러 개체의 공동 호스트는 전체 개체 순서의 기존 소유자가 처리한다.
         // 단일 개체 계획이 중간 표 뒤에서 호스트 꼬리를 먼저 소비하지 않는다.
-        if !input.is_first_placed || !input.is_last_placed || prefix >= fmt.line_count() {
+        if !input.is_first_placed || !input.is_last_placed || prefix > fmt.line_count() {
             return None;
         }
         let table_distance = placement.table_top - placement.anchor_y;
         let mut table_extent = placement.occupied_bottom - placement.anchor_y;
-        let anchored_prefix =
-            placement.split_host_anchor_in_prefix(input.para, input.ctrl_idx, host);
+        // 모든 글줄이 표 앞에 있으면 앵커 줄이 표와 같은 쪽에 있어 거리를 그대로 쓴다.
+        let anchored_prefix = if prefix == fmt.line_count() {
+            false
+        } else {
+            let host = fmt.host_composition.as_deref()?;
+            placement.split_host_anchor_in_prefix(input.para, input.ctrl_idx, host)
+        };
         let fresh_distance = if anchored_prefix {
             // 표가 앵커 줄과 같은 단에 있으면 뒤 줄 기준 거리가 음수일 수 있다.
             // 앵커 줄이 앞 단에 남으면 그 거리는 소진되고 위 바깥 여백에서 시작한다.
