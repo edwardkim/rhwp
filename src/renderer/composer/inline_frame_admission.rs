@@ -261,17 +261,25 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     }
     // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
     // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
-    if para.controls.len() == 1 {
-        let prefix = para.try_control_text_positions(storage)?[0];
-        if para
-            .text
-            .chars()
-            .take(prefix)
-            .filter(|ch| !ch.is_whitespace())
-            .count()
-            > 1
-        {
-            return Ok(false);
+    // 도형은 개수와 관계없이 문단 머리의 글머리 상자만 이 경로에 속한다. 문장 사이에 놓인 수식 개체
+    // 일곱 개가 있는 문단은 한컴 2020 Print에서 저장한 줄 경계를 그대로 쓴다(문서 #875 73쪽).
+    if para.controls.len() == 1
+        || para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Shape(_)))
+    {
+        for prefix in para.try_control_text_positions(storage)? {
+            if para
+                .text
+                .chars()
+                .take(prefix)
+                .filter(|ch| !ch.is_whitespace())
+                .count()
+                > 1
+            {
+                return Ok(false);
+            }
         }
     }
     // 줄 끝 공백이 어느 줄에 붙는지는 저장한 대로 둔다. 겹친 공백(고정폭 빈칸 포함)을 다음 줄 머리로
