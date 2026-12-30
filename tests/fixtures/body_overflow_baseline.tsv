@@ -17,6 +17,11 @@ docs1293/insurance.hwpx	1
 docs360/dietary-education-basic-plan.hwp	2
 # 문서 #462의 바깥 표는 기준과 수정본 모두 본문 아래 8.19px까지 놓인다. 한컴 인쇄본과 마지막 수신인의 하단이 같다. mydocs/verification/docs462/README.md
 docs462/consent.hwp	1
+# 문서 #767 묶음의 새 견본 셋은 수정 전(d78be20395)과 후가 같은 넘침 한 건씩이다. 한글 2020 인쇄본의 표도 같은 자리에 있다. mydocs/pr/assets/issue_767_saved_row_cut/
+# #630 6쪽 3.23px(Native·fresh WASM 99.96%), #242 13쪽 4.63px(100.00%), #51 6쪽 2.52px(100.00%).
+docs767/emergency-resource-survey-form.hwpx	1
+docs767/livestock-heritage-survey-proposal.hwp	1
+docs767/manufacturing-supply-trend.hwpx	1
 hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 # #10180 신규 원본: 고정 devel과 후보의 전체 264쪽 layout-anomaly JSON 동일. 4개 기존 표 하단 넘침은 #10179에서 후속 추적한다. 근거: mydocs/pr/assets/issues-oldest-batch17-20261222/10180-direct-pdf-text.md
 issue10180/daemo-supervision.hwp	4
