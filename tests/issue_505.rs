@@ -8,8 +8,10 @@
 //! 의 row-collecting 루프에서 분실되어 분수가 인식되지 않던 문제. 정정 후
 //! pi=165 의 SVG y-scale 이 1.64 → 1.08 로 개선.
 
-use rhwp::renderer::equation::layout::EqLayout;
+use rhwp::renderer::equation::layout::{EqLayout, LayoutBox, LayoutKind};
 use rhwp::renderer::equation::parser::parse;
+use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+use rhwp::DocumentCore;
 
 /// 미적분03.hwp 에서 추출한 4개 CASES+EQALIGN 중첩 fixture.
 /// (script, hwp_width_hu, hwp_height_hu) — HWP 11pt = 14.67 px @96dpi
@@ -43,21 +45,19 @@ fn hwpunit_to_px(hu: u32) -> f64 {
     hu as f64 / 7200.0 * 96.0
 }
 
+fn equation(node: &RenderNode) -> Option<(&LayoutBox, f64)> {
+    if let RenderNodeType::Equation(eq) = &node.node_type {
+        let layout = eq.layout_box.as_ref();
+        return Some((layout, node.bbox.y + layout.y + layout.baseline));
+    }
+    node.children.iter().find_map(equation)
+}
+
 /// #505의 재현본은 네 식에 원래 한 문단의 수식 상자를 복사한다.
 /// 한컴 Print는 이 상자보다 큰 CASES도 식의 시작점부터 그린다.
 /// pdf/issue-505-equations-2022.pdf에서 PDFium으로 읽은 첫 글자의 기준선(96 DPI).
 #[test]
 fn issue_505_oversized_cases_keep_the_printed_origin_after_hwpx_export() {
-    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
-    use rhwp::DocumentCore;
-
-    fn equation_baseline(node: &RenderNode) -> Option<f64> {
-        if let RenderNodeType::Equation(eq) = &node.node_type {
-            return Some(node.bbox.y + eq.layout_box.y + eq.layout_box.baseline);
-        }
-        node.children.iter().find_map(equation_baseline)
-    }
-
     let mut hwp =
         DocumentCore::from_bytes(include_bytes!("../samples/issue-505-equations.hwp")).unwrap();
     let hwpx = DocumentCore::from_bytes(&hwp.export_hwpx_native().unwrap()).unwrap();
@@ -65,7 +65,7 @@ fn issue_505_oversized_cases_keep_the_printed_origin_after_hwpx_export() {
         assert_eq!(doc.page_count(), 4);
         for (page, expected) in (0..).zip([160.62, 170.21, 161.74, 161.74]) {
             let tree = doc.build_page_render_tree(page).unwrap();
-            let baseline = equation_baseline(&tree.root).expect("수식");
+            let (_, baseline) = equation(&tree.root).expect("수식");
             assert!(
                 (baseline - expected).abs() <= 1.0,
                 "page {}: {baseline} vs {expected}",
@@ -86,9 +86,46 @@ fn issue_505_oversized_cases_keep_the_printed_origin_after_hwpx_export() {
     eq.common.size_protect = true;
     let protected = DocumentCore::from_bytes(&hwp.export_hwpx_native().unwrap()).unwrap();
     let tree = protected.build_page_render_tree(0).unwrap();
-    let baseline = equation_baseline(&tree.root).unwrap();
+    let (_, baseline) = equation(&tree.root).unwrap();
     // 본문 시작 9920 HU + 저장 높이 2715 HU × 기준선 62%.
     assert!((baseline - hwpunit_to_px(9920 + 1683)).abs() < 0.1);
+}
+
+#[test]
+fn issue_505_cases_center_cells_with_different_script_heights() {
+    fn first_row_delta(layout: &LayoutBox) -> Option<f64> {
+        match &layout.kind {
+            LayoutKind::Row(children) => children.iter().find_map(first_row_delta),
+            LayoutKind::Paren { left, body, .. } if left == "{" => {
+                let LayoutKind::Row(rows) = &body.kind else {
+                    return None;
+                };
+                let LayoutKind::Row(cells) = &rows.first()?.kind else {
+                    return None;
+                };
+                let [lhs, rhs] = cells.as_slice() else {
+                    return None;
+                };
+                Some((lhs.y + lhs.baseline) - (rhs.y + rhs.baseline))
+            }
+            _ => None,
+        }
+    }
+
+    // 한컴 인쇄본 3~4쪽의 첫 행 x와 조건식 x는 y=147.20, 145.92px에 있다.
+    // 위첨자가 없는 1쪽의 두 칸은 같은 기준선에 있다.
+    let hwp =
+        DocumentCore::from_bytes(include_bytes!("../samples/issue-505-equations.hwp")).unwrap();
+    for (page, expected) in [(0, 0.0), (2, 1.28), (3, 1.28)] {
+        let tree = hwp.build_page_render_tree(page).unwrap();
+        let (layout, _) = equation(&tree.root).expect("수식");
+        let delta = first_row_delta(layout).expect("CASES 첫 행");
+        assert!(
+            (delta - expected).abs() < 0.2,
+            "page {}: {delta} vs {expected}",
+            page + 1
+        );
+    }
 }
 
 #[test]
@@ -136,8 +173,6 @@ fn issue_505_pi165_fraction_recognized() {
 
 #[test]
 fn issue_505_no_internal_overlap() {
-    use rhwp::renderer::equation::layout::LayoutKind;
-
     let layout = EqLayout::new(FONT_SIZE_PX);
     for (script, _w, _h) in FIXTURES {
         let lb = layout.layout(&parse(script));
