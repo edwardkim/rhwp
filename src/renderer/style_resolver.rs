@@ -977,9 +977,25 @@ pub(crate) fn resolve_styles_with_environment(
                 .font_faces
                 .first()
                 .and_then(|fonts| fonts.get(shape.font_ids[0] as usize));
+            // 한글 구버전의 휴먼명조 HFT도 2024에서 대체 글꼴로 재면 굵은
+            // 한글의 전진이 줄어든다. 실제 원본 프로그램을 쓰는 경우는 제외한다.
+            // 저장한 줄 전체를 옛 전진으로 재현할 수 있는지는 조판할 때 확인한다.
+            if cs.source_hft_for_lang(0) {
+                cs.legacy_bold_candidate = cs.bold
+                    && !cs.italic
+                    && !document.provenance.hwpx_lineage
+                    && cs.metric_face_for_lang(0)
+                        != Some(super::legacy_font_advances::HUMAN_HFT_METRIC_FACE)
+                    && face.is_some_and(|font| {
+                        !font.is_embedded
+                            && font.native_program.is_none()
+                            && font.name == "휴먼명조"
+                            && primary_font_name(cs.font_family_for_lang(0)) == font.name
+                    });
+                continue;
+            }
             cs.legacy_bold_candidate = cs.bold
                 && !cs.italic
-                && !cs.source_hft_for_lang(0)
                 && cs.metric_face_for_lang(0).is_none()
                 && cs.font_metric_trusted_for_lang(0)
                 && !cs
