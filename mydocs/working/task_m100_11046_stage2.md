@@ -251,3 +251,16 @@ base `e530da59c3`(#11195 병합 devel 선두). 대상은 `layout_partial_table_c
 동일(커밋별 clippy·debug 785쪽, 기준 `baseline-e3-hashes.tsv`, 단계말 게이트
 base `e530da59c3`). 이 라운드는 순수 이동이 아니라 캡처→필드 치환을 포함하므로
 785쪽 해시 일치가 필수 증거다.
+
+### 3i 진행 기록 (2026-12-30)
+
+| 커밋 | 내용 | 검증 |
+| --- | --- | --- |
+| W1 `995a376b30` | 캡처 없는 `unstored_shape_paragraph` 모듈 fn 승격(호출부 동명 무변경) | clippy 무경고·785쪽 일치 |
+| W2 `55b19f8a2d` | 프로브 군집(≈95줄)을 `CellEmptyParagraphProbe` + 빌더 + 메서드 5종으로 이전, 후방 소비 9곳 개명, E2 수입 지점 어댑터 2건 | 동일 |
+
+`layout_partial_table_cells` 2,843→2,769줄. 함정 수확: **도입 바인딩의 섀도잉** —
+`let probe`가 함수 후반의 선재 지역 변수 `probe`(Option)를 가려 8254의
+`probe.filter(...)`가 새 구조체로 해석됐다(E0599·E0282 4건). 타입이 달라 컴파일
+오류로 드러났지만 타입 호환이면 조용한 오동작이 될 수 있었다. **새 바인딩 이름은
+함수 전체의 선사용을 검색한 뒤 정한다** — `empty_probe`로 개명해 해소.
