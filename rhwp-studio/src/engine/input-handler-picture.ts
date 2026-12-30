@@ -5,7 +5,7 @@ import { t } from '../i18n/index.ts';
 import { ResizeObjectCommand } from './command';
 import type { ObjectResizeTarget } from './command';
 import { PictureResizeJournal } from './picture-resize-journal';
-import { computeArrowResize, MIN_SIZE_HWP, type ArrowKey } from './picture-resize';
+import { computeArrowResize, multiResizeScales, MIN_SIZE_HWP, type ArrowKey } from './picture-resize';
 import { computeRotationRecord } from './object-drag-record';
 import {
   exactSelectedControlLayoutPages,
@@ -793,8 +793,7 @@ function multiResizeTarget(
   },
 ): ObjectResizeTarget {
   const uniform = state.imageGroupMinScale !== undefined;
-  const sx = state.dir === 'n' || state.dir === 's' ? 1 : box.width / state.bbox.w;
-  const sy = uniform ? sx : (state.dir === 'e' || state.dir === 'w' ? 1 : box.height / state.bbox.h);
+  const { sx, sy } = multiResizeScales(state.dir, state.bbox, box, uniform);
   const dx = Math.round((box.x + (ref.bboxX - state.bbox.x) * sx - ref.bboxX) * PX_TO_HWP);
   const dy = Math.round((box.y + (ref.bboxY - state.bbox.y) * sy - ref.bboxY) * PX_TO_HWP);
   const before: Record<string, unknown> = { width: ref.origWidth, height: ref.origHeight };
