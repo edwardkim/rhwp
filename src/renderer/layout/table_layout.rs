@@ -21643,10 +21643,11 @@ impl LayoutEngine {
                 || (!text_reflowed
                     && !self.profile.get().session_edited()
                     && (self.profile.get().hwp5_stored_pagination_layout()
- || self.profile.get().hwpx_stored_layout())
+                        || self.profile.get().hwpx_stored_layout())
                     && (crate::renderer::float_placement::stored_line_holds_inline_table(p)
-                        || crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p)))
-            {
+                        || crate::renderer::float_placement::stored_text_lines_hold_inline_tables(
+                            p,
+                        ))) {
                 // 표를 품은 저장 줄 또는 재조판한 줄이 이미 표 바깥 상자를 소유한다.
                 0.0
             } else if let Some(frame) = stored_float_frame {

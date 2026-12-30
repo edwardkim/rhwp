@@ -3514,7 +3514,8 @@ impl TypesetEngine {
             )
             .filter(|placement| {
                 placement.split_host_prefix().is_some_and(|prefix| {
-                    placement.occupied_bottom + fmt.line_content_height(prefix..fmt.line_count(), 0.0)
+                    placement.occupied_bottom
+                        + fmt.line_content_height(prefix..fmt.line_count(), 0.0)
                         <= whole_frame_budget
                 })
             })
