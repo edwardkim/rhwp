@@ -70,6 +70,8 @@ impl TypesetEngine {
         let start_row_height_override = input.start.start_row_height_override;
         let start_cut = &input.start.start_cut;
         let row_cursor_is_nested = input.row_cursor_is_nested;
+        let unit_cut_start = (!start_cut_is_block && !row_cursor_is_nested)
+            .then_some((cursor_row, start_cut.as_slice()));
         let FragmentBudget {
             caption_extra,
             host_before_overhead,
@@ -1867,6 +1869,7 @@ impl TypesetEngine {
                                         table,
                                         &st.inline_flow_column(),
                                         fragment_bottom,
+                                        unit_cut_start,
                                         styles,
                                     )
                                     .or_else(|| {
@@ -1887,6 +1890,7 @@ impl TypesetEngine {
                                                         &st.inline_flow_column(),
                                                         fragment_bottom
                                                             + terminal_flow_outer_bottom,
+                                                        unit_cut_start,
                                                         styles,
                                                     )
                                             })
@@ -3169,6 +3173,7 @@ impl TypesetEngine {
                         table,
                         &st.inline_flow_column(),
                         st.inline_flow_column().y + st.current_height,
+                        unit_cut_start,
                         styles,
                     )
                 });

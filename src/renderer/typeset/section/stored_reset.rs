@@ -622,6 +622,15 @@ impl TypesetEngine {
                         profile, st.col_count, &st.current_items, paragraphs, para_idx,
                         st.current_height, st.available_height(), self.dpi,
                     );
+                // 쪽을 넘긴 표 때문에 저장 좌표의 중간에서 시작한 쪽에서는, 옛 쪽 끝에서 되감긴
+                // 글도 자리가 남으면 이어 흐른다.
+                let reset_belongs_to_shifted_page_end = reset_belongs_to_shifted_page_end(
+                    st,
+                    prev_para,
+                    para,
+                    st.current_height,
+                    self.dpi,
+                );
                 // 자리차지 표를 단 문단의 vpos 0 이 표가 끝난 뒤 글줄의 자리면, 표는 이 쪽의
                 // 남은 자리에서 시작한다.
                 let reset_belongs_to_line_after_table =
@@ -640,6 +649,7 @@ impl TypesetEngine {
                 let trigger = trigger
                     && !reset_belongs_to_line_after_table
                     && !stale_continuous_text_reset
+                    && !reset_belongs_to_shifted_page_end
                     && !boundary.reconsider_synthetic_break
                     && !reset_consumed_by_empty_prefix
                     && !st.stored_paragraph_boundary_already_open(paragraphs, para_idx)
@@ -688,6 +698,7 @@ impl TypesetEngine {
                                 paragraphs.get(para_idx + 1),
                             );
                             st.advance_column_or_new_page_with_storage(storage)?;
+                            st.set_flow_shifted_from_stored_pages(false);
                         }
                     }
                 }
@@ -769,6 +780,46 @@ pub(super) fn stale_inline_table_reset_at(
                         || source_end > st.base_available_height() + previous_advance
                         || rebased_source_frame)
             })
+}
+
+/// 문단 사이의 저장 되감김이 저장할 때의 쪽 끝 기록이고, 지금 흐름은 그 쪽 끝에 닿지 않았는가.
+/// 문단 안의 되감김과 같은 판정이다(한/글 2020: 국제공동연구 가이드라인 25쪽 — 앞 표의 마지막
+/// 행이 넘어와 저장 때보다 흐름이 위에 있고, vpos 0 인 4줄 문단을 모두 둔다. 그래서 밀린 26쪽도
+/// 저장 때의 쪽 끝을 지나 각주 앞까지 채운다). `flow_end` 는 `previous` 까지 놓은 흐름의 끝이다.
+pub(super) fn reset_belongs_to_shifted_page_end(
+    st: &TypesetState,
+    previous: &Paragraph,
+    para: &Paragraph,
+    flow_end: f64,
+    dpi: f64,
+) -> bool {
+    let (Some(last), Some(first)) = (previous.line_segs.last(), para.line_segs.first()) else {
+        return false;
+    };
+    let next = hwpunit_to_px(first.line_height, dpi);
+    st.flow_shifted_from_stored_pages.get()
+        && st.col_count == 1
+        && !st.profile.session_edited()
+        && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        && first.vertical_pos == 0
+        && !is_synthetic_line_seg(first)
+        && !is_synthetic_line_seg(last)
+        && para.column_type == ColumnBreakType::None
+        && para
+            .controls
+            .iter()
+            .all(|control| matches!(control, Control::Footnote(_) | Control::Endnote(_)))
+        && crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
+            st.vpos_page_base.or(st.vpos_lazy_base).unwrap_or(0),
+            last.vertical_pos
+                .saturating_add(last.line_height)
+                .saturating_add(last.line_spacing),
+            next,
+            // 이 쪽의 각주가 차지한 자리는 저장할 때의 쪽에도 없었다.
+            st.available_height(),
+            dpi,
+        )
+        && flow_end + next <= st.available_height()
 }
 
 /// 인라인 도형은 자기 저장 줄 상자를 소유한다. 이전 쪽의 남은 물리 높이에

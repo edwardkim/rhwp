@@ -55,6 +55,15 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
                     fmt.spacing_before,
                     dpi,
                 )
+                && !stored_reset_belongs_to_shifted_page_end(
+                    st,
+                    para,
+                    fmt,
+                    break_line,
+                    current_page_vpos_base.unwrap_or(0),
+                    available,
+                    dpi,
+                )
         })
     })
     .flatten();
@@ -146,4 +155,40 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         forced_page_break_line,
         anchored_stored_body_reset_line,
     }
+}
+
+/// 문단 안 저장 되감김이 저장할 때의 쪽 끝 기록이고, 지금 흐름은 그 쪽 끝에 닿지 않았는가.
+/// 다음 줄까지 들어가면 쪽 끝이 아니므로 줄 예산으로 다시 가른다(한/글 2020: 국제공동연구
+/// 가이드라인 18쪽 — 표 뒤 글이 저장 때보다 103px 위에 있고, 첫 줄 뒤에서 되감긴 5줄
+/// 문단을 모두 둔다).
+fn stored_reset_belongs_to_shifted_page_end(
+    st: &TypesetState,
+    para: &Paragraph,
+    fmt: &FormattedParagraph,
+    break_line: usize,
+    vpos_base: i32,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    let (true, Some(last), Some(&next)) = (
+        st.flow_shifted_from_stored_pages.get(),
+        para.line_segs.get(break_line - 1),
+        fmt.line_heights.get(break_line),
+    ) else {
+        return false;
+    };
+    let flow_bottom = st.current_height
+        + fmt.spacing_before
+        + (0..break_line)
+            .map(|line| fmt.line_advance(line))
+            .sum::<f64>();
+    crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
+        vpos_base,
+        last.vertical_pos
+            .saturating_add(last.line_height)
+            .saturating_add(last.line_spacing),
+        next,
+        st.layout.body_area.height,
+        dpi,
+    ) && flow_bottom + next <= available
 }

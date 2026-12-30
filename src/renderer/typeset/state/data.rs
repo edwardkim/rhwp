@@ -117,6 +117,9 @@ pub(in crate::renderer::typeset) struct StateView {
     pub(in crate::renderer::typeset) current_footnote_body_bottom_reserved: bool,
     /// 현재 쪽은 그림 표시가 있는 앞쪽에서 이월된 HWPX 각주 본문을 소유한다.
     pub(in crate::renderer::typeset) deferred_hwpx_note_body: bool,
+    /// 표가 저장된 조각 경계에서 끊기지 않고 지나가, 그 뒤 흐름이 저장 쪽 배치에서 밀려 있다. 저장 되감김이나 명시 쪽 나누기에서 쪽을 넘기면 다시 저장 배치와 맞는다.
+    /// 표 행 스캔은 상태를 빌려 쓰므로 셀로 둔다.
+    pub(in crate::renderer::typeset) flow_shifted_from_stored_pages: std::cell::Cell<bool>,
     /// [Task #1658 v3] 페이지 하단 고정 표(vert=쪽·valign=Bottom, 결재/서명 틀)의
     /// 하단 배타 영역 높이 — 겹침 허용이므로 합이 아닌 max(union). 본문 텍스트는
     /// 이 영역 위까지만 흐른다 (available_height 차감). 페이지 전환 시 리셋.

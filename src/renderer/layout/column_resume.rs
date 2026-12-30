@@ -162,6 +162,7 @@ impl LayoutEngine {
             cell_units_cache: _,
             nested_table_ptrs: _,
             stored_frame_row_plans: _,
+            superseded_opening_frames: _,
             table_nested_text_flag_cache: _,
             nested_table_body_height_cache: _,
             table_row_heights: _,

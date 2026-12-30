@@ -278,6 +278,8 @@ impl TypesetEngine {
                             } if *para_index < para_idx && !start_cut.is_empty())
                         })))
             },
+            budget_is_stored_frame: saved_first_fragment_source_frame.is_some()
+                || budget.accepted_continuation_frame,
             owns_continued_source_bottom: budget.accepted_continuation_frame
                 && !input.row_cursor_is_nested
                 && input.prepared.table_footnotes.is_empty()
@@ -320,18 +322,24 @@ impl TypesetEngine {
                 && !is_continuation
                 && cursor_row == 0,
             source_carried_band_row: budget.source_carried_band_row,
-            source_last_fragment_row: (is_continuation && !input.row_cursor_is_nested)
-                .then(|| {
-                    stored_successor_last_fragment_row(
-                        input.source.paragraphs_all,
-                        para_idx,
-                        table,
-                        &input.prepared.cut_row_heights,
-                        cs,
-                        self.dpi,
-                    )
-                })
-                .flatten(),
+            // 뒤 문단의 저장 원점은 저장할 때의 쪽 배치에서 마지막 조각이 시작한 행을 증언한다. 앞
+            // 표가 저장 조각 경계를 지나가 흐름이 밀렸으면 이 조각의 끝이 아니다(한/글 2020:
+            // 국제공동연구 가이드라인 13쪽 5×2 표 — 저장 원점은 행 4 부터를 가리키지만 행 4 를
+            // 다섯 줄 뒤에서 나눈다).
+            source_last_fragment_row: (is_continuation
+                && !input.row_cursor_is_nested
+                && !st.flow_shifted_from_stored_pages.get())
+            .then(|| {
+                stored_successor_last_fragment_row(
+                    input.source.paragraphs_all,
+                    para_idx,
+                    table,
+                    &input.prepared.cut_row_heights,
+                    cs,
+                    self.dpi,
+                )
+            })
+            .flatten(),
             unreserved_outer_bottom: (crate::renderer::hwpunit_to_px(
                 i32::from(table.outer_margin_bottom),
                 self.dpi,

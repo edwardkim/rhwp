@@ -213,6 +213,23 @@ impl LayoutEngine {
             .flatten()
     }
 
+    /// 표 예산이 저장된 첫 조각 상자를 지금 쪽의 경계로 받았는지 적는다.
+    pub(crate) fn record_superseded_opening_frame(&self, table: &Table, superseded: bool) {
+        let key = table as *const Table as usize;
+        let mut frames = self.superseded_opening_frames.borrow_mut();
+        if superseded {
+            frames.insert(key);
+        } else {
+            frames.remove(&key);
+        }
+    }
+
+    pub(crate) fn opening_frame_is_superseded(&self, table: &Table) -> bool {
+        self.superseded_opening_frames
+            .borrow()
+            .contains(&(table as *const Table as usize))
+    }
+
     fn source_first_cell_frame_height(&self, table: &Table, cell: &Cell) -> Option<f64> {
         // 첫 행의 원점도 0으로 정규화한다. 원본 줄과 같은 물리 상자를
         // 인증하는 조건은 아래에서 뒤 행과 동일하게 적용한다.
@@ -223,6 +240,7 @@ impl LayoutEngine {
                 .nested_table_has_reflowed_host(table)
             || table.common.height == 0
             || table.common.height > i32::MAX as u32
+            || self.opening_frame_is_superseded(table)
         {
             return None;
         }

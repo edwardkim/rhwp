@@ -4797,6 +4797,10 @@ pub struct LayoutEngine {
     /// Actual row origins supplied by measurement, before fragment overrides.
     /// Saved cell frames use these origins rather than raw row minima.
     stored_frame_row_plans: std::cell::RefCell<std::collections::HashMap<usize, Vec<f64>>>,
+    /// 저장된 첫 조각 상자가 지금 쪽의 경계가 아니라고 표 예산이 판정한 표. 칸의 저장 줄
+    /// 재시작을 그 상자로 인증하는 조회가 같은 판정을 소비한다. 행 원점과 같이 표 예산이 매
+    /// 첫 조각마다 다시 적는다.
+    superseded_opening_frames: std::cell::RefCell<std::collections::HashSet<usize>>,
     /// [Issue #2063] 표 단위 불변량 `has_visible_text_with_nested_table` 를 표 포인터로
     /// 캐시한다. 이 값은 (측정 대상 셀과 무관한) 표 전체 스캔 결과인데 셀별
     /// `cell_units_uncached` 안에서 계산되어 52,694 셀 표에서 O(셀²)(≈28억) 로 폭증했다.
@@ -5094,6 +5098,7 @@ impl LayoutEngine {
             cell_units_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_ptrs: std::cell::RefCell::new(std::collections::HashSet::new()),
             stored_frame_row_plans: std::cell::RefCell::new(std::collections::HashMap::new()),
+            superseded_opening_frames: Default::default(),
             table_nested_text_flag_cache: std::cell::RefCell::new(std::collections::HashMap::new()),
             nested_table_body_height_cache: std::cell::RefCell::new(
                 std::collections::HashMap::new(),
@@ -5115,6 +5120,7 @@ impl LayoutEngine {
         self.cell_units_cache.borrow_mut().clear();
         self.nested_table_ptrs.borrow_mut().clear();
         self.stored_frame_row_plans.borrow_mut().clear();
+        self.superseded_opening_frames.borrow_mut().clear();
         self.table_nested_text_flag_cache.borrow_mut().clear();
         self.nested_table_body_height_cache.borrow_mut().clear();
         self.table_row_heights.clear();
@@ -5163,6 +5169,12 @@ impl LayoutEngine {
                 .stored_frame_row_plans
                 .borrow()
                 .keys()
+                .filter(|key| outside(key))
+                .count()
+            + self
+                .superseded_opening_frames
+                .borrow()
+                .iter()
                 .filter(|key| outside(key))
                 .count()
             + self.single_line_overflow_cache.keys_outside_source()
@@ -5506,6 +5518,7 @@ impl LayoutEngine {
             self.stored_frame_row_plans
                 .borrow_mut()
                 .retain(|key, _| owned(key));
+            self.superseded_opening_frames.borrow_mut().retain(owned);
         }
         *self.render_normalization.borrow_mut() = overlay;
         // 재조판 표의 출처가 바뀌면 열려 있던 범위의 행 높이도 다시 푼다.
@@ -20776,6 +20789,8 @@ impl LayoutEngine {
                                         ))) =>
                         {
                             let next = paragraphs.get(para_index + 1)?;
+                            let unit_cut_start = (!start_cut_is_block && !row_cursor_is_nested)
+                                .then_some((start_row, start_cut));
                             let outer_bottom = if repeat_fragment_outer_margin
                                 && !computed_fragment_flow_end_consumed
                             {
@@ -20802,6 +20817,7 @@ impl LayoutEngine {
                                         table,
                                         col_area,
                                         y_offset + outer_bottom,
+                                        unit_cut_start,
                                         styles,
                                     )
                                 })
@@ -20821,6 +20837,7 @@ impl LayoutEngine {
                                                 table,
                                                 col_area,
                                                 y_offset + flow_outer,
+                                                unit_cut_start,
                                                 styles,
                                             )
                                         })

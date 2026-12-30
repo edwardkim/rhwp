@@ -679,8 +679,23 @@ impl TypesetEngine {
                 end_row = r;
                 return false;
             }
+            // 첫 조각에서 글줄이 여럿인 온전한 행도 닫는 선을 넘으면 행 안을 가른다. 이 조각 예산이
+            // 표의 바깥 아래 여백을 이미 예약했고 저장된 조각 상자가 아닐 때만이다 — 저장 상자는
+            // 한/글이 이미 닫은 선이라 다시 덜지 않는다. 한 줄 행은 가를 자리가 없어 종전 판정을
+            // 따른다(한/글 2020: 국제공동연구 가이드라인 14쪽 24×2 표의 여섯 줄 행 4 — 남은 높이가
+            // 85HU 면 끝 줄을 15쪽으로 넘긴다. 표의 세로 오프셋만 줄여 95HU 로 만들어도 넘기고,
+            // 105HU·125HU 면 행을 온전히 둔다). 한/글이 닫는 선을 넘는 행을 그대로 두는 예가 있는
+            // 이어받은 조각(물류정책기본법 개정안 13쪽 표)과 셀 간격이 있는 표(편람 159쪽 40×2
+            // 표)는 제외한다.
+            let opening_text_row = !is_continuation
+                && r > cursor_row
+                && !v.budget_is_stored_frame
+                && v.unreserved_outer_bottom <= 0.0
+                && table.cell_spacing == 0
+                && !rowspan_touched[r]
+                && layout_engine.row_has_multiple_cut_units(table, r, styles);
             let avail_for_rows = if r + 1 < row_count
-                && (!row_start_cut.is_empty() || blank_spacer_row)
+                && (!row_start_cut.is_empty() || blank_spacer_row || opening_text_row)
                 && mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
@@ -689,7 +704,14 @@ impl TypesetEngine {
                 && consumed + cs_before + row_total <= avail_for_rows
                 && consumed + cs_before + row_total > fragment_closing_avail
             {
-                fragment_closing_avail.max(consumed + cs_before)
+                let closing = fragment_closing_avail.max(consumed + cs_before);
+                if opening_text_row {
+                    // 컷은 1px 이내의 초과를 반올림으로 받아들인다. 닫는 선을 그보다 적게 넘은
+                    // 행도 끝 줄을 넘기도록 예산을 행 상자보다 1px 작게 둔다.
+                    closing.min(consumed + cs_before + row_total - 1.0)
+                } else {
+                    closing
+                }
             } else {
                 avail_for_rows
             };
@@ -702,6 +724,7 @@ impl TypesetEngine {
                 opening_source_frame,
                 mid_source_frame,
                 whole_row_fits,
+                passes_stored_page_end,
             } = table::scan::source_frame::SourceFrameQuery {
                 row: &row_query,
                 row_start_cut,
@@ -756,6 +779,11 @@ impl TypesetEngine {
             // 잇는다(1480000 30·38·43·57쪽: 2줄 행의 둘째 줄 vpos=0, 한/글 2020 PDF 는
             // 둘째 줄을 다음 쪽 첫머리에 둔다. 기록이 없는 표 15·18 은 쪽 끝 행을 가르지
             // 않는다). 행이 쪽 중간에 오면 기록을 따르지 않는다.
+            // 이어받은 조각에서는 행 상자가 비끝 조각 닫는 선을 넘을 때만 기록을 따른다. 앞
+            // 쪽에서 조각이 달라졌으면 뒤 조각의 기록은 옛 쪽 배치의 것이라, 행이 닫는 선
+            // 안에 들면 한/글은 행을 가르지 않는다(한/글 2020: 국제공동연구 가이드라인 10쪽
+            // 30×2 표 행 22 — 상자 아래로 13px 가 남고 저장 줄은 둘째 줄에서 되감긴다).
+            // 첫 조각의 기록은 표 개체의 저장 높이와 같은 배치라 종전 판정을 따른다.
             let rest_after_whole_row = avail_for_rows - consumed - cs_before - row_total;
             // 온전한 행 상자 판정이 반올림 차로 떨어져도, 행의 모든 셀 내용(안 여백 포함)이
             // 남은 밴드에 들면 아래 행내 분할은 모든 줄을 이 쪽에 둔다 — 행 전체를 둔다는
@@ -779,6 +807,15 @@ impl TypesetEngine {
             .filter(|cut| {
                 layout_engine.row_cut_content_height(table, r, &[], cut, styles)
                     <= avail_for_rows - consumed - cs_before + 0.5
+            })
+            .filter(|_| {
+                let follows_record =
+                    !is_continuation || consumed + cs_before + row_total > fragment_closing_avail;
+                if !follows_record {
+                    // 기록된 쪽 끝을 지나 행을 온전히 두므로 뒤 흐름이 저장 쪽 배치에서 밀린다.
+                    st.set_flow_shifted_from_stored_pages(true);
+                }
+                follows_record
             });
             if let Some(cut) = stored_restart_page_cut {
                 // 잘린 끝 행 상자는 남은 쪽 공간이 아니라 공통 상자(max(선언, 컷 내용))다.
@@ -801,6 +838,9 @@ impl TypesetEngine {
             }
             if whole_row_fits {
                 // 행 전체가 예산 안에 들어감.
+                if passes_stored_page_end {
+                    st.set_flow_shifted_from_stored_pages(true);
+                }
                 bleed_absorbed_row_height = None;
                 consumed += cs_before + row_total;
                 r += 1;
