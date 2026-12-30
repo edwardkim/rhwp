@@ -1614,6 +1614,7 @@ impl TypesetState {
                 })
                 .map(|frame| frame.placement.occupied_bottom)
                 .reduce(f64::max),
+            counts_lines_on_earlier_page: false,
         }
     }
 

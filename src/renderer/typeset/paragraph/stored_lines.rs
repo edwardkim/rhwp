@@ -72,6 +72,80 @@ pub(in crate::renderer::typeset) fn stored_restart_counts_preceding_lines(
     false
 }
 
+/// 이 쪽에서 되감긴 저장 사다리가 앞 쪽에 이미 놓인 줄까지 세고 있는가.
+///
+/// 되감긴 값이 앞 줄 k 개의 전진 합인데([`stored_restart_counts_preceding_lines`]) 그 가운데
+/// 일부가 앞 쪽에 있으면, 저장 프레임의 앞부분은 앞 쪽에서 소비됐고 이 쪽의 흐름은 그만큼
+/// 저장 좌표보다 위에 있다. 그 사다리가 끝나는 자리의 되감김은 이 쪽의 바닥이 아니다
+/// (156356091 문단 81: 60000, 62400, 64800 뒤 문단 82 의 7200. 앞 두 줄은 6쪽에 있고 한/글은
+/// 문단 95 의 vpos 0 을 넘어 7쪽 바닥까지 두 줄을 더 놓는다).
+fn stored_restart_counts_lines_left_on_earlier_page(
+    first: Option<&crate::renderer::pagination::PageItem>,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    let valid = |para: &Paragraph| {
+        para.controls.is_empty()
+            && para.column_type == crate::model::paragraph::ColumnBreakType::None
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && !para.line_segs.is_empty()
+            && para
+                .line_segs
+                .iter()
+                .all(|line| !super::is_synthetic_line_seg(line) && !line.is_first_line_of_page())
+    };
+    let (owner, start) = match first {
+        Some(PageItem::FullParagraph { para_index }) => (*para_index, 0),
+        Some(PageItem::PartialParagraph {
+            para_index,
+            start_line,
+            ..
+        }) => (*para_index, *start_line),
+        _ => return false,
+    };
+    let Some(placed) = paragraphs.get(owner..para_idx) else {
+        return false;
+    };
+    if placed.len() < 2 || !placed.iter().all(valid) || start >= placed[0].line_segs.len() {
+        return false;
+    }
+    // 이 쪽에 놓인 줄은 되감김 하나로 이어진 두 사다리여야 한다.
+    let mut restart = None;
+    let mut before_restart = 0_i64;
+    let mut lines = placed
+        .iter()
+        .enumerate()
+        .flat_map(|(at, para)| {
+            let skip = if at == 0 { start } else { 0 };
+            para.line_segs
+                .iter()
+                .enumerate()
+                .skip(skip)
+                .map(move |(index, line)| (at, index, line))
+        })
+        .peekable();
+    while let Some((_, _, line)) = lines.next() {
+        if restart.is_none() {
+            before_restart += i64::from(line.line_height.saturating_add(line.line_spacing));
+        }
+        if let Some((at, index, next)) = lines.peek() {
+            if next.vertical_pos < line.vertical_pos {
+                if restart.is_some() || *index != 0 {
+                    return false;
+                }
+                restart = Some((*at, i64::from(next.vertical_pos)));
+            }
+        }
+    }
+    restart.is_some_and(|(at, position)| {
+        position > before_restart
+            && stored_restart_counts_preceding_lines(paragraphs, owner + at, 0.0, dpi)
+    })
+}
+
 /// A page starting in the middle of a continuous saved text ladder has a
 /// different physical origin. A subsequent saved zero is stale if the first
 /// line fits. Explicit breaks, objects and previously stored internal resets
@@ -341,6 +415,9 @@ enum StoredFramePrefix {
     OmittedFromInput,
     /// 앞 실제 쪽이 같은 원본 프레임의 앞부분을 이미 수용했다.
     ConsumedOnEarlierPage,
+    /// 이 쪽의 사다리가 앞 쪽에 놓인 줄까지 세어 저장 끝이 실제 흐름보다 아래에 있다.
+    /// 되감김 앞의 빈 줄도 쪽 바닥의 꼬리가 아니라 이 쪽의 줄이다.
+    CountsLinesOnEarlierPage,
 }
 
 pub(in crate::renderer::typeset) fn stored_frame_prefix_consumed_before_page(
@@ -382,7 +459,7 @@ pub(in crate::renderer::typeset) fn stored_tail_boundary_invalidated_at_current_
         ))
         || matches!(
             stored_frame_prefix(st, paragraphs, index, styles),
-            Some(StoredFramePrefix::OmittedFromInput)
+            Some(StoredFramePrefix::OmittedFromInput | StoredFramePrefix::CountsLinesOnEarlierPage)
         )
         || stored_page_boundary_invalidated_by_reflow(
             st.profile,
@@ -456,6 +533,9 @@ fn stored_frame_prefix(
                 }
             }
         }
+    }
+    if page_opens_with_counted_lines(st, paragraphs, para_idx) {
+        return Some(StoredFramePrefix::CountsLinesOnEarlierPage);
     }
     // A close tail alone cannot identify the frame: a genuinely consumed
     // prefix can be shorter than the line-metric tolerance. The old opening
@@ -588,6 +668,12 @@ fn stored_frame_prefix(
             && position(para, start) > position(para, start - 1)
             && ((0..start).any(|line| position(para, line) == 0)
                 || consumed_float_body_prefix(previous_items, para, owner, start)
+                || stored_frame_follows_counted_page(
+                    st,
+                    paragraphs,
+                    owner,
+                    position(para, start),
+                )
                 || reconstructed_prefix))
             .then_some(StoredFramePrefix::ConsumedOnEarlierPage);
     }
@@ -626,6 +712,164 @@ fn stored_frame_prefix(
                     .saturating_add(before.line_segs[last].line_height)
                     .saturating_add(before.line_segs[last].line_spacing))))
     .then_some(StoredFramePrefix::ConsumedOnEarlierPage)
+}
+
+/// 지금 쪽이 앞 쪽의 줄까지 센 사다리로 시작하는가.
+fn page_opens_with_counted_lines(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+) -> bool {
+    st.col_count == 1
+        && !st.profile.session_edited()
+        && !st.profile.hwp3_layout()
+        && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+        && !st.current_endnote_flow
+        && st.current_start_height == 0.0
+        && stored_restart_counts_lines_left_on_earlier_page(
+            st.current_items.first(),
+            paragraphs,
+            para_idx,
+            st.layout.dpi,
+        )
+}
+
+/// 지금 쪽의 저장 좌표가, 이 쪽이나 앞선 쪽에서 시작한 어긋남 때문에 실제 흐름보다 아래인가.
+/// 문단 안에 되감김이 있을 때만 묻는다.
+pub(in crate::renderer::typeset) fn page_counts_lines_left_earlier(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    if !paragraphs.get(para_idx).is_some_and(|para| {
+        para.line_segs
+            .windows(2)
+            .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+    }) {
+        return false;
+    }
+    if page_opens_with_counted_lines(st, paragraphs, para_idx) {
+        return true;
+    }
+    let (owner, start) = match st.current_items.first() {
+        Some(PageItem::FullParagraph { para_index }) => (*para_index, 0),
+        Some(PageItem::PartialParagraph {
+            para_index,
+            start_line,
+            ..
+        }) => (*para_index, *start_line),
+        _ => return false,
+    };
+    st.col_count == 1
+        && !st.profile.session_edited()
+        && paragraphs
+            .get(owner)
+            .and_then(|para| para.line_segs.get(start))
+            .is_some_and(|line| {
+                line.vertical_pos > 0
+                    && stored_frame_follows_counted_page(st, paragraphs, owner, line.vertical_pos)
+            })
+}
+
+/// 앞 쪽들이 저장 프레임의 중간에서 이어졌고, 그 시작이 앞 쪽의 줄까지 센 사다리인가.
+///
+/// [`stored_restart_counts_lines_left_on_earlier_page`]가 참인 쪽은 저장 0 을 넘겨 줄을 더 담는다.
+/// 그러면 다음 쪽은 저장 프레임의 중간에서 시작하고, 이 관계는 뒤 쪽으로 이어진다. 앞 쪽의
+/// 흐름이 다른 까닭(표 높이 차이 등)으로 저장 좌표와 어긋난 경우에는 뒤의 되감김을 따라야
+/// 어긋남이 그 쪽에서 끝나므로, 시작한 쪽을 찾지 못하면 받지 않는다.
+fn stored_frame_follows_counted_page(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    owner: usize,
+    first_line_top: i32,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    let (mut owner, mut top) = (owner, first_line_top);
+    for page in st
+        .pages
+        .iter()
+        .rev()
+        .skip(1)
+        .take_while(|page| page.section_index == st.section_index)
+    {
+        let [column] = page.column_contents.as_slice() else {
+            return false;
+        };
+        let Some(opening) = stored_frame_opening_on_page(&column.items, paragraphs, owner, top)
+        else {
+            return false;
+        };
+        let first = column.items.first();
+        if stored_restart_counts_lines_left_on_earlier_page(
+            first,
+            paragraphs,
+            opening,
+            st.layout.dpi,
+        ) {
+            return true;
+        }
+        let (index, line) = match first {
+            Some(PageItem::FullParagraph { para_index }) => (*para_index, 0),
+            Some(PageItem::PartialParagraph {
+                para_index,
+                start_line,
+                ..
+            }) => (*para_index, *start_line),
+            _ => return false,
+        };
+        let Some(line) = paragraphs
+            .get(index)
+            .and_then(|para| para.line_segs.get(line))
+        else {
+            return false;
+        };
+        (owner, top) = (index, line.vertical_pos);
+    }
+    false
+}
+
+/// `owner` 의 `top` 까지 끊김 없이 이어진 저장 사다리의 0 이 이 쪽의 첫 줄 뒤에 놓였으면 그 문단.
+fn stored_frame_opening_on_page(
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    owner: usize,
+    top: i32,
+) -> Option<usize> {
+    use crate::renderer::pagination::PageItem;
+    let mut below = top;
+    for (at, item) in items.iter().enumerate().rev() {
+        let (index, range) = match item {
+            PageItem::FullParagraph { para_index } => (*para_index, None),
+            PageItem::PartialParagraph {
+                para_index,
+                start_line,
+                end_line,
+            } => (*para_index, Some((*start_line, *end_line))),
+            _ => return None,
+        };
+        let para = paragraphs.get(index).filter(|para| {
+            index <= owner
+                && para.controls.is_empty()
+                && !para.stored_text_partition_is_dirty()
+                && !para.cell_format_vpos_dirty
+        })?;
+        let (start, end) = range.unwrap_or((0, para.line_segs.len()));
+        for (offset, line) in para.line_segs.get(start..end)?.iter().enumerate().rev() {
+            let bottom = line
+                .vertical_pos
+                .saturating_add(line.line_height)
+                .saturating_add(line.line_spacing);
+            if super::is_synthetic_line_seg(line) || below != bottom {
+                return None;
+            }
+            if line.vertical_pos == 0 {
+                return (at > 0 || offset > 0).then_some(index);
+            }
+            below = line.vertical_pos;
+        }
+    }
+    None
 }
 
 /// 표 밴드가 같은 문단의 앞뒤 조각 사이에 놓이면 이전 쪽에서 저장 줄의
