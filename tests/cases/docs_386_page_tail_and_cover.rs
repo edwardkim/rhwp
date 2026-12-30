@@ -109,6 +109,20 @@ fn docs_749_block_element_advances_one_em() {
     assert!((at[1] - 20.0).abs() < 0.1, "{at:?}");
 }
 
+/// KoPub 에 있는 상자 그리기 글자는 그 글리프의 0.9em 으로 나아간다.
+#[test]
+fn docs_749_box_drawing_uses_the_kopub_advance() {
+    for font_family in ["KoPub돋움체 Bold", "KoPub바탕체 Light"] {
+        let style = TextStyle {
+            font_family: font_family.into(),
+            font_size: 20.0,
+            ..Default::default()
+        };
+        let at = EmbeddedTextMeasurer.compute_char_positions("┃약", &style);
+        assert!((at[1] - 18.0).abs() < 0.1, "{font_family}: {at:?}");
+    }
+}
+
 /// `EMR_POLYPOLYLINE16` 세 개로 그린 머리띠의 굵은 선 둘과 가는 선 하나가 모두 나온다.
 #[test]
 fn docs_749_emf_poly_polylines_are_drawn() {

@@ -1687,6 +1687,21 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
     None
 }
 
+/// KoPub돋움체·바탕체가 지닌 상자 그리기 글리프 68자의 전진폭(em).
+///
+/// KOPUS 배포 프로그램의 `cmap`+`hmtx` 가 모두 900/1000em 이다. U+2504–250B 와
+/// U+254C 이후는 글리프가 없어 대체 글꼴의 폭에 맡긴다.
+/// 문서 #749 3쪽 머리글 `요┃약`(24px·장평 75%)의 한컴 2020 Print 는 `┃` 를 KoPub돋움체
+/// Bold 로 그리고 16.13px(0.90em) 뒤에서 다음 글자를 시작한다.
+fn kopub_box_drawing_em(primary_name: &str, c: char) -> Option<f64> {
+    (matches!(c, '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}')
+        && matches!(
+            KoPubFamily::from_primary(primary_name),
+            Some(KoPubFamily::Dotum | KoPubFamily::Batang)
+        ))
+    .then_some(0.9)
+}
+
 /// [#8099] KoPub 계열의 한자·전각 기호 전진폭(1000em 기준). 한글 전진폭(돋움 872 ·
 /// 바탕 936)과 다르다.
 ///
@@ -2870,6 +2885,13 @@ fn measure_scalar_advance<'a>(
                         })
                 })
             });
+        // 본문에 직접 적은 상자 그리기 글자다. `kopub_symbol_advances` 는 한컴 PUA 의 표시
+        // 대체와 갈리지 않아 이 블록을 뺐으므로, 원문이 그 글자일 때만 여기서 폭을 정한다.
+        let original_glyph_em = original_glyph_em.or_else(|| {
+            (!source_hft && chars[i] == c)
+                .then(|| kopub_box_drawing_em(css_primary_face(measured_family), c))
+                .flatten()
+        });
         // 기호 슬롯의 HFT 는 표시용 TTF 가 아니라 원 프로그램의 기호 묶음이 전진을 정한다.
         let hft_symbol_advance = (original_glyph_em.is_none()
             && source_hft
