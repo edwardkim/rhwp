@@ -874,6 +874,15 @@ fn measured_owns_block_row(measured_table: Option<&MeasuredTable>, row: usize) -
     })
 }
 
+/// 분할 표의 센터·저장 프레임 판정 결과(#11046 3단계 3C 승격).
+struct PartialCenterFrames {
+    center_saved_spanning_cell: Option<usize>,
+    budget_row_height_0: Option<f64>,
+    source_row_frames: Option<crate::renderer::float_placement::StoredRowFrames>,
+    center_pinned_single_cell: bool,
+    stored_reset_logical_height_delta: f64,
+}
+
 impl LayoutEngine {
     /// 부모 내용 컷이 새 자식 행의 물리 경계를 가리키는 열을 반환한다.
     fn nested_row_cut_frame_columns(
@@ -5981,6 +5990,374 @@ impl LayoutEngine {
         }
     }
 
+    /// 분할 표의 가운데 정렬 rowspan·저장 프레임 판정(#11046 3단계 3C 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_partial_center_frames(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        measured_table: Option<&MeasuredTable>,
+        enclosing_cell_ctx: Option<&CellContext>,
+        col_area: &LayoutRect,
+        y_start: f64,
+        is_continuation: bool,
+        is_block_split: bool,
+        start_cut_is_block: bool,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        start_row: usize,
+        end_row: usize,
+        end_row_height_override: Option<f64>,
+        row_count: usize,
+        row_heights: &mut [f64],
+        resolved_row_heights: &[f64],
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        single_cell_page_fragment: bool,
+        stored_reset_paint_geometry: Option<crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry>,
+        end_row_owns_stored_frame: bool,
+        start_row_height_override: Option<f64>,
+        cell_spacing: f64,
+    ) -> PartialCenterFrames {
+        let mut center_saved_spanning_cell = None;
+        let header_count = table.leading_header_rows().len();
+        let centered_span = (self.profile.get().hwp5_stored_pagination_layout()
+            && !table.common.treat_as_char
+            && table.repeat_header
+            && header_count > 0
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && matches!(
+                table.common.text_wrap,
+                crate::model::shape::TextWrap::TopAndBottom
+            )
+            && enclosing_cell_ctx.is_none())
+        .then(|| {
+            table.cells.iter().enumerate().find(|(_, cell)| {
+                cell.row as usize == header_count
+                    && cell.row_span > 1
+                    && cell.row as usize + cell.row_span as usize == row_count
+                    && matches!(
+                        cell.vertical_align,
+                        crate::model::table::VerticalAlign::Center
+                    )
+            })
+        })
+        .flatten();
+        if let (Some((cell_idx, cell)), Some(saved_anchor)) = (
+            centered_span,
+            paragraphs
+                .get(para_index)
+                .and_then(|para| para.line_segs.first())
+                .filter(|seg| seg.vertical_pos > 0),
+        ) {
+            let two_fragment_span = (!is_continuation
+                && start_row == 0
+                && end_row > header_count
+                && end_row < row_count
+                && is_block_split
+                && rowspan_block_range(table, end_row - 1) == (header_count, row_count)
+                && !end_cut.is_empty())
+                || (is_continuation
+                    && start_row == header_count
+                    && end_row == row_count
+                    && start_cut_is_block
+                    && rowspan_block_range(table, start_row) == (header_count, row_count)
+                    && !start_cut.is_empty()
+                    && end_cut.is_empty());
+            if two_fragment_span {
+                let units = self.cell_units(cell, table, styles);
+                let (_, _, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
+                let declared = hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi);
+                let content =
+                    units.iter().map(|unit| unit.height).sum::<f64>() + pad_top + pad_bottom;
+                let first_table_y = col_area.y
+                    + hwpunit_to_px(saved_anchor.vertical_pos, self.dpi)
+                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                let header_height = resolved_row_heights[..header_count].iter().sum::<f64>();
+                let first_cell_y = first_table_y + header_height;
+                let first_bottom =
+                    crate::renderer::float_placement::single_cell_page_fragment_bottom(
+                        table,
+                        col_area.y + col_area.height,
+                        self.dpi,
+                    );
+                let first_height = first_bottom - first_cell_y;
+                let final_height = declared - first_height;
+                let current = row_heights[header_count..end_row].iter().sum::<f64>();
+                let target = if is_continuation {
+                    final_height
+                } else {
+                    first_height
+                };
+                let extra = target - current;
+                // 끝 조각은 저장 칸 높이에서 앞 조각 상자를 뺀 나머지 그대로다. 이 조각이 처음 여는
+                // 행이 선언 높이를 쓰면 나머지보다 클 수 있어 줄이는 쪽도 맞춘다(#10869).
+                if declared > content + 8.0
+                    && first_height > 0.0
+                    && final_height > 0.0
+                    && (extra > 0.5 || (is_continuation && extra < -0.5))
+                    && row_heights[end_row - 1] + extra > 0.0
+                    && extra <= declared - content + 1.0
+                    && (is_continuation || (first_table_y - y_start).abs() < 1.0)
+                {
+                    row_heights[end_row - 1] += extra;
+                    center_saved_spanning_cell = Some(cell_idx);
+                }
+            }
+        }
+        // 저장 셀 높이가 쪽 조각 상자를 포함하면 시작 위치와 관계없이 프레임이 상자를 소유한다.
+        // 저장 높이가 작은 가운데 정렬 셀은 내용 높이를 유지해 정렬 위치가 바뀌지 않게 한다.
+        // [#7095] 끝 조각 상자는 페이지네이터가 `max(내용, 저장 칸 높이 − 앞 조각 상자 합)` 으로
+        // 정해 `end_row_height_override` 로 넘긴다(7062 10쪽: 정본 상자 874.04). 그 상자도 칸
+        // `valign` 을 조각 내용으로 적용한다 — 정본 10쪽 첫 줄은 상자 위에서 9.8px 아래다.
+        // [#7063 레인②] 상자를 쪽이 정할 때 **내용이 쓸 높이**(예산이 자른 값)를 따로 든다.
+        let mut budget_row_height_0: Option<f64> = None;
+        let source_row_frames = paragraphs
+            .get(para_index)
+            .zip(paragraphs.get(para_index + 1))
+            .and_then(|(host, next)| {
+                self.stored_completed_row_frames(host, next, table, styles, col_area.height)
+                    .or_else(|| {
+                        self.native_single_cell_source_row_frames(host, next, table, styles)
+                    })
+            });
+        let source_row_closing_frame = is_continuation
+            && end_cut.is_empty()
+            && source_row_frames.as_ref().is_some_and(|frame| {
+                start_cut == frame.opening_cut.as_slice()
+                    && end_row_height_override == Some(frame.closing_height)
+            });
+        // 종료 원점으로 입증된 마지막 저장 행은 컷 이후 내용의 정렬 프레임이다.
+        // 페이지네이터가 예약한 같은 물리 높이일 때만 가운데 정렬을 재사용한다.
+        let stored_terminal_frame = enclosing_cell_ctx.is_none()
+            && is_continuation
+            && start_row + 1 == end_row
+            && end_row == row_count
+            && end_cut.is_empty()
+            && start_cut.iter().any(|&cut| cut > 0)
+            && !self.profile.get().session_edited()
+            && self.profile.get().hwpx_stored_layout()
+            && paragraphs
+                .get(para_index + 1)
+                .and_then(|next| {
+                    crate::renderer::float_placement::stored_rowbreak_closing_frame_height(
+                        &paragraphs[para_index],
+                        next,
+                        table,
+                        self.dpi,
+                    )
+                })
+                .is_some_and(|height| {
+                    end_row_height_override.is_some_and(|limit| (limit - height).abs() < 0.01)
+                });
+        let mut center_pinned_single_cell = stored_terminal_frame
+            || source_row_closing_frame
+            || (single_cell_page_fragment
+                && row_count == 1
+                && is_continuation
+                && end_cut.is_empty()
+                && end_row_height_override.is_some());
+        let owns_declared_opening_frame = end_row_height_override
+            == Some(hwpunit_to_px(table.common.height as i32, self.dpi))
+            && row_count == 1
+            && !is_continuation
+            && start_cut.is_empty()
+            && end_cut.len() == 1
+            && paragraphs.get(para_index + 1).is_some_and(|next| {
+                crate::renderer::float_placement::stored_two_frame_successor_origin_hu(table, next)
+                    .is_some()
+            })
+            && table.cells.first().is_some_and(|cell| {
+                self.stored_cut_closes_declared_opening_frame(cell, table, styles, end_cut[0])
+                    || (paragraphs.get(para_index + 1).is_some_and(|next| {
+                        crate::renderer::float_placement::stored_single_cell_closing_frame_height(
+                            &paragraphs[para_index],
+                            next,
+                            table,
+                            self.dpi,
+                        )
+                        .is_some()
+                    }) && self
+                        .cell_unit_opens_stored_page_frame(cell, table, styles, end_cut[0]))
+            });
+        // 스캔이 수용한 원본 첫 상자는 같은 컷의 정렬·클립·테두리를 소유한다.
+        // 그 뒤 일반 쪽 하단 고정으로 상자를 늘리면 각주 영역까지 다시 침범한다.
+        center_pinned_single_cell |= owns_declared_opening_frame;
+        if single_cell_page_fragment
+            && row_count == 1
+            && !owns_declared_opening_frame
+            && !(end_row_owns_stored_frame && end_row_height_override.is_some())
+            && end_cut.iter().any(|&unit| unit > 0)
+        {
+            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
+            let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+                table,
+                self.column_flow_bottom(col_area),
+                self.dpi,
+            );
+            let source_content_height = table.cells.first().and_then(|cell| {
+                let padding = cell.effective_padding(&table.padding);
+                (is_continuation
+                    && start_cut.first().is_some_and(|&cut| cut > 0)
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && !self.profile.get().session_edited()
+                    && !cell.dirty_flag
+                    && cell.vertical_align == crate::model::table::VerticalAlign::Top
+                    && i64::from(cell.height) <= i64::from(padding.top) + i64::from(padding.bottom)
+                    && cell.paragraphs.iter().all(|p| {
+                        p.controls.is_empty()
+                            && !p.stored_text_partition_is_dirty()
+                            && !p.cell_format_vpos_dirty
+                            && !crate::renderer::para_has_no_stored_line_segs(p)
+                    }))
+                // 원본 높이에 패딩만 있는 칸은 후속 글줄의 끝이 조각을 닫는다.
+                // 칸 전체의 아래 패딩은 맨 마지막 조각에서 소비한다.
+                .then(|| row_heights[0] - hwpunit_to_px(i32::from(padding.bottom), self.dpi))
+                .filter(|&height| height > 0.0)
+            });
+            let pinned_height = (box_bottom - y_start)
+                .max(0.0)
+                .min(source_content_height.unwrap_or(f64::INFINITY));
+            // 호환성 투영은 떠 있는 그림의 세로 묶음을 독립적인 인라인 개체로 바꿀 수 있다.
+            // 그 합성 줄 지오메트리는 저장된 전쪽 프레임이 아니다(issue2004 5쪽: PDF 끝은 1023px이 아닌 약 931px).
+            // 1×1 표 모양만으로 프레임 소유를 추정하지 않고 같은 컷의 줄 출처를 소비한다.
+            let projected_content = table.cells.first().is_some_and(|cell| {
+                self.cell_cut_has_projected_lines(
+                    cell,
+                    table,
+                    styles,
+                    start_cut.first().copied().unwrap_or(0),
+                    end_cut.first().copied().unwrap_or(0),
+                )
+            });
+            // [#6923] 쪽 **중간**에서 시작하는 비끝 조각도, 칸 내용이 상자 상단에 붙는
+            // (`valign=Top`) 형상이면 상자를 쪽이 정한다 — 늘려도 내용이 움직이지 않는다.
+            // 148738070 1쪽(감싼 1×1 표, 표 상단 338.4)은 정본 상자 하단이 1021.9 인데
+            // rhwp 는 내용 끝(1003.5)에서 끊어 18.4px 짧았다. 위 156645214 반례는
+            // `Center` 칸이라 늘리면 내용이 8px 내려가므로 그 갈래는 종전대로 둔다.
+            let content_is_top_anchored = table.cells.first().is_some_and(|cell| {
+                matches!(cell.vertical_align, crate::model::table::VerticalAlign::Top)
+            });
+            // [#7095] 한/글은 분할된 칸의 저장 높이를 **조각 상자 높이의 합**으로 적는다
+            // (1382000 `pi=95`: 칸 h 325144HU = 4335px ↔ 정본 상자 855+891×3+810 = 4338px,
+            // 7062: 700976HU = 9346px ↔ 정본 합 9337px, 차는 PDF 쪽 척도). 저장 높이가 쪽 상자
+            // 하나보다도 작은 칸(1382000 `pi=90`: h 282HU)은 상자를 쪽에 고정할 수 없고, 정본도
+            // 네 조각 모두 내용에 맞춘다(16~19쪽 상자 아래 977·980·970·897). 그런 칸은 쪽 상자로
+            // 늘리지 않는다 — 늘린 상자 안에서 칸 `valign` 을 적용하면 내용이 14~18px 내려간다.
+            // `valign=Top` 칸은 저장 높이가 작아도 정본이 상자를 쪽에 둔다(synam-001 `pi=163`
+            // h 282HU: 20쪽 내용 끝 1032 ↔ 상자 1054) — 위 #6923 갈래는 그대로 둔다.
+            let stored_cell_spans_page_box = table.cells.first().is_some_and(|cell| {
+                // 일반 재조판 줄에는 저장된 전쪽 상자가 없다. 위 정렬만으로
+                // 스캔의 내용 컷을 쪽 하단까지 다시 늘리지 않는다.
+                // [#8688] 저장 높이는 모든 조각 상자의 합이므로, 앞 조각이 이미 쓴 높이를
+                // 더해도 이 쪽 상자를 덮어야 한다. 심결제도 보고서 pi=82(h 966px)는 앞 조각
+                // 124px 뒤 이 쪽 상자 872px를 덮지 못하고, 한/글도 내용 끝(858px)에서 닫는다.
+                let consumed_before = if is_continuation {
+                    let start = start_cut.first().copied().unwrap_or(0);
+                    let units = self.cell_units(cell, table, styles);
+                    let padding = cell.effective_padding(&table.padding);
+                    units[..start.min(units.len())]
+                        .iter()
+                        .map(|unit| unit.height)
+                        .sum::<f64>()
+                        + hwpunit_to_px(i32::from(padding.top), self.dpi)
+                } else {
+                    0.0
+                };
+                (content_is_top_anchored && !self.cell_uses_plain_reflow_units(cell, table))
+                    || hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
+                        >= consumed_before + pinned_height
+            });
+            if stored_cell_spans_page_box && !projected_content {
+                // 내용 행 높이에는 조각 마지막 줄 뒤 줄간격이 들어 있어 상자보다 클 수 있다
+                // (30269 10쪽: 줄 바닥 1010.2 + 줄간격 → 1032.1, 정본 상자 1022.9). 한/글은 그
+                // 줄간격을 그리지 않으므로 상자는 줄이는 쪽으로도 쪽이 정한다. 예산이 같은 상자로
+                // 잘랐으므로 보이는 줄은 상자 안에 있다.
+                // [#7063 레인②] 상자(테두리)만 쪽이 정하고, **내용 높이는 예산이 정한 그대로**
+                // 둔다. 둘을 함께 늘리면 칸 안 중첩 표가 더 큰 `inner_height` 를 보고 다시
+                // 쪼개져 이미 다음 쪽에 배치된 행을 이 쪽에도 그린다(hwpx_sample2.hwp 8쪽:
+                // 9쪽 첫 행 `구 분`·`조회방법` 이 8쪽 1086~1124px 에도 나온다).
+                budget_row_height_0 = Some(row_heights[0]);
+                row_heights[0] = pinned_height;
+                center_pinned_single_cell = true;
+            } else if stored_reset_paint_geometry.is_none() {
+                // 쪽 중간에서 시작하는 비끝 조각은 늘리지는 않되(위 156645214 반례), 같은 이유로
+                // 쪽 상자 아래를 넘기지도 않는다. KTX 25쪽 `pi406` 은 위 바깥 여백을 연 뒤 내용
+                // 행 높이(뒤 줄간격 포함)로 끝나 본문 아래를 2.6px 넘었다 — 정본은 그 자리에
+                // 괘선을 그리지 않고, 줄 위치는 정본과 같은 쪽 경계에 있다.
+                row_heights[0] = row_heights[0].min(pinned_height);
+            }
+        }
+
+        // 저장 위치 재시작의 첫 조각에서 구성한 컷에는 재시작 직전 줄의 끝 줄간격이 포함된다.
+        // 이 값은 논리 흐름 소비량으로 유지하지만, 물리 행·셀 클립과 테두리는 독립적으로 저장된 첫 높이에서 끝난다.
+        // 단일 행 조건이므로 함수 반환값에서 차이를 정확하게 복원할 수 있다.
+        let mut stored_reset_logical_height_delta = 0.0;
+        if let Some(stored_height_hu) =
+            stored_reset_paint_geometry.and_then(|geometry| geometry.first_fragment_height_hu)
+        {
+            if let Some(row_height) = row_heights.first_mut() {
+                let stored_height = hwpunit_to_px(stored_height_hu, self.dpi);
+                let paint_height = (*row_height).min(stored_height);
+                stored_reset_logical_height_delta = (*row_height - paint_height).max(0.0);
+                *row_height = paint_height;
+            }
+        }
+
+        // 저장 컷이 수용한 첫 조각의 원래 닫는 선을 최종 배치 원점에서 대조한다.
+        // 쪽 스캔의 저장 호스트 원점과 실제 배치 원점이 다를 때에도, 컷은 그대로 두고
+        // 선언 상자가 실제 쪽을 닫는 경우에만 끝 줄간격에 해당하는 물리 띠를 복원한다.
+        if end_row_owns_stored_frame
+            && !is_continuation
+            && enclosing_cell_ctx.is_none()
+            && !is_block_split
+            && start_row == 0
+            && start_cut.is_empty()
+            && end_row > 0
+            && end_row <= row_heights.len()
+            && table.caption.is_none()
+            && cell_spacing == 0.0
+            && self.profile.get().hwpx_stored_layout()
+            && !self.profile.get().session_edited()
+            && table.common.height <= i32::MAX as u32
+            && paragraphs.get(para_index).is_some_and(|host| {
+                crate::renderer::float_placement::object_only_saved_table_anchor(host, table)
+            })
+        {
+            let declared_height = hwpunit_to_px(table.common.height as i32, self.dpi);
+            let actual_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+                table,
+                col_area.y + col_area.height,
+                self.dpi,
+            );
+            let band = declared_height - row_heights[..end_row].iter().sum::<f64>();
+            let last = end_row - 1;
+            if (y_start + declared_height - actual_bottom).abs() <= hwpunit_to_px(2, self.dpi)
+                && band > 0.0
+                && self.row_cut_ends_at_original_plain_text_reset(
+                    table, last, start_cut, end_cut, styles,
+                )
+                && band <= self.stored_page_break_closing_advance(table, last, end_cut, styles)
+            {
+                row_heights[last] += band;
+            }
+        }
+
+        if std::env::var_os("RHWP_DIAG_NESTED_FRAME").is_some() {
+            eprintln!("NESTED_FRAME rows={} cols={} range={:?} start={:?} end={:?} block={} start_block={} measured={} resolved={:?} actual={:?} start_override={:?} end_override={:?}", table.row_count, table.col_count, start_row..end_row, start_cut, end_cut, is_block_split, start_cut_is_block, measured_table.is_some(), resolved_row_heights, row_heights, start_row_height_override, end_row_height_override);
+        }
+        PartialCenterFrames {
+            center_saved_spanning_cell,
+            budget_row_height_0,
+            source_row_frames,
+            center_pinned_single_cell,
+            stored_reset_logical_height_delta,
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -9273,336 +9650,38 @@ impl LayoutEngine {
         // 컷 유닛 높이의 합보다 저장 셀 높이가 클 수 있다. 첫 조각 상자는 쪽
         // 하단까지, 마지막 조각은 선언 셀 높이의 잔여분까지 연다. 그래야 두
         // 조각에서 valign 중심과 테두리가 같은 저장 좌표계를 사용한다.
-        let mut center_saved_spanning_cell = None;
-        let header_count = table.leading_header_rows().len();
-        let centered_span = (self.profile.get().hwp5_stored_pagination_layout()
-            && !table.common.treat_as_char
-            && table.repeat_header
-            && header_count > 0
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
-            && matches!(
-                table.common.text_wrap,
-                crate::model::shape::TextWrap::TopAndBottom
-            )
-            && enclosing_cell_ctx.is_none())
-        .then(|| {
-            table.cells.iter().enumerate().find(|(_, cell)| {
-                cell.row as usize == header_count
-                    && cell.row_span > 1
-                    && cell.row as usize + cell.row_span as usize == row_count
-                    && matches!(
-                        cell.vertical_align,
-                        crate::model::table::VerticalAlign::Center
-                    )
-            })
-        })
-        .flatten();
-        if let (Some((cell_idx, cell)), Some(saved_anchor)) = (
-            centered_span,
-            paragraphs
-                .get(para_index)
-                .and_then(|para| para.line_segs.first())
-                .filter(|seg| seg.vertical_pos > 0),
-        ) {
-            let two_fragment_span = (!is_continuation
-                && start_row == 0
-                && end_row > header_count
-                && end_row < row_count
-                && is_block_split
-                && rowspan_block_range(table, end_row - 1) == (header_count, row_count)
-                && !end_cut.is_empty())
-                || (is_continuation
-                    && start_row == header_count
-                    && end_row == row_count
-                    && start_cut_is_block
-                    && rowspan_block_range(table, start_row) == (header_count, row_count)
-                    && !start_cut.is_empty()
-                    && end_cut.is_empty());
-            if two_fragment_span {
-                let units = self.cell_units(cell, table, styles);
-                let (_, _, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
-                let declared = hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi);
-                let content =
-                    units.iter().map(|unit| unit.height).sum::<f64>() + pad_top + pad_bottom;
-                let first_table_y = col_area.y
-                    + hwpunit_to_px(saved_anchor.vertical_pos, self.dpi)
-                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
-                let header_height = resolved_row_heights[..header_count].iter().sum::<f64>();
-                let first_cell_y = first_table_y + header_height;
-                let first_bottom =
-                    crate::renderer::float_placement::single_cell_page_fragment_bottom(
-                        table,
-                        col_area.y + col_area.height,
-                        self.dpi,
-                    );
-                let first_height = first_bottom - first_cell_y;
-                let final_height = declared - first_height;
-                let current = row_heights[header_count..end_row].iter().sum::<f64>();
-                let target = if is_continuation {
-                    final_height
-                } else {
-                    first_height
-                };
-                let extra = target - current;
-                // 끝 조각은 저장 칸 높이에서 앞 조각 상자를 뺀 나머지 그대로다. 이 조각이 처음 여는
-                // 행이 선언 높이를 쓰면 나머지보다 클 수 있어 줄이는 쪽도 맞춘다(#10869).
-                if declared > content + 8.0
-                    && first_height > 0.0
-                    && final_height > 0.0
-                    && (extra > 0.5 || (is_continuation && extra < -0.5))
-                    && row_heights[end_row - 1] + extra > 0.0
-                    && extra <= declared - content + 1.0
-                    && (is_continuation || (first_table_y - y_start).abs() < 1.0)
-                {
-                    row_heights[end_row - 1] += extra;
-                    center_saved_spanning_cell = Some(cell_idx);
-                }
-            }
-        }
-        // 저장 셀 높이가 쪽 조각 상자를 포함하면 시작 위치와 관계없이 프레임이 상자를 소유한다.
-        // 저장 높이가 작은 가운데 정렬 셀은 내용 높이를 유지해 정렬 위치가 바뀌지 않게 한다.
-        // [#7095] 끝 조각 상자는 페이지네이터가 `max(내용, 저장 칸 높이 − 앞 조각 상자 합)` 으로
-        // 정해 `end_row_height_override` 로 넘긴다(7062 10쪽: 정본 상자 874.04). 그 상자도 칸
-        // `valign` 을 조각 내용으로 적용한다 — 정본 10쪽 첫 줄은 상자 위에서 9.8px 아래다.
-        // [#7063 레인②] 상자를 쪽이 정할 때 **내용이 쓸 높이**(예산이 자른 값)를 따로 든다.
-        let mut budget_row_height_0: Option<f64> = None;
-        let source_row_frames = paragraphs
-            .get(para_index)
-            .zip(paragraphs.get(para_index + 1))
-            .and_then(|(host, next)| {
-                self.stored_completed_row_frames(host, next, table, styles, col_area.height)
-                    .or_else(|| {
-                        self.native_single_cell_source_row_frames(host, next, table, styles)
-                    })
-            });
-        let source_row_closing_frame = is_continuation
-            && end_cut.is_empty()
-            && source_row_frames.as_ref().is_some_and(|frame| {
-                start_cut == frame.opening_cut.as_slice()
-                    && end_row_height_override == Some(frame.closing_height)
-            });
-        // 종료 원점으로 입증된 마지막 저장 행은 컷 이후 내용의 정렬 프레임이다.
-        // 페이지네이터가 예약한 같은 물리 높이일 때만 가운데 정렬을 재사용한다.
-        let stored_terminal_frame = enclosing_cell_ctx.is_none()
-            && is_continuation
-            && start_row + 1 == end_row
-            && end_row == row_count
-            && end_cut.is_empty()
-            && start_cut.iter().any(|&cut| cut > 0)
-            && !self.profile.get().session_edited()
-            && self.profile.get().hwpx_stored_layout()
-            && paragraphs
-                .get(para_index + 1)
-                .and_then(|next| {
-                    crate::renderer::float_placement::stored_rowbreak_closing_frame_height(
-                        &paragraphs[para_index],
-                        next,
-                        table,
-                        self.dpi,
-                    )
-                })
-                .is_some_and(|height| {
-                    end_row_height_override.is_some_and(|limit| (limit - height).abs() < 0.01)
-                });
-        let mut center_pinned_single_cell = stored_terminal_frame
-            || source_row_closing_frame
-            || (single_cell_page_fragment
-                && row_count == 1
-                && is_continuation
-                && end_cut.is_empty()
-                && end_row_height_override.is_some());
-        let owns_declared_opening_frame = end_row_height_override
-            == Some(hwpunit_to_px(table.common.height as i32, self.dpi))
-            && row_count == 1
-            && !is_continuation
-            && start_cut.is_empty()
-            && end_cut.len() == 1
-            && paragraphs.get(para_index + 1).is_some_and(|next| {
-                crate::renderer::float_placement::stored_two_frame_successor_origin_hu(table, next)
-                    .is_some()
-            })
-            && table.cells.first().is_some_and(|cell| {
-                self.stored_cut_closes_declared_opening_frame(cell, table, styles, end_cut[0])
-                    || (paragraphs.get(para_index + 1).is_some_and(|next| {
-                        crate::renderer::float_placement::stored_single_cell_closing_frame_height(
-                            &paragraphs[para_index],
-                            next,
-                            table,
-                            self.dpi,
-                        )
-                        .is_some()
-                    }) && self
-                        .cell_unit_opens_stored_page_frame(cell, table, styles, end_cut[0]))
-            });
-        // 스캔이 수용한 원본 첫 상자는 같은 컷의 정렬·클립·테두리를 소유한다.
-        // 그 뒤 일반 쪽 하단 고정으로 상자를 늘리면 각주 영역까지 다시 침범한다.
-        center_pinned_single_cell |= owns_declared_opening_frame;
-        if single_cell_page_fragment
-            && row_count == 1
-            && !owns_declared_opening_frame
-            && !(end_row_owns_stored_frame && end_row_height_override.is_some())
-            && end_cut.iter().any(|&unit| unit > 0)
-        {
-            // [#8688] 쪽 나누기는 각주 영역을 뺀 높이로 이 조각을 잘랐다. 상자도 같은 끝에 둔다.
-            let box_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
-                table,
-                self.column_flow_bottom(col_area),
-                self.dpi,
-            );
-            let source_content_height = table.cells.first().and_then(|cell| {
-                let padding = cell.effective_padding(&table.padding);
-                (is_continuation
-                    && start_cut.first().is_some_and(|&cut| cut > 0)
-                    && self.profile.get().hwp5_stored_pagination_layout()
-                    && !self.profile.get().session_edited()
-                    && !cell.dirty_flag
-                    && cell.vertical_align == crate::model::table::VerticalAlign::Top
-                    && i64::from(cell.height) <= i64::from(padding.top) + i64::from(padding.bottom)
-                    && cell.paragraphs.iter().all(|p| {
-                        p.controls.is_empty()
-                            && !p.stored_text_partition_is_dirty()
-                            && !p.cell_format_vpos_dirty
-                            && !crate::renderer::para_has_no_stored_line_segs(p)
-                    }))
-                // 원본 높이에 패딩만 있는 칸은 후속 글줄의 끝이 조각을 닫는다.
-                // 칸 전체의 아래 패딩은 맨 마지막 조각에서 소비한다.
-                .then(|| row_heights[0] - hwpunit_to_px(i32::from(padding.bottom), self.dpi))
-                .filter(|&height| height > 0.0)
-            });
-            let pinned_height = (box_bottom - y_start)
-                .max(0.0)
-                .min(source_content_height.unwrap_or(f64::INFINITY));
-            // 호환성 투영은 떠 있는 그림의 세로 묶음을 독립적인 인라인 개체로 바꿀 수 있다.
-            // 그 합성 줄 지오메트리는 저장된 전쪽 프레임이 아니다(issue2004 5쪽: PDF 끝은 1023px이 아닌 약 931px).
-            // 1×1 표 모양만으로 프레임 소유를 추정하지 않고 같은 컷의 줄 출처를 소비한다.
-            let projected_content = table.cells.first().is_some_and(|cell| {
-                self.cell_cut_has_projected_lines(
-                    cell,
-                    table,
-                    styles,
-                    start_cut.first().copied().unwrap_or(0),
-                    end_cut.first().copied().unwrap_or(0),
-                )
-            });
-            // [#6923] 쪽 **중간**에서 시작하는 비끝 조각도, 칸 내용이 상자 상단에 붙는
-            // (`valign=Top`) 형상이면 상자를 쪽이 정한다 — 늘려도 내용이 움직이지 않는다.
-            // 148738070 1쪽(감싼 1×1 표, 표 상단 338.4)은 정본 상자 하단이 1021.9 인데
-            // rhwp 는 내용 끝(1003.5)에서 끊어 18.4px 짧았다. 위 156645214 반례는
-            // `Center` 칸이라 늘리면 내용이 8px 내려가므로 그 갈래는 종전대로 둔다.
-            let content_is_top_anchored = table.cells.first().is_some_and(|cell| {
-                matches!(cell.vertical_align, crate::model::table::VerticalAlign::Top)
-            });
-            // [#7095] 한/글은 분할된 칸의 저장 높이를 **조각 상자 높이의 합**으로 적는다
-            // (1382000 `pi=95`: 칸 h 325144HU = 4335px ↔ 정본 상자 855+891×3+810 = 4338px,
-            // 7062: 700976HU = 9346px ↔ 정본 합 9337px, 차는 PDF 쪽 척도). 저장 높이가 쪽 상자
-            // 하나보다도 작은 칸(1382000 `pi=90`: h 282HU)은 상자를 쪽에 고정할 수 없고, 정본도
-            // 네 조각 모두 내용에 맞춘다(16~19쪽 상자 아래 977·980·970·897). 그런 칸은 쪽 상자로
-            // 늘리지 않는다 — 늘린 상자 안에서 칸 `valign` 을 적용하면 내용이 14~18px 내려간다.
-            // `valign=Top` 칸은 저장 높이가 작아도 정본이 상자를 쪽에 둔다(synam-001 `pi=163`
-            // h 282HU: 20쪽 내용 끝 1032 ↔ 상자 1054) — 위 #6923 갈래는 그대로 둔다.
-            let stored_cell_spans_page_box = table.cells.first().is_some_and(|cell| {
-                // 일반 재조판 줄에는 저장된 전쪽 상자가 없다. 위 정렬만으로
-                // 스캔의 내용 컷을 쪽 하단까지 다시 늘리지 않는다.
-                // [#8688] 저장 높이는 모든 조각 상자의 합이므로, 앞 조각이 이미 쓴 높이를
-                // 더해도 이 쪽 상자를 덮어야 한다. 심결제도 보고서 pi=82(h 966px)는 앞 조각
-                // 124px 뒤 이 쪽 상자 872px를 덮지 못하고, 한/글도 내용 끝(858px)에서 닫는다.
-                let consumed_before = if is_continuation {
-                    let start = start_cut.first().copied().unwrap_or(0);
-                    let units = self.cell_units(cell, table, styles);
-                    let padding = cell.effective_padding(&table.padding);
-                    units[..start.min(units.len())]
-                        .iter()
-                        .map(|unit| unit.height)
-                        .sum::<f64>()
-                        + hwpunit_to_px(i32::from(padding.top), self.dpi)
-                } else {
-                    0.0
-                };
-                (content_is_top_anchored && !self.cell_uses_plain_reflow_units(cell, table))
-                    || hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
-                        >= consumed_before + pinned_height
-            });
-            if stored_cell_spans_page_box && !projected_content {
-                // 내용 행 높이에는 조각 마지막 줄 뒤 줄간격이 들어 있어 상자보다 클 수 있다
-                // (30269 10쪽: 줄 바닥 1010.2 + 줄간격 → 1032.1, 정본 상자 1022.9). 한/글은 그
-                // 줄간격을 그리지 않으므로 상자는 줄이는 쪽으로도 쪽이 정한다. 예산이 같은 상자로
-                // 잘랐으므로 보이는 줄은 상자 안에 있다.
-                // [#7063 레인②] 상자(테두리)만 쪽이 정하고, **내용 높이는 예산이 정한 그대로**
-                // 둔다. 둘을 함께 늘리면 칸 안 중첩 표가 더 큰 `inner_height` 를 보고 다시
-                // 쪼개져 이미 다음 쪽에 배치된 행을 이 쪽에도 그린다(hwpx_sample2.hwp 8쪽:
-                // 9쪽 첫 행 `구 분`·`조회방법` 이 8쪽 1086~1124px 에도 나온다).
-                budget_row_height_0 = Some(row_heights[0]);
-                row_heights[0] = pinned_height;
-                center_pinned_single_cell = true;
-            } else if stored_reset_paint_geometry.is_none() {
-                // 쪽 중간에서 시작하는 비끝 조각은 늘리지는 않되(위 156645214 반례), 같은 이유로
-                // 쪽 상자 아래를 넘기지도 않는다. KTX 25쪽 `pi406` 은 위 바깥 여백을 연 뒤 내용
-                // 행 높이(뒤 줄간격 포함)로 끝나 본문 아래를 2.6px 넘었다 — 정본은 그 자리에
-                // 괘선을 그리지 않고, 줄 위치는 정본과 같은 쪽 경계에 있다.
-                row_heights[0] = row_heights[0].min(pinned_height);
-            }
-        }
-
-        // 저장 위치 재시작의 첫 조각에서 구성한 컷에는 재시작 직전 줄의 끝 줄간격이 포함된다.
-        // 이 값은 논리 흐름 소비량으로 유지하지만, 물리 행·셀 클립과 테두리는 독립적으로 저장된 첫 높이에서 끝난다.
-        // 단일 행 조건이므로 함수 반환값에서 차이를 정확하게 복원할 수 있다.
-        let mut stored_reset_logical_height_delta = 0.0;
-        if let Some(stored_height_hu) =
-            stored_reset_paint_geometry.and_then(|geometry| geometry.first_fragment_height_hu)
-        {
-            if let Some(row_height) = row_heights.first_mut() {
-                let stored_height = hwpunit_to_px(stored_height_hu, self.dpi);
-                let paint_height = (*row_height).min(stored_height);
-                stored_reset_logical_height_delta = (*row_height - paint_height).max(0.0);
-                *row_height = paint_height;
-            }
-        }
-
-        // 저장 컷이 수용한 첫 조각의 원래 닫는 선을 최종 배치 원점에서 대조한다.
-        // 쪽 스캔의 저장 호스트 원점과 실제 배치 원점이 다를 때에도, 컷은 그대로 두고
-        // 선언 상자가 실제 쪽을 닫는 경우에만 끝 줄간격에 해당하는 물리 띠를 복원한다.
-        if end_row_owns_stored_frame
-            && !is_continuation
-            && enclosing_cell_ctx.is_none()
-            && !is_block_split
-            && start_row == 0
-            && start_cut.is_empty()
-            && end_row > 0
-            && end_row <= row_heights.len()
-            && table.caption.is_none()
-            && cell_spacing == 0.0
-            && self.profile.get().hwpx_stored_layout()
-            && !self.profile.get().session_edited()
-            && table.common.height <= i32::MAX as u32
-            && paragraphs.get(para_index).is_some_and(|host| {
-                crate::renderer::float_placement::object_only_saved_table_anchor(host, table)
-            })
-        {
-            let declared_height = hwpunit_to_px(table.common.height as i32, self.dpi);
-            let actual_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
-                table,
-                col_area.y + col_area.height,
-                self.dpi,
-            );
-            let band = declared_height - row_heights[..end_row].iter().sum::<f64>();
-            let last = end_row - 1;
-            if (y_start + declared_height - actual_bottom).abs() <= hwpunit_to_px(2, self.dpi)
-                && band > 0.0
-                && self.row_cut_ends_at_original_plain_text_reset(
-                    table, last, start_cut, end_cut, styles,
-                )
-                && band <= self.stored_page_break_closing_advance(table, last, end_cut, styles)
-            {
-                row_heights[last] += band;
-            }
-        }
-
-        if std::env::var_os("RHWP_DIAG_NESTED_FRAME").is_some() {
-            eprintln!("NESTED_FRAME rows={} cols={} range={:?} start={:?} end={:?} block={} start_block={} measured={} resolved={:?} actual={:?} start_override={:?} end_override={:?}", table.row_count, table.col_count, start_row..end_row, start_cut, end_cut, is_block_split, start_cut_is_block, measured_table.is_some(), resolved_row_heights, row_heights, start_row_height_override, end_row_height_override);
-        }
+        let PartialCenterFrames {
+            center_saved_spanning_cell,
+            budget_row_height_0,
+            source_row_frames,
+            center_pinned_single_cell,
+            stored_reset_logical_height_delta,
+        } = self.resolve_partial_center_frames(
+            table,
+            styles,
+            measured_table,
+            enclosing_cell_ctx,
+            col_area,
+            y_start,
+            is_continuation,
+            is_block_split,
+            start_cut_is_block,
+            start_cut,
+            end_cut,
+            start_row,
+            end_row,
+            end_row_height_override,
+            row_count,
+            &mut row_heights,
+            &resolved_row_heights,
+            paragraphs,
+            para_index,
+            single_cell_page_fragment,
+            stored_reset_paint_geometry,
+            end_row_owns_stored_frame,
+            start_row_height_override,
+            cell_spacing,
+        );
         // ── 3. 누적 위치 계산 ──
         let mut col_x = vec![cell_spacing; col_count + 1];
         for i in 0..col_count {
