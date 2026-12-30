@@ -1,9 +1,12 @@
 //! 관계형·고정형 회귀 — 5G 주파수 공급 보도자료의 첫 쪽 표 경계와 기호 뒤 줄바꿈
-//! 주석 갱신 2026-12-31 05:48:53 KST (Asia/Seoul). 직전 수정 b447c5f278 (2026-12-18 21:36:29 KST).
-//! c28c1d7b6e, samples/docs1169/spectrum.hwp, 한컴 2024 Print pdf/docs1169/spectrum-2024.pdf.
-//! visual_sweep.py --silhouette-only --compat 2024 --dpi 96, 보정 전 2px 실루엣 Native / fresh WASM.
-//! 총 5쪽, 1쪽 99.96/99.95%, 2쪽 99.82/99.82%, 4쪽 99.86/99.86%, 전쪽 최저 99.82/99.82%.
-//! mydocs/pr/assets/integration_11148_11193_20261230/extra/spectrum/ 아래 경로별 TSV와 대조 이미지.
+//! 주석 갱신 2026-12-31 01:54 KST. 직전 파일 변경은 2026-12-18T21:36:29+09:00의 b447c5f278이다.
+//! 2026-12-30~31 코드 792070911e, visual_sweep.py --silhouette-only --compat 2024, 96 DPI,
+//! 보정 전 2px 실루엣(silhouette_raw_match_percent), Native / fresh WASM 순서다.
+//! 기준 pdf/docs1169/spectrum-2024.pdf(한글 2024 13.0.0.4225 Print).
+//! 1쪽 99.87% / 99.88%, 전체 5쪽 최저 96.64%(3쪽) / 96.42%(3쪽).
+//! 3쪽은 인쇄 서버에 HCI Poppy 가 없어 셋째 줄의 줄바꿈이 다르다. 그 글꼴로 인쇄한
+//! spectrum-2024-build564.pdf 와는 같은 쪽이 99.86%(Native)다.
+//! 증거 mydocs/pr/assets/docs1251/{native,wasm}/ 의 TSV 와 PNG.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
