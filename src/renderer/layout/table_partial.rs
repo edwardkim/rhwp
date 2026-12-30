@@ -1278,39 +1278,17 @@ impl LayoutEngine {
             (x, para_y_before_compose)
         };
 
-        let font_size_px = hwpunit_to_px(eq.font_size as i32, self.dpi);
-        let super::super::equation::PaintParts {
-            layout_box,
-            color_str,
-            svg_content,
-        } = super::super::equation::paint_parts(eq, self.dpi);
-
-        let eq_node = RenderNode::new(
-            tree.next_id(),
-            RenderNodeType::Equation(EquationNode {
-                svg_content,
-                layout_box,
-                color_str,
-                color: eq.color,
-                font_size: font_size_px,
-                script: eq.script.clone(),
-                section_index: Some(section_index),
-                para_index: Some(para_index),
-                control_index: Some(ctrl_idx),
-                cell_index: Some(cell_idx),
-                cell_para_index: Some(cp_idx),
-                note_ref: None,
-            }),
-            BoundingBox::new(
-                crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                    .content_origin_x(eq_x, self.dpi),
-                eq_y,
-                hwpunit_to_px(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp,
-                    self.dpi,
-                ),
-                eq_h,
-            ),
+        let eq_node = self.build_cell_equation_node(
+            tree,
+            eq,
+            eq_x,
+            eq_y,
+            eq_h,
+            section_index,
+            Some(para_index),
+            ctrl_idx,
+            cell_idx,
+            cp_idx,
         );
         cell_node.children.push(eq_node);
     }
