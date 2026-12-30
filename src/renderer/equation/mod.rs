@@ -589,6 +589,10 @@ pub(crate) fn layout_for_paint(
             &mut result,
             super::hwpunit_to_px(equation.common.width as i32, dpi),
         );
+        legacy_coordinate_plane::project_implicit_fraction_heights(
+            &mut result,
+            super::hwpunit_to_px(equation.common.height as i32, dpi),
+        );
         return result;
     }
     // 줄이 저장 선언 상자를 그대로 쓰는 옛 분수식은 표시도 그 폭을 채운다.
