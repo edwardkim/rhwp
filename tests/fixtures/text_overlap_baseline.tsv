@@ -254,3 +254,6 @@ docs1252/industrial-activity-201103.hwp	2
 docs862/refugee-adjustment-program-manual.hwp	128
 # 문서 #835 새 표본(113쪽, 한/글 2020 Print 기준) 46쪽: 표 뒤 주석 줄이 표 마지막 행과 겹치게 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 두 개라 2건).
 docs835/mid-sized-enterprise-traits.hwp	2
+# 문서 #644 새 표본(한/글 2020 Print 기준) 11쪽: 그림 3-4 흐름도에 같은 글상자가 두 벌 겹쳐 저장되어 있다.
+# 인쇄본도 흰 바탕의 위 글상자만 보이며, 가려진 아래 글상자의 글자가 14건으로 세어진다.
+docs644/flood-control-plan-chapter3.hwp	14
