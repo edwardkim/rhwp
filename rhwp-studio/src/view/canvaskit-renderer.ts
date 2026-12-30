@@ -5028,6 +5028,15 @@ export class CanvasKitLayerRenderer {
 
   private preparedLocalFamily(family: string, style?: LayerTextStyle): CanvasKitLocalTypeface | null {
     const candidates = this.preparedLocalTypefaces(family, style);
+    // 브라우저에서 계열명 하나에 일반·굵은 face가 함께 있으면 이름만으로는
+    // 확정되지 않는다. 다음 대체 계열로 넘기기 전에 준비된 원본의 스타일을 확인한다.
+    if (!hasHostFontProvider()) {
+      const key = normalizedFontFamily(family);
+      return closestLocalFontStyle(candidates[0] ?? null,
+        [...this.localTypefaces.values()].filter(candidate =>
+          candidate.record?.aliases.some(alias => normalizedFontFamily(alias) === key)),
+        style?.bold === true, style?.italic === true);
+    }
     if (candidates.length === 0) return null;
     return candidates.length === 1 ? candidates[0] : { ...candidates[0],
       paragraphTypefaces: candidates.map(candidate => candidate.typeface) };
@@ -5050,13 +5059,7 @@ export class CanvasKitLayerRenderer {
     }
     const key = normalizedFontFamily(fontFamily);
     if (!key) return null;
-    let local = this.preparedLocalFamily(primaryFontFamily(fontFamily), style);
-    if (!hasHostFontProvider()) {
-      local = closestLocalFontStyle(local,
-        [...this.localTypefaces.values()].filter(candidate =>
-          candidate.record?.aliases.some(alias => normalizedFontFamily(alias) === key)),
-        style?.bold === true, style?.italic === true);
-    }
+    const local = this.preparedLocalFamily(primaryFontFamily(fontFamily), style);
     const bundled = this.findBundledTypeface(key, style);
     if (key === normalizedFontFamily(OLD_HANGUL_FONT_FAMILY)) {
       return [this.oldHangulTypeface, local, bundled]
