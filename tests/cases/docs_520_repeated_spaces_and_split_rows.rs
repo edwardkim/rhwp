@@ -361,10 +361,14 @@ fn docs_165_patterned_charts_keep_device_pens() {
         .expect("3쪽");
     let mut images = Vec::new();
     converted_images(&tree.root, &mut images);
-    images.retain(|(_, svg)| svg.contains("data-rhwp-print-wmf-pen"));
-    assert!(!images.is_empty(), "차트가 장치 좌표로 옮겨지지 않았다");
+    images.retain(|(_, svg)| svg.contains("data-rhwp-wmf-pattern-bpp"));
+    assert!(!images.is_empty(), "단색 브러시가 든 차트가 없다");
     let mut boxes = 0;
     for (_, svg) in images {
+        assert!(
+            svg.contains("data-rhwp-print-wmf-pen"),
+            "단색 브러시가 든 차트가 장치 좌표로 옮겨지지 않았다"
+        );
         let xml = roxmltree::Document::parse(svg).expect("SVG");
         for marker in xml
             .descendants()
