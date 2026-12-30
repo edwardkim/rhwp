@@ -1,0 +1,7 @@
+case	backend	expected	archived_min	archived_pages	base_min	base_pages	final_min	final_pages	changed_png	changed_rgb	changed_score	below98_base	below98_final	below_base	above_base	below_archive	below_author	verified_pairs
+docs848	native	74	98.84	7	98.84	7	98.84	7									1,48,66	74
+docs848	wasm	74	98.86	7	98.86	7	98.86	7									1,18,48,50	74
+giant	native	48	98.25	39	98.25	39	99.54	16	39	39	39				39			48
+giant	wasm	48	98.25	39	98.25	39	99.55	16	39	39	39				39			48
+i9618	native	4	98.12	4	98.17	4	98.17	4									4	4
+i9618	wasm	4	98.36	4	98.12	4	98.12	4								4	4	4
