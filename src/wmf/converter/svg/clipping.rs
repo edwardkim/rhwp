@@ -238,13 +238,15 @@ pub(super) fn visible_element_maxima(
     {
         return (None, None);
     }
-    let x = element_max_x(node);
-    let y = element_max_y(node);
     let clip = node
         .shared_clip_reference()
         .and_then(|reference| reference.strip_prefix("url(#"))
         .and_then(|reference| reference.strip_suffix(')'))
         .and_then(|id| clips.get(id));
+    // 클립을 바깥 묶음에 건 요소는 안쪽 요소 자신의 자리로 잰다.
+    let node = node.clipped_element();
+    let x = element_max_x(node);
+    let y = element_max_y(node);
     let Some(clip) = clip else {
         return (x, y);
     };

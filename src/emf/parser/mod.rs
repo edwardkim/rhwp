@@ -54,6 +54,7 @@ const RT_POLYLINE16: u32 = 0x00000057;
 /// [#6577] 패스 기반 EMF 의 주 구성 레코드 — 종전에는 `Unknown` 으로 버려졌다.
 const RT_POLYBEZIER_TO16: u32 = 0x00000058;
 const RT_POLYLINE_TO16: u32 = 0x00000059;
+const RT_POLY_POLYLINE16: u32 = 0x0000005A;
 const RT_POLY_POLYGON16: u32 = 0x0000005B;
 // 패스 (단계 12)
 const RT_BEGIN_PATH: u32 = 0x0000003B;
@@ -151,6 +152,7 @@ fn is_paintable(record: &Record) -> bool {
             | Record::LineTo(_)
             | Record::Polyline16 { .. }
             | Record::Polygon16 { .. }
+            | Record::PolyPolyline16 { .. }
             | Record::PolyBezier16 { .. }
             | Record::PolylineTo16 { .. }
             | Record::PolyBezierTo16 { .. }
@@ -381,6 +383,11 @@ fn dispatch(record_type: u32, c: &mut Cursor<'_>, payload_len: usize) -> Result<
         RT_POLYGON16 => {
             let (bounds, points) = drawing::parse_points16(c)?;
             Record::Polygon16 { bounds, points }
+        }
+        // 두 레코드는 배치가 같고, 다각형은 윤곽을 닫고 채운다(MS-EMF 2.3.5.29, 2.3.5.31).
+        RT_POLY_POLYLINE16 => {
+            let (bounds, polylines) = drawing::parse_poly_polygon16(c)?;
+            Record::PolyPolyline16 { bounds, polylines }
         }
         RT_POLY_POLYGON16 => {
             let (bounds, polygons) = drawing::parse_poly_polygon16(c)?;
