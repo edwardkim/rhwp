@@ -151,6 +151,94 @@ impl ParagraphFloatPlacement {
         })
     }
 
+    /// 저장 줄이 앞 글줄 → 표 → 뒤 글줄 순서를 증언하는 통째 표의 계획.
+    ///
+    /// 한/글은 자리차지 표의 제어문자가 든 줄을 표 아래로 보내고 그 앞 줄은 제자리에 둔다.
+    /// 앞 줄의 끝과 제어문자 줄의 저장 위치 사이가 표의 바깥 상자와 정확히 같을 때만 받는다
+    /// (문서 #633 168쪽: 19570 - 1352 - (900 + 452) = 16866 = 16584 + 282).
+    pub(crate) fn from_split_stored_host(
+        para: &Paragraph,
+        table: &Table,
+        control_index: usize,
+        text_origin: f64,
+        measured_height: f64,
+        dpi: f64,
+    ) -> Option<Self> {
+        use crate::model::{control::Control, paragraph::LineSeg};
+        /// 저장 좌표를 px 로 옮기며 생기는 반올림 몫(HWPUNIT).
+        const ROUNDING_HU: i64 = 2;
+        if !matches!(para.controls.as_slice(), [Control::Table(_)])
+            || !is_para_topbottom_float(&table.common)
+            || table.common.vert_align != VertAlign::Top
+            || signed_hwpunit(table.common.vertical_offset) != 0
+            || table.common.allow_overlap
+            || table.caption.is_some()
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || !text_origin.is_finite()
+            || !measured_height.is_finite()
+            || !dpi.is_finite()
+            || dpi <= 0.0
+            || !para
+                .text
+                .chars()
+                .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{FFFC}')
+            || para.line_segs.iter().any(|line| {
+                line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                    || line.line_height <= 0
+                    || line.line_spacing < 0
+            })
+        {
+            return None;
+        }
+        let prefix_lines = crate::renderer::layout::control_line_seg_index(para, control_index)
+            .filter(|&line| line > 0)?;
+        let vpos = |index: usize| {
+            para.line_segs.get(index).map(|line| {
+                i64::from(super::ladder_vpos(para, index, line.vertical_pos))
+            })
+        };
+        let first = vpos(0)?;
+        // 앞 줄과 뒤 줄은 각각 이어져 있고 표 상자만큼의 간격은 제어문자 줄 앞에 하나만 있다.
+        let outer_box = i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        for index in 1..para.line_segs.len() {
+            let previous = para.line_segs.get(index - 1)?;
+            let start = vpos(index - 1)? + i64::from(previous.line_spacing);
+            let gap = if index == prefix_lines { outer_box } else { 0 };
+            let next = vpos(index)?;
+            // 제어문자를 다음 줄로 보낸 줄은 그 문자의 크기를 줄 높이에 남기지만(900 → 1100),
+            // 뒤 줄은 남은 글자의 높이에서 이어진다.
+            let continues = |height: i32| {
+                (next - start - i64::from(height) - gap).abs() <= ROUNDING_HU
+            };
+            if !(continues(previous.line_height)
+                || index == prefix_lines && continues(previous.text_height))
+            {
+                return None;
+            }
+        }
+        // 저장 간격은 선언 상자를 증언한다. 실측 높이가 다르면 저장 순서도 근거가 아니다.
+        if (measured_height * 7200.0 / dpi - f64::from(table.common.height)).abs()
+            > ROUNDING_HU as f64
+        {
+            return None;
+        }
+        let px = |value: i64| value as f64 * dpi / 7200.0;
+        let anchor_y = text_origin + px(vpos(prefix_lines)? - first - outer_box);
+        let table_top = anchor_y + px(i64::from(table.outer_margin_top));
+        Some(Self {
+            flow: ParagraphFloatFlow::SplitHost { prefix_lines },
+            anchor_y,
+            stored_host_origin: Some(text_origin),
+            stored_successor_line_origin: None,
+            table_left: None,
+            table_top,
+            occupied_bottom: anchor_y + px(outer_box),
+        })
+    }
+
     /// 앵커 줄 아래에서 시작하는 표의 앞·뒤 글줄 계획.
     ///
     /// 한/글 Print(#10183, 결재문서본문 36414662 둘째 문단): 8줄 문단의 다섯째 줄 머리에
