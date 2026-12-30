@@ -1,0 +1,64 @@
+{
+  "key": "base-body",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "9c473b535e9fe5f20c80c06b5271c3eb75734af70b32322edbd7c0ea154d115b",
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 49.02152
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false
+  },
+  "provenance": {
+    "comparison_profile": "print",
+    "raster_backend": "native-skia",
+    "hwp": {
+      "name": "base-body.hwpx",
+      "sha256": "6552f5ea877e116c63131efbb8b2afae7a8ce7d760d97a5ea59e33cc78c333f9"
+    },
+    "pdf": {
+      "name": "base-body-hwpx-2020.pdf",
+      "sha256": "5e76a001f676ab5b2df572f9e2d0a7fe9ab4ebf5a1eb507f77de7e0aab8d25cd"
+    },
+    "rhwp_binary": {
+      "name": "devel",
+      "sha256": "b7281b00a3f6690311edb71ce1ebefe3a0ef6bfa63d9b05b5bb45deb06a18779",
+      "build_head": "c0fc8c6cfe80fc2fa6aa626717eed815ebd336ce"
+    },
+    "sweep_script_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b"
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "pdf_png": "hancom/base-body/pdf-001.png",
+      "rhwp_sha256": "093878f694b0450585920346a76ce648d6003bc1df3f41370ad0d3775424ec7d",
+      "rhwp_png": "native/base-body/rhwp_001.png"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "ae938c56e2cab4d3e3900494144b567bca627f5b21bd24b54f9854328dd21090",
+      "pdf_png": "hancom/base-body/pdf-002.png",
+      "rhwp_sha256": "6c10a9ae614a22b0fa16195af3d1a13e0e5a09ff8208b6154a06eea0b212b465",
+      "rhwp_png": "native/base-body/rhwp_002.png"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "key": "105-edited-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "fbab67d21a7260434fc006d7a5f7807b1100534092b8f844fc7e855150ff58b2",
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "comparison_profile": "print",
+    "raster_backend": "native-skia",
+    "hwp": {
+      "name": "105-edited-no-phantom.hwpx",
+      "sha256": "72823e3b3bd4c69e21e8b856551180b5f30a14ca0f3f446eb6ac7e0a39adcadd"
+    },
+    "pdf": {
+      "name": "105-edited-no-phantom-hwpx-2020.pdf",
+      "sha256": "d351ee6e6662da4c04af0825631a119b4a94ff11876d19500aa278329c0862d6"
+    },
+    "rhwp_binary": {
+      "name": "devel",
+      "sha256": "b7281b00a3f6690311edb71ce1ebefe3a0ef6bfa63d9b05b5bb45deb06a18779",
+      "build_head": "c0fc8c6cfe80fc2fa6aa626717eed815ebd336ce"
+    },
+    "sweep_script_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b"
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "rhwp_sha256": "093878f694b0450585920346a76ce648d6003bc1df3f41370ad0d3775424ec7d"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "74f2ac0094f969a65a2103c7254de5eab0b6ecfdb3ce08861e95fe804e2bdf71",
+      "rhwp_sha256": "ac426b2a4185a48ae2c94c74a3693b9222e4273a2f6b3ba144fd2f9d18a29452"
+    }
+  ]
+}
