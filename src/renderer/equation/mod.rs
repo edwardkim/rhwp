@@ -646,13 +646,32 @@ pub(crate) fn layout_for_paint(
         }
         return result;
     }
+    let top_level = match ast.ungrouped() {
+        ast::EqNode::Row(items) => items.as_slice(),
+        node => std::slice::from_ref(node),
+    };
+    // 한컴은 여러 줄의 CASES가 저장된 폭과 높이를 모두 벗어나면
+    // 줄의 예약 상자는 유지하고 수식은 상자의 위쪽 원점부터 그린다.
+    // 이전 상자의 기준선에 투영하면 첫 행의 위첨자가 본문 위에서 잘린다.
+    if scale == 1.0
+        && equation.uses_hyhwpeq_font()
+        && !uses_legacy_hft_metrics(equation)
+        && equation.common.treat_as_char
+        && !equation.common.size_protect
+        && equation.common.width > 0
+        && equation.common.height > 0
+        && super::px_to_hwpunit(result.width, dpi).max(0) as u32 > equation.common.width
+        && super::px_to_hwpunit(result.height, dpi).max(0) as u32 > equation.common.height
+        && top_level
+            .iter()
+            .any(|node| matches!(node.ungrouped(), ast::EqNode::Cases { rows } if rows.len() > 1))
+    {
+        return result;
+    }
     // FROM/TO limit notation can retain an operator-only saved HWP frame.
     // Hancom paints the two-limit expression from the natural frame origin
     // even when its upper/lower limits exceed that nominal inline box.
-    let first = match ast.ungrouped() {
-        ast::EqNode::Row(items) => items.first().map(ast::EqNode::ungrouped),
-        node => Some(node),
-    };
+    let first = top_level.first().map(ast::EqNode::ungrouped);
     if equation.uses_hyhwpeq_font()
         && equation.common.treat_as_char
         && !equation.common.size_protect

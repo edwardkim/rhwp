@@ -43,6 +43,54 @@ fn hwpunit_to_px(hu: u32) -> f64 {
     hu as f64 / 7200.0 * 96.0
 }
 
+/// #505의 재현본은 네 식에 원래 한 문단의 수식 상자를 복사한다.
+/// 한컴 Print는 이 상자보다 큰 CASES도 식의 시작점부터 그린다.
+/// pdf/issue-505-equations-2022.pdf에서 PDFium으로 읽은 첫 글자의 기준선(96 DPI).
+#[test]
+fn issue_505_oversized_cases_keep_the_printed_origin_after_hwpx_export() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+    use rhwp::DocumentCore;
+
+    fn equation_baseline(node: &RenderNode) -> Option<f64> {
+        if let RenderNodeType::Equation(eq) = &node.node_type {
+            return Some(node.bbox.y + eq.layout_box.y + eq.layout_box.baseline);
+        }
+        node.children.iter().find_map(equation_baseline)
+    }
+
+    let mut hwp =
+        DocumentCore::from_bytes(include_bytes!("../samples/issue-505-equations.hwp")).unwrap();
+    let hwpx = DocumentCore::from_bytes(&hwp.export_hwpx_native().unwrap()).unwrap();
+    for doc in [&hwp, &hwpx] {
+        assert_eq!(doc.page_count(), 4);
+        for (page, expected) in (0..).zip([160.62, 170.21, 161.74, 161.74]) {
+            let tree = doc.build_page_render_tree(page).unwrap();
+            let baseline = equation_baseline(&tree.root).expect("수식");
+            assert!(
+                (baseline - expected).abs() <= 1.0,
+                "page {}: {baseline} vs {expected}",
+                page + 1
+            );
+        }
+    }
+
+    // 같은 수식이라도 크기를 보호하면 저장 상자의 기준선을 유지한다.
+    let eq = hwp.document_mut().sections[0].paragraphs[0]
+        .controls
+        .iter_mut()
+        .find_map(|control| match control {
+            rhwp::model::control::Control::Equation(eq) => Some(eq),
+            _ => None,
+        })
+        .unwrap();
+    eq.common.size_protect = true;
+    let protected = DocumentCore::from_bytes(&hwp.export_hwpx_native().unwrap()).unwrap();
+    let tree = protected.build_page_render_tree(0).unwrap();
+    let baseline = equation_baseline(&tree.root).unwrap();
+    // 본문 시작 9920 HU + 저장 높이 2715 HU × 기준선 62%.
+    assert!((baseline - hwpunit_to_px(9920 + 1683)).abs() < 0.1);
+}
+
 #[test]
 fn issue_505_cases_eqalign_height_ratio() {
     let layout = EqLayout::new(FONT_SIZE_PX);
