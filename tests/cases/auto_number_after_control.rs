@@ -221,3 +221,71 @@ fn auto_number_opening_section_keeps_its_placeholder() {
         "구역·단 정의 뒤 자동 번호가 자리표 글자를 잃은 경우: {broken:#?}"
     );
 }
+
+#[test]
+fn only_displayed_numbers_own_a_character_between_real_spaces() {
+    use rhwp::parser::{body_text::parse_paragraph, record::Record, tags};
+
+    for (code, id, text, offsets) in [
+        (
+            0x12_u16,
+            tags::CTRL_AUTO_NUMBER,
+            "앞   뒤",
+            vec![0, 1, 2, 10, 11],
+        ),
+        (0x12, tags::CTRL_NEW_NUMBER, "앞  뒤", vec![0, 1, 10, 11]),
+        (0x15, tags::CTRL_NEW_NUMBER, "앞  뒤", vec![0, 1, 10, 11]),
+    ] {
+        let mut data: Vec<u8> = "앞 ".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        data.extend(code.to_le_bytes());
+        data.extend(id.to_le_bytes());
+        data.extend([0; 8]);
+        data.extend(code.to_le_bytes());
+        data.extend(" 뒤\r".encode_utf16().flat_map(u16::to_le_bytes));
+        let record = |tag_id, level, data: Vec<u8>| Record {
+            tag_id,
+            level,
+            size: data.len() as u32,
+            data,
+        };
+        let mut header = vec![0; 22];
+        header[..4].copy_from_slice(&((data.len() / 2) as u32).to_le_bytes());
+        header[4..8].copy_from_slice(&(1_u32 << code).to_le_bytes());
+        let mut control = id.to_le_bytes().to_vec();
+        control.resize(if id == tags::CTRL_NEW_NUMBER { 10 } else { 16 }, 0);
+        let para = parse_paragraph(&[
+            record(tags::HWPTAG_PARA_HEADER, 0, header),
+            record(tags::HWPTAG_PARA_TEXT, 1, data),
+            record(tags::HWPTAG_CTRL_HEADER, 1, control),
+        ])
+        .unwrap();
+        assert_eq!(para.text, text, "{code:#x} {id:#x}");
+        assert_eq!(para.char_offsets, offsets);
+        assert_eq!(para.control_text_positions(), [2]);
+    }
+}
+
+#[test]
+fn new_page_number_after_title_table_does_not_write_an_extra_space() {
+    use rhwp::model::control::AutoNumberType;
+
+    let mut doc =
+        DocumentCore::from_bytes(include_bytes!("../../samples/multi-table-001.hwp")).unwrap();
+    // 원본 PARA_TEXT는 표, 새 번호, 문단 끝이다. 다른 문단을 편집해 구역을 다시 저장한다.
+    doc.set_cell_properties_native(0, 19, 0, 11, r#"{"paddingTop":2400}"#)
+        .unwrap();
+    for bytes in [
+        doc.export_hwp_native().unwrap(),
+        doc.export_hwpx_native().unwrap(),
+    ] {
+        let reopened = DocumentCore::from_bytes(&bytes).unwrap();
+        let title = &reopened.document().sections[0].paragraphs[17];
+        assert_eq!(title.text, "");
+        assert!(title.char_offsets.is_empty());
+        assert!(
+            matches!(title.controls.as_slice(), [Control::Table(_), Control::NewNumber(n)]
+            if n.number_type == AutoNumberType::Page && n.number == 1)
+        );
+        assert_eq!(title.control_text_positions(), [0, 0]);
+    }
+}
