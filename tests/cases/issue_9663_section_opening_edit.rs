@@ -187,3 +187,50 @@ fn grouped_radical_in_endnote_reserves_one_superscript_band() {
     assert_eq!(grouped, separate);
     assert!(indexed > grouped);
 }
+
+// 두 번째 문단은 일반 본문, 글자처럼 취급한 수식 셋과 탭으로 구성된다.
+// 첫 HWP 편집으로 보존 정책이 달라지면 전체 조판해야 한다.
+#[test]
+fn repeated_text_before_inline_equations_retains_only_an_unchanged_line() {
+    for bytes in [
+        include_bytes!("../../samples/3-09월_교육_통합_2024-격자기준쪽.hwp").as_slice(),
+        include_bytes!("../../samples/3-09월_교육_통합_2024-구분선아래20구분선위20.hwpx")
+            .as_slice(),
+    ] {
+        let mut edited = DocumentCore::from_bytes(bytes).unwrap();
+        let mut full = DocumentCore::from_bytes(bytes).unwrap();
+        for (step, text) in ["가", "나", &"다".repeat(80)].into_iter().enumerate() {
+            let before = WorkCounters::current();
+            edited.insert_text_native(0, 1, step + 1, text).unwrap();
+            let work = WorkCounters::current().since(before).typeset_paragraphs;
+            if step == 1 {
+                assert_eq!(work, 0, "두 번째 입력에서 줄과 소유가 같다");
+            } else if step == 2 || !bytes.starts_with(b"PK") {
+                assert!(work > 0, "정책 변경 또는 줄 넘김 후 다시 조판해야 한다");
+            }
+            full.begin_batch_native().unwrap();
+            full.insert_text_native(0, 1, step + 1, text).unwrap();
+            full.end_batch_native().unwrap();
+            assert_eq!(
+                edited.dump_page_items_json(None),
+                full.dump_page_items_json(None)
+            );
+            for page in 0..edited.page_count() {
+                assert_eq!(
+                    edited.render_page_svg_native(page).unwrap(),
+                    full.render_page_svg_native(page).unwrap(),
+                    "단계 {step}, 쪽 {}",
+                    page + 1
+                );
+            }
+            assert_eq!(
+                edited.export_hwp_native().unwrap(),
+                full.export_hwp_native().unwrap()
+            );
+            assert_eq!(
+                edited.export_hwpx_native().unwrap(),
+                full.export_hwpx_native().unwrap()
+            );
+        }
+    }
+}

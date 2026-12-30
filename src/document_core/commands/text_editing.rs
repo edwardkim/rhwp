@@ -1711,6 +1711,13 @@ pub(crate) struct LocalBodyTextEdit {
 fn plain_body_page_reset(para: &Paragraph) -> Option<Option<u16>> {
     match para.controls.as_slice() {
         [] => Some(None),
+        controls
+            if controls
+                .iter()
+                .all(|c| matches!(c, Control::Equation(eq) if eq.common.treat_as_char)) =>
+        {
+            Some(None)
+        }
         [Control::SectionDef(_), Control::ColumnDef(_), Control::Header(_), Control::Endnote(_), Control::Equation(eq)]
             if eq.common.treat_as_char =>
         {
@@ -1750,7 +1757,7 @@ impl BodyEditPage {
         // 먼 쪽의 저장 경계까지 달라질 수 있다. 정책이 달라지면 재조판한다.
         let profile_unchanged = if matches!(
             paragraphs[para_idx].controls.first(),
-            Some(Control::SectionDef(_))
+            Some(Control::SectionDef(_) | Control::Equation(_))
         ) {
             self.profile == profile
         } else {
@@ -2121,6 +2128,19 @@ impl DocumentCore {
                 return None;
             }
         }
+        // #9663. 글자처럼 배치한 수식만 있는 줄은 기존 글 뒤부터 첫 수식에
+        // 닿기 전까지만 허용한다. 수식의 양쪽 소속과 삭제 경계는 다시 조판한다.
+        let equation_line = matches!(para.controls.first(), Some(Control::Equation(_)));
+        if equation_line
+            && (delete_count != 0
+                || !text.chars().all(char::is_alphanumeric)
+                || para
+                    .control_text_positions()
+                    .iter()
+                    .any(|&pos| pos <= char_offset))
+        {
+            return None;
+        }
         let edit_end = char_offset.checked_add(delete_count)?;
         if page_number_reset.is_some()
             && para
@@ -2188,16 +2208,22 @@ impl DocumentCore {
         };
         let layout = column.zone_layout.as_ref().unwrap_or(&content.layout);
         let pagination = &self.pagination[section_idx];
-        let has_other_owners = if section_opening {
-            // 수식은 같은 단의 별도 Shape 항목이다. 다른 쪽이나 단에 걸친 소유자는 제외한다.
-            let equation = para.controls.len() - 1;
-            !matches!(owners.next(), Some((shape_column, PageItem::Shape { control_index, .. }))
-                if std::ptr::eq(column, shape_column) && *control_index == equation)
-                || owners.next().is_some()
-        } else {
-            owners.next().is_some()
-        };
-        if has_other_owners
+        // 본문 뒤의 수식이 빠짐없이 같은 단을 한 번씩 차지해야 한다.
+        if section_opening || equation_line {
+            let first = if section_opening {
+                para.controls.len() - 1
+            } else {
+                0
+            };
+            for equation in first..para.controls.len() {
+                if !matches!(owners.next(), Some((shape_column, PageItem::Shape { control_index, .. }))
+                    if std::ptr::eq(column, shape_column) && *control_index == equation)
+                {
+                    return None;
+                }
+            }
+        }
+        if owners.next().is_some()
             || column.endnote_flow
             || column.computed_paragraphs.contains_key(&para_idx)
             || column.host_compositions.contains_key(&para_idx)
