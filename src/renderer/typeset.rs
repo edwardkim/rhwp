@@ -5050,8 +5050,8 @@ impl TypesetEngine {
                         == i64::from(after.vertical_pos)
             });
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
-        // 새 쪽으로 넘어가거나 2024 호환에서 앞 앵커 줄을 회수해도 마지막 표 줄의
-        // 간격은 place_table_with_text가 복원한다. 음수 간격도 한 번만 소비한다.
+        // 새 쪽으로 넘어가도 마지막 표 줄의 간격은 place_table_with_text가 복원한다.
+        // 음수 간격도 한 번만 소비한다.
         let session_edited = st.profile.session_edited();
         let remaining_table_height = |split_float_reset: bool| {
             let rows = tac_seg_idx..fmt.line_count();
@@ -5066,7 +5066,6 @@ impl TypesetEngine {
                 fmt.line_advances_sum(rows)
             }
         };
-        let mut reclaimed_frame = None;
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
             // 선행 텍스트 줄 오프셋을 포함하므로 count 비교에 쓰지 않는다.
@@ -5156,76 +5155,11 @@ impl TypesetEngine {
             remaining_table_height(
                 crate::renderer::composer::stored_split_float_before_tac_reset(para),
             )
-        } else if st.profile.hangul2024_layout()
-            && tac_seg_idx > 0
-            && tac_seg_idx < fmt.line_heights.len()
-            // [#8507] 필드 시작 뒤로 넘긴 표의 빈 필드 줄은 한/글 2024 도 쌓는다(합성
-            // field_over19·field_over1414 의 2020·2024 Print 래스터 동일). 줄 재조판이 정한
-            // 개체 줄은 저장 재저장본의 앞 앵커 줄 회수 대상이 아니다.
-            && !crate::renderer::para_has_composed_object_rows(para)
-            && !preserves_stored_prefix
-            // 표 배치가 소비하는 앞줄을 회수하면 다음 쪽 첫 문단까지 끌어온다.
-            && !has_owned_tac_prefix(para, ctrl_idx, tac_seg_idx)
-            // [#8543] 앞 저장 줄이 TAC 도형·그림의 실제 줄이면 빈 앵커로 회수할 수 없다.
-            // 한컴 2024 Print도 이 줄을 남긴다. #5524의 빈 앵커 회수는 유지한다.
-            && !(st.profile.hwp5_stored_pagination_layout()
-                && hwp5_tac_prefix_has_owned_object_line(para, tac_seg_idx))
-            // [#8481] 앞 저장 줄에 보이는 글자가 있으면 빈 앵커가 아니다. 한컴 2024 Print 도
-            // 그 줄을 그린 뒤 표를 둔다(mode4 356쪽 〈부록 5〉 제목 줄 1400 + 1120HU).
-            && !stored_prefix_lines_have_visible_text(para, tac_seg_idx)
-        {
-            // [compat 2024] 한글 2024 는 자리차지 표 앵커 문단의 선행 앵커 줄
-            // 세그먼트를 흐름에 계상하지 않는다 — 2022 재저장본은 앵커 문단
-            // lineseg 2개(선행 줄 + 표 밴드), 2024 재저장본은 밴드 1개
-            // (output/poc/hangul_version_compat_phase0_20260818 Phase 1, Δ1).
-            // 표 밴드 세그부터만 계상해 표와 후속 흐름을 그만큼 당기고, 회수량은
-            // 저장 vpos 되감김 경계의 재적합 자격으로 적립한다.
-            let reclaimed = (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>();
-            st.record_reclaimed_host_spacing(reclaimed);
-            // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
-            // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나
-            // 중간 문단의 제어 줄에는 이 단 원점을 적용하지 않는다.
-            if st.current_items.is_empty()
-                && st.current_height == 0.0
-                && para.text.is_empty()
-                && para
-                    .line_segs
-                    .first()
-                    .is_some_and(|line| line.vertical_pos == 0)
-            {
-                // 실제 표 줄의 저장 원점을 단 시작점에 대응시킨다. 후속 표도
-                // 같은 축에서 저장 줄의 전진과 음수 간격을 한 번만 소비한다.
-                let lines = crate::renderer::composer::stored_tac_lines(para);
-                reclaimed_frame = match lines.as_deref() {
-                    Some([line]) if line.control == ctrl_idx && line.top > 0 => {
-                        Some(super::float_placement::StoredColumnFrame {
-                            source_origin_hu: line.top,
-                            column_anchor_y: st.current_height,
-                        })
-                    }
-                    _ => None,
-                };
-            }
-            if std::env::var("RHWP_DIAG_COMPAT24").is_ok() {
-                eprintln!(
-                    "DIAG_COMPAT24 pi={para_idx} ci={ctrl_idx} anchor_reclaim={reclaimed:.1} \
-                     tac_seg_idx={tac_seg_idx} total_reclaimed={:.1}",
-                    st.hangul2024_reclaimed
-                );
-            }
-            remaining_table_height(false)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
         } else {
             ft.total_height
-        };
-        // 단 첫 독립 표의 배치에는 줄 끝에서 복원할 간격을 제외한
-        // 내용 높이를 전달한다. 앵커 회수량과 줄 뒤 간격을 섞지 않는다.
-        let table_height = if reclaimed_frame.is_some() {
-            fmt.line_content_height(tac_seg_idx..fmt.line_heights.len(), 0.0)
-        } else {
-            table_height
         };
         // [#2319] 저장 lineseg 없는(기계생성) 문단은 fresh 컴포즈가 tac 표 높이를
         // 줄에 반영하지 못해, 위 fmt 기반 분기가 텍스트 줄높이(예: 17.3px)를
@@ -5393,14 +5327,13 @@ impl TypesetEngine {
             hwpunit_to_px(frame.object_advance_hu, self.dpi)
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
-        let before_text: f64 =
-            if reclaimed_frame.is_some() || owned_row.is_some() || numbered_stack.is_some() {
-                0.0
-            } else {
-                (0..tac_table_line_idx.unwrap_or(0))
-                    .map(|line| fmt.line_advance(line))
-                    .sum()
-            };
+        let before_text: f64 = if owned_row.is_some() || numbered_stack.is_some() {
+            0.0
+        } else {
+            (0..tac_table_line_idx.unwrap_or(0))
+                .map(|line| fmt.line_advance(line))
+                .sum()
+        };
         let advance = hwpunit_to_px(
             (table.common.width as i32)
                 .saturating_add(i32::from(table.outer_margin_left))
@@ -5717,9 +5650,8 @@ impl TypesetEngine {
         if let Some(leading) = unstored_prefix {
             st.advance_flow_by(leading);
         }
-        let owns_flow_origin = unstored_prefix.is_some()
-            || reclaimed_frame.is_some()
-            || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+        let owns_flow_origin =
+            unstored_prefix.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -5778,7 +5710,7 @@ impl TypesetEngine {
                     clearance: 0.0,
                     advance_end: owns_vertical_frame.then_some(st.current_height + table_height),
                     stored_horizontal_pen: Some(row.horizontal_pen),
-                    stored_column_frame: reclaimed_frame,
+                    stored_column_frame: None,
                 },
             );
         }
@@ -5793,7 +5725,7 @@ impl TypesetEngine {
                     resolved_x: false,
                     advance_end: Some(st.current_height + table_height),
                     stored_horizontal_pen: None,
-                    stored_column_frame: reclaimed_frame,
+                    stored_column_frame: None,
                 },
             );
         }
@@ -7538,13 +7470,14 @@ impl TypesetEngine {
             let occupied = i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom);
-            // 2024 조판에서 실제로 앵커를 회수한 단만 옮겨진 원점을 쓴다.
-            // 회수하지 않은 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
-            let follows_reclaimed_frame = line.line_spacing < 0
-                && st.hangul2024_reclaimed > 0.0
+            // 음수 줄간격 표는 단의 첫 표가 앞 제어 줄 아래에서 저장 원점을 확정한 단에서만
+            // 그 축을 잇는다. 흐름이 이미 간격을 뺐으므로 그리기에서 다시 나누지 않는다.
+            // 그 밖의 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
+            let follows_control_line_frame = line.line_spacing < 0
+                && st.column_opens_below_control_line()
                 && i64::from(line.line_height) + i64::from(line.line_spacing) > 0
                 && st.stored_tac_line_frame(para, None, styles).is_some();
-            ((line.line_spacing >= 0 || follows_reclaimed_frame)
+            ((line.line_spacing >= 0 || follows_control_line_frame)
                 && i64::from(line.line_height) == occupied
                 && (fmt.line_heights[owner] - hwpunit_to_px(line.line_height, self.dpi)).abs()
                     <= self.dpi / 7200.0
