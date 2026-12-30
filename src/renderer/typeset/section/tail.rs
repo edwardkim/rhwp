@@ -463,7 +463,22 @@ impl TypesetEngine {
                     // 앞 쪽 좌표다. 이 쪽 하단이 아니므로 실제 줄 상자로 판정한다.
                     &st.current_items,
                     paragraphs,
-                );
+                ) && !paragraphs.get(para_idx + 1).is_some_and(|next| {
+                    // 다음 되감김이 옛 쪽 끝 기록이면 이 빈 줄 뒤로 글이 이어진다. 쪽 끝 줄이
+                    // 아니므로 줄 높이를 그대로 차지한다.
+                    let own_height: i32 = para
+                        .line_segs
+                        .iter()
+                        .map(|line| line.line_height.saturating_add(line.line_spacing))
+                        .sum();
+                    super::stored_reset::reset_belongs_to_shifted_page_end(
+                        st,
+                        para,
+                        next,
+                        st.current_height + hwpunit_to_px(own_height, self.dpi),
+                        self.dpi,
+                    )
+                });
                 if page_bottom_empty_reset_bridge {
                     st.hide_empty_paragraph_with_storage(para_idx, storage)?;
                     if !st.current_items.is_empty() {

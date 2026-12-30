@@ -1300,6 +1300,9 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn mark_deferred_hwpx_note_body(&mut self) {
         self.data.deferred_hwpx_note_body = true;
     }
+    pub(in crate::renderer::typeset) fn set_flow_shifted_from_stored_pages(&self, shifted: bool) {
+        self.data.flow_shifted_from_stored_pages.set(shifted);
+    }
     pub(in crate::renderer::typeset) fn shift_endnote_render_lines(
         &mut self,
         index: usize,

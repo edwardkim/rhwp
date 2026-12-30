@@ -4,6 +4,7 @@ use super::row::RowScanQuery;
 use super::RowBlockQuery;
 use crate::model::provenance::LayoutCompatibilityProfile;
 use crate::renderer::layout::table_layout::RowCutResult;
+use crate::renderer::typeset::MIN_TOP_KEEP_PX;
 
 pub(in crate::renderer::typeset) struct SourceFrameQuery<'a> {
     pub(in crate::renderer::typeset) row: &'a RowScanQuery<'a>,
@@ -35,6 +36,8 @@ pub(in crate::renderer::typeset) struct SourceFrameSelection {
     pub(in crate::renderer::typeset) opening_source_frame: bool,
     pub(in crate::renderer::typeset) mid_source_frame: bool,
     pub(in crate::renderer::typeset) whole_row_fits: bool,
+    /// 저장 프레임이 이 행에서 쪽을 끝냈지만 지금 흐름에서는 쪽 중간이라 그 기록을 지나쳤다.
+    pub(in crate::renderer::typeset) passes_stored_page_end: bool,
 }
 
 impl SourceFrameQuery<'_> {
@@ -213,7 +216,14 @@ impl SourceFrameQuery<'_> {
                 && (layout_engine.row_has_declared_stored_frame(table, r)
                     || layout_engine.native_saved_two_line_row_frame(table, r, styles)
                     || saved_zero_origin_frame));
-        let whole_row_fits = !declared_source_frame
+        // 저장 프레임은 저장할 때의 쪽 끝이다. 지금 흐름에서 행 전체와 다음 조각의 최소
+        // 상단 높이까지 들어가면 이 행은 쪽 끝이 아니므로 그 기록에서 자르지 않는다. 표가
+        // 저장 때보다 위에서 시작한 경우다(한/글 2020: 국제공동연구 가이드라인 14쪽 24×2 표
+        // — 저장 때 584px, 지금 474px 에서 시작하고, 행 3 을 가르지 않은 채 행 4 로 넘어간다).
+        let row_ends_mid_page = row_start_cut.is_empty()
+            && r + 1 < row_count
+            && candidate_end + MIN_TOP_KEEP_PX <= avail_for_rows;
+        let whole_row_fits = (!declared_source_frame || row_ends_mid_page)
             && !terminal_zero_origin_cut
             && ((!single_visible_source_frame && candidate_end <= avail_for_rows + sum_roundoff)
                 || strict_nonterminal_rounding_fit
@@ -228,6 +238,7 @@ impl SourceFrameQuery<'_> {
             opening_source_frame,
             mid_source_frame,
             whole_row_fits,
+            passes_stored_page_end: declared_source_frame && row_ends_mid_page && whole_row_fits,
         }
     }
 }

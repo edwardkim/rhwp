@@ -1739,6 +1739,36 @@ impl TypesetEngine {
                             Some(*height)
                         })
                         .any(|height| (height - frame_height).abs() <= 1.0);
+                    // 저장 첫 조각의 끝이 밀리기 전 쪽의 바닥이고 지금 쪽에는 그 아래로 자리가
+                    // 남으면, 이 상자는 옛 쪽 끝의 기록이라 지금 조각을 닫지 않는다(한/글 2020:
+                    // 국제공동연구 가이드라인 19쪽 17×2 표 — 쪽 첫머리가 저장 좌표 7680HU 라
+                    // 표가 저장 때보다 102px 위에 있고, 행 5 를 두 줄이 아니라 일곱 줄 담는다).
+                    // 앞 표가 저장된 조각 경계를 지나쳐 흐름이 실제로 달라진 때만 본다. 쪽 첫머리의
+                    // 저장 좌표가 0 이 아닌 것만으로는 옛 기록이라 할 수 없다(대외원조 여론조사
+                    // 14쪽 — 앞 쪽에 제목 한 줄이 더 담겼을 뿐 표는 저장 상자에서 나뉜다).
+                    let frame_closed_unshifted_page = st.flow_shifted_from_stored_pages.get()
+                        && crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
+                            base,
+                            seg.vertical_pos
+                                .saturating_add(
+                                    crate::renderer::float_placement::signed_hwpunit(
+                                        table.common.vertical_offset,
+                                    )
+                                    .max(0),
+                                )
+                                .saturating_add(table.common.height.min(i32::MAX as u32) as i32),
+                            crate::renderer::typeset::MIN_TOP_KEEP_PX,
+                            st.layout.body_area.height,
+                            self.dpi,
+                        ) && fragment_placement.is_some_and(|placement| {
+                            placement.table_top
+                                + frame_height
+                                + crate::renderer::typeset::MIN_TOP_KEEP_PX
+                                <= source_first_fragment_flow_bottom
+                        });
+                    prepared
+                        .layout_engine
+                        .record_superseded_opening_frame(table, frame_closed_unshifted_page);
                     (((anchor_px - actual_anchor).abs() <= 0.5
                         || ((anchor_px - host_line_anchor).abs() <= 0.5
                             && (st.profile.hwp5_stored_pagination_layout()
@@ -1746,6 +1776,7 @@ impl TypesetEngine {
                         && flow_bottom_px <= source_first_fragment_flow_bottom + 0.5
                         && placed_frame_fits
                         && source_offset_honored
+                        && !frame_closed_unshifted_page
                         // 뒤쪽 셀의 변경은 첫 상자의 빈 물리 띠를 지우지 않는다.
                         // 실제 첫 조각 소유 행의 변경만 이 생산 결과를 무효화한다.
                         && !self.render_normalization.frame_prefix_reflowed(

@@ -3988,6 +3988,7 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
         column: &LayoutRect,
         fragment_bottom: f64,
+        unit_cut_start: Option<(usize, &[usize])>,
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         if let Some(gap) = self.text_host_terminal_successor_gap(
@@ -4162,26 +4163,48 @@ impl LayoutEngine {
         // 종료 프레임이 첫 프레임보다 길면 다음 저장 원점은 호스트보다 클 수 있다.
         // 첫 상자의 닫힘뿐 아니라 마지막 줄·셀 패딩·표 바깥여백도 후속 원점을
         // 정확히 닫는 경우에만 같은 프레임으로 인정한다.
-        let declared_terminal_frame = declared_opening_frame
-            && table.cells.first().is_some_and(|cell| {
-                cell.paragraphs
-                    .last()
-                    .and_then(|para| para.line_segs.last())
-                    .is_some_and(|line| {
-                        let next_before_hu =
-                            (next_before / hwpunit_to_px(1, self.dpi)).round() as i64;
-                        i64::from(line.vertical_pos)
-                            + i64::from(line.line_height)
-                            + i64::from(cell.effective_vertical_padding_hu(&table.padding))
-                            + i64::from(table.outer_margin_top)
-                            + i64::from(table.outer_margin_bottom)
-                            == i64::from(next_line.vertical_pos) - next_before_hu
-                    })
-            });
+        let last_line_closes_at_successor = table.cells.first().is_some_and(|cell| {
+            cell.paragraphs
+                .last()
+                .and_then(|para| para.line_segs.last())
+                .is_some_and(|line| {
+                    let next_before_hu = (next_before / hwpunit_to_px(1, self.dpi)).round() as i64;
+                    i64::from(line.vertical_pos)
+                        + i64::from(line.line_height)
+                        + i64::from(cell.effective_vertical_padding_hu(&table.padding))
+                        + i64::from(table.outer_margin_top)
+                        + i64::from(table.outer_margin_bottom)
+                        == i64::from(next_line.vertical_pos) - next_before_hu
+                })
+        });
+        let declared_terminal_frame = declared_opening_frame && last_line_closes_at_successor;
+        // 한 칸 표의 저장된 끝 줄·패딩·바깥여백이 뒤 문단의 저장 원점에서 정확히 닫히면, 앞
+        // 조각의 컷이 저장된 줄과 달라도 그 원점은 이 표의 끝을 증언한다(한/글 2020: 144쪽
+        // 연구보고서 44쪽 — 앞 쪽이 한 줄 더 담아도 「제5조」는 저장 원점에 있다).
+        let single_cell_closes =
+            table.row_count == 1 && table.cells.len() == 1 && last_line_closes_at_successor;
+        // 앞 조각이 표의 마지막 저장 쪽 경계를 지나쳐 그만큼 내용을 더 담았으면, 뒤 문단의 저장
+        // 원점은 더 많은 내용이 남았을 때의 것이라 이 조각의 하단을 증언하지 않는다. 남는
+        // 거리를 빈 띠로 넣지 않는다(한/글 2020: 국제공동연구 가이드라인 18쪽 — 표 끝 384px 뒤
+        // 문단을 저장 원점 487px 로 내리지 않는다). 지나친 내용이 아닌 거리는 저장 원점을
+        // 따른다(직업능력개발훈련 제안서 10쪽 — 표 끝에서 17px 아래).
+        let gap_is_passed_content = || {
+            !single_cell_closes
+                && unit_cut_start.is_some_and(|(row, cut)| {
+                    self.terminal_gap_is_passed_stored_content(
+                        table,
+                        row,
+                        cut,
+                        hwpunit_to_px(gap_hu, self.dpi),
+                        styles,
+                    )
+                })
+        };
         ((next_line.vertical_pos < host_line.vertical_pos || declared_terminal_frame)
             && gap_hu >= 0
-            && fragment_bottom <= column.y + column.height)
-            .then(|| hwpunit_to_px(gap_hu, self.dpi))
+            && fragment_bottom <= column.y + column.height
+            && (gap_hu == 0 || !gap_is_passed_content()))
+        .then(|| hwpunit_to_px(gap_hu, self.dpi))
     }
 
     /// 글자가 있는 호스트도, 호스트 글줄이 모두 표 위에서 끝나는 문단 기준 자리차지 표라면 표의
@@ -18552,6 +18575,20 @@ impl LayoutEngine {
             .fold(0.0, f64::max)
     }
 
+    /// 이 행에 행 안에서 가를 수 있는(유닛이 둘 이상인) 단일 행 셀이 있는가.
+    pub(crate) fn row_has_multiple_cut_units(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        table.cells.iter().any(|cell| {
+            cell.row as usize == row
+                && cell.row_span == 1
+                && self.cell_units(cell, table, styles).len() > 1
+        })
+    }
+
     /// 블록 컷의 내용 경계가 완전한 행 사이에 있는지 원본 유닛으로 확인한다.
     /// 걸침 셀의 내용이 남거나 다음 행 안에 저장 쪽 경계가 있으면 정규화하지 않는다.
     pub(crate) fn row_block_cut_is_complete_row_boundary(
@@ -27619,6 +27656,78 @@ impl LayoutEngine {
         )
     }
 
+    /// 표의 마지막 저장 쪽 경계와 지금 끝 조각의 시작 사이에 있는 내용이 `gap_px` 인가. 앞 조각이
+    /// 그 경계를 지나쳐 내용을 더 담았으면, 뒤 문단의 저장 원점까지 남는 거리는 지나친 줄과 행의
+    /// 높이다. `start_cut` 은 `start_row` 의 행별 유닛 컷이고, 비면 행 처음에서 이어진 것이다.
+    fn terminal_gap_is_passed_stored_content(
+        &self,
+        table: &crate::model::table::Table,
+        start_row: usize,
+        start_cut: &[usize],
+        gap_px: f64,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let row_cells = |row: usize| {
+            let mut cells: Vec<_> = table
+                .cells
+                .iter()
+                .filter(|cell| cell.row as usize == row && cell.row_span == 1)
+                .collect();
+            cells.sort_by_key(|cell| cell.col);
+            cells
+        };
+        let starts_at_cut = !start_cut.is_empty();
+        if starts_at_cut && row_cells(start_row).len() != start_cut.len() {
+            return false;
+        }
+        let mut content = 0.0;
+        let mut padding = 0.0;
+        for row in (0..start_row + usize::from(starts_at_cut)).rev() {
+            let mut passed: f64 = 0.0;
+            let mut row_padding = 0;
+            let mut break_found = false;
+            let mut whole: f64 = 0.0;
+            for (index, cell) in row_cells(row).into_iter().enumerate() {
+                let units = self.cell_units(cell, table, styles);
+                let end = if row == start_row {
+                    start_cut[index]
+                } else {
+                    units.len()
+                };
+                let is_break =
+                    |unit: &CellUnit| unit.hard_break_before || unit.stored_frame_break_before;
+                // 이 조각이 저장 경계에서 시작했거나 안에 품고 있으면 지나친 것이 아니다.
+                if row == start_row && units.iter().skip(end.max(1)).any(is_break) {
+                    return false;
+                }
+                let height = |from: usize| -> f64 {
+                    units
+                        .iter()
+                        .take(end)
+                        .skip(from)
+                        .map(|unit| unit.height)
+                        .sum()
+                };
+                whole = whole.max(height(0));
+                row_padding = row_padding.max(cell.effective_vertical_padding_hu(&table.padding));
+                if let Some(at) = (1..end.min(units.len()))
+                    .rev()
+                    .find(|&at| is_break(&units[at]))
+                {
+                    break_found = true;
+                    passed = passed.max(height(at));
+                }
+            }
+            padding += hwpunit_to_px(row_padding, self.dpi);
+            if break_found {
+                content += passed;
+                return gap_px >= content - 1.0 && gap_px <= content + padding + 1.0;
+            }
+            content += whole;
+        }
+        false
+    }
+
     /// Return the complete source-owned frame beginning at `start_cut` when it
     /// ends at an explicit stored vpos-frame reset.  Unlike a numeric overflow
     /// allowance, this exposes the exact CellUnit boundary that the source
@@ -30223,10 +30332,13 @@ impl LayoutEngine {
             table.layout_page_break(),
             crate::model::table::TablePageBreak::RowBreak
         ) && !table.common.treat_as_char;
+        // 표의 저장 첫 조각이 옛 쪽 끝에서 닫힌 상자이면 그 뒤 재시작도 모두 옛 쪽 배치의
+        // 기록이다. 표 예산이 버린 상자를 줄 재시작으로 되살리지 않는다.
         let source_frames_are_current = !self
             .render_normalization
             .borrow()
-            .table_text_reflowed(table);
+            .table_text_reflowed(table)
+            && !self.opening_frame_is_superseded(table);
         for (i, cell) in row_cells.iter().enumerate() {
             // Parallel cells own their padding independently. A short sibling
             // with larger padding must not shorten this cell's content band.

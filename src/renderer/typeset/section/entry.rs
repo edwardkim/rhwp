@@ -350,6 +350,7 @@ impl TypesetEngine {
         }
         // [#1955] 명시적 쪽나누기부터는 글뒤로 표 후행 흡수도 해제 (사용자 의도 새 쪽).
         if force_page_break || para_style_break {
+            st.set_flow_shifted_from_stored_pages(false);
             st.finish_behind_float_absorption();
         }
 

@@ -51,6 +51,7 @@ impl TypesetState {
                 line_registered_notes: std::collections::HashSet::new(),
                 current_footnote_body_bottom_reserved: false,
                 deferred_hwpx_note_body: false,
+                flow_shifted_from_stored_pages: std::cell::Cell::new(false),
                 current_bottom_fixed_exclusion: 0.0,
                 bottom_fixed_consumed_flow: 0.0,
                 current_bottom_fixed_band_bottom: 0.0,
