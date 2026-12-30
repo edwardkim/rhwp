@@ -3164,7 +3164,6 @@ impl TypesetEngine {
         };
         let closed_previous_box_bottom = ((st.profile.hwp5_stored_pagination_layout()
             || st.profile.hwpx_stored_layout())
-            && !st.profile.session_edited()
             && para_idx > 0)
             .then(|| paragraphs_all.get(para_idx - 1))
             .flatten()
@@ -3609,6 +3608,13 @@ impl TypesetEngine {
                             st, para_idx, para, table, placement.table_top, paragraphs_all,
                             composed_all, styles,
                         );
+                        // 표 위에 놓은 호스트의 빈 줄은 표 아래에서 다시 세지 않는다.
+                        let mut placement = placement;
+                        placement.occupied_bottom = placement.occupied_bottom.min(
+                            placement.table_top + ft.effective_height + ft.host_spacing.after
+                                - ft.host_spacing.host_line_tail,
+                        );
+                        st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
                     } else {
                         // 표가 통째로 들어와도 표 앞 컷과 남은 본문 줄의 소유는 같다.
                         self.prefill_stored_float_text_prefix(

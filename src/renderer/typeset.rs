@@ -2457,18 +2457,22 @@ pub(crate) fn stored_control_only_reset_host(
     para: &Paragraph,
     profile: crate::model::provenance::LayoutCompatibilityProfile,
 ) -> bool {
+    // 편집으로 문단이 통째로 밀리면 되감긴 줄이 0 대신 앞 줄보다 아래가 아닌 자리에 남는다.
+    let moved = para.stored_flow_shifted;
     profile.hwp5_stored_pagination_layout()
-        && !profile.session_edited()
+        && (moved || !profile.session_edited())
         && para.text.is_empty()
         && !para.stored_text_partition_is_dirty()
         && para
             .line_segs
             .iter()
             .all(|line| !is_synthetic_line_seg(line))
-        && para
-            .line_segs
-            .windows(2)
-            .any(|pair| stored_line_restarts_page(&pair[0], &pair[1]))
+        && para.line_segs.windows(2).any(|pair| {
+            stored_line_restarts_page(&pair[0], &pair[1])
+                || moved
+                    && pair[0].line_height > 5000
+                    && pair[1].vertical_pos <= pair[0].vertical_pos
+        })
 }
 
 /// [#6409] HWPX 가 글자처럼 취급 표를 쪽높이급 **한 줄**로 저장했으면, leftover
@@ -5112,10 +5116,19 @@ impl TypesetEngine {
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
         // 새 쪽으로 넘어가거나 2024 호환에서 앞 앵커 줄을 회수해도 마지막 표 줄의
         // 간격은 place_table_with_text가 복원한다. 음수 간격도 한 번만 소비한다.
+        // 편집으로 밀린 문단의 앞 줄 개체는 앞 쪽에 남고 표 줄만 새 쪽을 연 자리다. 0 으로 되감긴
+        // 저장 줄과 같으므로 앞 쪽 줄의 높이를 다시 세지 않는다.
+        let leads_moved_page = para.stored_flow_shifted
+            && stored_tac_line.is_some_and(|line| line > 0)
+            && st.current_items.is_empty()
+            && (0..ctrl_idx).any(|index| {
+                crate::renderer::layout::control_line_seg_index(para, index)
+                    .is_some_and(|line| line < tac_seg_idx)
+            });
         let session_edited = st.profile.session_edited();
         let remaining_table_height = |split_float_reset: bool| {
             let rows = tac_seg_idx..fmt.line_count();
-            let owns_last_stored_line = !session_edited
+            let owns_last_stored_line = (!session_edited || leads_moved_page)
                 && fmt.line_heights.len() == para.line_segs.len()
                 && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
                     |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
@@ -5205,7 +5218,7 @@ impl TypesetEngine {
             // 그 자리에 표를 둔다. 단일 TAC 의 `height_for_fit` 처럼 앞 간격을 함께 소비해야
             // 뒤 줄 개체의 쪽 판정이 실제 위치를 본다.
             fmt.spacing_before + fmt.line_heights[0]
-        } else if intra_para_reset && tac_seg_idx < fmt.line_heights.len() {
+        } else if (intra_para_reset || leads_moved_page) && tac_seg_idx < fmt.line_heights.len() {
             // [#2311] intra-para reset(저장 vpos==0)으로 새 쪽에 온 표는 자신의
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
@@ -5824,9 +5837,13 @@ impl TypesetEngine {
                 || stored_vertical_pen.is_some()
                 || owns_numbered_row
                 || owns_flow_origin;
-            // 편집한 문서의 표 줄도 단 맨 위에서는 문단의 위 간격 아래에서 시작한다.
-            // 쪽 중간에서는 앞에서 이미 흐름에 실은 간격이라 더하지 않는다.
-            let row_top = if st.profile.session_edited() && st.current_height < 1.0 {
+            // 편집한 문서의 표 줄도 문단의 위 간격 아래에서 시작한다. 쪽 중간에서는 표 높이가 문단
+            // 전체 높이일 때만 그 간격이 아직 흐름에 실리지 않았다.
+            let owns_leading = st.current_height < 1.0
+                || tac_count == 1
+                    && fmt.line_heights.len() == 1
+                    && (table_height - fmt.height_for_fit).abs() <= self.dpi / 7200.0;
+            let row_top = if st.profile.session_edited() && owns_leading {
                 st.current_height + leading_spacing
             } else {
                 st.current_height
@@ -7378,6 +7395,17 @@ impl TypesetEngine {
                 .then(|| {
                     let mut fitted = post_table_start;
                     for line in post_table_start..total_lines {
+                        // 저장 줄이 새 쪽에서 다시 시작하면 들어갈 자리가 남아도 그 줄부터 넘긴다.
+                        let restarts_page = line > post_table_start
+                            && !self.profile.get().session_edited()
+                            && para
+                                .line_segs
+                                .get(line - 1)
+                                .zip(para.line_segs.get(line))
+                                .is_some_and(|(prev, next)| stored_line_restarts_page(prev, next));
+                        if restarts_page {
+                            break;
+                        }
                         let content = fmt
                             .host_text_bounds(para, post_table_start..line + 1, self.dpi)
                             .0;

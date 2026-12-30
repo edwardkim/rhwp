@@ -462,7 +462,14 @@ pub(super) fn measure(
         } else {
             outer_top
         };
-        let owned_row_total = effective_sb + outer_top + tac_seg_total;
+        // 편집 중에는 뒤 문단의 저장 위치로 흐름을 맞추지 않는 자리가 있어, 배치가 더하는 문단 아래 간격을
+        // 여기서도 센다.
+        let spacing_after = if profile.session_edited() {
+            fmt.spacing_after
+        } else {
+            0.0
+        };
+        let owned_row_total = effective_sb + outer_top + tac_seg_total + spacing_after;
         if has_owned_rowbreak_tac_frame {
             owned_row_total
         } else {

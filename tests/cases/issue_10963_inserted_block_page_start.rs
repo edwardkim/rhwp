@@ -313,6 +313,30 @@ fn text_below_the_inserted_table_stays_where_hancom_prints_it() {
     }
 }
 
+/// 열기만 한 문서에서, 단의 첫 줄이 문단 위 간격(200)이나 납작한 윗줄(120)만큼 내려와 저장돼 있어도 그
+/// 값은 앞 쪽에서 이어진 자리가 아니다. 이어진 자리로 보면 뒤 글이 그만큼 위로 올라간다. 적은 자리는
+/// 저장소의 한글 인쇄본에서 잰 글줄의 위쪽이다.
+#[test]
+fn small_offset_of_the_first_line_is_not_a_carried_position() {
+    for (name, page, word, expected) in [
+        (
+            "issue11019/text-between-picture-bands.hwp",
+            4,
+            "<가가0-00>",
+            469.1,
+        ),
+        (
+            "issue2020/(250813) (보도자료) 2025년 7월중 가계대출 동향.hwpx",
+            0,
+            "주택담보대출은",
+            828.9,
+        ),
+    ] {
+        let top = line_top(&open(name), page, word);
+        assert!((top - expected).abs() < 1.0, "{name}: 자리 {top}");
+    }
+}
+
 /// 첫 조각이 이미 쪽 바닥을 넘긴 표는 밀려도 다음 쪽의 나머지가 늘지 않는다.
 #[test]
 fn split_table_already_past_the_page_bottom_keeps_the_next_page() {
@@ -622,6 +646,32 @@ fn text_keeps_its_position_after_a_small_insertion_is_saved() {
     let name = "docs1270/17302463.hwp";
     let mut doc = open(name);
     doc.insert_equation_native(0, 0, 1, "a+b", 1000, 0).unwrap();
+    wrong.extend(moved_after_reopening(name, &doc));
+    // 단을 여는 문단이 앞 단에 이어 저장돼 있고, 편집한 문단이 그 앞 문단이다. 그림 옆 글은 한글 2024 인쇄본의
+    // 자리(459px)에 있어야 한다. 이어진 위치를 놓치면 단 맨 위까지의 거리만큼 85px 내려간다.
+    let name = "issue7282/wide_paper_table_two_columns.hwp";
+    let mut doc = open(name);
+    doc.insert_equation_native(0, 4, 0, "a+b", 1000, 0).unwrap();
+    let beside_picture = |doc: &HwpDocument| {
+        let texts = text_positions(doc);
+        texts
+            .iter()
+            .find(|(_, text, _)| text.starts_with("Dolore aute"))
+            .unwrap()
+            .2
+    };
+    for view in [
+        &doc,
+        &reopen(&doc.export_hwp_with_adapter_snapshot().unwrap()),
+        // HWPX는 편집으로 다시 만든 줄을 적지 않아 단을 여는 문단에 줄 기록이 없다.
+        &reopen(&doc.export_hwpx_native().unwrap()),
+    ] {
+        assert!(
+            (beside_picture(view) - 459.4).abs() < 1.0,
+            "{name}: {}",
+            beside_picture(view)
+        );
+    }
     wrong.extend(moved_after_reopening(name, &doc));
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
@@ -1614,5 +1664,171 @@ fn old_page_start_joins_the_table_that_opened_the_new_page() {
     let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
     for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &saved)] {
         assert_eq!(doc.page_count(), 4, "{screen}");
+    }
+}
+
+/// 쪽마다 놓인 글자 수(빈칸 제외). 한글 인쇄본에서 추출한 글과 견준다.
+fn letters_by_page(doc: &HwpDocument) -> Vec<usize> {
+    let mut pages = vec![0; doc.page_count() as usize];
+    for (page, text, _) in text_positions(doc) {
+        pages[page as usize] += text
+            .chars()
+            .filter(|c| !c.is_whitespace() && *c != '\u{FFFC}')
+            .count();
+    }
+    pages
+}
+
+/// 표나 그림이 쪽 끝에 닿은 문서를 밀어 넣은 뒤, 편집 화면과 다시 연 화면의 쪽마다 놓인 글자가 한글 2024 인쇄와
+/// 같은지 본다. 쪽수만 같고 글이 옮겨 가거나 개체가 쪽 밖에 놓이는 결함을 가른다. 세 번째 값은 글꼴에 없는
+/// 글자와 점선처럼 추출 글자 수가 원래 다른 쪽을 감안한 허용 차이다.
+#[test]
+fn letters_on_each_page_match_hancom_after_blocks_are_pushed() {
+    enum Edit {
+        Tables(usize),
+        Lines(usize),
+        Gap,
+    }
+    use Edit::{Gap, Lines, Tables};
+    let offset_table = "issue8859/36379333-stored-text-above-offset-float.hwpx";
+    let safety: &[usize] = &[
+        20, 3, 186, 518, 455, 484, 564, 303, 300, 608, 579, 670, 582, 806, 24,
+    ];
+    let railway: &[usize] = &[
+        407, 427, 370, 426, 866, 726, 621, 313, 451, 669, 476, 627, 635, 458,
+    ];
+    let mut wrong = Vec::new();
+    for (name, para, edit, allowed, printed) in [
+        // 그림 두 장이 한 쪽에 함께 들어가지 않는다.
+        (
+            "issue10692/deferred-pictures-sum-over-page.hwpx",
+            0,
+            Gap,
+            0,
+            &[357, 67, 0][..],
+        ),
+        // 넘어온 그림 아래의 글과 표.
+        (
+            "issue10404/donghae-report-p17-22.hwp",
+            10,
+            Tables(2),
+            0,
+            &[887, 830, 38, 132, 0],
+        ),
+        // 표가 달린 줄과 그 뒤 글이 표의 세로 간격 안에 놓인다.
+        (offset_table, 10, Tables(2), 0, &[446, 874, 247]),
+        (offset_table, 10, Lines(8), 0, &[354, 845, 368]),
+        // 여러 줄 글이 자기 표의 위쪽 빈자리에 놓인다. 한글은 쪽 아래로 넘친 67자를 인쇄하지 않아(756자)
+        // 그만큼 더해 적는다.
+        (
+            "issue6267/kdt_result_para_float_table.hwpx",
+            4,
+            Lines(3),
+            1,
+            &[823, 19],
+        ),
+        // 자기 표를 비켜 간 글의 셋째 줄이 다음 쪽을 연다. 첫 쪽의 두 표 가운데 하나는 위와 같이 넘친다.
+        (
+            "issue6267/kdt_result_para_float_table.hwpx",
+            8,
+            Lines(3),
+            1,
+            &[794, 48],
+        ),
+        // 글자처럼 놓인 표의 문단 아래 간격.
+        (
+            "issue8441/156578788-tac-logo-line.hwp",
+            0,
+            Gap,
+            2,
+            &[575, 156, 320],
+        ),
+        // 저장된 쪽 시작이 표 줄에 있고 그 줄이 움직인다.
+        (
+            "issue6123/3112461_railway_emc_criteria.hwpx",
+            105,
+            Tables(1),
+            5,
+            railway,
+        ),
+        // 쪽을 채운 그림 줄 다음의 표 줄은 새 쪽을 연다. 3쪽은 차례의 점선이라 글자 수를 세지 않는다.
+        (
+            "issue10224/industrial_safety_education_guide.hwp",
+            0,
+            Tables(1),
+            12,
+            safety,
+        ),
+    ] {
+        let mut doc = open(name);
+        match edit {
+            Tables(count) => (0..count).for_each(|_| {
+                doc.create_table_native(0, para, 0, 2, 2).unwrap();
+            }),
+            Lines(count) => (0..count).for_each(|_| {
+                doc.split_paragraph_native(0, para, 0, None).unwrap();
+            }),
+            Gap => {
+                doc.apply_para_format_native(0, para, r#"{"spacingAfter":30000}"#)
+                    .unwrap();
+            }
+        }
+        let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+        for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &saved)] {
+            let pages = letters_by_page(doc);
+            if pages.len() != printed.len()
+                || pages
+                    .iter()
+                    .zip(printed)
+                    .any(|(ours, hancom)| ours.abs_diff(*hancom) > allowed)
+            {
+                wrong.push(format!("{name} {screen}: {pages:?} / 한글 {printed:?}"));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// 문단의 첫 줄을 이룬 그림이 쪽을 채우면 다음 줄의 표는 새 쪽을 연다. 그 아래 제목 표는 문단 위 간격만큼
+/// 내려가며, 편집 화면과 다시 연 화면의 자리가 같다. 한글 2024 인쇄에서 제목 글은 4쪽 199.8px에 있다.
+#[test]
+fn table_line_below_a_page_filling_picture_opens_the_next_page() {
+    let mut doc = open("issue10224/industrial_safety_education_guide.hwp");
+    doc.create_table_native(0, 0, 0, 2, 2).unwrap();
+    let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+    let heading = |doc: &HwpDocument| {
+        text_positions(doc)
+            .into_iter()
+            .find(|(page, text, _)| *page == 3 && text.contains("추진배경"))
+            .map(|(_, _, top)| top)
+            .unwrap()
+    };
+    let (edited, reopened) = (heading(&doc), heading(&saved));
+    assert!((edited - reopened).abs() < 1.0, "{edited} {reopened}");
+    assert!((edited - 199.8).abs() < 5.0, "{edited}");
+}
+
+/// 글 없는 문단의 아래 간격은 표 아래가 아니라 그 문단의 빈 줄에서 잰다. 표가 간격보다 길면 다음 표는 움직이지
+/// 않으므로 쪽수와 쪽마다 놓인 글이 그대로다. 한글 2024도 첫 문서를 8쪽으로 인쇄한다.
+#[test]
+fn spacing_after_an_empty_table_host_hides_beside_the_taller_table() {
+    for (sample, para, pages) in [
+        (
+            "issue9673/156365417_moj_foreign_entertainer_rights.hwp",
+            0,
+            8,
+        ),
+        ("issue8478/span_page_bottom-2020.hwp", 3, 12),
+    ] {
+        let before = letters_by_page(&open(sample));
+        let mut doc = open(sample);
+        doc.apply_para_format_native(0, para, r#"{"spacingAfter":30000}"#)
+            .unwrap();
+        let hwp = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+        let hwpx = reopen(&doc.export_hwpx_native().unwrap());
+        for (path, view) in [("편집", &doc), ("HWP", &hwp), ("HWPX", &hwpx)] {
+            assert_eq!(view.page_count(), pages, "{sample} {path}");
+            assert_eq!(letters_by_page(view), before, "{sample} {path}");
+        }
     }
 }

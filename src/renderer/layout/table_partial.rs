@@ -5482,8 +5482,7 @@ impl LayoutEngine {
                 // 위 여백 1.84 = 448.1(Print 447.65).
                 let line_floor_spacing_before = (para_index > 0
                     && (self.profile.get().hwp5_stored_pagination_layout()
-                        || self.profile.get().hwpx_stored_layout())
-                    && !self.profile.get().session_edited())
+                        || self.profile.get().hwpx_stored_layout()))
                 .then(|| {
                     let previous = paragraphs.get(para_index - 1)?;
                     let host = paragraphs.get(para_index)?;

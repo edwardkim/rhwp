@@ -273,10 +273,18 @@ impl DocumentCore {
                 };
                 // 글줄은 앞 쪽에 남고 자기 표만 넘어온 문단은 이 쪽에서 시작하지 않는다.
                 let Some(para_idx) = page_start_paragraph(page, paragraphs)
-                    .filter(|&index| !holds_paragraph(previous, index))
+                    .filter(|&index| !self.keeps_first_line(previous, paragraphs, index))
                 else {
                     continue;
                 };
+                // 이 쪽 뒤쪽에서만 편집했고 다음 문단의 자리가 되돌아가 있으면, 표만 넘어온 쪽 경계가 이미 적혀 있다.
+                let shifted = paragraphs
+                    .get(para_idx)
+                    .is_some_and(|para| para.stored_flow_shifted);
+                let start_moved = displaced[page_idx - 1] || shifted;
+                if !start_moved && next_rewinds(paragraphs, para_idx) {
+                    continue;
+                }
                 // 앞 쪽에 이어 있지 않아도, 이제 이 쪽에 없는 그림 아래에 적힌 채면 쪽 위로 고친다.
                 if displaced[page_idx]
                     && !opens_with_carried_band(page, paragraphs)
@@ -286,10 +294,7 @@ impl DocumentCore {
                     found.paragraphs.push((section_idx, para_idx, None));
                     continue;
                 }
-                if (displaced[page_idx]
-                    || paragraphs
-                        .get(para_idx)
-                        .is_some_and(|para| para.stored_flow_shifted))
+                if (displaced[page_idx] || shifted)
                     && continues_previous(paragraphs, para_idx).is_some()
                     && reads_as_page_start(paragraphs, para_idx)
                 {
@@ -313,6 +318,27 @@ impl DocumentCore {
             first_page += result.pages.len();
         }
         found
+    }
+
+    /// `index` 문단의 첫 글줄이 이 쪽에 남는가. 쪽 끝에 붙여 둔 빈 글줄이라도 본문 아래로 넘치면 한글은 그
+    /// 글줄부터 다음 쪽에 둔다.
+    fn keeps_first_line(&self, page: &PageContent, paragraphs: &[Paragraph], index: usize) -> bool {
+        let overflows = || {
+            let [column] = page.column_contents.as_slice() else {
+                return false;
+            };
+            let height = i64::from(px_to_hwpunit(page.layout.body_area.height, self.dpi));
+            column.items.last().is_some_and(|item| {
+                item.para_index() == index
+                    && matches!(
+                        item,
+                        PageItem::FullParagraph { .. }
+                            | PageItem::PartialParagraph { start_line: 0, .. }
+                    )
+            }) && page_flow_extent(column, paragraphs, height, self.dpi)
+                .is_some_and(|extent| extent.overflows)
+        };
+        holds_paragraph(page, index) && !overflows()
     }
 
     /// 편집으로 밀려 쪽 끝에서 나뉜 표: (구역, 문단, 개체). 행 중간에서 나뉜 표는 둘로 나뉘었고 칸에 쪽
@@ -435,7 +461,8 @@ impl DocumentCore {
                 _ => return None,
             };
             let line = paragraphs.get(para)?.line_segs.get(row)?.vertical_pos;
-            if para <= *host || previous.is_some_and(|previous| line < previous) {
+            // 표가 달린 문단의 글줄이 표 아래에 있으면 그 글줄이 마지막 조각을 따른다.
+            if para < *host || previous.is_some_and(|previous| line < previous) {
                 return None;
             }
             previous = Some(line);
@@ -593,49 +620,58 @@ impl DocumentCore {
     ) -> bool {
         let margin = i32::from(table.outer_margin_bottom);
         let mut cuts = Vec::new();
-        for page in pages {
-            for column in &page.column_contents {
-                for item in &column.items {
-                    let PageItem::PartialTable {
-                        para_index,
-                        control_index,
-                        end_row,
-                        end_cut,
-                        ..
-                    } = item
-                    else {
-                        continue;
-                    };
-                    if (*para_index, *control_index) != (para, control) || end_cut.is_empty() {
-                        continue;
-                    }
-                    let Some(row) = end_row.checked_sub(1) else {
-                        return false;
-                    };
-                    let line = table
-                        .cells
-                        .iter()
-                        .filter(|cell| usize::from(cell.row) == row)
-                        .flat_map(|cell| {
-                            let padding = i32::from(cell.padding.bottom);
-                            cell.paragraphs
-                                .iter()
-                                .flat_map(|para| &para.line_segs)
-                                .map(move |line| line.line_height + line.line_spacing + padding)
-                        })
-                        .max()
-                        .unwrap_or(0);
-                    let room = page.layout.body_area.height - column.used_height;
-                    if px_to_hwpunit(room, self.dpi) >= line.saturating_add(margin) {
-                        return false;
-                    }
-                    let turn = cuts.iter().filter(|&&cut| cut == row).count();
-                    if cut_moved_off_cell_origin(table, row, turn, end_cut) {
-                        return false;
-                    }
-                    cuts.push(row);
+        let mut pieces: Vec<_> = pages
+            .iter()
+            .flat_map(|page| {
+                page.column_contents
+                    .iter()
+                    .map(move |column| (page, column))
+            })
+            .flat_map(|(page, column)| column.items.iter().map(move |item| (page, column, item)))
+            .filter_map(|(page, column, item)| match item {
+                PageItem::PartialTable {
+                    para_index,
+                    control_index,
+                    end_row,
+                    end_cut,
+                    ..
+                } if (*para_index, *control_index) == (para, control) => {
+                    Some((page, column, *end_row, end_cut))
                 }
+                _ => None,
+            })
+            .collect();
+        // 마지막 조각의 끝은 표의 끝이지 나뉜 자리가 아니다.
+        pieces.pop();
+        for (page, column, end_row, end_cut) in pieces {
+            if end_cut.is_empty() {
+                continue;
             }
+            let Some(row) = end_row.checked_sub(1) else {
+                return false;
+            };
+            let line = table
+                .cells
+                .iter()
+                .filter(|cell| usize::from(cell.row) == row)
+                .flat_map(|cell| {
+                    let padding = i32::from(cell.padding.bottom);
+                    cell.paragraphs
+                        .iter()
+                        .flat_map(|para| &para.line_segs)
+                        .map(move |line| line.line_height + line.line_spacing + padding)
+                })
+                .max()
+                .unwrap_or(0);
+            let room = page.layout.body_area.height - column.used_height;
+            if px_to_hwpunit(room, self.dpi) >= line.saturating_add(margin) {
+                return false;
+            }
+            let turn = cuts.iter().filter(|&&cut| cut == row).count();
+            if cut_moved_off_cell_origin(table, row, turn, end_cut) {
+                return false;
+            }
+            cuts.push(row);
         }
         cuts_match_cell_origins(table, cuts)
     }
@@ -941,7 +977,17 @@ impl DocumentCore {
                 .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
             // 글줄이 처음부터 그림 아래에 있는 문단은 글줄 자리에 그림 높이가 이미 들어 있다.
             if self.line_starts_below(paragraphs, host, below_object - line.vertical_pos) {
-                continue;
+                // 그림만 넘어갔으면 글줄은 앞 문단 바로 아래로 돌아온다.
+                let delta = host
+                    .checked_sub(1)
+                    .and_then(|previous| paragraph_flow_end(&paragraphs[previous]))
+                    .map(|end| end + self.gap_above(paragraphs, host) - line.vertical_pos)
+                    .filter(|&delta| delta < 0 && sends_object_on(column, host, para));
+                let Some(delta) = delta else {
+                    continue;
+                };
+                let shift = FlowShift::to_previous_paragraph(paragraphs, host - 1, host, delta);
+                return shift_following(paragraphs, host, None, shift);
             }
             let at = |target: i32| i64::from(following.vertical_pos) - i64::from(target);
             let target = if sends_object_on(column, host, para) {
@@ -1599,8 +1645,19 @@ impl DocumentCore {
         else {
             return Vec::new();
         };
+        // 글줄이 자기 그림이나 표 아래에 있었으면 옮긴 뒤에도 그 아래에 있다.
+        let own_object = crate::renderer::composer::stored_object_lead(
+            paragraphs,
+            next,
+            &self.styles,
+            self.dpi,
+            self.document.layout_profile().hwp3_layout(),
+        )
+        .filter(|_| origin < end && !below_carried_object)
+        .unwrap_or(0);
         let delta = end
             .saturating_add(spacing(&paragraphs[previous]))
+            .saturating_add(own_object)
             .saturating_sub(origin);
         // 파일에 없던 자동 쪽 경계는 글이 밀리면 함께 사라진다.
         if std::mem::take(&mut paragraphs[next].page_break_synthesized) {
@@ -2359,11 +2416,12 @@ fn write_table_follower(paragraphs: &mut [Paragraph], follower: &TableFollower) 
         return;
     }
     // 표가 달린 문단의 줄도 마지막 조각 아래에 저장돼 있으면 앞 문단보다 위로 되돌아가 있다.
-    let host_follows = follower.host.checked_sub(1).is_some_and(|previous| {
-        first(follower.host)
-            .zip(first(previous))
-            .is_some_and(|(host, previous)| host < previous && host <= current)
-    });
+    let host_follows = follower.para == follower.host
+        || follower.host.checked_sub(1).is_some_and(|previous| {
+            first(follower.host)
+                .zip(first(previous))
+                .is_some_and(|(host, previous)| host < previous && host <= current)
+        });
     let from = if host_follows {
         shorten_first_piece(&mut paragraphs[follower.host], delta);
         follower.host
@@ -2798,6 +2856,14 @@ fn stored_below_departed_picture(
                     .is_some_and(|height| i64::from(height - line).abs() <= ROUNDING_HU))
         })
         .then_some(line)
+}
+
+/// 다음 문단의 첫 줄이 이 문단보다 위에 적혀 있는가. 표만 다음 쪽으로 넘어간 자리가 그렇게 적힌다.
+fn next_rewinds(paragraphs: &[Paragraph], para_idx: usize) -> bool {
+    let first = |index: usize| Some(paragraphs.get(index)?.line_segs.first()?.vertical_pos);
+    first(para_idx)
+        .zip(first(para_idx + 1))
+        .is_some_and(|(line, next)| next < line)
 }
 
 /// 쪽에 그 문단의 글이나 개체가 놓였는가.
