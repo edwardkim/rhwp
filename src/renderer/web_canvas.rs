@@ -3697,6 +3697,18 @@ impl WebCanvasRenderer {
         if self.high_quality_images && metafile_print::draw(&self.ctx, data) {
             return;
         }
+        let grid = if self.high_quality_images && data.starts_with(b"<svg") {
+            self.ctx
+                .get_transform()
+                .ok()
+                .filter(|m| m.b() == 0.0 && m.c() == 0.0)
+                .and_then(|m| crate::paint::metafile_print::raster_grid(data, h * m.d()))
+        } else {
+            None
+        };
+        let adjusted = grid.as_deref().map(image_cache::Source::new);
+        let source = adjusted.as_ref().unwrap_or(source);
+        let data = source.bytes();
         let _sampling = self.image_sampling_scope(data, None, w, h);
         if self.high_quality_images
             && self.ctx.image_smoothing_enabled()

@@ -485,6 +485,20 @@ pub(super) fn draw_image_bytes(
     {
         return true;
     }
+    let grid = if sampling.profile == crate::paint::RenderProfile::Print
+        && !sampling.pdf_vector_svg
+        && bytes.starts_with(b"<svg")
+    {
+        let m = canvas.local_to_device_as_3x3();
+        if !m.has_perspective() && m.skew_x() == 0.0 && m.skew_y() == 0.0 {
+            crate::paint::metafile_print::raster_grid(bytes, f64::from(height * m.scale_y()))
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    let bytes = grid.as_deref().unwrap_or(bytes);
     if crate::renderer::image_resolver::png_sampling::print_separate_alpha(bytes) {
         if let Some([w, h, scale]) = sampling.print_page {
             if super::print_image_sampling::draw_masked(
