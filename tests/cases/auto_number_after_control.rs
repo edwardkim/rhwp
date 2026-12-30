@@ -1,5 +1,5 @@
 //! 다른 컨트롤 바로 뒤 자동 번호는 HWP 로 저장해도 자기 자리표 글자에 남는다.
-//! 주석 갱신 2026-12-30T20:30:24+09:00. 직전 파일 변경 2026-12-30T19:27:00+09:00 10071fc919ff89c88cffb93bd515abe967ad0fb2.
+//! 주석 갱신 2026-12-30T20:38:14+09:00. 직전 파일 변경 2026-12-30T20:31:02+09:00 20c5e523c266b9de622e0a1324558464712c04cd.
 //! 고정형·관계형. #9566 한글 2020 조직도 인쇄 2쪽의 행 간격과 후속 표 경계를 96 DPI에서 ±1px로 검사한다.
 //!
 //! `앞[각주][번호]뒤` 를 HWP 로 저장해 다시 열면 `앞 뒤 ` 가 된다. 번호 자리표가 그냥 공백
@@ -315,6 +315,10 @@ fn sparse_rowspan_retains_host_height_and_expands_for_wrapped_text() {
         ("122-nested-narrow-no-phantom", 73.3, 365.4),
         ("candidate-cell11-top", 46.6, 370.7),
         ("candidate-cell88-bottom", 78.6, 370.7),
+        // 기존 저장본에는 실제 공백이 들어 있다. 20pt × 120% = 24pt(32px).
+        ("base-body", 46.6, 370.7),
+        ("122-nested-narrow-print", 73.3, 397.4),
+        ("122-cell11-top-print", 46.6, 402.7),
         ("candidate-body", 46.6, 338.7),
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -322,6 +326,15 @@ fn sparse_rowspan_retains_host_height_and_expands_for_wrapped_text() {
             .join(format!("{name}.hwpx"));
         let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
         let tree = doc.build_page_render_tree(1).unwrap();
+        if name == "base-body" || name == "candidate-body" {
+            let (start, _) = bounds(&tree.root, 1).unwrap();
+            let expected_start = if name == "base-body" { 107.6 } else { 75.6 };
+            assert!((start - expected_start).abs() <= 1.0, "{name}: {start}");
+            assert_eq!(doc.page_count(), 2);
+        }
+        if name == "122-cell11-top-print" {
+            assert_eq!(doc.page_count(), 3);
+        }
         let gap = top(&tree.root, "차관").unwrap() - top(&tree.root, "장관").unwrap();
         let (_, end) = bounds(&tree.root, 24).unwrap();
         let (next, _) = bounds(&tree.root, 10).unwrap();

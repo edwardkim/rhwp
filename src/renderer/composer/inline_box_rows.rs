@@ -6,6 +6,96 @@ use crate::renderer::{
     height_measurer::HeightMeasurer, px_to_hwpunit, style_resolver::ResolvedStyleSet,
 };
 
+/// 줄 전체를 쓰는 글자처럼 취급 표와 번호 재설정 사이에 실제 공백이
+/// 저장된 문단. 번호의 너비는 0이고 공백은 독립된 글줄에 속한다.
+fn wrapped_space(
+    source: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<(bool, i32, i32)> {
+    if source.text != " "
+        || source.stored_text_partition_is_dirty()
+        || !source.field_ranges.is_empty()
+        || source.cell_format_vpos_dirty
+    {
+        return None;
+    }
+    let [Control::Table(table), Control::NewNumber(_)] = source.controls.as_slice() else {
+        return None;
+    };
+    let [line] = source.line_segs.as_slice() else {
+        return None;
+    };
+    let para = styles.para_styles.get(source.para_shape_id as usize)?;
+    if !table.common.treat_as_char
+        || table.caption.is_some()
+        || para.line_spacing_type != crate::model::style::LineSpacingType::Percent
+        || i32::try_from(table.common.height).ok()? != line.line_height
+        || line.line_height != line.text_height
+        || line.segment_width <= 0
+        || line.line_spacing < 0
+    {
+        return None;
+    }
+    let shape = source
+        .char_shape_id_at(0)
+        .or_else(|| source.char_shapes.first().map(|c| c.char_shape_id))?;
+    let cs = styles.char_styles.get(shape as usize)?;
+    let width = px_to_hwpunit(
+        cs.font_size * cs.font_space_em.unwrap_or(0.5) * cs.ratio + cs.letter_spacing,
+        dpi,
+    );
+    let remaining = line
+        .segment_width
+        .checked_sub(i32::try_from(table.common.width).ok()?)?;
+    if remaining < 0 || remaining >= width {
+        return None;
+    }
+    let step = px_to_hwpunit(cs.font_size * para.line_spacing / 100.0, dpi);
+    let before = match source.char_offsets.as_slice() {
+        [0] => true,
+        [8] => false,
+        _ => return None,
+    };
+    let height = px_to_hwpunit(cs.font_size, dpi);
+    (height > 0 && step >= height).then_some((before, step, height))
+}
+
+/// 공백이 표 앞에 있으면 첫 줄을, 뒤에 있으면 둘째 줄을 차지한다.
+/// 원본 UTF-16 위치를 유지하고 뒤 문단에 넘길 증가량을 별도로 돌려준다.
+pub(crate) fn project_wrapped_space<S: crate::storage::Storage>(
+    source: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    storage: &S,
+) -> Result<Option<(Paragraph, i32)>, S::Error> {
+    let Some((before, step, em)) = wrapped_space(source, styles, dpi) else {
+        return Ok(None);
+    };
+    let mut copy = storage.clone_paragraph(source)?;
+    let mut owner = copy.line_segs[0].clone();
+    let mut blank = owner.clone();
+    super::line_breaking::set_inline_control_line_height(&mut blank, em);
+    blank.line_spacing = step - em;
+    let mut rows = storage.vec(2)?;
+    if before {
+        owner.vertical_pos = owner.vertical_pos.saturating_add(step);
+        owner.text_start = 1;
+        storage.push(&mut rows, blank)?;
+        storage.push(&mut rows, owner)?;
+    } else {
+        blank.vertical_pos = owner
+            .vertical_pos
+            .saturating_add(owner.line_height)
+            .saturating_add(owner.line_spacing);
+        blank.text_start = source.char_offsets[0];
+        storage.push(&mut rows, owner)?;
+        storage.push(&mut rows, blank)?;
+    }
+    copy.replace_line_segs(rows);
+    Ok(Some((copy, step)))
+}
+
 /// 원본의 문자·개체 주소와 가로 배치는 보존한다. 줄 높이만으로 원본의 재줄바꿈을
 /// 추측하지 않으며, 여러 줄·별도 캡션·고정 줄간격은 각자의 기존 소유자에게 둔다.
 pub(crate) fn normalized_host(
