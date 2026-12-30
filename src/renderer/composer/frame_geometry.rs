@@ -49,6 +49,32 @@ impl ComposedParagraph {
         self.inline_control_line_at(index, position)
     }
 
+    /// 재조판한 줄이 문단의 모든 인라인 표를 바깥 여백까지 담는가.
+    ///
+    /// 담았으면 줄 높이가 곧 표의 점유 높이다. 표를 줄 뒤에 다시 세지 않는다.
+    pub(crate) fn reflowed_lines_hold_inline_tables(&self, para: &Paragraph) -> bool {
+        if !self.uses_reflowed_control_lines(para) {
+            return false;
+        }
+        let mut found = false;
+        para.controls.iter().enumerate().all(|(index, control)| {
+            let crate::model::control::Control::Table(table) = control else {
+                return true;
+            };
+            found = true;
+            table.common.treat_as_char
+                && self
+                    .reflowed_inline_control_line(para, index)
+                    .and_then(|line| self.lines.get(line))
+                    .is_some_and(|line| {
+                        i64::from(line.line_height)
+                            >= i64::from(table.common.height)
+                                + i64::from(table.outer_margin_top)
+                                + i64::from(table.outer_margin_bottom)
+                    })
+        }) && found
+    }
+
     fn inline_control_line_at(&self, index: usize, position: usize) -> Option<usize> {
         self.inline_controls
             .iter()

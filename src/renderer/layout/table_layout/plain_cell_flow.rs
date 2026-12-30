@@ -147,6 +147,7 @@ impl super::LayoutEngine {
         table: &crate::model::table::Table,
         row: usize,
         row_heights: &[f64],
+        accepted_height: f64,
         styles: &crate::renderer::style_resolver::ResolvedStyleSet,
     ) -> bool {
         self.spanning_cells(table).any(|cell| {
@@ -157,10 +158,11 @@ impl super::LayoutEngine {
             {
                 return false;
             }
-            // 앞 행과 행 사이 간격이 이미 채운 병합 셀의 선언 높이는
-            // 현재 행의 빈 띠를 추가로 예약하지 않는다.
+            // 앞 행과 행 사이 간격, 현재 행이 이번 조각에 수용한 내용이 이미 채운
+            // 병합 셀의 선언 높이는 현재 행의 빈 띠를 추가로 예약하지 않는다.
             let first = usize::from(cell.row);
             let occupied = row_heights[first..row].iter().sum::<f64>()
+                + accepted_height
                 + super::hwpunit_to_px(
                     table.inner_cell_spacing_hu(row - first + 1) as i32,
                     self.dpi,

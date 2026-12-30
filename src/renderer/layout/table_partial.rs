@@ -1559,7 +1559,8 @@ impl LayoutEngine {
         }
         let nested_h = self.calc_nested_table_height(nested_table, styles);
         let stored_line_holds_table = !self.profile.get().session_edited()
-            && self.profile.get().hwp5_stored_pagination_layout()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
             && !self
                 .render_normalization
                 .borrow()
@@ -6727,7 +6728,7 @@ impl LayoutEngine {
                     || owns_repeat_grid_terminal_band
                     // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
                     // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
-                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, styles)
+                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, 0.0, styles)
                         || self.reflow_row_physical_minimum(table, row, resolved_row_heights[row], Some(end_cut), styles).is_some_and(
                             |minimum| end_row_height_override.is_some_and(|height| height <= minimum + 0.5),
                         ))
