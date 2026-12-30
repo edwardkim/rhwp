@@ -1419,12 +1419,15 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         && matches!(st.current_items.last(), Some(crate::renderer::pagination::PageItem::FullParagraph { para_index })
              if *para_index + 1 == para_idx && paragraphs[*para_index].stored_flow_shifted)
     {
-        if let (Some(base), [line]) = (
-            st.vpos_page_base.or(st.vpos_lazy_base),
-            para.line_segs.as_slice(),
-        ) {
-            let origin =
-                st.vpos_col_anchor + hwpunit_to_px(line.vertical_pos.saturating_sub(base), dpi);
+        // 쪽 원점은 그 원점을 잡은 높이에서, 뒤늦게 구한 원점은 단 위에서 잰다.
+        let axis = st
+            .vpos_page_base
+            .map(|base| (base, st.vpos_col_anchor))
+            .or_else(|| st.vpos_lazy_base.map(|base| (base, 0.0)));
+        if let (Some((base, anchor)), [line]) = (axis, para.line_segs.as_slice()) {
+            // 저장 줄 위치에는 문단 위 간격이 들어 있고, 그 간격은 문단을 놓을 때 더한다.
+            let origin = anchor + hwpunit_to_px(line.vertical_pos.saturating_sub(base), dpi)
+                - fmt.spacing_before;
             if !super::is_synthetic_line_seg(line) && origin > st.current_height {
                 st.align_flow_to(origin);
             }
@@ -1502,6 +1505,16 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         prev_is_partial_table,
         layout_drift_safety_px,
     );
+    // 한글은 아래끝이 본문 끝과 꼭 같은 줄을 다음 쪽에 둔다(#9704). 저장된 쪽 시작이 있으면 그
+    // 기록을 따르고, 편집으로 옮긴 문단에는 기록이 없으므로 여기서 가른다. 1 HWPUNIT라도
+    // 남으면 들어간다.
+    let touching_bottom = if para.stored_flow_shifted {
+        dpi / 14400.0
+    } else {
+        0.0
+    };
+    let safety = safety.max(touching_bottom);
+    let layout_drift_safety_px = layout_drift_safety_px.max(touching_bottom);
     let exclusion_probe_height = fit::exclusion_probe_height(fmt);
     // [#7687] 띠 아래로 보낸 첫 줄은 앞 간격을 띠 안에서 흡수한다 — 저장 사다리가 있는 HWP5
     // (#6761 90/90)와 저장 줄이 없어 재조판하는 문단(합성 H6 정본). 저장 줄이 있는 HWPX 는

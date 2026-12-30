@@ -627,6 +627,20 @@ impl TypesetEngine {
                     );
                 }
             }
+            // 편집으로 밀린 표 문단의 글줄이 쪽 아래로 넘치면 한글은 표도 함께 다음 쪽에 둔다.
+            if st.col_count == 1
+                && !st.current_items.is_empty()
+                && super::shifted_table_line_overflows_page(
+                    paragraphs,
+                    para_idx,
+                    styles,
+                    st.current_height,
+                    st.available_height(),
+                    self.dpi,
+                )
+            {
+                st.advance_column_or_new_page_with_storage(storage)?;
+            }
             // [#6132] 저장 vpos 가 쪽 본문을 넘고 바로 다음 문단이 되감기면,
             // 한글은 이 문단부터 다음 쪽에 둔 것이다. 다만 그 형상만으로는 부족하다 —
             // 같은 형상이 문단을 쪽 안에 그대로 두는 문서들에도 흔하게 나온다
@@ -642,10 +656,11 @@ impl TypesetEngine {
             // 그 문단이 잔여에 들어가면 분할 루프가 그대로 현재 쪽에 놓는다. 넘긴
             // 주체인 pi=102 자신은 표 경로라 그 판정을 아예 지나지 않는다.
             if st.col_count == 1 && !st.current_items.is_empty() {
+                // 편집으로 옮긴 문단의 자리는 한글이 쪽을 넘긴 기록이 아니라 앞 문단에 이은 값이다.
                 let own_stored_vpos = para
                     .line_segs
                     .iter()
-                    .find(|seg| !is_synthetic_line_seg(seg))
+                    .find(|seg| !para.stored_flow_shifted && !is_synthetic_line_seg(seg))
                     .map(|seg| seg.vertical_pos);
                 let next_stored_vpos = paragraphs
                     .get(para_idx + 1)
@@ -970,6 +985,15 @@ impl TypesetEngine {
                 issue2424_prof,
                 storage,
             )?;
+
+            // 문단이 다음 쪽으로 넘어가 앞 쪽에서 온 그림 아래에 놓였으면 그 자리가 새 기준이다. 자기 그림이
+            // 그 아래에 들어가지 않으면 다시 그림만 다음 쪽으로 간다.
+            let picture_host_origin = st
+                .host_top_below_carried_frames(para_idx)
+                .filter(|_| picture_host_origin.0 != st.pages.len())
+                .map_or(picture_host_origin, |top| {
+                    (st.pages.len(), st.current_column, top, false)
+                });
 
             let call = self.table_call.borrow_mut().take();
             if let Some(table_slice::TableCall::Suspended(block)) = call {

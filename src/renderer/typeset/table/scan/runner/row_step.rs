@@ -2294,7 +2294,7 @@ impl TypesetEngine {
                         (avail_for_rows - consumed - cs_before).max(0.0),
                         owns_plain_row_frame,
                         !v.has_table_footnotes
-                            && !st.profile.session_edited()
+                            && (!st.profile.session_edited() || table.cells_keep_file_lines())
                             && !self.render_normalization.table_text_reflowed(table),
                     )
                 })

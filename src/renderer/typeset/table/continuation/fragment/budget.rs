@@ -1611,6 +1611,19 @@ impl TypesetEngine {
             page_avail
         };
 
+        // 나뉜 표의 저장 높이는 첫 조각의 높이다. 그 높이가 1pt 여유 안에서 끝나면 한/글도 그 행까지 담은
+        // 조각이므로 여유를 다시 빼지 않는다. 빼면 편집 화면과 한/글이 담은 마지막 행이 다시 열 때만 넘어간다.
+        let page_avail = if !is_continuation && cursor_row == 0 && start_cut.is_empty() {
+            let saved = hwpunit_to_px(table.common.height.min(i32::MAX as u32) as i32, self.dpi);
+            if saved > page_avail && saved <= page_avail + cellbreak_fragment_bottom_reserve {
+                saved
+            } else {
+                page_avail
+            }
+        } else {
+            page_avail
+        };
+
         // RowBreak 표의 common.height가 전체 표가 아니라 첫 physical fragment를
         // 저장할 수 있다. 저장 anchor가 현재 flow와 같고 declared bottom이 이
         // fragment bound 안에 있을 때만 source frame을 행 경계 후보로 쓴다.

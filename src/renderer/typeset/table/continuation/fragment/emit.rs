@@ -1860,6 +1860,14 @@ impl TypesetEngine {
                             .then(|| st.table_flow_successor(para_idx, input.source.paragraphs_all))
                             .flatten()
                             .and_then(|(_, next)| {
+                                if let Some(gap) = layout_engine.moved_text_terminal_successor_gap(
+                                    input.source.paragraph,
+                                    next,
+                                    table,
+                                    styles,
+                                ) {
+                                    return Some(gap + terminal_flow_outer_bottom);
+                                }
                                 let fragment_bottom =
                                     st.inline_flow_column().y + st.current_height + occupied;
                                 layout_engine
@@ -2334,7 +2342,9 @@ impl TypesetEngine {
             && !end_box_is_span_line_cut
             && end_row > cursor_row
             && table_footnotes.is_empty()
-            && (!st.profile.session_edited() || budget.stored_partial_frame_height.is_some())
+            && (!st.profile.session_edited()
+                || budget.stored_partial_frame_height.is_some()
+                || row_geometry_table.cells_keep_file_lines())
             && mt.allows_row_break_split()
             && (row_geometry_table.cells.iter().any(|cell| {
                 cell.row_span > 1
@@ -3204,15 +3214,25 @@ impl TypesetEngine {
                 .then(|| st.table_flow_successor(para_idx, input.source.paragraphs_all))
                 .flatten()
                 .and_then(|(_, next)| {
-                    layout_engine.native_text_frame_terminal_successor_gap(
-                        input.source.paragraph,
-                        next,
-                        table,
-                        &st.inline_flow_column(),
-                        st.inline_flow_column().y + st.current_height,
-                        unit_cut_start,
-                        styles,
-                    )
+                    layout_engine
+                        .moved_text_terminal_successor_gap(
+                            input.source.paragraph,
+                            next,
+                            table,
+                            styles,
+                        )
+                        .map(|gap| gap + terminal_flow_outer_bottom)
+                        .or_else(|| {
+                            layout_engine.native_text_frame_terminal_successor_gap(
+                                input.source.paragraph,
+                                next,
+                                table,
+                                &st.inline_flow_column(),
+                                st.inline_flow_column().y + st.current_height,
+                                unit_cut_start,
+                                styles,
+                            )
+                        })
                 });
             st.advance_flow_by(
                 terminal_successor_gap.unwrap_or(host_spacing_after_only + terminal_host_spacing),

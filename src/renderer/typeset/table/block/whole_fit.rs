@@ -581,7 +581,7 @@ impl TypesetEngine {
         // 앞 문단의 편집으로 흐름이 저장 줄의 자리에서 벗어났으면 저장 프레임도 이 자리의 것이
         // 아니다. 글줄을 쌓으며 생기는 반올림 차이만 허용한다.
         const STORED_ANCHOR_ROUNDING_PX: f64 = 1.0;
-        if st.profile.session_edited()
+        if (st.profile.session_edited() || para.stored_flow_shifted)
             && (st.current_height - placement.anchor_y).abs() > STORED_ANCHOR_ROUNDING_PX
         {
             return None;

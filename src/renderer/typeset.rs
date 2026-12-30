@@ -368,6 +368,19 @@ struct DeferredStoredFrameControl {
 }
 crate::storage::clone_fields!(DeferredStoredFrameControl, {target_page, kind, para_index, control_index, placement, following_body_para_index});
 
+impl DeferredStoredFrameControl {
+    /// 뒤 글을 아래로 미는 그림이며, 뒤 본문의 시작 자리를 따로 정하지 않았다.
+    fn yields_to_continued_table(&self) -> bool {
+        matches!(self.kind, DeferredStoredFrameKind::Picture)
+            && self.following_body_para_index.is_none()
+            && matches!(
+                self.placement.flow,
+                crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture { next_flow_y }
+                    if next_flow_y > 0.0
+            )
+    }
+}
+
 /// 호스트 문단의 spacing (표 전/후)
 #[derive(Debug, Clone, Copy)]
 struct HostSpacing {
@@ -2944,6 +2957,11 @@ fn paragraph_saved_vpos_reset_starts_new_page_after(
     if para_is_page_bottom_fixed_table_anchor(next_para) {
         return false;
     }
+    // 앞에서 편집해 밀린 문단은 저장 당시의 쪽 끝에 있지 않다. 그때 그 쪽에 들었다는 기록으로 넘친
+    // 줄을 허용하면 한글보다 한 줄을 더 담는다.
+    if current_para.stored_flow_shifted {
+        return false;
+    }
 
     let next_first_vpos = next_para.line_segs.first().map(|s| s.vertical_pos);
     // [#8904] 되감김은 앞 문단 끝과 다음 문단 시작 사이의 **저장** 사실이다. 저장 줄이 없어
@@ -3010,6 +3028,54 @@ pub(in crate::renderer::typeset) fn stored_vpos_overflow_defers_paragraph(
     let overflows_body_narrowly =
         own > 0 && own_px > body_bottom_px && own_px - body_bottom_px <= MIN_TOP_KEEP_PX;
     hosts_table && overflows_body_narrowly && next < own
+}
+
+/// 편집으로 밀린 문단의 자리차지 표 아래 첫 글줄이 쪽 아래로 넘치는가. 한글은 이때 표와 글줄을 함께
+/// 다음 쪽에 둔다. 표 자체가 넘치면 나눌 수 있는 표는 행에서 나뉘므로 빼고, 나눌 수 없는 표만 넘긴다.
+///
+/// 글줄의 자리는 앞 문단 끝에서 잰 저장 거리다. 그 거리에 표 높이가 들어 있다. 앞 문단 아래 간격은
+/// 이미 흐름 위치에 들어 있어 두 번 더하지 않는다.
+fn shifted_table_line_overflows_page(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    styles: &ResolvedStyleSet,
+    flow_px: f64,
+    page_bottom_px: f64,
+    dpi: f64,
+) -> bool {
+    let Some(para) = paragraphs
+        .get(para_idx)
+        .filter(|para| para.stored_flow_shifted)
+    else {
+        return false;
+    };
+    let table = para.controls.iter().find_map(|control| match control {
+        Control::Table(table) if is_para_topbottom_float(&table.common) => Some(table),
+        _ => None,
+    });
+    let (Some(table), Some(line)) = (table, para.line_segs.first()) else {
+        return false;
+    };
+    let Some(lead) = crate::renderer::composer::own_object_lead(paragraphs, para_idx, styles, dpi)
+        .filter(|&lead| lead >= table.common.height as i32)
+    else {
+        return false;
+    };
+    // 앞 문단의 글줄 아래에 그림이 있으면 그 높이도 거리에 들어 있다. 흐름은 그림을 이미 지났으므로 자기 표가
+    // 차지하는 만큼만 센다.
+    let own_box = i64::from(table.common.vertical_offset as i32)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let lead = i32::try_from(own_box).map_or(lead, |own_box| lead.min(own_box));
+    let spacing_before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before);
+    let line_top = flow_px + spacing_before + hwpunit_to_px(lead, dpi);
+    let line_bottom = line_top + hwpunit_to_px(line.line_height, dpi);
+    let splittable = table.layout_page_break() != crate::model::table::TablePageBreak::None;
+    line_bottom >= page_bottom_px && (line_top <= page_bottom_px || !splittable)
 }
 
 /// 저장 `vpos` 가 되돌아가는 자리 — 한글이 거기서 쪽을 끊었다는 신호다 [#3837].

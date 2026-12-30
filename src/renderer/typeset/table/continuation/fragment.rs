@@ -204,6 +204,9 @@ impl TypesetEngine {
         profile: &mut FragmentProfile,
     ) -> TableContinuationIteration {
         profile.iterations += 1;
+        if continuation.fragments_emitted > 0 {
+            st.open_page_with_continued_table();
+        }
         // 소스 컷은 앞 조각의 끝과 연속이어야 한다. 저장 프레임의 꼬리 spacer는
         // 그 연속 범위 안에서 소비하되, 다음 물리 프레임의 높이/원점에는 싣지 않는다.
         // 예약·선택은 paint와 같은 helper로 구한 물리 시작점을 소비한다.

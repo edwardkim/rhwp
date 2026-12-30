@@ -21,6 +21,8 @@ pub(in crate::renderer::typeset) struct OverflowPage {
     pub hwp3_layout: bool,
     pub stored_layout_valid: bool,
     pub current_page_vpos_base: Option<i32>,
+    /// 뒤늦게 구한 것까지 포함한 이 쪽의 저장 원점.
+    pub flow_vpos_base: Option<i32>,
 }
 
 pub(in crate::renderer::typeset) fn atomic_overflow_fits(
@@ -61,6 +63,17 @@ pub(in crate::renderer::typeset) fn atomic_overflow_fits(
             para_idx,
             crate::renderer::px_to_hwpunit(page.body_height, dpi),
         );
+    // 편집으로 옮긴 문단은 옛 쪽 경계가 이어져 되감김이 남지 않는다. 옮긴 저장 줄이 본문 아래로 넘으면
+    // 한글은 개체를 다음 쪽에 둔다.
+    let moved_past_body = para.stored_flow_shifted
+        && page
+            .flow_vpos_base
+            .zip(para.line_segs.first())
+            .is_none_or(|(base, line)| {
+                let bottom =
+                    i64::from(line.vertical_pos) - i64::from(base) + i64::from(line.line_height);
+                bottom > i64::from(crate::renderer::px_to_hwpunit(available, dpi))
+            });
     // 저장 vpos 가 이 문단에서 되감기고 통째로는 안 들어가면(#5755) 한글은 이 문단을
     // 다음 쪽 첫머리에 둔 것이다 — top-fit 스필은 저장 사다리가 쪽을 끊지 않은 자리의
     // 규칙이다. 1480000-201900698 pi=88(그림 370px, 저장 vpos 44640 → 300): 남은
@@ -68,6 +81,7 @@ pub(in crate::renderer::typeset) fn atomic_overflow_fits(
     // 첫머리에 둔다.
     if is_atomic_tac_singleton
         && !stored_next_page_atomic
+        && !moved_past_body
         && !stored_vpos_rewind_overflow_break
         && page.current_height < available
         && page.has_items

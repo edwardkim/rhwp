@@ -1512,18 +1512,7 @@ impl TypesetState {
                 storage.push(&mut self.data.deferred_next_page_stored_frames, deferred)?;
                 continue;
             }
-            let next_flow_y = match deferred.placement.flow {
-                crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture {
-                    next_flow_y,
-                }
-                | crate::renderer::float_placement::ParagraphFloatFlow::StoredPictureGroup {
-                    next_flow_y,
-                }
-                | crate::renderer::float_placement::ParagraphFloatFlow::InlineHostPicture {
-                    next_flow_y,
-                } => next_flow_y,
-                _ => deferred.placement.occupied_bottom,
-            };
+            let next_flow_y = super::carried_frame_flow_bottom(&deferred.placement);
             self.data.current_height = self.data.current_height.max(next_flow_y);
             self.data.vpos_page_base = Some(0);
             storage.insert_map(

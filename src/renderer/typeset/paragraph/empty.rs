@@ -74,6 +74,15 @@ pub(super) fn hide_rowbreak_guide(
             .map(|(idx, _)| idx);
         let next_anchor_vpos =
             anchor_idx.and_then(|idx| paragraphs[idx].line_segs.first().map(|s| s.vertical_pos));
+        // 편집으로 밀린 빈 줄의 위치는 앞 문단에 다시 이은 값이다. 옛 좌표가 아니므로 자리를 차지한다.
+        let moved_by_edit = anchor_idx.is_some_and(|anchor| {
+            paragraphs[para_idx..anchor]
+                .iter()
+                .any(|blank| blank.stored_flow_shifted)
+        });
+        if moved_by_edit {
+            return false;
+        }
         if let (Some(curr), Some(next), Some(anchor_idx)) =
             (curr_vpos, next_anchor_vpos, anchor_idx)
         {

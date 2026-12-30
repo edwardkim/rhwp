@@ -995,6 +995,21 @@ pub(super) fn try_place_stored_tac_paragraph(
     }) {
         return false;
     }
+    // 쪽을 거의 채운 뒤 저장 줄이 되돌아가면 한글이 이 표를 다음 쪽에 둔 자리다. 편집 화면에서는 앞 줄의 흐름이
+    // 조금 줄어 표가 남은 자리에 들어갈 수 있으므로, 옮기지 않은 문단은 일반 표 경로가 그 경계에서 넘긴다.
+    if st.profile.session_edited()
+        && st.col_count == 1
+        && !st.current_items.is_empty()
+        && !paragraphs[..=para_idx]
+            .iter()
+            .rev()
+            .take(2)
+            .any(|near| near.stored_flow_shifted)
+        && st.current_height >= st.available_height() * super::STORED_VPOS_REWIND_MIN_FILL
+        && super::stored_vpos_rewinds(super::preceding_stored_vpos(paragraphs, para_idx), para)
+    {
+        return false;
+    }
     let source_frame = st.stored_tac_line_frame(para, paragraphs.get(para_idx + 1), styles);
     // A closed preceding object frame already owns its successor's leading
     // spacing. The stored TAC plan must use that same origin for fit and paint.

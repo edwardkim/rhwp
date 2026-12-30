@@ -650,6 +650,21 @@ impl Table {
             .any(paragraph_text_was_reflowed)
     }
 
+    /// 모든 칸이 파일에 저장된 줄을 그대로 지니는가. 문서의 다른 곳을 편집해도 이런 표의 행 높이와 나뉘는
+    /// 자리는 문서를 열었을 때와 같다.
+    pub(crate) fn cells_keep_file_lines(&self) -> bool {
+        self.cells.iter().all(|cell| {
+            !cell.dirty_flag
+                && cell.paragraphs.iter().all(|para| {
+                    !para.stored_text_partition_is_dirty()
+                        && !para.cell_format_vpos_dirty
+                        && para.line_segs.iter().all(|line| {
+                            line.tag & super::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        })
+                })
+        })
+    }
+
     /// 문서를 연 뒤의 편집이 칸 글의 줄을 다시 나눴는가. 저장할 표 높이를 고칠지 정한다.
     ///
     /// 문서를 열 때 채운 줄은 화면 조판에는 새 줄이지만 편집이 아니다. 편집하지 않은 표는 원본에

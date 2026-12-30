@@ -2661,6 +2661,21 @@ impl DocumentCore {
         )
     }
 
+    /// 문단을 끼우거나 지우기 전에, 그 뒤에 남을 `successor` 문단이 가진 자리차지 개체의 높이를 읽는다.
+    pub(crate) fn successor_object_lead(
+        &self,
+        section_idx: usize,
+        successor: usize,
+    ) -> Option<i32> {
+        crate::renderer::composer::stored_object_lead(
+            &self.document.sections.get(section_idx)?.paragraphs,
+            successor,
+            &self.styles,
+            self.dpi,
+            self.document.layout_profile().hwp3_layout(),
+        )
+    }
+
     fn reflow_body_edit_vpos(
         &mut self,
         section_idx: usize,
@@ -2715,6 +2730,9 @@ impl DocumentCore {
             SectionReflowStart {
                 stored_end,
                 retained_origin,
+                edited: true,
+                successor_lead: None,
+                previous_shape: None,
             },
             &self.styles,
             self.dpi,
@@ -5384,6 +5402,7 @@ impl DocumentCore {
         {
             self.document.sections[section_idx].raw_stream = None;
             let new_para_idx = para_idx + 1;
+            let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
             let mut new_para = empty_paragraph_after_table_anchor(
                 &self.document.sections[section_idx].paragraphs[para_idx],
             );
@@ -5402,11 +5421,11 @@ impl DocumentCore {
                 .unwrap_or(0);
             self.reflow_paragraph(section_idx, new_para_idx);
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 para_idx,
                 Some(new_para_idx..new_para_idx + 1),
-                None,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -5426,11 +5445,14 @@ impl DocumentCore {
                 }
                 self.reflow_paragraph(section_idx, new_para_idx);
                 let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-                crate::renderer::composer::recalculate_section_vpos(
+                crate::renderer::composer::recalculate_section_vpos_with_start(
                     &mut self.document.sections[section_idx].paragraphs,
                     para_idx,
                     Some(new_para_idx..new_para_idx + 1),
-                    None,
+                    crate::renderer::composer::SectionReflowStart::keeping_lead(
+                        None,
+                        successor_lead,
+                    ),
                     &self.styles,
                     self.dpi,
                     doc_hwp3_layout,
@@ -5481,6 +5503,7 @@ impl DocumentCore {
             };
             let next_vpos = next_line_vpos_after_para_for_enter(anchor).saturating_add(enter_gap);
             let keep_wrap_zone = next_vpos < chain.bottom_vpos;
+            let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
             let mut new_para = if keep_wrap_zone {
                 empty_paragraph_after_square_wrap_anchor(
                     &self.document.sections[section_idx].paragraphs[para_idx],
@@ -5504,11 +5527,11 @@ impl DocumentCore {
                 self.reflow_paragraph(section_idx, new_para_idx);
             }
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 para_idx,
                 Some(new_para_idx..new_para_idx + 1),
-                None,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -5637,6 +5660,7 @@ impl DocumentCore {
 
         self.document.sections[section_idx].raw_stream = None;
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // 문단 분리
         let new_para =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -5660,11 +5684,14 @@ impl DocumentCore {
 
         // 삽입 지점부터 구역 끝까지 vpos 재계산 (페이지 재배치에 필요)
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             new_para_idx,
             Some(new_para_idx..new_para_idx + 1),
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(
+                stored_end_for_reset,
+                successor_lead,
+            ),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -5752,6 +5779,7 @@ impl DocumentCore {
     }
 
     fn reflow_after_paragraph_break_change(&mut self, section_idx: usize, para_idx: usize) {
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
         let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
             &self.document.sections[section_idx].paragraphs[para_idx],
@@ -5759,11 +5787,14 @@ impl DocumentCore {
         self.reflow_paragraph(section_idx, para_idx);
 
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(para_idx..para_idx + 1),
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(
+                stored_end_for_reset,
+                successor_lead,
+            ),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -5841,6 +5872,7 @@ impl DocumentCore {
 
         self.document.sections[section_idx].raw_stream = None;
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // 문단 분리
         let new_para =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -5863,11 +5895,14 @@ impl DocumentCore {
         self.reflow_paragraph(section_idx, new_para_idx);
 
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             new_para_idx,
             Some(new_para_idx..new_para_idx + 1),
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(
+                stored_end_for_reset,
+                successor_lead,
+            ),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6068,6 +6103,7 @@ impl DocumentCore {
                 && square_ole_wrap_chain_for_enter(paragraphs, prev_idx).is_some()
         };
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // 현재 문단을 이전 문단에 병합
         let source_table_controls =
             self.text_reflowed_table_control_indices_at(section_idx, para_idx);
@@ -6092,11 +6128,11 @@ impl DocumentCore {
 
         if preserve_square_ole_wrap_line {
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 prev_idx,
                 None,
-                None,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -6128,11 +6164,14 @@ impl DocumentCore {
         );
         self.reflow_paragraph(section_idx, prev_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             prev_idx,
             None,
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(
+                stored_end_for_reset,
+                successor_lead,
+            ),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6157,11 +6196,14 @@ impl DocumentCore {
             );
             self.reflow_paragraph(section_idx, prev_idx);
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 prev_idx,
                 None,
-                stored_end_for_reset,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    successor_lead,
+                ),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -6207,6 +6249,7 @@ impl DocumentCore {
             )));
         }
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         let removed_char_count = self.document.sections[section_idx].paragraphs[para_idx]
             .text
             .chars()
@@ -6234,11 +6277,14 @@ impl DocumentCore {
             self.reflow_paragraph(section_idx, reflow_idx);
         }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             reflow_idx,
             None,
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(
+                stored_end_for_reset,
+                successor_lead,
+            ),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6267,11 +6313,14 @@ impl DocumentCore {
                 self.reflow_paragraph(section_idx, reflow_idx);
             }
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 reflow_idx,
                 None,
-                stored_end_for_reset,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    successor_lead,
+                ),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -6318,6 +6367,7 @@ impl DocumentCore {
 
         self.document.sections[section_idx].raw_stream = None;
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx);
         // 새 문단은 앞 문단의 서식을 상속한다 (한글에서 문단 끝에 Enter 를 친 것과 같은 결과).
         // para_idx == 0 이면 앞 문단이 없으므로 뒤로 밀려날 현재 0번 문단을 상속원으로 쓴다.
         // 두 경우 모두 없을 때(빈 구역)만 상속원이 존재하지 않는다.
@@ -6351,11 +6401,11 @@ impl DocumentCore {
             .unwrap_or(0);
         self.reflow_paragraph(section_idx, para_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             reflow_target,
             Some(para_idx..para_idx + 1),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6379,11 +6429,11 @@ impl DocumentCore {
             }
             self.reflow_paragraph(section_idx, para_idx);
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 reflow_target,
                 Some(para_idx..para_idx + 1),
-                None,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,

@@ -8562,6 +8562,8 @@ pub(crate) fn recalculate_section_vpos(
     dpi: f64,
     is_hwp3_variant: bool,
 ) {
+    // 새 문단을 끼운 편집도 뒤 문단을 옮긴다.
+    let edited = start_stored_end.is_some() || ignore_reset_range.is_some();
     recalculate_section_vpos_with_start(
         paragraphs,
         start_para,
@@ -8569,6 +8571,9 @@ pub(crate) fn recalculate_section_vpos(
         SectionReflowStart {
             stored_end: start_stored_end,
             retained_origin: None,
+            edited,
+            successor_lead: None,
+            previous_shape: None,
         },
         styles,
         dpi,
@@ -8576,9 +8581,331 @@ pub(crate) fn recalculate_section_vpos(
     );
 }
 
+/// 문단 모양을 `previous_shape`에서 바꾼 뒤의 재계산. 저장 위치에는 바꾸기 전 문단 간격이 들어 있으므로
+/// 자리차지 개체의 높이를 그 간격으로 가려내고, 달라진 간격만큼 옮긴다.
+pub(crate) fn recalculate_section_vpos_after_shape_change(
+    paragraphs: &mut [Paragraph],
+    para_idx: usize,
+    stored_end: Option<i32>,
+    previous_shape: u16,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) {
+    recalculate_section_vpos_with_start(
+        paragraphs,
+        para_idx,
+        None,
+        SectionReflowStart {
+            stored_end,
+            retained_origin: None,
+            edited: stored_end.is_some(),
+            successor_lead: None,
+            previous_shape: Some(previous_shape),
+        },
+        styles,
+        dpi,
+        is_hwp3_variant,
+    );
+}
+
+/// `start`가 `host`의 자리차지 표가 다음 쪽으로 넘긴 나머지 높이 아래인가. 쪽 맨 위(0)에서
+/// 시작하거나 표 전체보다 아래면 표의 나머지에 이어진 자리가 아니다. 표에 적힌 높이는 첫 쪽
+/// 조각만 나타내기도 하므로 행 높이의 합과 견준다. `host_top_and_body`는 옮기기 전 `host` 첫 줄의
+/// 자리와 본문 높이다. 첫 조각이 원래 쪽 바닥을 넘어 있으면 저장 위치로 나뉜 자리를 알 수 없어
+/// 잇지 않는다.
+fn starts_below_split_table(
+    host: &Paragraph,
+    host_top_and_body: Option<(i64, i32)>,
+    start: i32,
+) -> bool {
+    start > 0
+        && host.controls.iter().any(|control| {
+            let Control::Table(table) = control else {
+                return false;
+            };
+            if table.page_break == crate::model::table::TablePageBreak::None
+                || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            {
+                return false;
+            }
+            let rows: i64 = table.get_row_heights().into_iter().map(i64::from).sum();
+            let declared = i64::from(table.common.height);
+            let first_piece_overflows = declared < rows
+                && host_top_and_body.is_some_and(|(top, body)| {
+                    top + i64::from(table.common.vertical_offset as i32)
+                        + i64::from(table.outer_margin_top)
+                        + declared
+                        > i64::from(body)
+                });
+            !first_piece_overflows
+                && i64::from(start)
+                    <= rows.max(declared)
+                        + i64::from(table.outer_margin_top)
+                        + i64::from(table.outer_margin_bottom)
+        })
+}
+
+/// 문단 기준 자리차지 개체가 문단 윗변부터 차지하는 높이(바깥 여백 포함). 여럿이면 가장 깊은 끝이다.
+pub(crate) fn para_topbottom_object_extent(para: &Paragraph) -> Option<i32> {
+    para.controls
+        .iter()
+        .filter_map(|control| {
+            let (common, top, bottom) = match control {
+                Control::Table(table) => (
+                    &table.common,
+                    table.outer_margin_top,
+                    table.outer_margin_bottom,
+                ),
+                Control::Picture(picture) => (
+                    &picture.common,
+                    picture.common.margin.top,
+                    picture.common.margin.bottom,
+                ),
+                Control::Shape(shape) => {
+                    let common = shape.common();
+                    (common, common.margin.top, common.margin.bottom)
+                }
+                _ => return None,
+            };
+            if !crate::renderer::float_placement::is_para_topbottom_float(common) {
+                return None;
+            }
+            i32::try_from(
+                i64::from(common.vertical_offset as i32).max(0)
+                    + i64::from(common.height)
+                    + i64::from(top)
+                    + i64::from(bottom),
+            )
+            .ok()
+        })
+        .max()
+}
+
+/// `host`의 표가 바로 뒤에 놓일 글줄을 자기 글줄 끝보다 더 내린 높이. 표가 글줄 아래에 있거나 글 없는 문단의
+/// 표여야 하고, `successor`가 그 표의 바깥 상자 끝에 저장돼 있을 때만 센다. `successor`의 글줄이 자기 표
+/// 아래에 있으면 그 표가 `host`의 표 바로 아래에서 시작하는지 본다.
+fn object_lead_after_host(
+    host: &Paragraph,
+    successor: &Paragraph,
+    stored_end: i32,
+    gap: i32,
+) -> Option<i32> {
+    const ROUNDING_HU: i32 = 10;
+    let [line] = host.line_segs.as_slice() else {
+        return None;
+    };
+    let clears_line = host.controls.iter().any(|control| {
+        matches!(control, Control::Table(table)
+            if crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+                && (table.common.vertical_offset as i32 >= line.line_height
+                    || host.text.trim().is_empty()))
+    });
+    let start = successor
+        .line_segs
+        .first()?
+        .vertical_pos
+        .saturating_sub(gap);
+    let box_end = line
+        .vertical_pos
+        .saturating_add(para_topbottom_object_extent(host)?);
+    let at_box_end = |start: i32| (start - box_end).abs() <= ROUNDING_HU;
+    let successor_starts_there = at_box_end(start)
+        || para_topbottom_object_extent(successor)
+            .is_some_and(|own| at_box_end(start.saturating_sub(own)));
+    (clears_line && successor_starts_there && box_end > stored_end).then(|| box_end - stored_end)
+}
+
 pub(crate) struct SectionReflowStart {
     pub(crate) stored_end: Option<i32>,
     pub(crate) retained_origin: Option<i32>,
+    /// 편집이 뒤 문단을 옮기는가. 문서를 열 때의 재계산은 옮김을 남기지 않는다.
+    pub(crate) edited: bool,
+    /// 문단을 끼우거나 지우기 전에 [`stored_object_lead`]로 읽은, 바뀐 구간 바로 뒤 문단의 개체 높이.
+    pub(crate) successor_lead: Option<i32>,
+    /// 문단 모양을 바꾼 편집이면 바꾸기 전 모양. 편집 전 저장 간격을 이 모양으로 센다.
+    pub(crate) previous_shape: Option<u16>,
+}
+
+impl SectionReflowStart {
+    /// 문단을 끼우거나 지운 편집. 앞 문단이 바뀌어도 뒤 문단의 글줄은 자기 개체 아래에 남는다.
+    pub(crate) fn keeping_lead(stored_end: Option<i32>, successor_lead: Option<i32>) -> Self {
+        Self {
+            stored_end,
+            retained_origin: None,
+            edited: true,
+            successor_lead,
+            previous_shape: None,
+        }
+    }
+}
+
+/// 문단이 가진 문단 기준 자리차지 개체가 첫 글줄을 앞 문단 끝에서 더 내린 높이. 이웃 문단을 끼우거나
+/// 지우면 저장 위치의 차이로 다시 셀 수 없으므로 편집하기 전에 읽는다. 그런 개체가 있어도 글줄이 앞 문단에
+/// 바로 이어져 있으면 0이다.
+pub(crate) fn stored_object_lead(
+    paragraphs: &[Paragraph],
+    successor: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) -> Option<i32> {
+    let previous = paragraphs.get(successor.checked_sub(1)?)?;
+    let para = paragraphs.get(successor)?;
+    let start = para.line_segs.first()?.vertical_pos;
+    if !hosts_para_topbottom_object(para) {
+        return None;
+    }
+    let lead = start
+        .saturating_sub(paragraph_flow_end(previous)?)
+        .saturating_sub(paragraph_boundary_gap(
+            previous,
+            para,
+            styles,
+            dpi,
+            is_hwp3_variant,
+        ));
+    Some(lead.max(0))
+}
+
+/// [`stored_object_lead`] 가운데 이 문단이 가진 개체의 몫.
+///
+/// 앞 문단도 자기 글줄 아래에 개체를 두면 저장 거리에 그 높이까지 들어 있다. 앞 개체를 이미 지난
+/// 자리에서 더할 때는 빼야 한다.
+pub(crate) fn own_object_lead(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let lead =
+        stored_object_lead(paragraphs, index, styles, dpi, false).filter(|&lead| lead > 0)?;
+    if !hosts_para_topbottom_object(&paragraphs[index - 1]) {
+        return Some(lead);
+    }
+    Some(lead.min(para_topbottom_object_extent(&paragraphs[index])?))
+}
+
+/// 쪽을 여는 문단의 첫 글줄 위에 통째로 놓인 자기 표나 그림의 높이(HWPUNIT). 문단 위 간격은 뺀다.
+///
+/// 이런 문단의 쪽 원점은 글줄이 아니라 표의 위끝이다. 편집으로 밀린 글줄의 저장 위치는 앞 문단 끝에서
+/// 이어지므로 그 거리에 표 높이가 들어 있다. 쪽 원점부터 적힌 글줄은 그 위치가 곧 표 높이다.
+pub(crate) fn page_opening_table_lead(
+    paragraphs: &[Paragraph],
+    opener: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let para = paragraphs.get(opener)?;
+    if let Some(lead) = shifted_picture_lead(paragraphs, opener, styles, dpi) {
+        return Some(lead);
+    }
+    let height = para.controls.iter().find_map(|control| match control {
+        Control::Table(table)
+            if crate::renderer::float_placement::is_para_topbottom_float(&table.common) =>
+        {
+            Some(table.common.height as i32)
+        }
+        _ => None,
+    })?;
+    if para.stored_flow_shifted {
+        return own_object_lead(paragraphs, opener, styles, dpi).filter(|&lead| lead >= height);
+    }
+    let line = para.line_segs.first()?;
+    let spacing_before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0, |style| px_to_hwpunit(style.spacing_before, dpi));
+    let top = line.vertical_pos - spacing_before;
+    (line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && para_topbottom_object_extent(para)
+            .is_some_and(|extent| (top - extent).abs() <= PAGE_OPENING_TABLE_ROUNDING_HU))
+    .then_some(top)
+}
+
+/// 편집으로 밀린 문단의 첫 글줄이 자기 그림 바로 아래에 있으면 글줄에서 문단 위 간격을 뺀 거리.
+fn shifted_picture_lead(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let top = shifted_picture_top(paragraphs, index)?;
+    let para = &paragraphs[index];
+    let gap = paragraph_boundary_gap(&paragraphs[index - 1], para, styles, dpi, false);
+    Some(para.line_segs.first()?.vertical_pos - top - gap).filter(|&lead| lead > 0)
+}
+
+/// 편집으로 밀린 문단의 첫 글줄이 자기 그림 바로 아래에 있을 때 그 그림의 위끝(HWPUNIT).
+///
+/// 그림의 상자는 위 간격을 포함한 문단 위끝에서 시작하므로 앞 문단 끝에서 글줄까지가 그림 상자의 높이다.
+pub(crate) fn shifted_picture_top(paragraphs: &[Paragraph], index: usize) -> Option<i32> {
+    let para = paragraphs
+        .get(index)
+        .filter(|para| para.stored_flow_shifted)?;
+    if !para
+        .controls
+        .iter()
+        .all(|control| matches!(control, Control::Picture(_) | Control::Shape(_)))
+    {
+        return None;
+    }
+    let top = paragraph_flow_end(paragraphs.get(index.checked_sub(1)?)?)?;
+    let distance = para.line_segs.first()?.vertical_pos.checked_sub(top)?;
+    let extent = para_topbottom_object_extent(para)?;
+    ((distance - extent).abs() <= PAGE_OPENING_TABLE_ROUNDING_HU).then_some(top)
+}
+
+/// 저장된 글줄 위치와 표 바깥 높이의 반올림 차이.
+const PAGE_OPENING_TABLE_ROUNDING_HU: i32 = 8;
+
+/// 문단 경계 간격(HWPUNIT) = 앞 문단 아래 간격 + 뒤 문단 위 간격.
+fn paragraph_boundary_gap(
+    prev: &Paragraph,
+    curr: &Paragraph,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) -> i32 {
+    shape_boundary_gap(
+        prev.para_shape_id,
+        curr.para_shape_id,
+        styles,
+        dpi,
+        is_hwp3_variant,
+    )
+}
+
+fn shape_boundary_gap(
+    prev_shape: u16,
+    curr_shape: u16,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) -> i32 {
+    let style = |shape: u16| styles.para_styles.get(shape as usize);
+    let spacing_before = crate::renderer::hwp3_variant_flow_spacing_before(
+        style(curr_shape).map_or(0.0, |style| style.spacing_before),
+        is_hwp3_variant,
+    );
+    px_to_hwpunit(
+        style(prev_shape).map_or(0.0, |style| style.spacing_after) + spacing_before,
+        dpi,
+    )
+}
+
+/// 문단 기준 자리차지 개체(비-TAC, 위아래)를 가진 문단인가.
+fn hosts_para_topbottom_object(para: &Paragraph) -> bool {
+    para.controls.iter().any(|control| {
+        let common = match control {
+            Control::Table(table) => &table.common,
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            Control::Equation(equation) => &equation.common,
+            _ => return false,
+        };
+        crate::renderer::float_placement::is_para_topbottom_float(common)
+    })
 }
 
 pub(crate) fn recalculate_section_vpos_with_start(
@@ -8598,19 +8925,29 @@ pub(crate) fn recalculate_section_vpos_with_start(
     // 문단 경계 gap (HWPUNIT) = 앞 문단 spacing_after + 뒤 문단 spacing_before.
     // recalculate_cell_paragraph_vpos 의 boundary_gaps 와 동일 산식.
     let boundary_gap = |prev: &Paragraph, curr: &Paragraph| -> i32 {
-        let spacing_after = styles
-            .para_styles
-            .get(prev.para_shape_id as usize)
-            .map(|style| style.spacing_after)
-            .unwrap_or(0.0);
-        let spacing_before = styles
-            .para_styles
-            .get(curr.para_shape_id as usize)
-            .map(|style| style.spacing_before)
-            .unwrap_or(0.0);
-        let spacing_before =
-            crate::renderer::hwp3_variant_flow_spacing_before(spacing_before, is_hwp3_variant);
-        px_to_hwpunit(spacing_after + spacing_before, dpi)
+        paragraph_boundary_gap(prev, curr, styles, dpi, is_hwp3_variant)
+    };
+    // 고친 문단의 앞뒤 경계에 편집 전 저장돼 있던 간격.
+    let edited_shape = start
+        .previous_shape
+        .unwrap_or(paragraphs[start_para].para_shape_id);
+    let stored_gap_before = |prev: &Paragraph| -> i32 {
+        shape_boundary_gap(
+            prev.para_shape_id,
+            edited_shape,
+            styles,
+            dpi,
+            is_hwp3_variant,
+        )
+    };
+    let stored_gap_after = |next: &Paragraph| -> i32 {
+        shape_boundary_gap(
+            edited_shape,
+            next.para_shape_id,
+            styles,
+            dpi,
+            is_hwp3_variant,
+        )
     };
 
     let seg_end = paragraph_flow_end;
@@ -8649,19 +8986,33 @@ pub(crate) fn recalculate_section_vpos_with_start(
     // 저장 first 가 앞 문단 end + 스타일 gap 을 넘는 정당한 출처: 그 문단이 소유한
     // 문단 기준 자리차지 개체(비-TAC, 위아래)가 첫 글줄을 개체 아래로 민 경우다.
     // 다른 문단의 초과분(TAC 호스트 th 관례, 편집 합성 줄 따위)은 점유가 아니다.
-    let hosts_para_topbottom_object = |p: &Paragraph| {
-        p.controls.iter().any(|control| {
-            let common = match control {
-                Control::Table(table) => &table.common,
-                Control::Picture(picture) => &picture.common,
-                Control::Shape(shape) => shape.common(),
-                Control::Equation(equation) => &equation.common,
-                _ => return false,
-            };
-            crate::renderer::float_placement::is_para_topbottom_float(common)
-        })
-    };
 
+    // 줄 위치를 적지 않는 프로그램이 만든 파일은 모든 줄이 0이다. 이때 0은 쪽 원점이 아니므로 앞 문단에
+    // 잇는다. 그대로 두면 옮긴 문단 다음에서 쪽이 바뀐다.
+    let unplaced_lines = start.edited && {
+        let mut stored = paragraphs
+            .iter()
+            .enumerate()
+            .filter(|(pi, para)| *pi != start_para && !is_ignored(*pi) && !para.stored_flow_shifted)
+            .flat_map(|(_, para)| &para.line_segs)
+            .peekable();
+        stored.peek().is_some() && stored.all(|line| line.vertical_pos == 0)
+    };
+    // 끼운 문단은 앞 문단의 표가 끝난 자리에서 시작한다. 그 높이가 뒤 문단의 몫으로 남으면 끼운
+    // 문단은 표 위에 적히고 뒤 문단은 표 높이만큼 더 내려간다.
+    let host_lead = ignore_reset_range
+        .as_ref()
+        .filter(|range| start.edited && range.start == start_para + 1)
+        .and_then(|range| paragraphs.get(range.end))
+        .and_then(|successor| {
+            let host = &paragraphs[start_para];
+            object_lead_after_host(
+                host,
+                successor,
+                start_stored_end.or_else(|| paragraph_flow_end(host))?,
+                stored_gap_after(successor),
+            )
+        });
     let mut previous_empty_box = None;
     for pi in start_para..paragraphs.len() {
         let empty_box = paragraphs[pi].stored_empty_line_box();
@@ -8696,7 +9047,15 @@ pub(crate) fn recalculate_section_vpos_with_start(
         let is_reset = is_original_lineseg
             && (!shared_origin || prev_modified || para_modified)
             && !is_ignored(pi)
+            && !unplaced_lines
             && prev_stored_bound.is_some_and(|bound| current_start < bound);
+        // 사용자가 넣은 쪽 나눔은 늘 새 쪽에서 시작하므로 앞 문단이 밀려도 옮기지 않는다. 앞 문단이
+        // 새로 끼운 문단이면 저장 좌표만으로는 되돌아간 자리인지 알 수 없다.
+        let is_reset = is_reset
+            || (start.edited
+                && is_original_lineseg
+                && !para_modified
+                && paragraphs[pi].starts_user_page());
 
         // [#9620] 편집한 문단의 저장 첫 줄이 앞 자리차지 표의 바깥 상자 끝이면
         // 그 끝이 글줄 원점을 소유한다. 표 호스트의 줄 전진량만으로 다시 이으면
@@ -8729,12 +9088,17 @@ pub(crate) fn recalculate_section_vpos_with_start(
             && !paragraphs[pi].layout_float_band
             && hosts_para_topbottom_object(&paragraphs[pi])
             && prev_idx.is_some_and(|owner| {
-                current_start
-                    > next_vpos.saturating_add(boundary_gap(&paragraphs[owner], &paragraphs[pi]))
+                current_start > next_vpos.saturating_add(stored_gap_before(&paragraphs[owner]))
             });
-        let delta = if is_reset || follows_stored_float || retained_start || below_own_object {
+        let delta = if is_reset || follows_stored_float || retained_start {
             // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
             0
+        } else if below_own_object {
+            // 위 간격을 바꿨으면 개체와 글줄이 함께 그만큼 움직인다.
+            prev_idx.map_or(0, |owner| {
+                boundary_gap(&paragraphs[owner], &paragraphs[pi])
+                    - stored_gap_before(&paragraphs[owner])
+            })
         } else if skipped_unlined && !para_modified {
             // 저장 줄 없는 문단의 높이는 조판이 그때 정하고, 그 자리는 이 문단의 저장
             // 좌표에만 남아 있다. 앞 문단 end 의 이동만 옮겨 그 간격을 지킨다.
@@ -8744,7 +9108,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
                 orig_prev_end
             };
             stored_prev_end.map_or(0, |end| next_vpos - end)
-        } else if para_modified || prev_modified {
+        } else if para_modified || prev_modified || unplaced_lines {
             // 변조 인접 경계 — 이동 후 흐름에 스타일 여백 gap 으로 다시 잇는다.
             let gap = prev_idx
                 .map(|pp| boundary_gap(&paragraphs[pp], &paragraphs[pi]))
@@ -8752,6 +9116,12 @@ pub(crate) fn recalculate_section_vpos_with_start(
             // [#8440] 변조 구간 바로 뒤 원본 문단: 편집 전 저장 경계에서 스타일 gap 을
             // 넘는 점유(자리차지 개체 높이)를 보존한다.
             let occupied = match start_stored_end {
+                _ if pi == start_para + 1 && is_ignored(pi) => host_lead.unwrap_or(0),
+                _ if !para_modified && in_start_run && start.successor_lead.is_some() => start
+                    .successor_lead
+                    .unwrap_or(0)
+                    .saturating_sub(host_lead.unwrap_or(0))
+                    .max(0),
                 Some(stored_end)
                     if !para_modified
                         && in_start_run
@@ -8759,10 +9129,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
                         && !is_ignored(start_para)
                         && hosts_para_topbottom_object(&paragraphs[pi]) =>
                 {
-                    let stored_gap = boundary_gap(&paragraphs[start_para], &paragraphs[pi]);
+                    let stored_gap = stored_gap_after(&paragraphs[pi]);
                     current_start
                         .saturating_sub(stored_end)
                         .saturating_sub(stored_gap)
+                        .saturating_sub(host_lead.unwrap_or(0))
                         .max(0)
                 }
                 _ => 0,
@@ -8793,6 +9164,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
                     start_stored_end?,
                     next_vpos,
                     gap,
+                    stored_gap_after(&paragraphs[pi]),
                     hosts_para_topbottom_object(&paragraphs[start_para]),
                     || section_body_height(&paragraphs[..=start_para]),
                 )
@@ -8808,6 +9180,31 @@ pub(crate) fn recalculate_section_vpos_with_start(
             // 미변조 연속 경계 — 직전 delta 캐리로 기존 간격을 정확히 보존.
             prev_delta
         };
+        // 앞 표가 쪽을 넘겨 나뉘었으면 이 문단은 표의 나머지 높이 아래에 저장돼 있다. 표가 밀리면
+        // 다음 쪽으로 넘어가는 나머지도 그만큼 늘므로 쪽이 바뀌어도 옮김을 잇는다.
+        let delta = if start.edited
+            && is_reset
+            && !prev_modified
+            && prev_idx.is_some_and(|host| {
+                // 앞선 편집에서 표를 따라 이미 옮긴 문단이면, 옮긴 뒤의 표 자리로는 첫 조각이 원래
+                // 쪽 안에 있었는지 다시 셀 수 없다.
+                let host_top = (!paragraphs[pi].stored_flow_shifted)
+                    .then(|| paragraphs[host].line_segs.first())
+                    .flatten()
+                    .map(|line| i64::from(line.vertical_pos) - i64::from(prev_delta));
+                host + 1 == pi
+                    && starts_below_split_table(
+                        &paragraphs[host],
+                        host_top.zip(section_body_height(&paragraphs[..=host])),
+                        current_start,
+                    )
+            })
+            && current_start.saturating_add(prev_delta) > 0
+        {
+            prev_delta
+        } else {
+            delta
+        };
 
         // 다음 문단의 리셋 감지 기준은 "이동 전(저장)" first/end 로 기록한다.
         let orig_first = current_start;
@@ -8817,7 +9214,12 @@ pub(crate) fn recalculate_section_vpos_with_start(
         if delta != 0 {
             // Preserve the fact that this stored paragraph moved during an edit.
             // Saving can then publish a new page origin from actual pagination.
-            if start_stored_end.is_some() && !para_modified && is_original_lineseg {
+            // 나눈 문단이 가져간 글자처럼 취급한 개체의 줄도 앞 문단에 이어 매긴 값이라 같은 표시를 남긴다.
+            // 표시가 없으면 개체가 쪽 아래로 넘쳐도 저장된 자리로 보고 앞 쪽에 둔다.
+            let carries_object = is_ignored(pi)
+                && !paragraphs[pi].controls.is_empty()
+                && para_topbottom_object_extent(&paragraphs[pi]).is_none();
+            if start.edited && is_original_lineseg && (!para_modified || carries_object) {
                 paragraphs[pi].stored_flow_shifted = true;
             }
             let mut saved_line_end = None;
@@ -8845,6 +9247,17 @@ pub(crate) fn recalculate_section_vpos_with_start(
         if let Some(end) = orig_end {
             next_vpos = end.saturating_add(tail_delta);
         }
+        // 새로 끼운 빈 호스트의 줄은 자리차지 개체 옆이 아니라 개체 윗변에 놓인다. 다음 문단은
+        // 줄 끝이 아니라 개체 바깥 상자 끝에서 이어야 화면의 자리와 저장 좌표가 같다.
+        if (is_ignored(pi) || unplaced_lines) && paragraphs[pi].text.trim().is_empty() {
+            if let Some(object_end) = para_topbottom_object_extent(&paragraphs[pi]).map(|extent| {
+                paragraphs[pi].line_segs[0]
+                    .vertical_pos
+                    .saturating_add(extent)
+            }) {
+                next_vpos = next_vpos.max(object_end);
+            }
+        }
         orig_prev_first = Some(orig_first);
         orig_prev_end = orig_end;
         prev_modified = para_modified;
@@ -8868,7 +9281,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
 }
 
 /// 문단들 가운데 마지막 구역 정의가 정한 본문 높이.
-fn section_body_height(paragraphs: &[Paragraph]) -> Option<i32> {
+pub(crate) fn section_body_height(paragraphs: &[Paragraph]) -> Option<i32> {
     paragraphs
         .iter()
         .rev()
@@ -8896,6 +9309,7 @@ fn next_vpos_below_own_float(
     stored_end: i32,
     host_end: i32,
     gap: i32,
+    stored_gap: i32,
     owns_float: bool,
     body_height: impl FnOnce() -> Option<i32>,
 ) -> Option<i32> {
@@ -8904,7 +9318,7 @@ fn next_vpos_below_own_float(
     };
     let next_line = next.line_segs.first()?;
     let next_start = next_line.vertical_pos;
-    if !owns_float || next_start <= stored_end.saturating_add(gap) {
+    if !owns_float || next_start <= stored_end.saturating_add(stored_gap) {
         return None;
     }
     let table = host.controls.iter().find_map(|control| match control {
@@ -8918,7 +9332,11 @@ fn next_vpos_below_own_float(
         _ => None,
     });
     let Some(table) = table else {
-        return Some(host_end.saturating_add(next_start - stored_end));
+        return Some(
+            host_end
+                .saturating_add(next_start - stored_end)
+                .saturating_add(gap - stored_gap),
+        );
     };
     let first = host.line_segs.first()?.vertical_pos;
     let table_top = first.saturating_add(table.common.vertical_offset as i32);

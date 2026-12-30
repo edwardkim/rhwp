@@ -25,6 +25,7 @@ use crate::model::control::Control;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::shape::{TextWrap, VertRelTo};
 use crate::renderer::hwpunit_to_px;
+use crate::renderer::pagination::PageItem;
 
 /// 한 문단 안에서 마지막으로 새 저장 프레임을 시작한 줄.
 pub(crate) fn last_stored_restart(paragraph: &Paragraph) -> Option<&LineSeg> {
@@ -128,14 +129,15 @@ pub(crate) fn stored_ladder_omits_spacing_after(
         && !current.cell_format_vpos_dirty
 }
 
+/// 위끝 근처의 되감김은 정상 쪽 경계다. 본문 첫 줄의 위 간격은 이 값에 못 미친다.
+const PAGE_TOP_HU: i32 = 5000;
+
 /// `index` 문단의 저장 줄이 쪽 맨 위가 아닌 자리로 되감긴 사다리에 있으면 그 첫 문단 번호.
 ///
 /// 이어진 글 문단 사이에서 위치가 뒤로 가는데 그 자리가 본문 위끝도 아니면, 뒤 줄들은 다른
 /// 배치에서 남은 값이다. 그 사다리는 이 쪽에 없는 앞부분을 센다. 개체나 쪽·단 나눔, 다시 만든
 /// 줄이 사이에 있으면 판정하지 않는다.
 pub(crate) fn displaced_ladder_start(paragraphs: &[Paragraph], index: usize) -> Option<usize> {
-    /// 위끝 근처의 되감김은 정상 쪽 경계다. 본문 첫 줄의 위 간격은 이 값에 못 미친다.
-    const PAGE_TOP_HU: i32 = 5000;
     /// 한 쪽에 놓이는 문단 수를 넘겨 거슬러 가지 않는다(누적 좌표 문서의 반복 비용).
     const MAX_PARAGRAPHS: usize = 256;
     let plain = |para: &Paragraph| {
@@ -356,6 +358,13 @@ pub(crate) struct HeightCursor {
     /// 단을 연 이어받은 표의 끝을 측정이 배치보다 위로 본 단. 순차 흐름이 저장 자리와
     /// 어긋나 있으므로 새로 넓힌 연속 판정으로 그 차이를 확정하지 않는다.
     pub opening_table_end_is_short: bool,
+    /// 단 원점을 세우지 못한 쪽에서 첫 문단의 줄 자리로 잰 원점. 편집으로 함께 옮긴 문단끼리는 저장
+    /// 위치가 한 흐름이라, 그 문단이 원점과 흐름에 모두 맞을 때만 쓴다.
+    pub moved_column_origin: Option<(i32, f64)>,
+    /// 앞 쪽에서 넘어온 그림 바로 아래에서 단의 글을 여는, 편집으로 옮긴 문단과 그 첫 줄의 화면 위치.
+    pub below_carried_picture: Option<(usize, f64)>,
+    /// 단이 앞 쪽에서 이어진 표 조각으로 시작한다.
+    pub column_continues_table: bool,
     /// native HWP5 의 저장 vpos 는 쪽 상대 절대 좌표 —
     /// page_base 가 소거된 상황에서도 lazy 역산(부정확 기준) 대신 base=0 페이지
     /// 경로를 쓴다 (재현 문서 C pi4: lazy 2748 로 저장 958 대신 921 에 그려져
@@ -447,12 +456,58 @@ pub(crate) struct HeightCursor {
     /// [#8843] 이 커서가 합성 줄 뒤 저장 앞 점프를 거절하고 옮긴 기준축 양(HU, 누적).
     /// 저장 TAC 의 단 첫 표 축도 같은 양만큼 옮겨야 거절한 빈자리를 되살리지 않는다.
     pub synthetic_forward_rejected_hu: i32,
+    /// 저장 위치를 따라 흐름보다 내려 놓은 마지막 문단과 그 거리(px).
+    pub accepted_forward: Option<(usize, f64)>,
 }
 
 #[path = "height_cursor_lazy_base.rs"]
 mod lazy_base_rounding;
 #[path = "height_cursor_saved_boundary.rs"]
 mod saved_boundary;
+
+/// 단의 첫 항목이 앞 쪽에서 이어진 표 조각인가.
+pub(crate) fn continues_table(first: Option<&PageItem>) -> bool {
+    matches!(
+        first,
+        Some(PageItem::PartialTable {
+            is_continuation: true,
+            ..
+        })
+    )
+}
+
+/// 앞 문단 끝과 개체 상자 높이를 더한 값과 저장 글줄 위치의 반올림 차이.
+const OWN_BAND_ROUNDING_HU: i32 = 8;
+
+/// 단 첫 문단의 첫 줄에서 문단 위 간격을 뺀 저장 위치와 그 화면 위치. 파일에 줄이 없던 문단도 잰다.
+pub(crate) fn moved_column_origin(
+    first: Option<&PageItem>,
+    paragraphs: &[Paragraph],
+    styles: &ResolvedStyleSet,
+    anchor: f64,
+    dpi: f64,
+) -> Option<(i32, f64)> {
+    let (PageItem::FullParagraph { para_index }
+    | PageItem::Table { para_index, .. }
+    | PageItem::PartialParagraph {
+        para_index,
+        start_line: 0,
+        ..
+    }) = first?
+    else {
+        return None;
+    };
+    let para = paragraphs.get(*para_index)?;
+    let spacing = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before);
+    let line = para.line_segs.first()?.vertical_pos;
+    Some((
+        line.saturating_sub(crate::renderer::px_to_hwpunit(spacing, dpi)),
+        anchor,
+    ))
+}
 
 impl HeightCursor {
     /// fit이 발행한 내용 합집합은 그대로 두고 이미 소비한 빈 간격만 제외한다.
@@ -490,6 +545,9 @@ impl HeightCursor {
             vpos_lazy_base: None,
             stored_column_origin: vpos_page_base.map(|base| (base, col_anchor_y)),
             opening_table_end_is_short: false,
+            moved_column_origin: None,
+            below_carried_picture: None,
+            column_continues_table: false,
             prev_layout_para: None,
             prev_item_was_partial_table: false,
             skip_spacing_before_prededuct,
@@ -516,6 +574,7 @@ impl HeightCursor {
             endnote_tail_leading_hu: Default::default(),
             seed_lazy_base_from_next_stored: false,
             synthetic_forward_rejected_hu: 0,
+            accepted_forward: None,
         }
     }
 
@@ -697,6 +756,35 @@ impl HeightCursor {
         result
     }
 
+    /// 편집으로 옮긴 빈 문단이 글줄을 자기 그림 위에 두면 다음 문단의 첫 줄은 문단 위 간격 없이 그림 바로
+    /// 아래에 저장된다. 그 줄이 흐름의 끝과 같은 자리이면 문단 시작을 위 간격만큼 올려 돌려준다.
+    fn first_line_below_own_picture(
+        &self,
+        y_offset: f64,
+        item_para: usize,
+        paragraphs: &[Paragraph],
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        let (origin, anchor) = self.moved_column_origin?;
+        let host = paragraphs.get(item_para.checked_sub(1)?)?;
+        let para = paragraphs.get(item_para)?;
+        if !host.stored_flow_shifted
+            || !para.stored_flow_shifted
+            || !matches!(host.controls.as_slice(), [Control::Picture(picture)]
+                if crate::renderer::float_placement::is_para_topbottom_float(&picture.common))
+        {
+            return None;
+        }
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let line = para.line_segs.first()?.vertical_pos;
+        let line_top = anchor + hwpunit_to_px(line.saturating_sub(origin), self.dpi);
+        (spacing_before > 0.0 && (line_top - y_offset).abs() <= 0.5)
+            .then_some(line_top - spacing_before)
+    }
+
     fn vpos_adjust_inner(
         &mut self,
         y_offset: f64,
@@ -741,6 +829,28 @@ impl HeightCursor {
         // [#5854] 통짜 합성 사다리는 조판 좌표가 아니다 — 스냅 근거로 쓰지 않는다.
         if self.uniform_filler_ladder {
             return y_offset;
+        }
+        // 넘어온 그림 바로 아래 첫 줄은 문단 위 간격 없이 시작한다. 배치가 그 간격을 다시 더하므로 미리 뺀다.
+        if let Some((_, line_top)) = self
+            .below_carried_picture
+            .filter(|&(para, _)| para == item_para)
+        {
+            let spacing_before = paragraphs
+                .get(item_para)
+                .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                .map_or(0.0, |style| style.spacing_before);
+            return line_top - spacing_before;
+        }
+        if let Some(start) =
+            self.first_line_below_own_picture(y_offset, item_para, paragraphs, styles)
+        {
+            // 뒤 문단도 같은 기준에서 저장 위치로 놓는다.
+            if let Some((origin, anchor)) = self.moved_column_origin {
+                self.vpos_page_base = Some(origin);
+                self.vpos_lazy_base = None;
+                self.col_anchor_y = anchor;
+            }
+            return start;
         }
         let Some(prev_pi) = self.prev_layout_para else {
             // [#7702] #5820 확장 — 연속 줄이 합성이면 첫 저장 문단에서 기준을 세운다. 세우지
@@ -1705,11 +1815,18 @@ impl HeightCursor {
             // 실제 줄 하단이 간격 소비를 증언하므로 이 규칙을 쓰지 않는다(아래
             // rendered_spent_trailing 경로). 앞 문단의 아래 간격은
             // 저장 줄 끝과 다음 저장 시작 사이에 들어간다(36300012 3쪽 표 문단: 500HU).
-            let accepted_axis_base = (self.suppress_hwpx_stale_forward
-                && !self.session_edited
+            // 편집으로 앞 문단과 함께 옮긴 문단도 그 자리가 앞 문단 끝에 이은 값이라 같은 축이다.
+            let moved_together = prev_para.stored_flow_shifted
+                && item_para == prev_pi + 1
+                && paragraphs
+                    .get(item_para)
+                    .is_some_and(|para| para.stored_flow_shifted);
+            let accepted_axis_base = ((moved_together
+                || (self.suppress_hwpx_stale_forward
+                    && !self.session_edited
+                    && para_has_treat_as_char_table(prev_para)))
                 && !synthetic_prev_seg
                 && !self.prev_item_was_partial_table
-                && para_has_treat_as_char_table(prev_para)
                 && self.trimmed_prev_spacing_before_px.abs() < 0.1
                 && !prev_para.stored_text_partition_is_dirty()
                 && !prev_para.cell_format_vpos_dirty
@@ -1721,9 +1838,24 @@ impl HeightCursor {
                                 == 0
                         })
                 }))
-            .then_some(self.stored_column_origin.zip(curr_first_vpos))
+            .then_some(
+                self.stored_column_origin
+                    .or(self.moved_column_origin.filter(|_| moved_together))
+                    .zip(curr_first_vpos),
+            )
             .flatten()
-            .filter(|&((origin, anchor), start)| {
+            .map(|(origin, start)| {
+                // 저장 위치에는 문단 위 간격이 들어 있고, 흐름은 그 간격을 아직 더하지 않았다.
+                let spacing_before = paragraphs
+                    .get(item_para)
+                    .filter(|_| moved_together)
+                    .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
+                    });
+                (origin, start - spacing_before)
+            })
+            .and_then(|((origin, anchor), start)| {
                 let gap = start - prev_vpos_end;
                 let spacing_after = styles
                     .para_styles
@@ -1731,10 +1863,35 @@ impl HeightCursor {
                     .map_or(0, |style| {
                         (style.spacing_after * 7200.0 / self.dpi).round() as i32
                     });
-                let expected = anchor + hwpunit_to_px(start - origin, self.dpi);
-                (gap == 0 || (gap - spacing_after).abs() <= 1) && (y_offset - expected).abs() < 0.1
-            })
-            .map(|(_, start)| start - y_delta_hu);
+                let flow_is_at = |vpos: i32| {
+                    let expected = anchor + hwpunit_to_px(vpos - origin, self.dpi);
+                    (y_offset - expected).abs() < 0.1
+                };
+                if (gap == 0 || (gap - spacing_after).abs() <= 1) && flow_is_at(start) {
+                    Some(start - y_delta_hu)
+                } else if moved_together && gap > 0 && flow_is_at(prev_vpos_end) {
+                    // 앞 문단의 글줄 아래에 표가 있으면 뒤 문단은 표 끝에 저장되고, 흐름은 아직 앞 문단
+                    // 마지막 줄의 줄간격 끝에 있다. 이미 쓴 그 줄간격을 다시 빼지 않는다.
+                    Some(prev_vpos_end - y_delta_hu)
+                } else {
+                    None
+                }
+            });
+            // 앞 쪽에서 이어진 표로 시작한 단에는 기준 원점이 없다. 편집으로 함께 옮긴 문단은 앞 문단 끝에
+            // 이어 적었으므로, 흐름이 그 끝에 와 있으면 이미 쓴 줄간격을 다시 빼지 않는다.
+            let accepted_axis_base = accepted_axis_base.or_else(|| {
+                let bottom = self.prev_item_flow_line_bottom_y?;
+                let spent = y_offset - bottom;
+                (moved_together
+                    && self.column_continues_table
+                    && self.stored_column_origin.is_none()
+                    && !synthetic_prev_seg
+                    && !self.prev_item_was_partial_table
+                    && curr_first_vpos == Some(prev_vpos_end)
+                    && seg.line_spacing > 0
+                    && (spent - hwpunit_to_px(seg.line_spacing, self.dpi)).abs() < 0.1)
+                    .then_some(prev_vpos_end - y_delta_hu)
+            });
             // 누적 HWPX 좌표와 원본의 쪽 내부 좌표가 동일한 차이로
             // 이어지고 현재 흐름도 원본 시작점에 도착했다면, 빈 줄의
             // 후행 간격을 역산 기준에서 다시 빼지 않는다.
@@ -1843,12 +2000,13 @@ impl HeightCursor {
                 .prev_item_flow_line_bottom_y
                 // 음수 줄간격(줄이 겹치는 문단)은 흐름이 그 간격을 어떻게 소비했는지 이 등식으로
                 // 판독할 수 없다 — 종전 식에 맡긴다(issue7333 aaaaaa 35쪽).
-                .filter(|_| {
+                .filter(|bottom| {
                     // 앞 문단의 사다리가 rhwp 가 다시 세운 좌표일 때만 쓴다(합성 줄이거나, 로드
                     // 재구성이 원본 vpos 를 옮겨 적은 저장 줄). 한/글 원본 사다리를 그대로 쓰는
                     // 문단은 옛 줄 나눔을 담을 수 있어 흐름과 맞대지 않는다(1790387 67쪽: 저장
                     // 5줄, 한/글 출력 4줄 그림 문단 뒤 문단이 26.4px 밀림).
                     let rebuilt_ladder = synthetic_prev_seg
+                        || moved_together
                         || prev_para
                             .source_line_seg_vertical_pos
                             .as_ref()
@@ -1857,11 +2015,21 @@ impl HeightCursor {
                             .is_some_and(|(source, model)| *source != model.vertical_pos);
                     // 쪽 안에서 어긋난 사다리는 이 쪽의 앞부분을 세지 않으므로 쪽 기준이 없다. 그
                     // 뒤의 빈 한 줄 문단은 달라질 줄 나눔이 없어 원본 좌표도 흐름과 맞댈 수
-                    // 있다(#10986).
+                    // 있다(#10986). 앞 쪽에서 이어진 표로 시작한 쪽도 저장 위치가 흐름보다 한참
+                    // 아래면 쪽 기준이 아니다.
+                    let below_page_flow = || {
+                        let line_bottom = i64::from(seg.vertical_pos) + i64::from(seg.line_height);
+                        let flow = i64::from(crate::renderer::px_to_hwpunit(
+                            bottom - self.col_area_y,
+                            self.dpi,
+                        ));
+                        self.column_continues_table && line_bottom - flow > i64::from(PAGE_TOP_HU)
+                    };
                     let blank_line_in_displaced_ladder = !prev_has_text
                         && !self.session_edited
                         && prev_para.line_segs.len() == 1
-                        && displaced_ladder_start(paragraphs, prev_pi).is_some();
+                        && (below_page_flow()
+                            || displaced_ladder_start(paragraphs, prev_pi).is_some());
                     (rebuilt_ladder || blank_line_in_displaced_ladder)
                         && prev_para.controls.is_empty()
                         && prev_spacing_after_px > 0.5
@@ -3257,7 +3425,14 @@ impl HeightCursor {
                                     .is_some_and(|&original| original < first.vertical_pos)
                         })
                 });
-            if follows_revalidated_inline_row {
+            // 문단이 자기 그림 아래에 글줄을 두면 그 간격은 옛 줄 수가 남긴 것이 아니라 그림 높이다.
+            // 버리면 그림이 흐름에서 자리를 차지하지 않아 뒤 내용이 쪽을 넘긴다.
+            let holds_own_band = item_para == prev_pi + 1
+                && paragraphs
+                    .get(item_para)
+                    .and_then(crate::renderer::layout::stored_own_band_first_line_origin_hu)
+                    .is_some_and(|origin| (origin - prev_vpos_end).abs() <= OWN_BAND_ROUNDING_HU);
+            if follows_revalidated_inline_row || holds_own_band {
                 return result;
             }
             // 거부한 합성 줄의 원점을 다음 저장 문단으로 넘기지 않는다.
@@ -3277,12 +3452,48 @@ impl HeightCursor {
         }
         // [편집 세션] 전방 점프 목적지가 쪽 말미(하단 15%)면 낡은 저장 좌표다 —
         // fresh 흐름을 유지한다. 같은 쪽 소폭 재동기화(상단·중단)는 종전대로.
+        // 앞 문단에 바로 이어 적힌 자리는 낡은 좌표가 아닐 수 있다. 함께 옮겼거나, 앞 문단에서 덜어 둔 줄간격만큼만
+        // 내려가거나, 앞 문단도 흐름에서 같은 거리만큼 내려왔으면 받아들인다. 버리면 그 거리가 흐름에서 사라져
+        // 넘치는 줄이 이 쪽에 남거나 앞줄과 겹친다.
+        let forward = result - y_offset;
+        let moved_together = prev_para.stored_flow_shifted
+            && paragraphs
+                .get(item_para)
+                .is_some_and(|para| para.stored_flow_shifted);
+        let trailing_only = prev_para.line_segs.last().is_some_and(|line| {
+            forward <= crate::renderer::hwpunit_to_px(line.line_spacing.max(0) + 2, self.dpi)
+        });
+        let same_as_previous = self
+            .accepted_forward
+            .is_some_and(|(para, accepted)| para == prev_pi && (forward - accepted).abs() <= 0.5);
+        let continues_previous = (moved_together || trailing_only || same_as_previous)
+            && item_para == prev_pi + 1
+            && curr_first_vpos.is_some_and(|start| {
+                let spacing = |index: usize| {
+                    paragraphs
+                        .get(index)
+                        .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                };
+                let gap = spacing(prev_pi).map_or(0.0, |style| style.spacing_after)
+                    + spacing(item_para).map_or(0.0, |style| style.spacing_before);
+                let gap = crate::renderer::px_to_hwpunit(gap, self.dpi);
+                // 자기 그림 아래에 놓인 글줄은 앞 문단 끝에서 그 그림만큼 내려간다.
+                let below_own_object = paragraphs
+                    .get(item_para)
+                    .and_then(crate::renderer::composer::para_topbottom_object_extent)
+                    .filter(|&extent| extent > gap);
+                (start - prev_vpos_end - gap).abs() <= 2
+                    || below_own_object
+                        .is_some_and(|extent| (start - prev_vpos_end - extent).abs() <= 2)
+            });
         if self.session_edited
+            && !continues_previous
             && result > y_offset
             && result > self.col_area_y + self.col_area_height * 0.85
         {
             return y_offset;
         }
+        self.accepted_forward = Some((item_para, forward));
         result
     }
 

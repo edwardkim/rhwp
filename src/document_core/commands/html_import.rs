@@ -298,6 +298,7 @@ impl DocumentCore {
             ));
         }
 
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // 글 없이 개체만 든 문단(표·단독 그림)이 있는지 확인한다.
         // 글 사이에 든 그림은 아래 다중 문단 경로가 글과 함께 캐럿 문단에 병합한다.
         let has_controls = parsed_paras
@@ -368,11 +369,11 @@ impl DocumentCore {
             // 고착시킨다. left_empty 면 host 자체가 클론이라 신규 구간에 포함한다.
             let fresh_start = if left_empty { para_idx } else { para_idx + 1 };
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 para_idx,
                 Some(fresh_start..last_para_idx + 1),
-                None,
+                crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -422,11 +423,11 @@ impl DocumentCore {
         // [Task #2299] 삽입/변경 문단들의 vpos 를 흐름에 연결한다 — placeholder 를
         // 방치하면 이후 편집의 vpos 재계산이 저장 단/쪽 리셋으로 오인해 고착시킨다.
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(para_idx + 1..last_para_idx + 1),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,

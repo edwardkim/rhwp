@@ -743,7 +743,6 @@ impl LayoutEngine {
     fn stored_cell_content_frame(&self, table: &Table, cell: &Cell, inline_objects: bool) -> bool {
         let profile = self.profile.get();
         (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
-            && !profile.session_edited()
             && !self
                 .render_normalization
                 .borrow()
