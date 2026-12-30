@@ -3492,6 +3492,33 @@ impl TypesetEngine {
             )
             .map(|placement| constrain_host_placement.constrain(placement, st))
         });
+        // 저장 줄이 표 앞뒤로 나뉘어 있으면 같은 계획으로 앞 글줄·표·뒤 글줄을 놓는다.
+        // 표와 뒤 글줄이 이 쪽에 모두 들어갈 때만 저장 순서를 이 쪽의 것으로 읽는다.
+        let resolved_host_placement = resolved_host_placement.or_else(|| {
+            if !input.is_first_placed
+                || !input.is_last_placed
+                || fmt.host_composition.is_some()
+                || st.profile.session_edited()
+                || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                || fmt.line_count() != para.line_segs.len()
+            {
+                return None;
+            }
+            crate::renderer::float_placement::ParagraphFloatPlacement::from_split_stored_host(
+                para,
+                table,
+                ctrl_idx,
+                placement_para_start_height + fmt.spacing_before,
+                ft.effective_height,
+                self.dpi,
+            )
+            .filter(|placement| {
+                placement.split_host_prefix().is_some_and(|prefix| {
+                    placement.occupied_bottom + fmt.line_content_height(prefix..fmt.line_count(), 0.0)
+                        <= whole_frame_budget
+                })
+            })
+        });
         let own_frame_budget = whole_frame_budget - placement_para_start_height;
         let unrestricted_whole_object = super::unrestricted_float::owns_whole_object(
             input,

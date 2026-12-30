@@ -151,13 +151,13 @@ impl TypesetEngine {
         }
         let table_distance = placement.table_top - placement.anchor_y;
         let mut table_extent = placement.occupied_bottom - placement.anchor_y;
-        // 모든 글줄이 표 앞에 있으면 앵커 줄이 표와 같은 쪽에 있어 거리를 그대로 쓴다.
-        let anchored_prefix = if prefix == fmt.line_count() {
-            false
-        } else {
-            let host = fmt.host_composition.as_deref()?;
-            placement.split_host_anchor_in_prefix(input.para, input.ctrl_idx, host)
-        };
+        // 저장 줄 계획은 재조판 구성을 갖지 않는다. 제어문자가 든 줄부터 표 뒤에 놓이므로
+        // 앞 글줄에 앵커가 남지 않는다. 모든 글줄이 표 앞에 있으면 앵커 줄이 표와 같은 쪽에
+        // 있어 거리를 그대로 쓴다.
+        let anchored_prefix = prefix != fmt.line_count()
+            && fmt.host_composition.as_deref().is_some_and(|host| {
+                placement.split_host_anchor_in_prefix(input.para, input.ctrl_idx, host)
+            });
         let fresh_distance = if anchored_prefix {
             // 표가 앵커 줄과 같은 단에 있으면 뒤 줄 기준 거리가 음수일 수 있다.
             // 앵커 줄이 앞 단에 남으면 그 거리는 소진되고 위 바깥 여백에서 시작한다.
@@ -208,6 +208,11 @@ impl TypesetEngine {
                 column_prefix_content,
             );
             st.mark_pre_emitted_host(input.para_idx);
+        }
+        if prefix != fmt.line_count() && fmt.host_composition.is_none() {
+            // 저장 줄 계획은 앞 글줄·표·뒤 글줄이 모두 드는 쪽에서만 만든다. 표로 넘어간
+            // 제어문자의 크기가 앞 줄 높이에 남아 있어도 표는 저장된 자리에서 시작한다.
+            st.align_flow_to(placement.anchor_y);
         }
         placement.anchor_y = st.current_height;
         placement.table_top = st.current_height + table_distance;

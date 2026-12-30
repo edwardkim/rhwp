@@ -5526,8 +5526,21 @@ pub(crate) fn stored_empty_control_table_frame(
         && next_vpos > 0
         && next_vpos < anchor_vpos
         && object_extent == i64::from(next_vpos);
-    let anchor_origin = if (host.column_type == ColumnBreakType::Page || complete_rewound_frame)
-        && object_extent == i64::from(next_vpos)
+    // 빈 호스트 줄은 표 아래에 저장될 수도 있다. 명시적 쪽 나눔 뒤 호스트 줄이 바깥 상자의
+    // 끝(세로 오프셋 포함)에 있고 뒤 문단이 그 줄 전진 끝에서 시작하면, 표는 쪽 위끝에서
+    // 오프셋만큼 내려온 상자이고 흐름은 호스트 줄까지 소비한다(문서 #633 82쪽:
+    // 720 + 6364 = 7084, 7084 + 1000 + 800 = 8884).
+    let host_line_end =
+        i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
+    let host_line_below_frame = host.column_type == ColumnBreakType::Page
+        && frame_vpos == 0
+        && table.caption.is_none()
+        && leading_band == 0
+        && object_extent == i64::from(anchor_vpos)
+        && host_line_end == i64::from(next_vpos);
+    let anchor_origin = if host_line_below_frame
+        || ((host.column_type == ColumnBreakType::Page || complete_rewound_frame)
+            && object_extent == i64::from(next_vpos))
     {
         0
     } else if table.caption.is_some()
@@ -5568,10 +5581,10 @@ pub(crate) fn stored_empty_control_table_frame(
     // [#8481] 빈 호스트의 저장 줄 상자(줄 높이 + 줄간격)가 개체 바깥 상자보다 크면
     // 후속 줄은 그 줄 상자 끝에서 시작한다. 두 끝 중 큰 쪽이 원본 후속 줄과 정확히
     // 같을 때만 수용한다(mode4 310쪽 문단 36: 표 1864HU < 줄 2080HU = 후속 줄).
-    let host_line_end =
-        i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
     let bottom = if frame_bottom == i64::from(next_vpos) {
         frame_bottom
+    } else if host_line_below_frame {
+        host_line_end
     } else if table.caption.is_none()
         && anchor_origin == i64::from(anchor_vpos)
         && positioned_offset == 0
