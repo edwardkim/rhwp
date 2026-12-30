@@ -1,0 +1,86 @@
+{
+  "key": "122-nested-narrow-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2,
+    3
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "0ebc828e599bdcf9eb7e41583f6af8592c13af7e67194e5497772f2b58b43864",
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 54.33449
+      },
+      {
+        "page": 3,
+        "silhouette_raw_match_percent": 49.22652
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "page_count_mismatch": false
+  },
+  "provenance": {
+    "git_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b",
+    "comparison_profile": "print",
+    "raster_backend": "wasm-canvas2d",
+    "hwp": {
+      "name": "122-nested-narrow-no-phantom.hwpx",
+      "sha256": "e86289b28f2f894f7bd6552e62fe1aaf59c735c2713d1c1491dcd8ce7cd09108"
+    },
+    "pdf": {
+      "name": "122-nested-narrow-no-phantom-hwpx-2020.pdf",
+      "sha256": "b0f2dfe2ae059cc4e3bd12ce52eb119fab5208c02492de4bc1070a586cd36f6e"
+    },
+    "rhwp_binary": {
+      "name": "rhwp",
+      "sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "13fcf33fea5370801c30fd642aad6b3ae0f3703ebc9dcf14088546a0889567ab"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "rhwp_sha256": "20f79395d250f520be4bbae76998b93318f9a19e633e20a164138ae21256de3b"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "96b76e0db4df0981c0958c995bebd99d5ba32cdfc21a67bc8302036a40593e43",
+      "rhwp_sha256": "5800c53bfd055c8bca37e0e865efc5bfbddcca5935bc2f48aa1a3ba564c56d9c"
+    },
+    {
+      "page": 3,
+      "pdf_sha256": "7e5111541afe558e25c8a13f2ca2659ed88f75de2247701108e817f608b13a85",
+      "rhwp_sha256": "d13e609c8bcc90984cd41fe3080198ac5043f69567391a3075c9255d5140a3b4"
+    }
+  ]
+}

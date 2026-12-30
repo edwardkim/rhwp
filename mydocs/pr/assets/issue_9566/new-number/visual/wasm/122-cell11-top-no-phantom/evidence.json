@@ -1,0 +1,72 @@
+{
+  "key": "122-cell11-top-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "28cf0609cc750387580a8e9b7da231336d056a3ab01940ab75bb2239589a2458",
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 2,
+      "pdf": 2
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "git_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b",
+    "comparison_profile": "print",
+    "raster_backend": "wasm-canvas2d",
+    "hwp": {
+      "name": "122-cell11-top-no-phantom.hwpx",
+      "sha256": "1d83dfe331ac4c37370e93328d9ee187589b5d45010b9ce6350771db738af08d"
+    },
+    "pdf": {
+      "name": "122-cell11-top-no-phantom-hwpx-2020.pdf",
+      "sha256": "9d13af9519f11836c40bf6bab6d85902ac4ddc78128c859d44f8d1542e72120e"
+    },
+    "rhwp_binary": {
+      "name": "rhwp",
+      "sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "13fcf33fea5370801c30fd642aad6b3ae0f3703ebc9dcf14088546a0889567ab"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "cc50bc6551e7a7a6a7b34d99b757da913efccd45b7107b6648d8b6c586b8b8fd",
+      "rhwp_sha256": "45e7aef2cbfef15f66c9e44d0cc169335bc76560d79c288188a45efe02266d56"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "fd10123913d323504f075f2da90ae112e8719f35c3ebd7be100956a49f1daf94",
+      "rhwp_sha256": "b03448238443264896716127cf9c68c649eeb6a94a21931be9222b7e873e278d"
+    }
+  ]
+}

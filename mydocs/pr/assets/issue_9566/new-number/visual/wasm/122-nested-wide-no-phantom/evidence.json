@@ -1,0 +1,78 @@
+{
+  "key": "122-nested-wide-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2,
+    3
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "cc9b8e6432e283cbecb1256a5c36675a4b320da8c5fc3f0adf963229d3dfb577",
+  "pr_review_gate": {
+    "status": "not_evaluated",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "page_count_mismatch": false,
+    "reason": "실루엣 보조값만 산출; 직접 시각·각주·본문 소유 검토 필요"
+  },
+  "provenance": {
+    "git_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b",
+    "comparison_profile": "print",
+    "raster_backend": "wasm-canvas2d",
+    "hwp": {
+      "name": "122-nested-wide-no-phantom.hwpx",
+      "sha256": "671296614783ca65f033b3844b2a54fecece94249dc0036049da69f155d20fac"
+    },
+    "pdf": {
+      "name": "122-nested-wide-no-phantom-hwpx-2020.pdf",
+      "sha256": "5b19413e4e295205e67aa3abb3c2ca92819216e47a44cb01bedafa969ed45831"
+    },
+    "rhwp_binary": {
+      "name": "rhwp",
+      "sha256": "75de53fccf5d1674a093272681a671e7211df9adb2ba9370d4614f5e9da41150"
+    },
+    "wasm": {
+      "files": [
+        {
+          "path": "rhwp.js",
+          "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
+        },
+        {
+          "path": "rhwp_bg.wasm",
+          "sha256": "13fcf33fea5370801c30fd642aad6b3ae0f3703ebc9dcf14088546a0889567ab"
+        }
+      ],
+      "exporter_sha256": "eb302ca96547088540ecd182ef6c9e5690e0d4a1c9b8138d18e70d08175541ab",
+      "font_registration_sha256": "1e1ea69321114bd6d8878e583932972655ae95687fb25b93edd651809f5bcc27",
+      "comparison_profile": "print",
+      "font_policy": "document embedded glyph resources; requested Canvas families supplied once per worker",
+      "render_tree": "WASM getPageRenderTree"
+    }
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "rhwp_sha256": "20f79395d250f520be4bbae76998b93318f9a19e633e20a164138ae21256de3b"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "74f2ac0094f969a65a2103c7254de5eab0b6ecfdb3ce08861e95fe804e2bdf71",
+      "rhwp_sha256": "2243bb8d02204876d6da6a5e885dde9f273edb69102ea80932ec7ff143408550"
+    },
+    {
+      "page": 3,
+      "pdf_sha256": "88504e4711047a821535c3b7f2b964cf5e74d2f581e768541da55ffbef8cf7d3",
+      "rhwp_sha256": "3d1081a841749bc373c4cb984f415c8ef0ff503d5692bb6ce5fbd20cd59edcde"
+    }
+  ]
+}

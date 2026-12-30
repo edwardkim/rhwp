@@ -1,0 +1,69 @@
+{
+  "key": "122-nested-narrow-no-phantom",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "completed_pages": [
+    1,
+    2,
+    3
+  ],
+  "dpi": 96,
+  "radius_px": 2,
+  "tsv_sha256": "944e84b8e0cc07eee60b1897ed5ce480891ff868f344794fb4cda65d1b894285",
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 54.40352
+      },
+      {
+        "page": 3,
+        "silhouette_raw_match_percent": 49.20459
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": {
+      "rhwp": 3,
+      "pdf": 3
+    },
+    "page_count_mismatch": false
+  },
+  "provenance": {
+    "git_head": "03263fb63caf117d92c095a6cd3ccd5ce3103d5b",
+    "comparison_profile": "print",
+    "raster_backend": "native-skia",
+    "hwp": {
+      "name": "122-nested-narrow-no-phantom.hwpx",
+      "sha256": "e86289b28f2f894f7bd6552e62fe1aaf59c735c2713d1c1491dcd8ce7cd09108"
+    },
+    "pdf": {
+      "name": "122-nested-narrow-no-phantom-hwpx-2020.pdf",
+      "sha256": "b0f2dfe2ae059cc4e3bd12ce52eb119fab5208c02492de4bc1070a586cd36f6e"
+    },
+    "rhwp_binary": {
+      "name": "110",
+      "sha256": "b4932877f09ce9b4b2c6c73bc7d2581c5fa25d063160526b740ff71000959d9a"
+    }
+  },
+  "inputs": [
+    {
+      "page": 1,
+      "pdf_sha256": "b915b5b596c467befc694abefe4766aaebe50d785a57d1d2c9b1271d683585c9",
+      "rhwp_sha256": "093878f694b0450585920346a76ce648d6003bc1df3f41370ad0d3775424ec7d"
+    },
+    {
+      "page": 2,
+      "pdf_sha256": "96b76e0db4df0981c0958c995bebd99d5ba32cdfc21a67bc8302036a40593e43",
+      "rhwp_sha256": "ea119538865830b8f88d37b136b476a11123cd0e85ac83a1ff5f43a01c17d9e4"
+    },
+    {
+      "page": 3,
+      "pdf_sha256": "7e5111541afe558e25c8a13f2ca2659ed88f75de2247701108e817f608b13a85",
+      "rhwp_sha256": "3a1e446e8001cb2a27ea643d924724831d387244f6cce10300e2199bde8f1d34"
+    }
+  ]
+}
