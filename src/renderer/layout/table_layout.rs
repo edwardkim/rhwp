@@ -9588,6 +9588,49 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 저장 줄 없는 TAC 개체 스택의 슬롯과 줄 시작 y 수집(#11046 4단계 공통화).
+    /// 줄별 폭 합산은 두 경로의 소유 판별 출처가 달라 호출부에 남긴다.
+    pub(super) fn collect_unstored_tac_rows(
+        &self,
+        composed: &ComposedParagraph,
+        para: &crate::model::paragraph::Paragraph,
+        styles: &ResolvedStyleSet,
+        inner_width: f64,
+    ) -> (Vec<crate::renderer::TacObjectStackSlot>, Vec<f64>) {
+        let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
+            if crate::renderer::para_has_no_stored_line_segs(para)
+                && composed.lines.iter().all(|line| line.runs.is_empty())
+                && crate::renderer::para_allows_unstored_tac_object_stack(para)
+            {
+                let style = styles.para_styles.get(para.para_shape_id as usize);
+                let avail = (inner_width
+                    - style.map_or(0.0, |s| s.margin_left)
+                    - style.map_or(0.0, |s| s.margin_right))
+                .max(0.0);
+                let mut slots = Vec::new();
+                crate::renderer::for_each_tac_object_stack_slot(
+                    para,
+                    self.dpi,
+                    Some(avail),
+                    |slot| slots.push(slot),
+                );
+                slots
+            } else {
+                Vec::new()
+            };
+        let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
+            Vec::new()
+        } else {
+            let style = styles.para_styles.get(para.para_shape_id as usize);
+            let avail = (inner_width
+                - style.map_or(0.0, |s| s.margin_left)
+                - style.map_or(0.0, |s| s.margin_right))
+            .max(0.0);
+            crate::renderer::tac_object_stack_row_tops(para, self.dpi, Some(avail), styles, style)
+        };
+        (unstored_tac_rows, unstored_tac_row_tops)
+    }
+
     /// 저장 줄 없는 TAC 행·행 시작 y·줄별 TAC 폭 사전 계산(P6, #11046 2단계 이동).
     fn prepare_cell_tac_rows(
         &self,
@@ -9608,40 +9651,8 @@ impl LayoutEngine {
         // (`calc_para_lines_height`)과 문단 전진(`layout_composed_paragraph` 폴백)이 쓰는
         // 같은 합성 줄 구성에 놓는다. 같은 줄의 그림은 나란히, 가용 폭을 넘친 그림은
         // 다음 줄의 시작에 놓인다.
-        let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-            if crate::renderer::para_has_no_stored_line_segs(para)
-                && composed.lines.iter().all(|line| line.runs.is_empty())
-                && crate::renderer::para_allows_unstored_tac_object_stack(para)
-            {
-                let style = styles.para_styles.get(para.para_shape_id as usize);
-                let avail = (inner_area.width
-                    - style.map_or(0.0, |s| s.margin_left)
-                    - style.map_or(0.0, |s| s.margin_right))
-                .max(0.0);
-                let mut slots = Vec::new();
-                crate::renderer::for_each_tac_object_stack_slot(
-                    para,
-                    self.dpi,
-                    Some(avail),
-                    |slot| slots.push(slot),
-                );
-                slots
-            } else {
-                Vec::new()
-            };
-        // [#10114/#10774] 합성 줄별 시작 y(문단 원점 기준): 앞 줄들의 `높이 + leading`.
-        // 줄간격 100%(`leading = 0`)인 `#10114`에서는 빈틈없이 이어지고, 줄간격 > 100%인
-        // `#10774`에서는 한/글 출력과 같이 줄바꿈된 그림 줄 사이에도 문단 `leading`을 둔다.
-        let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-            Vec::new()
-        } else {
-            let style = styles.para_styles.get(para.para_shape_id as usize);
-            let avail = (inner_area.width
-                - style.map_or(0.0, |s| s.margin_left)
-                - style.map_or(0.0, |s| s.margin_right))
-            .max(0.0);
-            crate::renderer::tac_object_stack_row_tops(para, self.dpi, Some(avail), styles, style)
-        };
+        let (unstored_tac_rows, unstored_tac_row_tops) =
+            self.collect_unstored_tac_rows(composed, para, styles, inner_area.width);
         // 줄별 TAC 컨트롤 너비 합산: 각 TAC가 속한 줄을 판별하여 줄별 최대 너비 계산
         let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
             let mut line_widths = vec![0.0f64; last.row + 1];

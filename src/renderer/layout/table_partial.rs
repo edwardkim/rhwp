@@ -8664,43 +8664,8 @@ impl LayoutEngine {
                 // RowBreak fragment에도 쓴다. 빈 paragraph의 image controls는 source
                 // char position이 같아도 HWP LINE_SEG가 각각의 flow slot을 보존한다.
                 let control_lines = composed.control_line_indices(para);
-                let unstored_tac_rows: Vec<crate::renderer::TacObjectStackSlot> =
-                    if crate::renderer::para_has_no_stored_line_segs(para)
-                        && composed.lines.iter().all(|line| line.runs.is_empty())
-                        && crate::renderer::para_allows_unstored_tac_object_stack(para)
-                    {
-                        let style = styles.para_styles.get(para.para_shape_id as usize);
-                        let avail = (inner_width
-                            - style.map_or(0.0, |s| s.margin_left)
-                            - style.map_or(0.0, |s| s.margin_right))
-                        .max(0.0);
-                        let mut slots = Vec::new();
-                        crate::renderer::for_each_tac_object_stack_slot(
-                            para,
-                            self.dpi,
-                            Some(avail),
-                            |slot| slots.push(slot),
-                        );
-                        slots
-                    } else {
-                        Vec::new()
-                    };
-                let unstored_tac_row_tops: Vec<f64> = if unstored_tac_rows.is_empty() {
-                    Vec::new()
-                } else {
-                    let style = styles.para_styles.get(para.para_shape_id as usize);
-                    let avail = (inner_width
-                        - style.map_or(0.0, |s| s.margin_left)
-                        - style.map_or(0.0, |s| s.margin_right))
-                    .max(0.0);
-                    crate::renderer::tac_object_stack_row_tops(
-                        para,
-                        self.dpi,
-                        Some(avail),
-                        styles,
-                        style,
-                    )
-                };
+                let (unstored_tac_rows, unstored_tac_row_tops) =
+                    self.collect_unstored_tac_rows(composed, para, styles, inner_width);
                 let tac_line_widths: Vec<f64> = if let Some(last) = unstored_tac_rows.last() {
                     let mut line_widths = vec![0.0f64; last.row + 1];
                     for slot in &unstored_tac_rows {
