@@ -1,5 +1,5 @@
 //! 관계형·고정형 회귀. 묶음 글상자의 현재 폭과 본문 줄 간격을 반영한다.
-//! 주석 갱신 2026-12-30 07:48:29 KST. 신규 파일.
+//! 주석 갱신 2026-12-30 15:25:48 KST. 직전 변경 2026-12-30 07:49:16 KST 1401a02fcf106255613fa378a2bf5a639e13eabb.
 //! 2026-12-30 한컴 2020 Hancom PDF 인쇄본과 96 DPI Visual Sweep raw 실루엣(2px 이웃).
 //! 각 입력의 쪽 순서로 Native / fresh WASM 일치율(%)을 기록했다.
 //! widened-group.hwp 전체 1쪽 100.00 / 100.00.
@@ -11,6 +11,9 @@
 //! vertical-scale.hwp 전체 1쪽 100.00 / 100.00.
 //! 전쪽 최저 100.00 / 100.00.
 //! 근거 mydocs/pr/assets/oldest3_20261230/10858/vertical-scale/{native,wasm}/silhouette.tsv.
+//! research-613.hwp 전체 69쪽(한컴 2024 Hancom PDF, `--compat 2022`), 대표 53쪽 100.00 / 100.00
+//! (수정 전 Native 97.18). 전쪽 최저 93.03 / 93.49(31쪽, 2024 인쇄본의 그림 크기 차이).
+//! 근거 mydocs/pr/assets/issue_11055/{native,wasm}/research-613_silhouette.tsv.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;

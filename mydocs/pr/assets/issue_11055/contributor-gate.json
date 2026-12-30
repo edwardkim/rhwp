@@ -21,7 +21,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -60,7 +60,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -70,7 +70,7 @@
         "--out",
         "output\\contributor-gate-11055\\52ee61fe7201e36b\\wasm",
         "--wasm-pkg",
-        "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg"
+        "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg"
       ],
       "exit_code": 0,
       "minimum": "100.0",
@@ -101,7 +101,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -140,7 +140,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -150,7 +150,7 @@
         "--out",
         "output\\contributor-gate-11055\\59f6ab1155623bda\\wasm",
         "--wasm-pkg",
-        "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg"
+        "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg"
       ],
       "exit_code": 0,
       "minimum": "100.0",
@@ -181,7 +181,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -220,7 +220,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -230,7 +230,7 @@
         "--out",
         "output\\contributor-gate-11055\\cdacd874b6e6ac66\\wasm",
         "--wasm-pkg",
-        "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg"
+        "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg"
       ],
       "exit_code": 0,
       "minimum": "99.99756",
@@ -261,7 +261,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -300,7 +300,7 @@
         "--key",
         "document",
         "--rhwp-bin",
-        "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
+        "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
         "--compat",
         "2022",
         "--dpi",
@@ -310,7 +310,7 @@
         "--out",
         "output\\contributor-gate-11055\\d03a9dde3d5dc7ac\\wasm",
         "--wasm-pkg",
-        "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg"
+        "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg"
       ],
       "exit_code": 0,
       "minimum": "100.0",
@@ -327,19 +327,19 @@
   "catalog_sha256": "086d3d0155623a6e40f1f26f2e24457a9aaa97fc19faf5f727b33a741d38f604",
   "script_sha256": "fcf442459840bbe50c3be809d4f31f71678c36829981335371846ba85a8dc7b5",
   "binary": {
-    "configured": "output/pr-review/p1rest/p2f/cand-toolsB3/rhwp.exe",
-    "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\rhwp.exe",
-    "sha256": "d1a7423dbd944d317405b4f4d6bbaad17fbcf0452e3bdb7ca82fbd5788eeb9c4"
+    "configured": "output/pr-review/p1rest/p2f/cand-toolsB4/rhwp.exe",
+    "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\rhwp.exe",
+    "sha256": "dfa74988af5fc10a7900cc5c0bbd81a6ce2dbb6141761859089490d30b9270a4"
   },
   "wasm": {
     "files": [
       {
-        "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg\\rhwp.js",
-        "sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7"
+        "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg\\rhwp.js",
+        "sha256": "510f2520bd08450e2d7754213c6410c5267e09951bbd0f6817de56592c81ec98"
       },
       {
-        "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB3\\pkg\\rhwp_bg.wasm",
-        "sha256": "381dc04864eb583ccbc5860fa4a65fdd90d60bda2cd93c7bd4e3dfe3df53f703"
+        "path": "output\\pr-review\\p1rest\\p2f\\cand-toolsB4\\pkg\\rhwp_bg.wasm",
+        "sha256": "14d5ef20c4d0e4bbd27a2eb975b5bceaa052ef8d8fa454f226429200c0ced3d9"
       }
     ],
     "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
