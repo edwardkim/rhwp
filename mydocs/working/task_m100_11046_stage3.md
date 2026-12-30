@@ -93,3 +93,24 @@ spacing_before·last_row — 컴파일러가 호출부 E0425로 검출, 철회).
 
 잔여: E3(156줄)와 기타 소형 판정은 후속 라운드, 3C(`layout_partial_table_resolved`
 2,810줄)는 별도 PR.
+
+## 7. 3C 구현계획 — layout_partial_table_resolved 분해 (2026-12-30)
+
+base `d78be20395`(#11168 병합 devel 선두). 대상 `layout_partial_table_resolved`
+2,810줄. 3B에서 검증된 수출 구조체 패턴을 그대로 쓰며, 커밋 단위 검증(clippy·debug
+785쪽 해시, 기준 `baseline-s3c-hashes.tsv`)과 함정 점검표(§3h·§6)를 적용한다.
+
+사전 지도(3B head 기준 좌표, 착수 시 재측정):
+
+| 구간 | 내용 | 규모 | 커밋 |
+| --- | --- | --- | --- |
+| R1 | 세로 오프셋·outer-top 재개 판정 사다리 → `y_start` | ~440줄 | U1 |
+| R2 | 열/행 기하와 `resolved_row_heights` 해석 | ~450줄 | U2 |
+| R3 | 센터·저장 프레임 판정(centered_span·terminal frame 등) | ~330줄 | 분량 보아 U3 |
+| R4 | saved/accepted 개방 프레임 판정 | ~270줄 | 분량 보아 U4 |
+| R5 | `if parent_owned` 단일 블록 | 339줄 | 분량 보아 U5 |
+
+1라운드 범위는 R1+R2를 기본으로 하고, 수렴 속도를 보아 R3~R5를 같은 PR에 더하거나
+후속으로 나눈다. 상호 재귀(cells↔resolved)는 fn 내부 구간 이동이라 영향 없다.
+오늘할일 기록은 A.0에 따라 devel 미접촉 경계에 배치하고 push 전 merge-tree 0을
+확인한다.
