@@ -842,6 +842,18 @@ struct PartialContentHeights {
     inline_flow_bottom: f64,
 }
 
+/// 분할 표의 세로 오프셋·outer-top 재개 판정 결과(#11046 3단계 3C 승격).
+struct PartialResolvedOpening {
+    vert_off_signed: i32,
+    is_para_flow_table: bool,
+    flow_branch_opened_outer_top: bool,
+    y_start: f64,
+    single_cell_page_fragment: bool,
+    empty_opening_continuation: Option<crate::renderer::float_placement::StoredEmptyOpeningRowFrame>,
+    rowbreak_reopens_outer_top: bool,
+    body_filling_source_frame: bool,
+}
+
 impl LayoutEngine {
     /// 부모 내용 컷이 새 자식 행의 물리 경계를 가리키는 열을 반환한다.
     fn nested_row_cut_frame_columns(
@@ -5004,6 +5016,485 @@ impl LayoutEngine {
         }
     }
 
+    /// 분할 표의 outer-top 재개 판정 사다리와 y_start 결정(#11046 3단계 3C 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_partial_opening_y_start(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        y_start: f64,
+        is_continuation: bool,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        start_cut_is_block: bool,
+        enclosing_cell_ctx: Option<&CellContext>,
+        col_area: &LayoutRect,
+        col_node: &RenderNode,
+        start_row: usize,
+        end_row: usize,
+        end_row_height_override: Option<f64>,
+        start_row_height_override: Option<f64>,
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        pre_emitted_host_height: f64,
+        pre_emitted_host_content_height: f64,
+        predecessor_flow_bottom: Option<f64>,
+        repeat_fragment_outer_margin: bool,
+        resolved_table_top: Option<f64>,
+        stored_reset_paint_geometry: Option<crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry>,
+        host: PartialTableHostContext<'_>,
+    ) -> PartialResolvedOpening {
+        let vert_off_signed = table.common.vertical_offset as i32;
+        // [#6143] 문단 기준 오프셋이 쪽 경계에서 이미 소진된 조각.
+        //
+        // 오프셋의 기준점은 **앵커 문단이 놓인 자리**다. 앵커가 이 쪽에 아무것도
+        // 내지 않았는데(형제 노드 0 · host 선방출 0) 표 조각이 본문 최상단에서
+        // 시작한다면, 그 기준점은 이 쪽에 없다 — 앵커는 앞 쪽에 있고 오프셋은
+        // 거기서 이미 쓰였다. 그대로 다시 더하면 쪽 상단에 오프셋만큼 빈 띠가
+        // 생기고, 그만큼 조각이 짧아져 표가 한 쪽 더 갈라진다(156555538 9쪽:
+        // 저장 사다리는 앵커 vpos=32514 + off=41592 = 74106HU(988.1px)로 표
+        // 상단을 앞 쪽 바닥에 두는데, 한 행도 안 들어가 표는 다음 쪽으로 넘어간다.
+        // 한글은 그 쪽 상단에 붙여 그리고 17쪽으로 끝내는데 rhwp 는 630.1px 에서
+        // 시작해 18쪽이 된다).
+        //
+        // 게이트는 좁다 — 코퍼스 140문서 34개 조각 중 발화 0건이고, 첫 조각 &
+        // 양수 오프셋 5건은 모두 형제가 있고(쪽 중간) 오프셋도 1.7~17.6px 인
+        // 통상적인 미세 이동이라 그대로 남는다.
+        let para_offset_consumed_by_page_break = col_node.children.is_empty()
+            && start_cut.is_empty()
+            && pre_emitted_host_height <= 0.0
+            && (y_start - col_area.y).abs() <= 0.5
+            && (
+                // [#10555] 앵커 글줄을 앞 쪽에 먼저 내고(선방출) 표만 이 쪽 맨 위로 넘어왔으면
+                // 오프셋은 앞 쪽 앵커에서 이미 쓰였다(#9060 과 같은 한/글 규칙).
+                self.offset_spent_hosts.borrow().contains(&host.para_index)
+                    || host.paragraphs.get(host.para_index).is_some_and(|anchor| {
+                        crate::renderer::float_placement::para_offset_consumed_by_page_break(
+                            anchor,
+                            table,
+                            col_area.height,
+                            self.dpi,
+                        )
+                    })
+            );
+        let effective_vertical_offset = if !is_continuation
+            && !para_offset_consumed_by_page_break
+            && !table.common.treat_as_char
+            && matches!(
+                table.common.vert_rel_to,
+                crate::model::shape::VertRelTo::Para
+            )
+            && vert_off_signed > 0
+        {
+            // [#2015] host 텍스트가 pre-emit 된 경우, 진입 y_start 는 이미
+            // para_start+host_h(host 텍스트 끝) 흐름 위치다. vert_offset 은 para_start 기준
+            // 오프셋이므로 그대로 더하면 host_h 만큼 이중계상되어 표가 아래로 밀린다
+            // (부동 RowBreak 표 91.2px 오버플로우). 표의 참 상단 = para_start+vert_off =
+            // y_start+(vert_off−host_h). typeset 예산도 동일 감액을 적용한다.
+            // host pre-emit 이 아니면 host_h=0 → 종전과 동일(회귀 없음).
+            //
+            // [#7418] 바닥은 host 글의 **내용** 끝이다 — 표는 host 마지막 줄의 줄간격 띠 안까지
+            // 올라온다(표 위끝 = 문단 상단 + max(오프셋, host 내용 높이)). 70833 pi=83: host 줄
+            // 20 + 줄간격 12, 오프셋 23.8 → 표는 host 끝(32)이 아니라 23.8 에 선다(한/글 정본).
+            (hwpunit_to_px(vert_off_signed, self.dpi)
+                + host
+                    .paragraphs
+                    .get(host.para_index)
+                    .map(|anchor| {
+                        crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
+                            anchor, table, self.dpi,
+                        )
+                    })
+                    .unwrap_or(0.0))
+            .max(pre_emitted_host_content_height.min(pre_emitted_host_height))
+                - pre_emitted_host_height
+        } else {
+            // [#8810] 분할 예산(`budget.rs`)과 같은 조건 — 빈 쪽을 여는 첫 조각.
+            crate::renderer::float_placement::page_relative_first_fragment_offset_px(
+                table, self.dpi,
+            )
+            .filter(|_| {
+                !is_continuation
+                    && start_cut.is_empty()
+                    && col_node.children.is_empty()
+                    && pre_emitted_host_height <= 0.0
+                    && (y_start - col_area.y).abs() <= 0.5
+            })
+            .unwrap_or(0.0)
+        };
+        // [#2287 후속/1.hwpx p28] 같은 단의 직전 흐름 표와의 미세 겹침 방지
+        // 안전망: 자리차지 표의 v_off/outer 흐름 미가산(#2097 반증 기록 축 —
+        // 전면 가산은 82802 악화)으로 후속 TopAndBottom 표 조각의 typeset
+        // 좌표가 직전 표 렌더 끝보다 소폭(6.4px) 이르게 잡히면 괘선이 겹쳐
+        // 렌더된다. 흐름 표(vert=문단·비 TAC) 한정으로 직전 표 렌더 하단
+        // 아래로 push-down — 겹침이 없으면 no-op.
+        let is_para_flow_table = !table.common.treat_as_char
+            && matches!(
+                table.common.text_wrap,
+                crate::model::shape::TextWrap::TopAndBottom
+            )
+            && matches!(
+                table.common.vert_rel_to,
+                crate::model::shape::VertRelTo::Para
+            );
+        let reclaim_previous_host_margin = if !is_continuation && start_cut.is_empty() {
+            paragraphs.get(para_index).and_then(|host| {
+                native_multirow_internal_reset_rowbreak_anchor_advance_hu(
+                    self.profile.get().hwp5_stored_pagination_layout(),
+                    host,
+                    table,
+                    paragraphs.get(para_index + 1),
+                )
+                .map(|advance| hwpunit_to_px(advance, self.dpi))
+            })
+        } else {
+            None
+        };
+        // 표 조각의 바깥 상자는 현재 행의 저장/재조판 여부와 독립적으로
+        // 문단을 따라가는 overlay의 물리 프레임에 속한다. 예산과 같은 계약이다.
+        let recursive_overlay_frame =
+            crate::renderer::float_placement::paragraph_following_overlay_rowbreak_frame(table);
+        // [#8105] 쪽 위에서 시작하는 첫 조각이 문단 기준 양수 오프셋을 그대로 쓰면, 표 위끝은 문단
+        // 윗변 + 오프셋 + 바깥 위 여백이다. 예산은 첫 조각 host_before 로 그 여백을 이미 예약한다
+        // (`host_spacing.rs` 자리차지 표 before = outer_top). 표 여럿을 담은 빈 앵커(1342000 48쪽
+        // 문단 1.3 ci=0: 정본 146 = 본문 위 132.3 + 752HU + 283HU, 1480000-201900698 11쪽)는 아래
+        // 형상 규칙들이 열지 않는다. 칸 단위로 나누는(CellBreak) 표는 이 원점에 여백을 넣지 않는다
+        // (1480000-201900698 156쪽 정본 표 위 135.5 = 여백 없는 원점).
+        let page_top_offset_first_fragment_outer_top = !is_continuation
+            && start_cut.is_empty()
+            && is_para_flow_table
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && effective_vertical_offset > 0.0
+            && pre_emitted_host_height <= 0.0
+            && resolved_table_top.is_none()
+            && enclosing_cell_ctx.is_none()
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5
+            && paragraphs
+                .get(para_index)
+                .is_some_and(|host| !super::para_has_visible_text(host));
+
+        // 아래 흐름 갈래가 이 조각의 바깥 위 여백을 이미 열었는가. 같은 여백을 다시 여는
+        // 조각 형상 규칙(single_cell_page_fragment 등)이 한 번 더 더하지 않게 한다.
+        let mut flow_branch_opened_outer_top = false;
+        let first_fragment_budgets_outer_top = !is_continuation
+            && start_row == 0
+            && start_cut.is_empty()
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && enclosing_cell_ctx.is_none()
+            && pre_emitted_host_height <= 0.0;
+        let y_start = if let Some(top) = resolved_table_top {
+            top
+        } else if recursive_overlay_frame {
+            y_start
+                + effective_vertical_offset
+                + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+        } else if is_para_flow_table {
+            let prev_table_end = col_node
+                .children
+                .iter()
+                .filter_map(|child| {
+                    let RenderNodeType::Table(meta) = &child.node_type else {
+                        return None;
+                    };
+                    let repeated_previous_bottom = if repeat_fragment_outer_margin {
+                        meta.para_index
+                            .zip(meta.control_index)
+                            .and_then(|(pi, ci)| paragraphs.get(pi)?.controls.get(ci))
+                            .and_then(|control| match control {
+                                Control::Table(previous) => Some(hwpunit_to_px(
+                                    previous.outer_margin_bottom as i32,
+                                    self.dpi,
+                                )),
+                                _ => None,
+                            })
+                            .unwrap_or(0.0)
+                    } else {
+                        0.0
+                    };
+                    Some(child.bbox.y + child.bbox.height + repeated_previous_bottom)
+                })
+                .fold(f64::NEG_INFINITY, f64::max)
+                .max(predecessor_flow_bottom.unwrap_or(f64::NEG_INFINITY));
+            let reclaims_previous_host_margin = reclaim_previous_host_margin.is_some_and(|max| {
+                prev_table_end.is_finite()
+                    && y_start > prev_table_end
+                    && y_start - prev_table_end <= max + 0.5
+            });
+            if reclaims_previous_host_margin {
+                prev_table_end
+            } else if repeat_fragment_outer_margin {
+                flow_branch_opened_outer_top = true;
+                // 엄격한 Native HWP 조건에 해당하는 형상은 그린 앞 조각과 그 하단 여백을 흐름 기준으로 삼고,
+                // 현재 조각의 상단 여백을 연다. 양수 개체 오프셋은 첫 조각에만 적용한다.
+                // 이 순서로 2쪽의 965HU 간격(앞 하단 283 + 현재 상단 283 + 오프셋 399)을 복원하고,
+                // 3쪽 이어받기 상단에는 283HU만 반복한다.
+                // [#9673] 앞 빈 앵커 표의 저장 사다리가 이 문단 첫 줄을 그 바깥 상자 아래끝에 두었으면
+                // 상자가 민 것은 줄이고, 세로 오프셋을 재는 문단 윗변은 줄에서 앞 간격만큼 위다.
+                // 한/글 2020 보도자료 156365417 1쪽: 앞 상자 아래 410.7 − 앞 간격 2.67 + 오프셋 38.2 +
+                // 위 여백 1.84 = 448.1(Print 447.65).
+                let line_floor_spacing_before = (para_index > 0
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && !self.profile.get().session_edited())
+                .then(|| {
+                    let previous = paragraphs.get(para_index - 1)?;
+                    let host = paragraphs.get(para_index)?;
+                    let closes = previous.controls.iter().any(|control| {
+                        matches!(control, Control::Table(prev_table)
+                            if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
+                                previous, host, prev_table,
+                                styles.para_styles.get(previous.para_shape_id as usize).map_or(0, |style| {
+                                    i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
+                                }),
+                            ))
+                    });
+                    closes
+                        .then(|| styles.para_styles.get(host.para_shape_id as usize))
+                        .flatten()
+                        .map(|style| style.spacing_before)
+                })
+                .flatten()
+                .unwrap_or(0.0);
+                let flow_base = if prev_table_end.is_finite() {
+                    y_start.max(prev_table_end - line_floor_spacing_before)
+                } else {
+                    y_start
+                };
+                flow_base
+                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+                    + effective_vertical_offset
+            } else if prev_table_end.is_finite()
+                && y_start + effective_vertical_offset < prev_table_end - 0.5
+            {
+                prev_table_end
+            } else if first_fragment_budgets_outer_top {
+                // [#8481] 첫 조각의 예산(`partial_rowbreak_fragment_spacing_px` 첫 조각
+                // host_before)은 바깥 위 여백을 이미 예약한다. 그리기도 같은 원점을 쓴다.
+                flow_branch_opened_outer_top = true;
+                y_start
+                    + effective_vertical_offset
+                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+            } else {
+                y_start + effective_vertical_offset
+            }
+        } else {
+            y_start + effective_vertical_offset
+        };
+        // [#7095] 본문을 통째로 담은 1×1 RowBreak 표의 조각은 상단 바깥여백을 연다.
+        //
+        // 한컴 engine 2020 정본(156060125, `pdf/tac_object_host_line_height-2020.pdf`)의
+        // 바깥 표 괘선은 2·3·10쪽 모두 **47.15px** 이고, 이는 본문 상단 45.35 +
+        // `outer_margin_top` 141HU(1.88px)다. rhwp 는 본문 상단(45.35)에 그대로 그려
+        // 조각 전체가 1.9px 위에 있었다. 비분할 경로는 이 여백을
+        // `physical_outer_box_paint_inset`(단일 단 + 측정高==선언高) 에서만 열지만,
+        // 분할 조각은 그 게이트가 성립하지 않으므로 이 형상에서 따로 연다.
+        // 빈 host 저장 되감김 조각은 #3820 Stage 120(`stored_reset_paint_geometry`)이 이미
+        // 칠하는 쪽에서 같은 여백을 연다 — 여기서 또 열면 표가 여백만큼 한 번 더 내려간다
+        // (정책연구 보고서 168쪽 90.71 vs 정본 86.93).
+        // 근거 문서(7062·30269·정책연구 보고서·KTX·hwpctl·issue2004)는 모두 본문 최상위 조각이다.
+        // 칸 안에서 다시 조각을 그리는 중첩 1×1 표까지 열면 층마다 여백이 겹친다 — 42065
+        // 11·15쪽 점선 위 테두리가 118.27 → 122.03 으로 두 번 내려갔다(정본 120.2). 한 층만
+        // 여는 규칙은 근거가 없어 최상위 조각으로 좁히고, 중첩 조각은 종전 좌표를 유지한다.
+        let single_cell_page_fragment =
+            self.single_cell_rowbreak_page_fragment(table) && enclosing_cell_ctx.is_none();
+        let empty_opening_continuation = (enclosing_cell_ctx.is_none()
+            && is_continuation
+            && start_row == 0
+            && start_cut.iter().copied().eq([0]))
+        .then(|| {
+            let next = paragraphs.get(para_index + 1)?;
+            self.saved_picture_row_empty_opening_frame(&paragraphs[para_index], next, table, styles)
+        })
+        .flatten()
+        .filter(|frame| start_row_height_override == Some(frame.continuation_height));
+        let empty_opening_first_fragment = enclosing_cell_ctx.is_none()
+            && !is_continuation
+            && start_row == 0
+            && start_cut.is_empty()
+            && end_row == 1
+            && end_cut.iter().copied().eq([0])
+            && paragraphs
+                .get(para_index + 1)
+                .and_then(|next| {
+                    self.saved_picture_row_empty_opening_frame(
+                        &paragraphs[para_index],
+                        next,
+                        table,
+                        styles,
+                    )
+                })
+                .is_some_and(|frame| end_row_height_override == Some(frame.opening_height));
+        // 빈 호스트와 그림 띠는 서로 다른 조각 소유자다.
+        // 그림 띠를 소유한 쪽에서 바깥 프레임을 다시 열고 셀의 기존 안 여백을 적용한다.
+        // 예산도 같은 소유자의 컷을 소비한다.
+        let parallel_picture_opening_continuation = enclosing_cell_ctx.is_none()
+            && is_continuation
+            && !start_cut_is_block
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5
+            && start_row_height_override.is_some()
+            && self
+                .parallel_picture_row_opening_height(table, start_row, &[], start_cut, styles)
+                .is_some();
+        // 처음과 이어받기 조각은 예산이 이미 예약한 같은 바깥 위 여백을 연다.
+        let multirow_reopens_outer_top = enclosing_cell_ctx.is_none()
+            && crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
+                self.profile.get().hwp5_stored_pagination_layout(),
+                table,
+                is_continuation,
+                start_cut,
+            );
+        // 저장된 자리차지 RowBreak 표는 저장 앵커(첫 조각) 또는
+        // 다음 쪽 본문 상단(이어지는 조각) 뒤에 상단 바깥여백을 연다.
+        // 중첩 표와 쪽 중간에서 이어지는 조각은 별도 흐름 좌표를 쓴다.
+        let source_cut_reopens_outer_top = is_continuation
+            && enclosing_cell_ctx.is_none()
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5
+            && (self.intra_paragraph_rowbreak_reopens_outer_top(
+                &paragraphs[para_index],
+                table,
+                start_row,
+                start_cut,
+                styles,
+            ) || (start_row == 0
+                && !start_cut_is_block
+                && self.stored_nested_wrapper_cut_reopens_outer_top(table, start_cut, styles)));
+        let rowbreak_reopens_outer_top = !repeat_fragment_outer_margin
+            && enclosing_cell_ctx.is_none()
+            && crate::renderer::float_placement::stored_rowbreak_fragment_opens_outer_top(
+                self.profile.get(),
+                (self.profile.get().hwpx_stored_layout()
+                    || self.profile.get().hwp5_stored_pagination_layout())
+                .then(|| paragraphs.get(para_index))
+                .flatten(),
+                table,
+                is_continuation,
+                start_row,
+                start_cut,
+                col_node.children.is_empty() && (y_start - col_area.y).abs() <= 0.5,
+            );
+        let body_filling_source_frame = enclosing_cell_ctx.is_none()
+            && crate::renderer::float_placement::stored_body_filling_rowbreak_frame(
+                &paragraphs[para_index],
+                table,
+                col_area.height,
+                self.dpi,
+                self.profile.get().hwpx_stored_layout()
+                    || self.profile.get().hwp5_stored_pagination_layout(),
+                self.profile.get().session_edited(),
+            );
+        let stored_body_frame_opens_outer_top = (body_filling_source_frame
+            || (enclosing_cell_ctx.is_none()
+                && paragraphs
+                    .get(para_index)
+                    .is_some_and(|host| self.stored_hwpx_cut_owns_outer_frame(host, table)))
+            || (is_continuation
+                && enclosing_cell_ctx.is_none()
+                && paragraphs.get(para_index).is_some_and(|host| {
+                    self.original_body_closed_table_frame(host, table, col_area.height)
+                })))
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5;
+        // 저장 HWP5의 반복 제목행을 가진 다행 RowBreak 표도 첫 저장 앵커와
+        // 다음 쪽에서 반복 제목행을 여는 조각마다 바깥 위 여백을 다시 둔다.
+        // 제목행 없는 이어지는 표(76076 34쪽)는 본문 상단에 붙는 별도 계약이다.
+        let native_repeated_header_reopens_outer_top = self.profile.get().hwp5_stored_pagination_layout()
+                && !table.common.treat_as_char
+                && matches!(
+                    table.layout_page_break(),
+                    crate::model::table::TablePageBreak::RowBreak
+                )
+                && table.row_count > 1
+                && table.repeat_header
+                // 이 보정은 반복 제목행 바로 뒤에서 표 끝까지 걸친 가운데
+                // 정렬 셀의 저장 물리 높이를 두 조각에 나누는 경우에만 필요하다.
+                // 일반 83행 교육 표까지 열면 다른 조각이 본문 아래로 밀린다.
+                // 제목행 수는 셀마다 다시 세지 않고 한 번만 센다.
+                && {
+                    let header_rows = table.leading_header_rows().len();
+                    header_rows > 0
+                        && table.cells.iter().any(|cell| {
+                            cell.row as usize == header_rows
+                                && cell.row_span > 1
+                                && cell.row as usize + cell.row_span as usize
+                                    == table.row_count as usize
+                                && matches!(
+                                    cell.vertical_align,
+                                    crate::model::table::VerticalAlign::Center
+                                )
+                        })
+                }
+                && table.outer_margin_top > 0
+                && enclosing_cell_ctx.is_none()
+                && !repeat_fragment_outer_margin
+                && ((!is_continuation && start_row == 0 && start_cut.is_empty())
+                    || (is_continuation
+                        && col_node.children.is_empty()
+                        && (y_start - col_area.y).abs() <= 0.5));
+        // [#7685] 이어지는 RowBreak 조각은 단 위에서 바깥 위 여백을 다시 연다(조판 예산과
+        // 같은 규칙 — `fragment/budget.rs`). 1342000 124쪽 정본 77.44 = 본문 위 75.6 +
+        // 141HU, 종전 rhwp 75.6. 아래의 좁은 형상들은 이 규칙의 부분집합이다.
+        let generic_continuation_outer_top = is_continuation
+            && start_cut.iter().all(|&unit| unit == 0)
+            && !table.common.treat_as_char
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+                    | crate::model::table::TablePageBreak::CellBreak
+            )
+            && enclosing_cell_ctx.is_none()
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5;
+        // [#8105] 문단 기준 오프셋을 앞 쪽에서 소진한 첫 조각도 이 쪽에서 바깥 위 여백을 연다 —
+        // 예산(`budget.rs` 첫 조각 host_before)과 같은 원점이다. 한/글 2024 `hwpx_sample2` 6쪽 표
+        // 위 괘선 = 본문 위 + 283HU, 156555538 9쪽 = 본문 위 + 140HU(다른 규칙이 이미 여는 형상).
+        let consumed_offset_first_fragment_outer_top = !is_continuation
+            && para_offset_consumed_by_page_break
+            && col_node.children.is_empty()
+            && (y_start - col_area.y).abs() <= 0.5;
+        let y_start = if (single_cell_page_fragment
+            || page_top_offset_first_fragment_outer_top
+            || generic_continuation_outer_top
+            || consumed_offset_first_fragment_outer_top
+            || multirow_reopens_outer_top
+            || rowbreak_reopens_outer_top
+            || stored_body_frame_opens_outer_top
+            || source_cut_reopens_outer_top
+            || native_repeated_header_reopens_outer_top
+            || empty_opening_continuation.is_some()
+            || parallel_picture_opening_continuation
+            || empty_opening_first_fragment)
+            && stored_reset_paint_geometry.is_none()
+            && resolved_table_top.is_none()
+            && !recursive_overlay_frame
+            // [#7840] 빈 host 반복 여백 갈래가 이미 연 위 여백을 조각 형상 규칙이 다시 열면
+            // 이어받는 조각이 여백만큼 한 번 더 내려간다(148738070 2~5쪽 102.04 vs 정본 98.26).
+            && !flow_branch_opened_outer_top
+        {
+            y_start + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+        } else {
+            y_start
+        };
+        PartialResolvedOpening {
+            vert_off_signed,
+            is_para_flow_table,
+            flow_branch_opened_outer_top,
+            y_start,
+            single_cell_page_fragment,
+            empty_opening_continuation,
+            rowbreak_reopens_outer_top,
+            body_filling_source_frame,
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -8233,445 +8724,40 @@ impl LayoutEngine {
         // 표 영역 침범. 비-Partial 경로(`table_layout.rs:1069+`)는 동일 분기에
         // `raw_y.max(y_start)` 클램프가 있어 음수 무력화. Partial 경로에는
         // 클램프가 없으므로 게이트를 signed 비교로 정정해 동등 효과.
-        let vert_off_signed = table.common.vertical_offset as i32;
-        // [#6143] 문단 기준 오프셋이 쪽 경계에서 이미 소진된 조각.
-        //
-        // 오프셋의 기준점은 **앵커 문단이 놓인 자리**다. 앵커가 이 쪽에 아무것도
-        // 내지 않았는데(형제 노드 0 · host 선방출 0) 표 조각이 본문 최상단에서
-        // 시작한다면, 그 기준점은 이 쪽에 없다 — 앵커는 앞 쪽에 있고 오프셋은
-        // 거기서 이미 쓰였다. 그대로 다시 더하면 쪽 상단에 오프셋만큼 빈 띠가
-        // 생기고, 그만큼 조각이 짧아져 표가 한 쪽 더 갈라진다(156555538 9쪽:
-        // 저장 사다리는 앵커 vpos=32514 + off=41592 = 74106HU(988.1px)로 표
-        // 상단을 앞 쪽 바닥에 두는데, 한 행도 안 들어가 표는 다음 쪽으로 넘어간다.
-        // 한글은 그 쪽 상단에 붙여 그리고 17쪽으로 끝내는데 rhwp 는 630.1px 에서
-        // 시작해 18쪽이 된다).
-        //
-        // 게이트는 좁다 — 코퍼스 140문서 34개 조각 중 발화 0건이고, 첫 조각 &
-        // 양수 오프셋 5건은 모두 형제가 있고(쪽 중간) 오프셋도 1.7~17.6px 인
-        // 통상적인 미세 이동이라 그대로 남는다.
-        let para_offset_consumed_by_page_break = col_node.children.is_empty()
-            && start_cut.is_empty()
-            && pre_emitted_host_height <= 0.0
-            && (y_start - col_area.y).abs() <= 0.5
-            && (
-                // [#10555] 앵커 글줄을 앞 쪽에 먼저 내고(선방출) 표만 이 쪽 맨 위로 넘어왔으면
-                // 오프셋은 앞 쪽 앵커에서 이미 쓰였다(#9060 과 같은 한/글 규칙).
-                self.offset_spent_hosts.borrow().contains(&host.para_index)
-                    || host.paragraphs.get(host.para_index).is_some_and(|anchor| {
-                        crate::renderer::float_placement::para_offset_consumed_by_page_break(
-                            anchor,
-                            table,
-                            col_area.height,
-                            self.dpi,
-                        )
-                    })
-            );
-        let effective_vertical_offset = if !is_continuation
-            && !para_offset_consumed_by_page_break
-            && !table.common.treat_as_char
-            && matches!(
-                table.common.vert_rel_to,
-                crate::model::shape::VertRelTo::Para
-            )
-            && vert_off_signed > 0
-        {
-            // [#2015] host 텍스트가 pre-emit 된 경우, 진입 y_start 는 이미
-            // para_start+host_h(host 텍스트 끝) 흐름 위치다. vert_offset 은 para_start 기준
-            // 오프셋이므로 그대로 더하면 host_h 만큼 이중계상되어 표가 아래로 밀린다
-            // (부동 RowBreak 표 91.2px 오버플로우). 표의 참 상단 = para_start+vert_off =
-            // y_start+(vert_off−host_h). typeset 예산도 동일 감액을 적용한다.
-            // host pre-emit 이 아니면 host_h=0 → 종전과 동일(회귀 없음).
-            //
-            // [#7418] 바닥은 host 글의 **내용** 끝이다 — 표는 host 마지막 줄의 줄간격 띠 안까지
-            // 올라온다(표 위끝 = 문단 상단 + max(오프셋, host 내용 높이)). 70833 pi=83: host 줄
-            // 20 + 줄간격 12, 오프셋 23.8 → 표는 host 끝(32)이 아니라 23.8 에 선다(한/글 정본).
-            (hwpunit_to_px(vert_off_signed, self.dpi)
-                + host
-                    .paragraphs
-                    .get(host.para_index)
-                    .map(|anchor| {
-                        crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
-                            anchor, table, self.dpi,
-                        )
-                    })
-                    .unwrap_or(0.0))
-            .max(pre_emitted_host_content_height.min(pre_emitted_host_height))
-                - pre_emitted_host_height
-        } else {
-            // [#8810] 분할 예산(`budget.rs`)과 같은 조건 — 빈 쪽을 여는 첫 조각.
-            crate::renderer::float_placement::page_relative_first_fragment_offset_px(
-                table, self.dpi,
-            )
-            .filter(|_| {
-                !is_continuation
-                    && start_cut.is_empty()
-                    && col_node.children.is_empty()
-                    && pre_emitted_host_height <= 0.0
-                    && (y_start - col_area.y).abs() <= 0.5
-            })
-            .unwrap_or(0.0)
-        };
-        // [#2287 후속/1.hwpx p28] 같은 단의 직전 흐름 표와의 미세 겹침 방지
-        // 안전망: 자리차지 표의 v_off/outer 흐름 미가산(#2097 반증 기록 축 —
-        // 전면 가산은 82802 악화)으로 후속 TopAndBottom 표 조각의 typeset
-        // 좌표가 직전 표 렌더 끝보다 소폭(6.4px) 이르게 잡히면 괘선이 겹쳐
-        // 렌더된다. 흐름 표(vert=문단·비 TAC) 한정으로 직전 표 렌더 하단
-        // 아래로 push-down — 겹침이 없으면 no-op.
-        let is_para_flow_table = !table.common.treat_as_char
-            && matches!(
-                table.common.text_wrap,
-                crate::model::shape::TextWrap::TopAndBottom
-            )
-            && matches!(
-                table.common.vert_rel_to,
-                crate::model::shape::VertRelTo::Para
-            );
-        let reclaim_previous_host_margin = if !is_continuation && start_cut.is_empty() {
-            paragraphs.get(para_index).and_then(|host| {
-                native_multirow_internal_reset_rowbreak_anchor_advance_hu(
-                    self.profile.get().hwp5_stored_pagination_layout(),
-                    host,
-                    table,
-                    paragraphs.get(para_index + 1),
-                )
-                .map(|advance| hwpunit_to_px(advance, self.dpi))
-            })
-        } else {
-            None
-        };
-        // 표 조각의 바깥 상자는 현재 행의 저장/재조판 여부와 독립적으로
-        // 문단을 따라가는 overlay의 물리 프레임에 속한다. 예산과 같은 계약이다.
-        let recursive_overlay_frame =
-            crate::renderer::float_placement::paragraph_following_overlay_rowbreak_frame(table);
-        // [#8105] 쪽 위에서 시작하는 첫 조각이 문단 기준 양수 오프셋을 그대로 쓰면, 표 위끝은 문단
-        // 윗변 + 오프셋 + 바깥 위 여백이다. 예산은 첫 조각 host_before 로 그 여백을 이미 예약한다
-        // (`host_spacing.rs` 자리차지 표 before = outer_top). 표 여럿을 담은 빈 앵커(1342000 48쪽
-        // 문단 1.3 ci=0: 정본 146 = 본문 위 132.3 + 752HU + 283HU, 1480000-201900698 11쪽)는 아래
-        // 형상 규칙들이 열지 않는다. 칸 단위로 나누는(CellBreak) 표는 이 원점에 여백을 넣지 않는다
-        // (1480000-201900698 156쪽 정본 표 위 135.5 = 여백 없는 원점).
-        let page_top_offset_first_fragment_outer_top = !is_continuation
-            && start_cut.is_empty()
-            && is_para_flow_table
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
-            && effective_vertical_offset > 0.0
-            && pre_emitted_host_height <= 0.0
-            && resolved_table_top.is_none()
-            && enclosing_cell_ctx.is_none()
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5
-            && paragraphs
-                .get(para_index)
-                .is_some_and(|host| !super::para_has_visible_text(host));
-
-        // 아래 흐름 갈래가 이 조각의 바깥 위 여백을 이미 열었는가. 같은 여백을 다시 여는
-        // 조각 형상 규칙(single_cell_page_fragment 등)이 한 번 더 더하지 않게 한다.
-        let mut flow_branch_opened_outer_top = false;
-        let first_fragment_budgets_outer_top = !is_continuation
-            && start_row == 0
-            && start_cut.is_empty()
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
-            && enclosing_cell_ctx.is_none()
-            && pre_emitted_host_height <= 0.0;
-        let y_start = if let Some(top) = resolved_table_top {
-            top
-        } else if recursive_overlay_frame {
-            y_start
-                + effective_vertical_offset
-                + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
-        } else if is_para_flow_table {
-            let prev_table_end = col_node
-                .children
-                .iter()
-                .filter_map(|child| {
-                    let RenderNodeType::Table(meta) = &child.node_type else {
-                        return None;
-                    };
-                    let repeated_previous_bottom = if repeat_fragment_outer_margin {
-                        meta.para_index
-                            .zip(meta.control_index)
-                            .and_then(|(pi, ci)| paragraphs.get(pi)?.controls.get(ci))
-                            .and_then(|control| match control {
-                                Control::Table(previous) => Some(hwpunit_to_px(
-                                    previous.outer_margin_bottom as i32,
-                                    self.dpi,
-                                )),
-                                _ => None,
-                            })
-                            .unwrap_or(0.0)
-                    } else {
-                        0.0
-                    };
-                    Some(child.bbox.y + child.bbox.height + repeated_previous_bottom)
-                })
-                .fold(f64::NEG_INFINITY, f64::max)
-                .max(predecessor_flow_bottom.unwrap_or(f64::NEG_INFINITY));
-            let reclaims_previous_host_margin = reclaim_previous_host_margin.is_some_and(|max| {
-                prev_table_end.is_finite()
-                    && y_start > prev_table_end
-                    && y_start - prev_table_end <= max + 0.5
-            });
-            if reclaims_previous_host_margin {
-                prev_table_end
-            } else if repeat_fragment_outer_margin {
-                flow_branch_opened_outer_top = true;
-                // 엄격한 Native HWP 조건에 해당하는 형상은 그린 앞 조각과 그 하단 여백을 흐름 기준으로 삼고,
-                // 현재 조각의 상단 여백을 연다. 양수 개체 오프셋은 첫 조각에만 적용한다.
-                // 이 순서로 2쪽의 965HU 간격(앞 하단 283 + 현재 상단 283 + 오프셋 399)을 복원하고,
-                // 3쪽 이어받기 상단에는 283HU만 반복한다.
-                // [#9673] 앞 빈 앵커 표의 저장 사다리가 이 문단 첫 줄을 그 바깥 상자 아래끝에 두었으면
-                // 상자가 민 것은 줄이고, 세로 오프셋을 재는 문단 윗변은 줄에서 앞 간격만큼 위다.
-                // 한/글 2020 보도자료 156365417 1쪽: 앞 상자 아래 410.7 − 앞 간격 2.67 + 오프셋 38.2 +
-                // 위 여백 1.84 = 448.1(Print 447.65).
-                let line_floor_spacing_before = (para_index > 0
-                    && (self.profile.get().hwp5_stored_pagination_layout()
-                        || self.profile.get().hwpx_stored_layout())
-                    && !self.profile.get().session_edited())
-                .then(|| {
-                    let previous = paragraphs.get(para_index - 1)?;
-                    let host = paragraphs.get(para_index)?;
-                    let closes = previous.controls.iter().any(|control| {
-                        matches!(control, Control::Table(prev_table)
-                            if crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
-                                previous, host, prev_table,
-                                styles.para_styles.get(previous.para_shape_id as usize).map_or(0, |style| {
-                                    i64::from(crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi))
-                                }),
-                            ))
-                    });
-                    closes
-                        .then(|| styles.para_styles.get(host.para_shape_id as usize))
-                        .flatten()
-                        .map(|style| style.spacing_before)
-                })
-                .flatten()
-                .unwrap_or(0.0);
-                let flow_base = if prev_table_end.is_finite() {
-                    y_start.max(prev_table_end - line_floor_spacing_before)
-                } else {
-                    y_start
-                };
-                flow_base
-                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
-                    + effective_vertical_offset
-            } else if prev_table_end.is_finite()
-                && y_start + effective_vertical_offset < prev_table_end - 0.5
-            {
-                prev_table_end
-            } else if first_fragment_budgets_outer_top {
-                // [#8481] 첫 조각의 예산(`partial_rowbreak_fragment_spacing_px` 첫 조각
-                // host_before)은 바깥 위 여백을 이미 예약한다. 그리기도 같은 원점을 쓴다.
-                flow_branch_opened_outer_top = true;
-                y_start
-                    + effective_vertical_offset
-                    + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
-            } else {
-                y_start + effective_vertical_offset
-            }
-        } else {
-            y_start + effective_vertical_offset
-        };
-        // [#7095] 본문을 통째로 담은 1×1 RowBreak 표의 조각은 상단 바깥여백을 연다.
-        //
-        // 한컴 engine 2020 정본(156060125, `pdf/tac_object_host_line_height-2020.pdf`)의
-        // 바깥 표 괘선은 2·3·10쪽 모두 **47.15px** 이고, 이는 본문 상단 45.35 +
-        // `outer_margin_top` 141HU(1.88px)다. rhwp 는 본문 상단(45.35)에 그대로 그려
-        // 조각 전체가 1.9px 위에 있었다. 비분할 경로는 이 여백을
-        // `physical_outer_box_paint_inset`(단일 단 + 측정高==선언高) 에서만 열지만,
-        // 분할 조각은 그 게이트가 성립하지 않으므로 이 형상에서 따로 연다.
-        // 빈 host 저장 되감김 조각은 #3820 Stage 120(`stored_reset_paint_geometry`)이 이미
-        // 칠하는 쪽에서 같은 여백을 연다 — 여기서 또 열면 표가 여백만큼 한 번 더 내려간다
-        // (정책연구 보고서 168쪽 90.71 vs 정본 86.93).
-        // 근거 문서(7062·30269·정책연구 보고서·KTX·hwpctl·issue2004)는 모두 본문 최상위 조각이다.
-        // 칸 안에서 다시 조각을 그리는 중첩 1×1 표까지 열면 층마다 여백이 겹친다 — 42065
-        // 11·15쪽 점선 위 테두리가 118.27 → 122.03 으로 두 번 내려갔다(정본 120.2). 한 층만
-        // 여는 규칙은 근거가 없어 최상위 조각으로 좁히고, 중첩 조각은 종전 좌표를 유지한다.
-        let single_cell_page_fragment =
-            self.single_cell_rowbreak_page_fragment(table) && enclosing_cell_ctx.is_none();
-        let empty_opening_continuation = (enclosing_cell_ctx.is_none()
-            && is_continuation
-            && start_row == 0
-            && start_cut.iter().copied().eq([0]))
-        .then(|| {
-            let next = paragraphs.get(para_index + 1)?;
-            self.saved_picture_row_empty_opening_frame(&paragraphs[para_index], next, table, styles)
-        })
-        .flatten()
-        .filter(|frame| start_row_height_override == Some(frame.continuation_height));
-        let empty_opening_first_fragment = enclosing_cell_ctx.is_none()
-            && !is_continuation
-            && start_row == 0
-            && start_cut.is_empty()
-            && end_row == 1
-            && end_cut.iter().copied().eq([0])
-            && paragraphs
-                .get(para_index + 1)
-                .and_then(|next| {
-                    self.saved_picture_row_empty_opening_frame(
-                        &paragraphs[para_index],
-                        next,
-                        table,
-                        styles,
-                    )
-                })
-                .is_some_and(|frame| end_row_height_override == Some(frame.opening_height));
-        // 빈 호스트와 그림 띠는 서로 다른 조각 소유자다.
-        // 그림 띠를 소유한 쪽에서 바깥 프레임을 다시 열고 셀의 기존 안 여백을 적용한다.
-        // 예산도 같은 소유자의 컷을 소비한다.
-        let parallel_picture_opening_continuation = enclosing_cell_ctx.is_none()
-            && is_continuation
-            && !start_cut_is_block
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5
-            && start_row_height_override.is_some()
-            && self
-                .parallel_picture_row_opening_height(table, start_row, &[], start_cut, styles)
-                .is_some();
-        // 처음과 이어받기 조각은 예산이 이미 예약한 같은 바깥 위 여백을 연다.
-        let multirow_reopens_outer_top = enclosing_cell_ctx.is_none()
-            && crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
-                self.profile.get().hwp5_stored_pagination_layout(),
-                table,
-                is_continuation,
-                start_cut,
-            );
-        // 저장된 자리차지 RowBreak 표는 저장 앵커(첫 조각) 또는
-        // 다음 쪽 본문 상단(이어지는 조각) 뒤에 상단 바깥여백을 연다.
-        // 중첩 표와 쪽 중간에서 이어지는 조각은 별도 흐름 좌표를 쓴다.
-        let source_cut_reopens_outer_top = is_continuation
-            && enclosing_cell_ctx.is_none()
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5
-            && (self.intra_paragraph_rowbreak_reopens_outer_top(
-                &paragraphs[para_index],
-                table,
-                start_row,
-                start_cut,
-                styles,
-            ) || (start_row == 0
-                && !start_cut_is_block
-                && self.stored_nested_wrapper_cut_reopens_outer_top(table, start_cut, styles)));
-        let rowbreak_reopens_outer_top = !repeat_fragment_outer_margin
-            && enclosing_cell_ctx.is_none()
-            && crate::renderer::float_placement::stored_rowbreak_fragment_opens_outer_top(
-                self.profile.get(),
-                (self.profile.get().hwpx_stored_layout()
-                    || self.profile.get().hwp5_stored_pagination_layout())
-                .then(|| paragraphs.get(para_index))
-                .flatten(),
-                table,
-                is_continuation,
-                start_row,
-                start_cut,
-                col_node.children.is_empty() && (y_start - col_area.y).abs() <= 0.5,
-            );
-        let body_filling_source_frame = enclosing_cell_ctx.is_none()
-            && crate::renderer::float_placement::stored_body_filling_rowbreak_frame(
-                &paragraphs[para_index],
-                table,
-                col_area.height,
-                self.dpi,
-                self.profile.get().hwpx_stored_layout()
-                    || self.profile.get().hwp5_stored_pagination_layout(),
-                self.profile.get().session_edited(),
-            );
-        let stored_body_frame_opens_outer_top = (body_filling_source_frame
-            || (enclosing_cell_ctx.is_none()
-                && paragraphs
-                    .get(para_index)
-                    .is_some_and(|host| self.stored_hwpx_cut_owns_outer_frame(host, table)))
-            || (is_continuation
-                && enclosing_cell_ctx.is_none()
-                && paragraphs.get(para_index).is_some_and(|host| {
-                    self.original_body_closed_table_frame(host, table, col_area.height)
-                })))
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5;
-        // 저장 HWP5의 반복 제목행을 가진 다행 RowBreak 표도 첫 저장 앵커와
-        // 다음 쪽에서 반복 제목행을 여는 조각마다 바깥 위 여백을 다시 둔다.
-        // 제목행 없는 이어지는 표(76076 34쪽)는 본문 상단에 붙는 별도 계약이다.
-        let native_repeated_header_reopens_outer_top = self.profile.get().hwp5_stored_pagination_layout()
-                && !table.common.treat_as_char
-                && matches!(
-                    table.layout_page_break(),
-                    crate::model::table::TablePageBreak::RowBreak
-                )
-                && table.row_count > 1
-                && table.repeat_header
-                // 이 보정은 반복 제목행 바로 뒤에서 표 끝까지 걸친 가운데
-                // 정렬 셀의 저장 물리 높이를 두 조각에 나누는 경우에만 필요하다.
-                // 일반 83행 교육 표까지 열면 다른 조각이 본문 아래로 밀린다.
-                // 제목행 수는 셀마다 다시 세지 않고 한 번만 센다.
-                && {
-                    let header_rows = table.leading_header_rows().len();
-                    header_rows > 0
-                        && table.cells.iter().any(|cell| {
-                            cell.row as usize == header_rows
-                                && cell.row_span > 1
-                                && cell.row as usize + cell.row_span as usize
-                                    == table.row_count as usize
-                                && matches!(
-                                    cell.vertical_align,
-                                    crate::model::table::VerticalAlign::Center
-                                )
-                        })
-                }
-                && table.outer_margin_top > 0
-                && enclosing_cell_ctx.is_none()
-                && !repeat_fragment_outer_margin
-                && ((!is_continuation && start_row == 0 && start_cut.is_empty())
-                    || (is_continuation
-                        && col_node.children.is_empty()
-                        && (y_start - col_area.y).abs() <= 0.5));
-        // [#7685] 이어지는 RowBreak 조각은 단 위에서 바깥 위 여백을 다시 연다(조판 예산과
-        // 같은 규칙 — `fragment/budget.rs`). 1342000 124쪽 정본 77.44 = 본문 위 75.6 +
-        // 141HU, 종전 rhwp 75.6. 아래의 좁은 형상들은 이 규칙의 부분집합이다.
-        let generic_continuation_outer_top = is_continuation
-            && start_cut.iter().all(|&unit| unit == 0)
-            && !table.common.treat_as_char
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-                    | crate::model::table::TablePageBreak::CellBreak
-            )
-            && enclosing_cell_ctx.is_none()
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5;
-        // [#8105] 문단 기준 오프셋을 앞 쪽에서 소진한 첫 조각도 이 쪽에서 바깥 위 여백을 연다 —
-        // 예산(`budget.rs` 첫 조각 host_before)과 같은 원점이다. 한/글 2024 `hwpx_sample2` 6쪽 표
-        // 위 괘선 = 본문 위 + 283HU, 156555538 9쪽 = 본문 위 + 140HU(다른 규칙이 이미 여는 형상).
-        let consumed_offset_first_fragment_outer_top = !is_continuation
-            && para_offset_consumed_by_page_break
-            && col_node.children.is_empty()
-            && (y_start - col_area.y).abs() <= 0.5;
-        let y_start = if (single_cell_page_fragment
-            || page_top_offset_first_fragment_outer_top
-            || generic_continuation_outer_top
-            || consumed_offset_first_fragment_outer_top
-            || multirow_reopens_outer_top
-            || rowbreak_reopens_outer_top
-            || stored_body_frame_opens_outer_top
-            || source_cut_reopens_outer_top
-            || native_repeated_header_reopens_outer_top
-            || empty_opening_continuation.is_some()
-            || parallel_picture_opening_continuation
-            || empty_opening_first_fragment)
-            && stored_reset_paint_geometry.is_none()
-            && resolved_table_top.is_none()
-            && !recursive_overlay_frame
-            // [#7840] 빈 host 반복 여백 갈래가 이미 연 위 여백을 조각 형상 규칙이 다시 열면
-            // 이어받는 조각이 여백만큼 한 번 더 내려간다(148738070 2~5쪽 102.04 vs 정본 98.26).
-            && !flow_branch_opened_outer_top
-        {
-            y_start + hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
-        } else {
-            y_start
-        };
+        let PartialResolvedOpening {
+            vert_off_signed,
+            is_para_flow_table,
+            flow_branch_opened_outer_top,
+            y_start,
+            single_cell_page_fragment,
+            empty_opening_continuation,
+            rowbreak_reopens_outer_top,
+            body_filling_source_frame,
+        } = self.resolve_partial_opening_y_start(
+            table,
+            styles,
+            y_start,
+            is_continuation,
+            start_cut,
+            end_cut,
+            start_cut_is_block,
+            enclosing_cell_ctx,
+            col_area,
+            &*col_node,
+            start_row,
+            end_row,
+            end_row_height_override,
+            start_row_height_override,
+            paragraphs,
+            para_index,
+            pre_emitted_host_height,
+            pre_emitted_host_content_height,
+            predecessor_flow_bottom,
+            repeat_fragment_outer_margin,
+            resolved_table_top,
+            stored_reset_paint_geometry,
+            host,
+        );
 
         let col_count = table.col_count as usize;
         let row_count = table.row_count as usize;
