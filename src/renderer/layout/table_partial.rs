@@ -854,6 +854,26 @@ struct PartialResolvedOpening {
     body_filling_source_frame: bool,
 }
 
+/// 분할 표의 열/행 기하와 행 높이 해석 결과(#11046 3단계 3C 승격).
+struct PartialRowGeometry {
+    col_count: usize,
+    row_count: usize,
+    cell_spacing: f64,
+    col_widths: Vec<f64>,
+    row_heights: Vec<f64>,
+    resolved_row_heights: Vec<f64>,
+}
+
+/// 측정 결과가 해당 행을 블록 조각으로 소유하는지(#11046 3단계 3C 승격, 캡처 1개 → fn).
+fn measured_owns_block_row(measured_table: Option<&MeasuredTable>, row: usize) -> bool {
+    measured_table.is_some_and(|measured| {
+        measured
+            .fragment_block_frames
+            .iter()
+            .any(|&(first, end)| first <= row && row < end)
+    })
+}
+
 impl LayoutEngine {
     /// 부모 내용 컷이 새 자식 행의 물리 경계를 가리키는 열을 반환한다.
     fn nested_row_cut_frame_columns(
@@ -5495,6 +5515,472 @@ impl LayoutEngine {
         }
     }
 
+    /// 분할 표의 열/행 기하·행 높이 해석(#11046 3단계 3C 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_partial_row_geometry(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        measured_table: Option<&MeasuredTable>,
+        start_row: usize,
+        end_row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        start_cut_is_block: bool,
+        is_block_split: bool,
+        is_continuation: bool,
+        end_row_height_override: Option<f64>,
+        start_row_height_override: Option<f64>,
+        straddle_row_relief: &[(usize, f64)],
+        straddle_page_bands: &[crate::renderer::pagination::StraddleCellCarry],
+        empty_opening_continuation: Option<crate::renderer::float_placement::StoredEmptyOpeningRowFrame>,
+    ) -> PartialRowGeometry {
+        let col_count = table.col_count as usize;
+        let row_count = table.row_count as usize;
+        let cell_spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
+
+        // ── 1. 열 폭 계산 + 2. 행 높이 계산 (table_layout 공유 메서드) ──
+        let col_widths = self.resolve_column_widths(table, col_count);
+        let mut row_heights = self.resolve_row_heights_trusting_declared(
+            table,
+            col_count,
+            row_count,
+            measured_table,
+            styles,
+            table.common.treat_as_char,
+            false,
+        );
+        if let Some(measured) = measured_table {
+            for (row, height) in row_heights.iter_mut().enumerate() {
+                if measured_owns_block_row(measured_table, row) {
+                    *height = measured.row_heights[row];
+                }
+            }
+        }
+        // [Task #1748] 컷 걸침 rowspan 셀의 이전 프래그먼트 소비 높이 재계산용 —
+        // 2b 컷 오버라이드 이전의 원본 행 높이 (프래그먼트 무관 값).
+        let resolved_row_heights = row_heights.clone();
+
+        // ── 2b. 행 높이 오버라이드 (Task #993: 컷 기반) ──
+        // 렌더 대상 모든 행의 높이를 페이지네이터와 동일한 컷 측정
+        // (row_cut_content_height)으로 정정한다. 페이지네이터(typeset)와 렌더러가
+        // 단일 측정 공간(advance_row_cut/cell_units)을 공유해야 분할 표가
+        // 페이지를 넘지 않는다. 분할 행은 start_cut/end_cut 범위, 그 외 행은
+        // 전체 콘텐츠. rowspan 연속 행(컷 0)은 resolve_row_heights 결과 유지.
+        {
+            let split_last_row = end_row.saturating_sub(1);
+            let mut rows_to_set: std::collections::BTreeSet<usize> = (start_row..end_row).collect();
+            // 연속분 머리행 반복 — start_row 이전의 반복 제목행도 렌더된다.
+            // [Task #1716] 반복 대상은 표 상단의 연속 제목행 블록만(흩어진 하위 is_header 제외).
+            // 페이지네이터(typeset.rs header_overhead)와 동일 leading_header_rows 사용 → 정합.
+            if is_continuation && table.repeat_header && start_row > 0 {
+                for r in table.leading_header_rows() {
+                    if r < start_row {
+                        rows_to_set.insert(r);
+                    }
+                }
+            }
+            // [Task #1025] page-larger 블록 분할(is_block_split)이면 컷이 rowspan
+            // 블록-셀 인덱스 → 블록 범위(rowspan-확장)로 per-row 컷 매핑. 그 외(일반
+            // 분할)는 기존 per-row(row_span==1) 경로 유지(rowspan 행은 atomic).
+            let start_block = if start_cut_is_block && !start_cut.is_empty() {
+                Some(rowspan_block_range(table, start_row))
+            } else {
+                None
+            };
+            let end_block = if is_block_split && !end_cut.is_empty() {
+                Some(rowspan_block_range(table, split_last_row))
+            } else {
+                None
+            };
+            for r in rows_to_set {
+                if r >= row_count || measured_owns_block_row(measured_table, r) {
+                    continue;
+                }
+                let rowspan_touched = table.cells.iter().any(|c| {
+                    c.row_span > 1
+                        && (c.row as usize) <= r
+                        && r < c.row as usize + c.row_span as usize
+                });
+                if start_cut_is_block || is_block_split {
+                    // 시작/끝 컷은 독립적인 공간이다. 행 공간 컷을 블록 전체의
+                    // 높이로 해석하면 이미 소비한 rowspan 내용을 다시 예약한다.
+                    let in_start = if start_cut_is_block {
+                        start_block.is_some_and(|(s, e)| s <= r && r < e)
+                    } else {
+                        !start_cut.is_empty() && r == start_row
+                    };
+                    let in_end = if is_block_split {
+                        end_block.is_some_and(|(s, e)| s <= r && r < e)
+                    } else {
+                        !end_cut.is_empty() && r == split_last_row
+                    };
+                    if !in_start
+                        && !in_end
+                        && measured_table.is_some()
+                        && self.stored_whole_row_padding_frame(
+                            table,
+                            r,
+                            self.row_cut_content_height(table, r, &[], &[], styles),
+                            resolved_row_heights[r],
+                        )
+                    {
+                        continue;
+                    }
+                    // 분할 블록 밖 rowspan 행은 컷 모델 밖 — resolve_row_heights 유지.
+                    if rowspan_touched && !in_start && !in_end {
+                        continue;
+                    }
+                    let physical_block = end_block
+                        .filter(|(bs, be)| *bs <= r && r < *be)
+                        .or_else(|| start_block.filter(|(bs, be)| *bs <= r && r < *be));
+                    if let Some(block) = physical_block {
+                        let su = if start_block == Some(block) {
+                            start_cut
+                        } else {
+                            &[]
+                        };
+                        let eu = if end_block == Some(block) {
+                            end_cut
+                        } else {
+                            &[]
+                        };
+                        if let Some(height) = measured_table.and_then(|_| {
+                            self.row_block_cut_physical_height(
+                                table,
+                                block,
+                                (r, resolved_row_heights[r]),
+                                su,
+                                eu,
+                                styles,
+                            )
+                        }) {
+                            row_heights[r] = height;
+                            continue;
+                        }
+                    }
+                    // 행 r 의 row_span==1 셀(col 순)별 블록 컷 → per-row 컷 매핑.
+                    let mut rcells: Vec<&crate::model::table::Cell> = table
+                        .cells
+                        .iter()
+                        .filter(|c| c.row as usize == r && c.row_span == 1)
+                        .collect();
+                    rcells.sort_by_key(|c| c.col);
+                    // [#2287/PR #2290 P1] 컷 블록 안의 rs=1 셀 없는 걸침-전용 행은
+                    // 원본(resolve) 높이가 그대로 남아 rowspan 셀 bbox 가 컷과
+                    // 무관하게 원본 크기(교육부 47×9 r3=2107px → 셀 2354.6px)로
+                    // 유지됐다 — valign 이 콘텐츠를 셀 중앙(페이지 밖 y≈1259)으로
+                    // 밀어 tail overflow 로 관측(리뷰 p26/p30). 컷 블록의 행높이는
+                    // 아래 블록-합 보정이 권위이므로 여기서는 0 으로 둔다.
+                    if rcells.is_empty() {
+                        row_heights[r] = 0.0;
+                        continue;
+                    }
+                    let mut per_start: Vec<usize> = Vec::with_capacity(rcells.len());
+                    let mut per_end: Vec<usize> = Vec::with_capacity(rcells.len());
+                    let mut has_visible_range = false;
+                    let mut has_row_cut = false;
+                    for c in &rcells {
+                        let units = self.cell_units(c, table, styles);
+                        let (su, eu) = cell_cut_window(
+                            table,
+                            c,
+                            start_cut_is_block,
+                            is_block_split,
+                            in_start,
+                            start_block,
+                            in_end,
+                            end_block,
+                            start_cut,
+                            end_cut,
+                            Some(units.len()),
+                            start_row,
+                            end_row.saturating_sub(1),
+                        );
+                        if eu > su {
+                            has_visible_range = true;
+                        }
+                        if su > 0 || eu < units.len() {
+                            has_row_cut = true;
+                        }
+                        per_start.push(su);
+                        per_end.push(eu);
+                    }
+                    // [#2287/PR #2290 P1] 컷 블록(in_start/in_end) 안 행은 rs=1
+                    // 셀 컷이 "전체 소비"(su=0, eu=len)여도 whole-row 경로의 선언
+                    // 셀높이 max 를 타면 안 된다 — 블록 분할 중 행높이는 콘텐츠
+                    // 기반이어야 하고, rowspan 가시분은 아래 블록-합 보정이 채운다
+                    // (교육부 r3: rs=1 셀 2개 전체 소비 17.1px 인데 선언 max 로
+                    // 2107.1 유지 → 셀 bbox 2354.6 → valign 이 페이지 밖으로).
+                    // 시작 블록 안에서 이 조각이 처음 여는 행(그 행에서 시작하는 칸이 아직 한
+                    // 유닛도 소비하지 않음)은 온전한 행이다. 한/글은 이 행을 선언 행 높이로
+                    // 그린다. 내용 높이로 줄이면 뒤 행이 위로 당겨진다.
+                    let opened_whole_row = start_cut_is_block
+                        && in_start
+                        && !in_end
+                        && !has_row_cut
+                        && start_block.is_some_and(|(bs, be)| {
+                            r > bs
+                                && table.cells.iter().filter(|c| c.row as usize == r).all(|c| {
+                                    block_cut_index(table, bs, be, c)
+                                        .and_then(|i| start_cut.get(i).copied())
+                                        .unwrap_or(0)
+                                        == 0
+                                })
+                        });
+                    let h = if !has_visible_range {
+                        0.0
+                    } else if opened_whole_row {
+                        self.row_cut_content_height(table, r, &[], &[], styles)
+                            .max(resolved_row_heights[r])
+                    } else if has_row_cut || in_start || in_end {
+                        self.row_cut_content_height(table, r, &per_start, &per_end, styles)
+                    } else {
+                        self.row_cut_content_height(table, r, &[], &[], styles)
+                    };
+                    if h > 0.0 {
+                        row_heights[r] = h;
+                    } else if has_row_cut {
+                        // 컷 범위가 이 행에서 비가시(전부 다른 조각 소속)면 0.
+                        row_heights[r] = 0.0;
+                    }
+                }
+            }
+            // [#2287/PR #2290 P1] 블록-합 보정: 컷 블록에 걸친 rowspan 셀의 컷
+            // 가시 높이(su..eu 유닛 합 + pad)가 rs=1 기반 행높이 합보다 크면
+            // 블록 마지막 행에 차액을 가산한다 — rowspan 셀 bbox 가 컷 가시
+            // 높이와 정합해야 클립/valign 이 컷 의미대로 동작한다 (typeset 의
+            // consumed_height 와 동일 좌표계).
+            if start_cut_is_block || is_block_split {
+                let mut blocks: Vec<(usize, usize)> = Vec::new();
+                for b in [start_block, end_block].into_iter().flatten() {
+                    if !blocks.contains(&b) {
+                        blocks.push(b);
+                    }
+                }
+                for (bs, be) in blocks {
+                    if measured_table
+                        .is_some_and(|measured| measured.fragment_block_frames.contains(&(bs, be)))
+                    {
+                        continue;
+                    }
+                    if start_block == Some((bs, be)) {
+                        let stop = be.min(row_count).min(end_row);
+                        let end = if end_block == Some((bs, be)) {
+                            end_cut
+                        } else {
+                            &[]
+                        };
+                        self.reserve_block_continuation_span_heights(
+                            table,
+                            (bs, be),
+                            &mut row_heights[bs..stop],
+                            start_cut,
+                            end,
+                            styles,
+                        );
+                        continue;
+                    }
+                    let mut target = 0.0f64;
+                    for c in table.cells.iter().filter(|c| {
+                        c.row_span > 1 && (c.row as usize) >= bs && (c.row as usize) < be
+                    }) {
+                        let eu = if end_block == Some((bs, be)) {
+                            block_cut_index(table, bs, be, c)
+                                .and_then(|i| end_cut.get(i).copied())
+                                .unwrap_or(usize::MAX)
+                        } else {
+                            usize::MAX
+                        };
+                        target = target.max(self.cell_cut_visible_height(c, table, styles, 0, eu));
+                    }
+                    if target <= 0.0 {
+                        continue;
+                    }
+                    // [#7336] 차액은 **이 조각이 실제로 그리는** 마지막 행에 싣는다.
+                    //
+                    // 조각이 rowspan 블록 안쪽에서 끝나면(`end_row < be`) 블록의 마지막
+                    // 행은 이 조각의 `render_rows` 에 없다. 거기에 차액을 더하면 조각
+                    // 상자 높이(`partial_table_height`)에도, 걸침 셀 bbox 에도 반영되지
+                    // 않아 컷이 소비한 내용이 통째로 clip 된다.
+                    //
+                    // `samples/issue7336/nested_table_fragment_cut.hwp` 4쪽 실측: 예산
+                    // `consumed=603.6`(컷 인덱스 17 = 걸침 셀의 10×2 중첩 표까지)인데
+                    // 그린 상자는 `tbl_h=81.8` 이고, 중첩 표가 칸 하단(486.2) 밖 y=535.3
+                    // 에 놓여 clip 으로 전멸했다. 5쪽 이어짐 조각은 컷 17 **다음**부터
+                    // 재개하므로 그 사이 9행이 어느 쪽에도 남지 않았다.
+                    //
+                    // 비교 기준(`cur`)도 같은 범위로 맞춘다 — 그리지 않는 행의 선언
+                    // 높이가 섞이면 차액이 과소 계산된다.
+                    let be_painted = be.min(row_count).min(end_row.max(bs + 1));
+                    let cur: f64 = (bs..be_painted)
+                        .map(|r| row_heights.get(r).copied().unwrap_or(0.0))
+                        .sum();
+                    if target > cur + 0.5 {
+                        // 컷 범위 끝에 미수용 일반 행이 남을 수 있다. 그 0높이
+                        // 행에 부족분을 싣으면 원문 내용 없는 빈 행이 새로 그려진다.
+                        // 실제 물리 행이 있으면 그 마지막 행이 병합 슬롯을 소유한다.
+                        let last = (bs..be_painted)
+                            .rfind(|&row| row_heights[row] > 0.0)
+                            .or_else(|| (bs..be_painted).next_back());
+                        if let Some(last) = last {
+                            row_heights[last] += target - cur;
+                        }
+                    }
+                }
+            }
+
+            if start_cut_is_block || is_block_split {
+                // [#7531] 쪽을 넘어온 걸침 칸의 끝 행은 앞 쪽 빈 띠만큼 덜어 낸다. 값은
+                // 조판 scan 이 같은 helper(`straddle_page_band_relief`)로 쟀던 그대로다.
+                // 끝 컷으로 잘린 행은 컷 높이가 이미 이 조각의 물리 높이다. 덜기는 온전한 행에만 쓴다
+                // (scan 도 잘린 행은 컷 내용 높이로 잰다).
+                for &(row, amount) in straddle_row_relief {
+                    let cut_end_row = !end_cut.is_empty() && row + 1 == end_row;
+                    let cut_start_row = !start_cut.is_empty() && row == start_row;
+                    if (start_row..end_row).contains(&row)
+                        && !cut_end_row
+                        && !cut_start_row
+                        && !measured_owns_block_row(measured_table, row)
+                    {
+                        if let Some(height) = row_heights.get_mut(row) {
+                            *height = (*height - amount).max(0.0);
+                        }
+                    }
+                }
+
+                // 빈 꼬리 밴드도 이 조각의 실제 행 높이다. 걸침 셀 요구와 비교하기
+                // 전에 적용해 typeset의 누적 예약과 같은 높이 공간을 사용한다.
+                if let Some(limit) = start_row_height_override {
+                    // [#8715] 앞 조각에서 다 소비한 블록 첫 행은 이어받을 상자가 없다. 잔여는
+                    // 아직 내용이 남은 첫 행(머리 조각이 띠를 준 행)이 이어받는다.
+                    let start_row = (start_cut_is_block
+                        && row_heights
+                            .get(start_row)
+                            .is_some_and(|height| *height <= 0.0))
+                    .then(|| {
+                        (start_row..end_row.min(row_count)).find(|row| row_heights[*row] > 0.0)
+                    })
+                    .flatten()
+                    .unwrap_or(start_row);
+                    if start_row < row_count && !measured_owns_block_row(measured_table, start_row) {
+                        // 이어받은 물리 높이는 남은 행의 최소 점유다. 스캐너의
+                        // RowScanQuery::whole_row_height와 같이 현재 컷의 내용과
+                        // 유효 여백을 보존한다. 이 조각을 다시 자른 경우에는 아래
+                        // end_row_height_override가 수용한 컷의 정확한 높이를 소유한다.
+                        row_heights[start_row] = row_heights[start_row].max(limit.max(0.0));
+                    }
+                }
+
+                // [#6981] per-row 경로의 **이어받는 걸침 셀** 보정.
+                //
+                // 위 블록-합 보정은 `is_block_split` 조각만 돈다. 행별 경로에서 조각 경계가
+                // rowspan 블록 안쪽에 떨어지면, 이어받는 조각의 걸친 셀은 `#1748` 의
+                // 높이-컷으로 **남은 유닛 전부**를 받는데 그 셀이 덮는 행들의 높이는 같은
+                // 행의 `row_span==1` 셀만 보고 정해진다. 어긋난 만큼 clip 이 글자를 지운다.
+                //
+                // 실측(`samples/task2287/1342000_edu_curriculum_map.hwp` 377쪽): 셀
+                // `(62,8) row_span=2` 는 선언 51.76px 에 문단 3개(저장 사다리 vpos
+                // 0·1300·2600 HU → 내용 바닥 48.00px, 여백 1.88×2 를 더하면 51.76 — 온전하면
+                // 딱 맞는다). 그리드 행 62(30.65px)/63(21.11px) 사이에 쪽이 갈리면 앞 조각이
+                // 문단 1개를, 이어받는 조각이 문단 2개(32.55px)를 21.11px 행에 받아
+                // `선언문 작성` 이 11.4px 밖으로 나가 사라졌다.
+                //
+                // 요구 높이는 조판과 **같은 출처**(`straddle_continuation_demand`)에서 낸다.
+                if !start_cut_is_block && !is_block_split {
+                    for r in start_row..end_row.min(row_count) {
+                        let Some(need) = self.straddle_continuation_demand(
+                            table,
+                            r,
+                            start_row,
+                            start_cut,
+                            start_cut_is_block,
+                            start_row_height_override,
+                            &resolved_row_heights,
+                            straddle_page_bands,
+                            styles,
+                            (end_row, end_cut.is_empty()),
+                        ) else {
+                            continue;
+                        };
+                        let need = need.required();
+                        let have: f64 = (start_row..=r)
+                            .map(|rr| row_heights.get(rr).copied().unwrap_or(0.0))
+                            .sum::<f64>()
+                            + cell_spacing * (r - start_row) as f64;
+                        if std::env::var("RHWP_DIAG_6981").is_ok() {
+                            eprintln!(
+                            "D6981R r={r} start_row={start_row} end_row={end_row} need={need:.1} have={have:.1}"
+                        );
+                        }
+                        if need > have + 0.5 {
+                            row_heights[r] += need - have;
+                        }
+                    }
+                }
+            } else {
+                row_heights = self.ordinary_rowbreak_fragment_heights(
+                    table,
+                    &resolved_row_heights,
+                    start_row,
+                    end_row,
+                    start_cut,
+                    end_cut,
+                    is_continuation,
+                    start_row_height_override,
+                    end_row_height_override,
+                    straddle_row_relief,
+                    straddle_page_bands,
+                    measured_table.is_some(),
+                    styles,
+                );
+            }
+        }
+
+        // 이월 그림 띠가 온전히 들어간 시작 행은 scan에서 수용한 높이를 쓴다.
+        // 일반 행의 최소 높이 재계산은 원래 문단의 오프셋을 다시 더할 수 있다.
+        if let Some(height) = empty_opening_continuation
+            .filter(|_| end_row > start_row + 1 || end_cut.is_empty())
+            .and_then(|frame| frame.deferred_continuation_height(start_row_height_override))
+        {
+            row_heights[start_row] = height;
+        }
+
+        // [#3820 Stage 76] RowBreak 표의 rowspan-연속 밴드에서 실제 셀 내용은
+        // 현재 쪽에 모두 들어가지만, 원본 선언 행 높이만 남은 공간보다 큰 경우가
+        // 있다. 페이지네이터는 다음 조각을 다음 행부터 재개하고 이 조각의 마지막
+        // 행만 남은 물리 높이에 맞춰 소비한다. 렌더러도 같은 마지막 행의 **정확한
+        // 물리 높이**를 적용해야 p35의 `주요내용`을 보인 뒤 p36을 다음 행에서
+        // 시작한다. auto layout이 내용 한 줄(23px)만으로 행을 축소한 경우에는
+        // `min`이 남은 75px band를 다시 버리므로, 여기서 limit은 상한이 아니라
+        // fragment-local row height다.
+        if let Some(limit) = end_row_height_override {
+            // [#8715] 행 순서 컷이 끝 행들을 다음 조각으로 넘긴 블록 분할은 내용을 받은 마지막 행이
+            // 머리 띠를 소유한다(조판 `block_band_row` 와 같은 행).
+            let last_row = end_row.checked_sub(1).map(|last| {
+                if is_block_split && row_heights.get(last).is_some_and(|height| *height <= 0.0) {
+                    (start_row..last)
+                        .rev()
+                        .find(|row| row_heights.get(*row).is_some_and(|height| *height > 0.0))
+                        .unwrap_or(last)
+                } else {
+                    last
+                }
+            });
+            if let Some(last) = last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r)) {
+                row_heights[last] = limit.max(0.0);
+            }
+        }
+        PartialRowGeometry {
+            col_count,
+            row_count,
+            cell_spacing,
+            col_widths,
+            row_heights,
+            resolved_row_heights,
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -8759,450 +9245,30 @@ impl LayoutEngine {
             host,
         );
 
-        let col_count = table.col_count as usize;
-        let row_count = table.row_count as usize;
-        let cell_spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
-
-        // ── 1. 열 폭 계산 + 2. 행 높이 계산 (table_layout 공유 메서드) ──
-        let col_widths = self.resolve_column_widths(table, col_count);
-        let mut row_heights = self.resolve_row_heights_trusting_declared(
-            table,
+        let PartialRowGeometry {
             col_count,
             row_count,
-            measured_table,
+            cell_spacing,
+            col_widths,
+            mut row_heights,
+            resolved_row_heights,
+        } = self.resolve_partial_row_geometry(
+            table,
             styles,
-            table.common.treat_as_char,
-            false,
+            measured_table,
+            start_row,
+            end_row,
+            start_cut,
+            end_cut,
+            start_cut_is_block,
+            is_block_split,
+            is_continuation,
+            end_row_height_override,
+            start_row_height_override,
+            straddle_row_relief,
+            straddle_page_bands,
+            empty_opening_continuation,
         );
-        let owns_block_row = |row: usize| {
-            measured_table.is_some_and(|measured| {
-                measured
-                    .fragment_block_frames
-                    .iter()
-                    .any(|&(first, end)| first <= row && row < end)
-            })
-        };
-        if let Some(measured) = measured_table {
-            for (row, height) in row_heights.iter_mut().enumerate() {
-                if owns_block_row(row) {
-                    *height = measured.row_heights[row];
-                }
-            }
-        }
-        // [Task #1748] 컷 걸침 rowspan 셀의 이전 프래그먼트 소비 높이 재계산용 —
-        // 2b 컷 오버라이드 이전의 원본 행 높이 (프래그먼트 무관 값).
-        let resolved_row_heights = row_heights.clone();
-
-        // ── 2b. 행 높이 오버라이드 (Task #993: 컷 기반) ──
-        // 렌더 대상 모든 행의 높이를 페이지네이터와 동일한 컷 측정
-        // (row_cut_content_height)으로 정정한다. 페이지네이터(typeset)와 렌더러가
-        // 단일 측정 공간(advance_row_cut/cell_units)을 공유해야 분할 표가
-        // 페이지를 넘지 않는다. 분할 행은 start_cut/end_cut 범위, 그 외 행은
-        // 전체 콘텐츠. rowspan 연속 행(컷 0)은 resolve_row_heights 결과 유지.
-        {
-            let split_last_row = end_row.saturating_sub(1);
-            let mut rows_to_set: std::collections::BTreeSet<usize> = (start_row..end_row).collect();
-            // 연속분 머리행 반복 — start_row 이전의 반복 제목행도 렌더된다.
-            // [Task #1716] 반복 대상은 표 상단의 연속 제목행 블록만(흩어진 하위 is_header 제외).
-            // 페이지네이터(typeset.rs header_overhead)와 동일 leading_header_rows 사용 → 정합.
-            if is_continuation && table.repeat_header && start_row > 0 {
-                for r in table.leading_header_rows() {
-                    if r < start_row {
-                        rows_to_set.insert(r);
-                    }
-                }
-            }
-            // [Task #1025] page-larger 블록 분할(is_block_split)이면 컷이 rowspan
-            // 블록-셀 인덱스 → 블록 범위(rowspan-확장)로 per-row 컷 매핑. 그 외(일반
-            // 분할)는 기존 per-row(row_span==1) 경로 유지(rowspan 행은 atomic).
-            let start_block = if start_cut_is_block && !start_cut.is_empty() {
-                Some(rowspan_block_range(table, start_row))
-            } else {
-                None
-            };
-            let end_block = if is_block_split && !end_cut.is_empty() {
-                Some(rowspan_block_range(table, split_last_row))
-            } else {
-                None
-            };
-            for r in rows_to_set {
-                if r >= row_count || owns_block_row(r) {
-                    continue;
-                }
-                let rowspan_touched = table.cells.iter().any(|c| {
-                    c.row_span > 1
-                        && (c.row as usize) <= r
-                        && r < c.row as usize + c.row_span as usize
-                });
-                if start_cut_is_block || is_block_split {
-                    // 시작/끝 컷은 독립적인 공간이다. 행 공간 컷을 블록 전체의
-                    // 높이로 해석하면 이미 소비한 rowspan 내용을 다시 예약한다.
-                    let in_start = if start_cut_is_block {
-                        start_block.is_some_and(|(s, e)| s <= r && r < e)
-                    } else {
-                        !start_cut.is_empty() && r == start_row
-                    };
-                    let in_end = if is_block_split {
-                        end_block.is_some_and(|(s, e)| s <= r && r < e)
-                    } else {
-                        !end_cut.is_empty() && r == split_last_row
-                    };
-                    if !in_start
-                        && !in_end
-                        && measured_table.is_some()
-                        && self.stored_whole_row_padding_frame(
-                            table,
-                            r,
-                            self.row_cut_content_height(table, r, &[], &[], styles),
-                            resolved_row_heights[r],
-                        )
-                    {
-                        continue;
-                    }
-                    // 분할 블록 밖 rowspan 행은 컷 모델 밖 — resolve_row_heights 유지.
-                    if rowspan_touched && !in_start && !in_end {
-                        continue;
-                    }
-                    let physical_block = end_block
-                        .filter(|(bs, be)| *bs <= r && r < *be)
-                        .or_else(|| start_block.filter(|(bs, be)| *bs <= r && r < *be));
-                    if let Some(block) = physical_block {
-                        let su = if start_block == Some(block) {
-                            start_cut
-                        } else {
-                            &[]
-                        };
-                        let eu = if end_block == Some(block) {
-                            end_cut
-                        } else {
-                            &[]
-                        };
-                        if let Some(height) = measured_table.and_then(|_| {
-                            self.row_block_cut_physical_height(
-                                table,
-                                block,
-                                (r, resolved_row_heights[r]),
-                                su,
-                                eu,
-                                styles,
-                            )
-                        }) {
-                            row_heights[r] = height;
-                            continue;
-                        }
-                    }
-                    // 행 r 의 row_span==1 셀(col 순)별 블록 컷 → per-row 컷 매핑.
-                    let mut rcells: Vec<&crate::model::table::Cell> = table
-                        .cells
-                        .iter()
-                        .filter(|c| c.row as usize == r && c.row_span == 1)
-                        .collect();
-                    rcells.sort_by_key(|c| c.col);
-                    // [#2287/PR #2290 P1] 컷 블록 안의 rs=1 셀 없는 걸침-전용 행은
-                    // 원본(resolve) 높이가 그대로 남아 rowspan 셀 bbox 가 컷과
-                    // 무관하게 원본 크기(교육부 47×9 r3=2107px → 셀 2354.6px)로
-                    // 유지됐다 — valign 이 콘텐츠를 셀 중앙(페이지 밖 y≈1259)으로
-                    // 밀어 tail overflow 로 관측(리뷰 p26/p30). 컷 블록의 행높이는
-                    // 아래 블록-합 보정이 권위이므로 여기서는 0 으로 둔다.
-                    if rcells.is_empty() {
-                        row_heights[r] = 0.0;
-                        continue;
-                    }
-                    let mut per_start: Vec<usize> = Vec::with_capacity(rcells.len());
-                    let mut per_end: Vec<usize> = Vec::with_capacity(rcells.len());
-                    let mut has_visible_range = false;
-                    let mut has_row_cut = false;
-                    for c in &rcells {
-                        let units = self.cell_units(c, table, styles);
-                        let (su, eu) = cell_cut_window(
-                            table,
-                            c,
-                            start_cut_is_block,
-                            is_block_split,
-                            in_start,
-                            start_block,
-                            in_end,
-                            end_block,
-                            start_cut,
-                            end_cut,
-                            Some(units.len()),
-                            start_row,
-                            end_row.saturating_sub(1),
-                        );
-                        if eu > su {
-                            has_visible_range = true;
-                        }
-                        if su > 0 || eu < units.len() {
-                            has_row_cut = true;
-                        }
-                        per_start.push(su);
-                        per_end.push(eu);
-                    }
-                    // [#2287/PR #2290 P1] 컷 블록(in_start/in_end) 안 행은 rs=1
-                    // 셀 컷이 "전체 소비"(su=0, eu=len)여도 whole-row 경로의 선언
-                    // 셀높이 max 를 타면 안 된다 — 블록 분할 중 행높이는 콘텐츠
-                    // 기반이어야 하고, rowspan 가시분은 아래 블록-합 보정이 채운다
-                    // (교육부 r3: rs=1 셀 2개 전체 소비 17.1px 인데 선언 max 로
-                    // 2107.1 유지 → 셀 bbox 2354.6 → valign 이 페이지 밖으로).
-                    // 시작 블록 안에서 이 조각이 처음 여는 행(그 행에서 시작하는 칸이 아직 한
-                    // 유닛도 소비하지 않음)은 온전한 행이다. 한/글은 이 행을 선언 행 높이로
-                    // 그린다. 내용 높이로 줄이면 뒤 행이 위로 당겨진다.
-                    let opened_whole_row = start_cut_is_block
-                        && in_start
-                        && !in_end
-                        && !has_row_cut
-                        && start_block.is_some_and(|(bs, be)| {
-                            r > bs
-                                && table.cells.iter().filter(|c| c.row as usize == r).all(|c| {
-                                    block_cut_index(table, bs, be, c)
-                                        .and_then(|i| start_cut.get(i).copied())
-                                        .unwrap_or(0)
-                                        == 0
-                                })
-                        });
-                    let h = if !has_visible_range {
-                        0.0
-                    } else if opened_whole_row {
-                        self.row_cut_content_height(table, r, &[], &[], styles)
-                            .max(resolved_row_heights[r])
-                    } else if has_row_cut || in_start || in_end {
-                        self.row_cut_content_height(table, r, &per_start, &per_end, styles)
-                    } else {
-                        self.row_cut_content_height(table, r, &[], &[], styles)
-                    };
-                    if h > 0.0 {
-                        row_heights[r] = h;
-                    } else if has_row_cut {
-                        // 컷 범위가 이 행에서 비가시(전부 다른 조각 소속)면 0.
-                        row_heights[r] = 0.0;
-                    }
-                }
-            }
-            // [#2287/PR #2290 P1] 블록-합 보정: 컷 블록에 걸친 rowspan 셀의 컷
-            // 가시 높이(su..eu 유닛 합 + pad)가 rs=1 기반 행높이 합보다 크면
-            // 블록 마지막 행에 차액을 가산한다 — rowspan 셀 bbox 가 컷 가시
-            // 높이와 정합해야 클립/valign 이 컷 의미대로 동작한다 (typeset 의
-            // consumed_height 와 동일 좌표계).
-            if start_cut_is_block || is_block_split {
-                let mut blocks: Vec<(usize, usize)> = Vec::new();
-                for b in [start_block, end_block].into_iter().flatten() {
-                    if !blocks.contains(&b) {
-                        blocks.push(b);
-                    }
-                }
-                for (bs, be) in blocks {
-                    if measured_table
-                        .is_some_and(|measured| measured.fragment_block_frames.contains(&(bs, be)))
-                    {
-                        continue;
-                    }
-                    if start_block == Some((bs, be)) {
-                        let stop = be.min(row_count).min(end_row);
-                        let end = if end_block == Some((bs, be)) {
-                            end_cut
-                        } else {
-                            &[]
-                        };
-                        self.reserve_block_continuation_span_heights(
-                            table,
-                            (bs, be),
-                            &mut row_heights[bs..stop],
-                            start_cut,
-                            end,
-                            styles,
-                        );
-                        continue;
-                    }
-                    let mut target = 0.0f64;
-                    for c in table.cells.iter().filter(|c| {
-                        c.row_span > 1 && (c.row as usize) >= bs && (c.row as usize) < be
-                    }) {
-                        let eu = if end_block == Some((bs, be)) {
-                            block_cut_index(table, bs, be, c)
-                                .and_then(|i| end_cut.get(i).copied())
-                                .unwrap_or(usize::MAX)
-                        } else {
-                            usize::MAX
-                        };
-                        target = target.max(self.cell_cut_visible_height(c, table, styles, 0, eu));
-                    }
-                    if target <= 0.0 {
-                        continue;
-                    }
-                    // [#7336] 차액은 **이 조각이 실제로 그리는** 마지막 행에 싣는다.
-                    //
-                    // 조각이 rowspan 블록 안쪽에서 끝나면(`end_row < be`) 블록의 마지막
-                    // 행은 이 조각의 `render_rows` 에 없다. 거기에 차액을 더하면 조각
-                    // 상자 높이(`partial_table_height`)에도, 걸침 셀 bbox 에도 반영되지
-                    // 않아 컷이 소비한 내용이 통째로 clip 된다.
-                    //
-                    // `samples/issue7336/nested_table_fragment_cut.hwp` 4쪽 실측: 예산
-                    // `consumed=603.6`(컷 인덱스 17 = 걸침 셀의 10×2 중첩 표까지)인데
-                    // 그린 상자는 `tbl_h=81.8` 이고, 중첩 표가 칸 하단(486.2) 밖 y=535.3
-                    // 에 놓여 clip 으로 전멸했다. 5쪽 이어짐 조각은 컷 17 **다음**부터
-                    // 재개하므로 그 사이 9행이 어느 쪽에도 남지 않았다.
-                    //
-                    // 비교 기준(`cur`)도 같은 범위로 맞춘다 — 그리지 않는 행의 선언
-                    // 높이가 섞이면 차액이 과소 계산된다.
-                    let be_painted = be.min(row_count).min(end_row.max(bs + 1));
-                    let cur: f64 = (bs..be_painted)
-                        .map(|r| row_heights.get(r).copied().unwrap_or(0.0))
-                        .sum();
-                    if target > cur + 0.5 {
-                        // 컷 범위 끝에 미수용 일반 행이 남을 수 있다. 그 0높이
-                        // 행에 부족분을 싣으면 원문 내용 없는 빈 행이 새로 그려진다.
-                        // 실제 물리 행이 있으면 그 마지막 행이 병합 슬롯을 소유한다.
-                        let last = (bs..be_painted)
-                            .rfind(|&row| row_heights[row] > 0.0)
-                            .or_else(|| (bs..be_painted).next_back());
-                        if let Some(last) = last {
-                            row_heights[last] += target - cur;
-                        }
-                    }
-                }
-            }
-
-            if start_cut_is_block || is_block_split {
-                // [#7531] 쪽을 넘어온 걸침 칸의 끝 행은 앞 쪽 빈 띠만큼 덜어 낸다. 값은
-                // 조판 scan 이 같은 helper(`straddle_page_band_relief`)로 쟀던 그대로다.
-                // 끝 컷으로 잘린 행은 컷 높이가 이미 이 조각의 물리 높이다. 덜기는 온전한 행에만 쓴다
-                // (scan 도 잘린 행은 컷 내용 높이로 잰다).
-                for &(row, amount) in straddle_row_relief {
-                    let cut_end_row = !end_cut.is_empty() && row + 1 == end_row;
-                    let cut_start_row = !start_cut.is_empty() && row == start_row;
-                    if (start_row..end_row).contains(&row)
-                        && !cut_end_row
-                        && !cut_start_row
-                        && !owns_block_row(row)
-                    {
-                        if let Some(height) = row_heights.get_mut(row) {
-                            *height = (*height - amount).max(0.0);
-                        }
-                    }
-                }
-
-                // 빈 꼬리 밴드도 이 조각의 실제 행 높이다. 걸침 셀 요구와 비교하기
-                // 전에 적용해 typeset의 누적 예약과 같은 높이 공간을 사용한다.
-                if let Some(limit) = start_row_height_override {
-                    // [#8715] 앞 조각에서 다 소비한 블록 첫 행은 이어받을 상자가 없다. 잔여는
-                    // 아직 내용이 남은 첫 행(머리 조각이 띠를 준 행)이 이어받는다.
-                    let start_row = (start_cut_is_block
-                        && row_heights
-                            .get(start_row)
-                            .is_some_and(|height| *height <= 0.0))
-                    .then(|| {
-                        (start_row..end_row.min(row_count)).find(|row| row_heights[*row] > 0.0)
-                    })
-                    .flatten()
-                    .unwrap_or(start_row);
-                    if start_row < row_count && !owns_block_row(start_row) {
-                        // 이어받은 물리 높이는 남은 행의 최소 점유다. 스캐너의
-                        // RowScanQuery::whole_row_height와 같이 현재 컷의 내용과
-                        // 유효 여백을 보존한다. 이 조각을 다시 자른 경우에는 아래
-                        // end_row_height_override가 수용한 컷의 정확한 높이를 소유한다.
-                        row_heights[start_row] = row_heights[start_row].max(limit.max(0.0));
-                    }
-                }
-
-                // [#6981] per-row 경로의 **이어받는 걸침 셀** 보정.
-                //
-                // 위 블록-합 보정은 `is_block_split` 조각만 돈다. 행별 경로에서 조각 경계가
-                // rowspan 블록 안쪽에 떨어지면, 이어받는 조각의 걸친 셀은 `#1748` 의
-                // 높이-컷으로 **남은 유닛 전부**를 받는데 그 셀이 덮는 행들의 높이는 같은
-                // 행의 `row_span==1` 셀만 보고 정해진다. 어긋난 만큼 clip 이 글자를 지운다.
-                //
-                // 실측(`samples/task2287/1342000_edu_curriculum_map.hwp` 377쪽): 셀
-                // `(62,8) row_span=2` 는 선언 51.76px 에 문단 3개(저장 사다리 vpos
-                // 0·1300·2600 HU → 내용 바닥 48.00px, 여백 1.88×2 를 더하면 51.76 — 온전하면
-                // 딱 맞는다). 그리드 행 62(30.65px)/63(21.11px) 사이에 쪽이 갈리면 앞 조각이
-                // 문단 1개를, 이어받는 조각이 문단 2개(32.55px)를 21.11px 행에 받아
-                // `선언문 작성` 이 11.4px 밖으로 나가 사라졌다.
-                //
-                // 요구 높이는 조판과 **같은 출처**(`straddle_continuation_demand`)에서 낸다.
-                if !start_cut_is_block && !is_block_split {
-                    for r in start_row..end_row.min(row_count) {
-                        let Some(need) = self.straddle_continuation_demand(
-                            table,
-                            r,
-                            start_row,
-                            start_cut,
-                            start_cut_is_block,
-                            start_row_height_override,
-                            &resolved_row_heights,
-                            straddle_page_bands,
-                            styles,
-                            (end_row, end_cut.is_empty()),
-                        ) else {
-                            continue;
-                        };
-                        let need = need.required();
-                        let have: f64 = (start_row..=r)
-                            .map(|rr| row_heights.get(rr).copied().unwrap_or(0.0))
-                            .sum::<f64>()
-                            + cell_spacing * (r - start_row) as f64;
-                        if std::env::var("RHWP_DIAG_6981").is_ok() {
-                            eprintln!(
-                            "D6981R r={r} start_row={start_row} end_row={end_row} need={need:.1} have={have:.1}"
-                        );
-                        }
-                        if need > have + 0.5 {
-                            row_heights[r] += need - have;
-                        }
-                    }
-                }
-            } else {
-                row_heights = self.ordinary_rowbreak_fragment_heights(
-                    table,
-                    &resolved_row_heights,
-                    start_row,
-                    end_row,
-                    start_cut,
-                    end_cut,
-                    is_continuation,
-                    start_row_height_override,
-                    end_row_height_override,
-                    straddle_row_relief,
-                    straddle_page_bands,
-                    measured_table.is_some(),
-                    styles,
-                );
-            }
-        }
-
-        // 이월 그림 띠가 온전히 들어간 시작 행은 scan에서 수용한 높이를 쓴다.
-        // 일반 행의 최소 높이 재계산은 원래 문단의 오프셋을 다시 더할 수 있다.
-        if let Some(height) = empty_opening_continuation
-            .filter(|_| end_row > start_row + 1 || end_cut.is_empty())
-            .and_then(|frame| frame.deferred_continuation_height(start_row_height_override))
-        {
-            row_heights[start_row] = height;
-        }
-
-        // [#3820 Stage 76] RowBreak 표의 rowspan-연속 밴드에서 실제 셀 내용은
-        // 현재 쪽에 모두 들어가지만, 원본 선언 행 높이만 남은 공간보다 큰 경우가
-        // 있다. 페이지네이터는 다음 조각을 다음 행부터 재개하고 이 조각의 마지막
-        // 행만 남은 물리 높이에 맞춰 소비한다. 렌더러도 같은 마지막 행의 **정확한
-        // 물리 높이**를 적용해야 p35의 `주요내용`을 보인 뒤 p36을 다음 행에서
-        // 시작한다. auto layout이 내용 한 줄(23px)만으로 행을 축소한 경우에는
-        // `min`이 남은 75px band를 다시 버리므로, 여기서 limit은 상한이 아니라
-        // fragment-local row height다.
-        if let Some(limit) = end_row_height_override {
-            // [#8715] 행 순서 컷이 끝 행들을 다음 조각으로 넘긴 블록 분할은 내용을 받은 마지막 행이
-            // 머리 띠를 소유한다(조판 `block_band_row` 와 같은 행).
-            let last_row = end_row.checked_sub(1).map(|last| {
-                if is_block_split && row_heights.get(last).is_some_and(|height| *height <= 0.0) {
-                    (start_row..last)
-                        .rev()
-                        .find(|row| row_heights.get(*row).is_some_and(|height| *height > 0.0))
-                        .unwrap_or(last)
-                } else {
-                    last
-                }
-            });
-            if let Some(last) = last_row.filter(|r| *r < row_count && !owns_block_row(*r)) {
-                row_heights[last] = limit.max(0.0);
-            }
-        }
         // 반복 제목행 바로 뒤의 가운데 정렬 rowspan 셀이 두 물리 쪽을 소유하면
         // 컷 유닛 높이의 합보다 저장 셀 높이가 클 수 있다. 첫 조각 상자는 쪽
         // 하단까지, 마지막 조각은 선언 셀 높이의 잔여분까지 연다. 그래야 두
@@ -10072,7 +10138,7 @@ impl LayoutEngine {
                 // 저장 걸침 칸의 두 조각에 이미 배분한 물리 높이는 옆 칸의
                 // 후행 줄간격이 아니다. 다시 접으면 앞 조각의 공간만 유실된다.
                 && center_saved_spanning_cell.is_none()
-                && !owns_block_row(fold_row)
+                && !measured_owns_block_row(measured_table, fold_row)
                 // 이어받은 원본 행은 수용한 빈 띠도 소유한다.
                 && !(fold_row == 0 && start_row == 0 && is_continuation
                     && source_first_row_frame.as_ref().is_some_and(|(cut, _, remaining)| {
