@@ -238,7 +238,8 @@ impl Player {
             Record::Pie { rect, start, end } => self.emit_arc_like(rect, start, end, ArcKind::Pie),
             Record::Polyline16 { points, .. } => self.emit_polyline16(points, false),
             Record::Polygon16 { points, .. } => self.emit_polyline16(points, true),
-            Record::PolyPolygon16 { polygons, .. } => self.emit_poly_polygon16(polygons),
+            Record::PolyPolyline16 { polylines, .. } => self.emit_poly_points16(polylines, false),
+            Record::PolyPolygon16 { polygons, .. } => self.emit_poly_points16(polygons, true),
             Record::PolyBezier16 { points, .. } => self.emit_polybezier16(points),
             Record::PolylineTo16 { points, .. } => self.emit_polyline_to16(points),
             Record::PolyBezierTo16 { points, .. } => self.emit_polybezier_to16(points),
@@ -625,7 +626,8 @@ impl Player {
     }
 
     /// 중첩된 윤곽도 하나의 채움 영역으로 해석하므로 다각형을 따로 칠하지 않는다.
-    fn emit_poly_polygon16(&mut self, polygons: &[Vec<(i16, i16)>]) {
+    /// 꺾은선 묶음은 닫지도 채우지도 않는다.
+    fn emit_poly_points16(&mut self, polygons: &[Vec<(i16, i16)>], close: bool) {
         let mut d = String::new();
         for polygon in polygons {
             let Some((x, y)) = polygon.first() else {
@@ -635,7 +637,7 @@ impl Player {
             for (x, y) in &polygon[1..] {
                 let _ = write!(d, " L{x} {y}");
             }
-            d.push_str(" Z ");
+            d.push_str(if close { " Z " } else { " " });
         }
         if d.is_empty() {
             return;
@@ -644,7 +646,10 @@ impl Player {
             self.path_d.push_str(&d);
             return;
         }
-        let fill = self.fill_spec().unwrap_or_else(|| "none".into());
+        let fill = close
+            .then(|| self.fill_spec())
+            .flatten()
+            .unwrap_or_else(|| "none".into());
         let stroke = self.stroke_spec();
         let color = stroke.color.as_deref().unwrap_or("none");
         let node = format!("<path d=\"{d}\" fill=\"{fill}\" fill-rule=\"{}\" stroke=\"{color}\" stroke-width=\"{}\"/>", self.polygon_fill_rule(), stroke.width);
