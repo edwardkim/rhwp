@@ -723,6 +723,19 @@ impl EqLayout {
     }
 
     fn layout_math_symbol(&self, text: &str, fs: f64) -> LayoutBox {
+        // 구형 CHAR의 CDOTS는 수학축에 놓이는 유니코드 명령이다. 현대식
+        // 연산자 간격을 더하거나 일반 기호처럼 중앙 정렬하지 않는다.
+        if self.legacy_hft_metrics && text == "⋯" {
+            return LayoutBox {
+                font_size: fs,
+                x: 0.0,
+                y: 0.0,
+                width: fs,
+                height: fs,
+                baseline: fs * TEXT_BASELINE,
+                kind: LayoutKind::MathSymbol(text.to_owned()),
+            };
+        }
         if self.legacy_ole && text == "|" {
             // 옛 OLE 수식의 vert는 선 자체의 잉크 폭이 아닌 한 em 슬롯을
             // 소비한다. 선을 그 슬롯 가운데에 두고 뒤 분수의 전진을 유지한다.
