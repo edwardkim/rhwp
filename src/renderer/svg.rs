@@ -1309,7 +1309,8 @@ impl SvgRenderer {
                         if self.embedded_equation_font_name(family).is_none() {
                             return false;
                         }
-                        self.source_font_coverage.covers(family, glyph)
+                        self.source_font_coverage
+                            .covers_equation_glyph(family, glyph)
                     },
                 );
                 self.output.push_str(&equation_svg);

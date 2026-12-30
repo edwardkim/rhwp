@@ -236,9 +236,12 @@ pub(crate) fn source_fallback_glyph(
 }
 
 const HANCOM_EQN_FAMILY: &str = "HancomEQN";
+/// 구형 수식의 원 face. 빼기 기호를 공개 코드 '-'에 둔다.
+pub(crate) const LEGACY_FAMILY: &str = super::legacy_glyphs::FONT_FAMILY;
 
+/// 없을 때 공개 글꼴로 대체하는 원 수식 face의 이름. 다른 이름이면 `None`이다.
 pub(crate) fn source_family(name: &str) -> Option<&'static str> {
-    [FONT_FAMILY, HANCOM_EQN_FAMILY]
+    [FONT_FAMILY, HANCOM_EQN_FAMILY, LEGACY_FAMILY]
         .into_iter()
         .find(|family| family.eq_ignore_ascii_case(name))
 }
