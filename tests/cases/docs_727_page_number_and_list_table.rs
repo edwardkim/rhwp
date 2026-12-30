@@ -91,5 +91,10 @@ fn docs_727_a_table_on_the_second_list_line_starts_under_the_text() {
 fn docs_727_the_shadowed_square_bullet_keeps_its_shape() {
     let svg = open().render_page_svg_native(3).expect("svg");
     assert_eq!(svg.matches("fill-rule=\"evenodd\"").count(), 2);
-    assert!(!svg.contains('□') && !svg.contains('\u{f071}'));
+    // 도형 위에 겹친 투명 글자는 복사·검색용이며, 보이는 네모 글자는 남지 않는다.
+    assert_eq!(
+        svg.matches('□').count(),
+        svg.matches("fill-opacity=\"0\">□<").count()
+    );
+    assert!(!svg.contains('\u{f071}'));
 }
