@@ -11801,8 +11801,7 @@ impl LayoutEngine {
                     .content_origin_x(eq_x, self.dpi),
                 eq_y,
                 hwpunit_to_px(
-                    crate::renderer::equation::inline_box::horizontal_metrics(eq)
-                        .content_width_hwp,
+                    crate::renderer::equation::inline_box::horizontal_metrics(eq).content_width_hwp,
                     self.dpi,
                 ),
                 eq_h,
