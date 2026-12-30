@@ -1,0 +1,33 @@
+{
+ "id": "hwp2020-print-646-aluminium",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-탈윤체L",
+  "신명조체"
+ ],
+ "substitutions": {
+  "-탈윤체L": "Haansoft Batang",
+  "Arial Unicode MS": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY견명조": "HYMyeongJo-Extra",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "산세리프": "NotoSansKR-Regular",
+  "신명조": "Haansoft Batang",
+  "신명조체": "Haansoft Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼모음T": "MoeumT R"
+ },
+ "trueTypeFaces": [
+  "Dotum",
+  "Gulim",
+  "HYMyeongJo-Extra",
+  "Haansoft Batang",
+  "MoeumT R",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}
