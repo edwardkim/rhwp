@@ -43,6 +43,7 @@ pub mod layout;
 mod legacy_coordinate_plane;
 mod legacy_glyphs;
 pub(crate) mod legacy_hwpeq;
+mod legacy_symbol_ink;
 mod logical_font_frame;
 pub mod parser;
 pub(crate) mod produced_frame;
