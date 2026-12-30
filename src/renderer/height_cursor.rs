@@ -497,6 +497,10 @@ pub(crate) fn moved_column_origin(
     else {
         return None;
     };
+    // 첫 줄이 자기 그림 아래에 있으면 쪽 맨 위에 놓인 것은 줄이 아니라 그림이다.
+    if let Some(top) = crate::renderer::composer::shifted_picture_top(paragraphs, *para_index) {
+        return Some((top, anchor));
+    }
     let para = paragraphs.get(*para_index)?;
     let spacing = styles
         .para_styles
@@ -1836,13 +1840,9 @@ impl HeightCursor {
                                 == 0
                         })
                 }))
-            .then_some(
-                self.stored_column_origin
-                    .or(self.moved_column_origin.filter(|_| moved_together))
-                    .zip(curr_first_vpos),
-            )
+            .then_some(curr_first_vpos)
             .flatten()
-            .map(|(origin, start)| {
+            .and_then(|start| {
                 // 저장 위치에는 문단 위 간격이 들어 있고, 흐름은 그 간격을 아직 더하지 않았다.
                 let spacing_before = paragraphs
                     .get(item_para)
@@ -1851,9 +1851,7 @@ impl HeightCursor {
                     .map_or(0, |style| {
                         crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
                     });
-                (origin, start - spacing_before)
-            })
-            .and_then(|((origin, anchor), start)| {
+                let start = start - spacing_before;
                 let gap = start - prev_vpos_end;
                 let spacing_after = styles
                     .para_styles
@@ -1861,19 +1859,28 @@ impl HeightCursor {
                     .map_or(0, |style| {
                         (style.spacing_after * 7200.0 / self.dpi).round() as i32
                     });
-                let flow_is_at = |vpos: i32| {
-                    let expected = anchor + hwpunit_to_px(vpos - origin, self.dpi);
-                    (y_offset - expected).abs() < 0.1
-                };
-                if (gap == 0 || (gap - spacing_after).abs() <= 1) && flow_is_at(start) {
-                    Some(start - y_delta_hu)
-                } else if moved_together && gap > 0 && flow_is_at(prev_vpos_end) {
-                    // 앞 문단의 글줄 아래에 표가 있으면 뒤 문단은 표 끝에 저장되고, 흐름은 아직 앞 문단
-                    // 마지막 줄의 줄간격 끝에 있다. 이미 쓴 그 줄간격을 다시 빼지 않는다.
-                    Some(prev_vpos_end - y_delta_hu)
-                } else {
-                    None
-                }
+                // 단 첫 문단의 줄이 자기 그림 아래에 있으면 저장 기준과 옮긴 기준이 다르다.
+                [
+                    self.stored_column_origin,
+                    self.moved_column_origin.filter(|_| moved_together),
+                ]
+                .into_iter()
+                .flatten()
+                .find_map(|(origin, anchor)| {
+                    let flow_is_at = |vpos: i32| {
+                        let expected = anchor + hwpunit_to_px(vpos - origin, self.dpi);
+                        (y_offset - expected).abs() < 0.1
+                    };
+                    if (gap == 0 || (gap - spacing_after).abs() <= 1) && flow_is_at(start) {
+                        Some(start - y_delta_hu)
+                    } else if moved_together && gap > 0 && flow_is_at(prev_vpos_end) {
+                        // 앞 문단의 글줄 아래에 표가 있으면 뒤 문단은 표 끝에 저장되고, 흐름은 아직 앞 문단
+                        // 마지막 줄의 줄간격 끝에 있다. 이미 쓴 그 줄간격을 다시 빼지 않는다.
+                        Some(prev_vpos_end - y_delta_hu)
+                    } else {
+                        None
+                    }
+                })
             });
             // 앞 쪽에서 이어진 표로 시작한 단에는 기준 원점이 없다. 편집으로 함께 옮긴 문단은 앞 문단 끝에
             // 이어 적었으므로, 흐름이 그 끝에 와 있으면 이미 쓴 줄간격을 다시 빼지 않는다.

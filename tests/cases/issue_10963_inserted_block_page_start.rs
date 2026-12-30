@@ -1,5 +1,5 @@
 //! 검사 유형: 고정형과 관계형. 본문에 표를 넣거나 붙여 넣은 문서의 쪽수가 저장해 다시 열어도 같은지 본다.
-//! 주석 갱신 2026-12-30T21:10:00+09:00. 새 파일.
+//! 주석 갱신 2026-12-31T04:00:00+09:00. 새 파일.
 //! 고정한 쪽수는 저장한 파일을 한글 2024로 인쇄한 값이다.
 
 use rhwp::wasm_api::HwpDocument;
@@ -1475,34 +1475,144 @@ fn host_line_moves_below_its_picture_when_it_does_not_fit_above() {
     assert!((edited - 808.0).abs() < 2.0, "편집 화면 그림 1-3: {edited}");
 }
 
-/// 그림이 많은 문서의 어느 문단에서 줄을 나누거나 표를 넣어도, 저장한 파일을 다시 열면 편집 화면과 쪽수가 같고
-/// 글이 용지 밖으로 나가지 않는다. 한글은 줄을 나누거나 표를 뒤쪽에 넣은 문서를 7쪽으로 인쇄한다.
+/// 그림이 많은 문서의 어느 문단에서 글자를 넣거나 줄을 나누거나 표를 넣어도, 저장한 파일을 다시 열면 편집 화면과
+/// 쪽수와 글 자리가 같고 글이 용지 밖으로 나가지 않는다. 한글은 글자를 넣거나 줄을 나누거나 표를 뒤쪽에 넣은
+/// 문서를 7쪽으로 인쇄한다.
 #[test]
 fn edits_at_every_paragraph_of_a_picture_document_keep_the_pages_after_save() {
     const NAME: &str = "issue10404/donghae-report-p17-22.hwp";
     let paragraphs = open(NAME).document().sections[0].paragraphs.len();
     for para in 0..paragraphs {
-        for table in [false, true] {
+        for edit in ["글자 넣기", "줄 나누기", "표 넣기"] {
             let mut doc = open(NAME);
-            if table {
-                doc.create_table_native(0, para, 0, 2, 2).unwrap();
-            } else {
-                doc.split_paragraph_native(0, para, 0, None).unwrap();
+            match edit {
+                "글자 넣기" => doc.insert_text_native(0, para, 0, "가").map(|_| ()),
+                "줄 나누기" => doc.split_paragraph_native(0, para, 0, None).map(|_| ()),
+                _ => doc.create_table_native(0, para, 0, 2, 2).map(|_| ()),
             }
-            let label = format!(
-                "문단 {para} {}",
-                if table { "표 넣기" } else { "줄 나누기" }
-            );
+            .unwrap();
+            let label = format!("문단 {para} {edit}");
             let reopened = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
             assert_eq!(doc.page_count(), reopened.page_count(), "{label}");
-            if !table || para > 10 {
+            if edit != "표 넣기" || para > 10 {
                 assert_eq!(doc.page_count(), 7, "{label}");
             }
-            for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &reopened)] {
-                for (page, text, top) in text_positions(doc) {
-                    assert!(top < 1122.5, "{label} {screen} {page}쪽 {text}: {top}");
-                }
+            let visible = |doc: &HwpDocument| {
+                let mut runs = text_positions(doc);
+                runs.retain(|(_, text, _)| !text.trim().is_empty());
+                runs
+            };
+            let edited = visible(&doc);
+            let saved = visible(&reopened);
+            assert_eq!(edited.len(), saved.len(), "{label}");
+            for (before, after) in edited.iter().zip(&saved) {
+                assert!(
+                    before.0 == after.0 && before.1 == after.1 && (before.2 - after.2).abs() < 1.0,
+                    "{label}: 편집 화면 {before:?}, 다시 열기 {after:?}"
+                );
+                assert!(before.2 < 1122.5, "{label}: 용지 밖의 글 {before:?}");
             }
         }
+    }
+}
+
+/// 다음 쪽으로 넘어간 그림의 바로 아래 첫 줄은 문단 위 간격 없이 시작하고, 그 그림이 빠진 쪽의 첫 줄은 쪽 맨
+/// 위에서 시작한다. 쪽과 위치는 저장한 파일을 한글 2024로 인쇄한 값이다.
+#[test]
+fn captions_below_carried_pictures_stay_where_hancom_prints_them() {
+    let edits: [(&str, usize, &[(u32, &str, f64)]); 3] = [
+        (
+            "표 넣기",
+            28,
+            &[
+                (2, "1-2", 807.5),
+                (3, "1-3", 767.4),
+                (4, "1-4", 830.3),
+                (6, "1-6", 982.6),
+            ],
+        ),
+        (
+            "글자 넣기",
+            22,
+            &[
+                (2, "1-2", 807.5),
+                (3, "1-3", 767.4),
+                (4, "1-4", 830.3),
+                (4, "1-5", 984.6),
+                (5, "1-6", 973.3),
+            ],
+        ),
+        ("표 넣기", 10, &[(2, "1-2", 807.5)]),
+    ];
+    for (edit, para, captions) in edits {
+        let mut doc = open("issue10404/donghae-report-p17-22.hwp");
+        if edit == "글자 넣기" {
+            doc.insert_text_native(0, para, 0, "가").unwrap();
+        } else {
+            doc.create_table_native(0, para, 0, 2, 2).unwrap();
+        }
+        let reopened = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+        for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &reopened)] {
+            for &(page, word, top) in captions {
+                let found = line_top(doc, page, word);
+                assert!(
+                    (found - top).abs() < 2.0,
+                    "문단 {para} {edit} {screen} 그림 {word}: 한글 {top}, 화면 {found}"
+                );
+            }
+        }
+    }
+}
+
+/// 한 쪽에 있던 표가 밀려 칸 안에서 나뉘면 뒤 글은 다음 쪽에 놓인 나머지 조각 아래로 간다. 뒤 글을 표 문단의
+/// 줄 바로 뒤에 이으면 표만 다음 쪽으로 넘어간 문서로 읽어, 표가 통째로 넘어가고 뒤 표가 용지 밖에 그려진다.
+/// 한글 2024도 11쪽이다.
+#[test]
+fn table_split_inside_its_only_cell_keeps_the_text_below_its_last_piece() {
+    let mut doc = open("issue7196/156760012_page_top_spacing_trim.hwpx");
+    doc.apply_para_format_native(0, 74, r#"{"spacingAfter":30000}"#)
+        .unwrap();
+    let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+    for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &saved)] {
+        assert_eq!(doc.page_count(), 11, "{screen}");
+        for page in 0..doc.page_count() {
+            let layout: serde_json::Value =
+                serde_json::from_str(&doc.get_page_text_layout_native(page).unwrap()).unwrap();
+            let lowest = layout["runs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter_map(|run| run["y"].as_f64())
+                .fold(0.0, f64::max);
+            assert!(lowest < 1123.0, "{screen} {page}: {lowest}");
+        }
+    }
+}
+
+/// 나뉘어 있던 표가 한 쪽보다 멀리 밀려 다음 쪽에 통째로 놓이면 뒤 글은 표 바로 아래에 온다. 옛 나머지 조각에
+/// 밀린 거리를 더한 자리로 저장하면 다시 열 때 표 아래가 165px 빈다. 한글 2024도 12쪽이고 줄이 698px에서 시작한다.
+#[test]
+fn text_below_a_table_gathered_on_the_next_page_follows_the_table() {
+    let mut doc = open("issue6140/156462405_smart_expo.hwp");
+    doc.apply_para_format_native(0, 4, r#"{"spacingAfter":60000}"#)
+        .unwrap();
+    let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+    for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &saved)] {
+        assert_eq!(doc.page_count(), 12, "{screen}");
+        let heading = line_top(doc, 1, "국토교통부");
+        assert!((heading - 697.9).abs() < 1.0, "{screen}: {heading}");
+    }
+}
+
+/// 밀린 표가 새 쪽을 열고 자리가 남으면 옛 쪽 첫 문단은 그 표 아래에 이어진다. 옛 쪽 시작이 남으면 빈 문단만
+/// 있는 쪽이 하나 더 생긴다. 한글 2024도 4쪽이다.
+#[test]
+fn old_page_start_joins_the_table_that_opened_the_new_page() {
+    let mut doc = open("issue10129/school_hygiene_checklist.hwp");
+    doc.apply_para_format_native(0, 9, r#"{"spacingAfter":30000}"#)
+        .unwrap();
+    let saved = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+    for (screen, doc) in [("편집 화면", &doc), ("다시 열기", &saved)] {
+        assert_eq!(doc.page_count(), 4, "{screen}");
     }
 }

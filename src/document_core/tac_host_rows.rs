@@ -277,6 +277,15 @@ impl DocumentCore {
                 else {
                     continue;
                 };
+                // 앞 쪽에 이어 있지 않아도, 이제 이 쪽에 없는 그림 아래에 적힌 채면 쪽 위로 고친다.
+                if displaced[page_idx]
+                    && !opens_with_carried_band(page, paragraphs)
+                    && stored_below_departed_picture(page, paragraphs, para_idx).is_some()
+                    && reads_as_page_start(paragraphs, para_idx)
+                {
+                    found.paragraphs.push((section_idx, para_idx, None));
+                    continue;
+                }
                 if (displaced[page_idx]
                     || paragraphs
                         .get(para_idx)
@@ -492,7 +501,20 @@ impl DocumentCore {
             else {
                 continue;
             };
-            if !self.open_page_at(paragraphs, para_idx, below_carried) {
+            let page = self.pagination.get(section_idx).and_then(|result| {
+                result
+                    .pages
+                    .iter()
+                    .find(|page| page_start_paragraph(page, paragraphs) == Some(para_idx))
+            });
+            let departed = page
+                .filter(|_| below_carried.is_none())
+                .and_then(|page| stored_below_departed_picture(page, paragraphs, para_idx));
+            if !self.open_page_at(paragraphs, para_idx, below_carried)
+                && !departed.is_some_and(|line| {
+                    self.move_page_start(paragraphs, para_idx, line, line, None)
+                })
+            {
                 continue;
             }
             opened.push((section_idx, para_idx));
@@ -502,12 +524,6 @@ impl DocumentCore {
             // page. Use only adjacent, complete items accepted on this
             // actual single-column page. Explicit breaks and split items
             // retain their own source frames.
-            let page = self.pagination.get(section_idx).and_then(|result| {
-                result
-                    .pages
-                    .iter()
-                    .find(|page| page_start_paragraph(page, paragraphs) == Some(para_idx))
-            });
             if let Some(page) = page {
                 self.join_page_origins(page, paragraphs, None);
             }
@@ -1132,20 +1148,34 @@ impl DocumentCore {
                         let line_stays_behind = first(para_index)
                             .zip(first(para_index + 1))
                             .is_some_and(|(host, next)| next < host);
+                        // 문단과 뒤 글이 함께 표 높이보다 멀리 밀렸으면 쪽 위에서 잰 자리가 아니라 옛 나머지 조각
+                        // 아래 자리가 밀린 것이다. 문단의 줄도 함께 넘어왔으므로 그 줄에서 잰다.
+                        let pushed_from = |extent: i32| {
+                            let (host, next) =
+                                (paragraphs.get(para_index)?, paragraphs.get(para_index + 1)?);
+                            (host.stored_flow_shifted
+                                && next.stored_flow_shifted
+                                && first(para_index + 1)?
+                                    > extent.saturating_add(ROUNDING_HU as i32))
+                            .then(|| first(para_index))?
+                        };
                         carried_table_end = line_stays_behind
                             .then(|| {
                                 carried_table_extent(paragraphs, para_index, control_index, &placed)
                             })
-                            .flatten();
+                            .flatten()
+                            .map(|extent| extent.saturating_add(pushed_from(extent).unwrap_or(0)));
                         if carried_table_end.is_none() {
                             continue;
                         }
                         para_index
                     }
                     // 한 쪽에 있던 표가 밀려 나뉘면 옛 쪽 첫 글은 마지막 조각 아래로 온다. 옛 자리가 남으면 그 쪽의
-                    // 글을 쪽 위에서부터 센 것으로 보고 넘치는 줄까지 이 쪽에 담는다.
+                    // 글을 쪽 위에서부터 센 것으로 보고 넘치는 줄까지 이 쪽에 담는다. 표 문단의 줄 바로 뒤에
+                    // 이으면 표만 다음 쪽으로 넘어간 문서로 읽으므로 표 높이만큼 내려 잇는다.
                     PageItem::PartialTable {
                         para_index,
+                        control_index,
                         is_continuation: true,
                         ..
                     } if at == 0
@@ -1155,6 +1185,10 @@ impl DocumentCore {
                             .get(para_index + 1)
                             .is_some_and(|para| self.stored_at_page_origin(para)) =>
                     {
+                        carried_table_end =
+                            carried_table_extent(paragraphs, para_index, control_index, &placed)
+                                .zip(paragraphs[para_index].line_segs.first())
+                                .map(|(extent, line)| line.vertical_pos.saturating_add(extent));
                         para_index
                     }
                     _ => continue,
@@ -1297,10 +1331,34 @@ impl DocumentCore {
                     .map(|line| i64::from(line.line_height));
                 extent.end + rows.sum::<i64>() < height
             });
-        if !(extent.overflows || fits) || previous.checked_add(1) != Some(next) {
+        // 밀려서 새 쪽을 연 표만 놓인 쪽은 표 뒤의 저장 위치가 되돌아가도 조판이 쓴 높이로 남은 자리를 안다.
+        let below_moved_table = match *flow_items(column, paragraphs) {
+            [&PageItem::Table {
+                para_index,
+                control_index,
+            }] if paragraphs[para_index].text.trim().is_empty()
+                && paragraphs[para_index].stored_flow_shifted
+                && continues_previous(paragraphs, para_index).is_some() =>
+            {
+                carried_table_extent(paragraphs, para_index, control_index, &|_, _| None)
+                    .zip(paragraphs[para_index].line_segs.first())
+                    .map(|(extent, line)| line.vertical_pos.saturating_add(extent))
+            }
+            _ => None,
+        }
+        .filter(|_| {
+            let lines = paragraphs[next]
+                .line_segs
+                .iter()
+                .map(|line| i64::from(line.line_height));
+            i64::from(px_to_hwpunit(column.used_height, self.dpi)) + lines.sum::<i64>() < height
+        });
+        if !(extent.overflows || fits || below_moved_table.is_some())
+            || previous.checked_add(1) != Some(next)
+        {
             return Vec::new();
         }
-        self.join_page_origin(paragraphs, previous, next, None, None, None)
+        self.join_page_origin(paragraphs, previous, next, None, below_moved_table, None)
     }
 
     /// 밀린 문단의 마지막 줄들만 넘쳤는데 문단이 통째로 다음 쪽에 놓였거나 넘친 채 앞 쪽에 남았으면
@@ -1647,6 +1705,18 @@ impl DocumentCore {
         let Some((first, previous_end)) = continues_previous(paragraphs, para_idx) else {
             return false;
         };
+        self.move_page_start(paragraphs, para_idx, first, previous_end, top)
+    }
+
+    /// 지금 `first`에 적힌 첫 줄을 쪽 원점 좌표로 옮긴다. `previous_end`는 이어 옮길 흐름이 시작하는 자리다.
+    fn move_page_start(
+        &self,
+        paragraphs: &mut [Paragraph],
+        para_idx: usize,
+        first: i32,
+        previous_end: i32,
+        top: Option<i32>,
+    ) -> bool {
         let top = top.unwrap_or_else(|| {
             self.styles
                 .para_styles
@@ -2708,6 +2778,26 @@ fn picture_flow_height(picture: &crate::model::image::Picture) -> Option<i32> {
             .saturating_add(i32::from(picture.common.margin.top))
             .saturating_add(i32::from(picture.common.margin.bottom))
     })
+}
+
+/// 쪽 첫 줄이 앞 쪽에서 넘어온 그림 바로 아래에 적혀 있는데 그 그림이 이제 이 쪽에 없으면 그 저장 위치.
+fn stored_below_departed_picture(
+    page: &PageContent,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+) -> Option<i32> {
+    /// 넘어온 그림의 문단과 그 아래 첫 줄 사이에 놓일 수 있는 문단 수.
+    const REACH: usize = 8;
+    let line = paragraphs.get(para_idx)?.line_segs.first()?.vertical_pos;
+    (para_idx.saturating_sub(REACH)..para_idx)
+        .filter(|&host| !holds_paragraph(page, host))
+        .flat_map(|host| &paragraphs[host].controls)
+        .any(|control| {
+            matches!(control, Control::Picture(picture)
+                if picture_flow_height(picture)
+                    .is_some_and(|height| i64::from(height - line).abs() <= ROUNDING_HU))
+        })
+        .then_some(line)
 }
 
 /// 쪽에 그 문단의 글이나 개체가 놓였는가.
