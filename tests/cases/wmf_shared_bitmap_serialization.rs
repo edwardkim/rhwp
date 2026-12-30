@@ -1,5 +1,5 @@
 //! 관계형 검사. 합성 WMF의 창과 비트맵 배치·반복 자원 직렬화를 대조한다.
-//! 주석 갱신 2026-12-27 02:37 KST. 직전 파일 변경 2026-12-27T02:19:23+09:00 62bc65ffcfeef0965bd48e7e816a91d8a6da5834.
+//! 주석 갱신 2026-12-30T12:13:08+09:00. 직전 파일 변경 2026-12-27T02:38:25+09:00 c3a409254b34bac98e746b0d0a1d2a40812fe88a.
 //! 글꼴·문서 좌표에 의존하지 않는 합성 레코드 검사다. 문서 시각 일치는 별도 Print로 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -269,8 +269,7 @@ fn wmf_latin_only_face_falls_back_by_logfont_family() {
 // 바깥 창을 명시한 경우에는 바깥 창이 그림보다 넓어도 그대로 두어야 한다.
 #[test]
 fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
-    // `short`: 창 범위를 마지막 화소 번호로 적어 비트맵보다 작은 칸 수.
-    fn frame(save: bool, outer: bool, contract: bool, short: i16) -> Vec<String> {
+    fn frame(save: bool, outer: bool, contract: bool, extent: (i16, i16)) -> Vec<String> {
         let mut bytes = header()[22..].to_vec(); // Placeable 경계가 없는 표준 WMF.
         let outer_extent = [88i16.to_le_bytes(), 301i16.to_le_bytes()].concat();
         let (width, height) = (149i16, 41i16);
@@ -283,11 +282,7 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         record(0x020B, &[0; 4], &mut bytes);
         record(
             0x020C,
-            &[
-                (height - short).to_le_bytes(),
-                (width - short).to_le_bytes(),
-            ]
-            .concat(),
+            &[extent.1.to_le_bytes(), extent.0.to_le_bytes()].concat(),
             &mut bytes,
         );
         let mut dib = 0x00CC_0020u32.to_le_bytes().to_vec();
@@ -327,7 +322,9 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         let mut result: Vec<String> = ["width", "height", "viewBox"]
             .map(|key| root.attribute(key).unwrap().to_owned())
             .into();
-        if !outer && short == 0 {
+        assert_eq!(bitmap.attribute("width"), Some("149"));
+        assert_eq!(bitmap.attribute("height"), Some("41"));
+        if !outer && (!save || extent == (width, height)) {
             for key in ["width", "height"] {
                 assert_eq!(root.attribute(key), bitmap.attribute(key));
             }
@@ -338,19 +335,27 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         result
     }
     for contract in [false, true] {
-        let inner = frame(false, false, contract, 0);
-        assert_eq!(frame(true, false, contract, 0), inner);
-        let outer = frame(false, true, contract, 0);
-        assert_ne!(outer, inner);
-        assert_eq!(frame(true, true, contract, 0), outer);
-        // 한 칸 작은 창도 비트맵이 채운 창이다. 두 칸부터는 비트맵과 다른 창으로 본다.
-        let inclusive = frame(true, false, contract, 1);
-        assert_eq!(inclusive, frame(false, false, contract, 1));
-        assert_eq!(inclusive[2], "0 0 149 41");
-        assert_ne!(
-            frame(true, false, contract, 2),
-            frame(false, false, contract, 2)
-        );
+        // #11056 창 범위를 화소 수 또는 0부터 센 마지막 화소 번호로 기록한다.
+        for extent in [(149, 41), (148, 41), (149, 40), (148, 40)] {
+            let inner = frame(false, false, contract, extent);
+            if extent == (148, 40) {
+                assert_eq!(inner[2], "0 0 149 41");
+            }
+            assert_eq!(frame(true, false, contract, extent), inner);
+            let outer = frame(false, true, contract, extent);
+            assert_ne!(outer, inner);
+            assert_eq!(frame(true, true, contract, extent), outer);
+        }
+        // 두 화소 넘친 그림은 창을 가득 채운 비트맵으로 간주하지 않는다.
+        for partial in [(147, 41), (149, 39), (147, 39)] {
+            let saved = frame(true, false, contract, partial);
+            let inner = frame(false, false, contract, partial);
+            assert_ne!(saved[..3], inner[..3], "창 범위 {partial:?}");
+            assert_eq!(
+                frame(true, true, contract, partial),
+                frame(false, true, contract, partial)
+            );
+        }
     }
 }
 
