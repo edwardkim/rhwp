@@ -42,6 +42,18 @@ fn page(core: &DocumentCore, number: u32) -> Vec<(BoundingBox, String)> {
     found
 }
 
+/// 같은 줄의 글자를 이어 붙인 (줄 위치, 글) 목록이다.
+fn page_lines(core: &DocumentCore, number: u32) -> Vec<(f64, String)> {
+    let mut found: Vec<(f64, String)> = Vec::new();
+    for (bbox, text) in page(core, number) {
+        match found.last_mut() {
+            Some((y, line)) if (*y - bbox.y).abs() < 0.5 => line.push_str(&text),
+            _ => found.push((bbox.y, text)),
+        }
+    }
+    found
+}
+
 /// 표가 넷째 쪽을 채워 끝 빈 문단의 줄 상자가 남은 자리에 들지 않는다. 한글은 빈 다섯째 쪽을 인쇄한다.
 #[test]
 fn docs_386_blank_line_below_a_full_table_keeps_its_page() {
@@ -109,17 +121,10 @@ fn docs_749_emf_poly_polylines_are_drawn() {
         .find(|bytes| bytes.get(40..44) == Some(b" EMF"))
         .expect("EMF");
     let svg = String::from_utf8(convert_to_standalone_svg(&emf).expect("svg")).unwrap();
-    // 원본 기록의 색: 바탕 띠 #DCDDDD, 아래 선 #000000, 진한 띠 #727171.
-    for color in ["#dcdddd", "#000000", "#727171"] {
+    // 원본 기록의 색: 바탕 띠, 아래 선, 진한 띠.
+    for color in ["rgb(220,221,221)", "rgb(0,0,0)", "rgb(114,113,113)"] {
         let stroke = format!("stroke=\"{color}\"");
-        assert_eq!(
-            svg.to_lowercase()
-                .split("<path ")
-                .filter(|path| path.contains(&stroke))
-                .count(),
-            1,
-            "{color}: {svg}"
-        );
+        assert_eq!(svg.matches(&stroke).count(), 1, "{color}: {svg}");
     }
     assert!(svg.contains("stroke-linecap=\"round\""), "{svg}");
 }
@@ -129,19 +134,19 @@ fn docs_749_emf_poly_polylines_are_drawn() {
 fn docs_593_host_line_after_a_cut_table_opens_the_next_page() {
     let core = open(PLANNING, 173);
     let has = |text: &str| text.contains("수행주체의 독립성 문제");
-    assert!(!page(&core, 45).iter().any(|(_, text)| has(text)));
-    let rows = page(&core, 46);
+    assert!(!page_lines(&core, 45).iter().any(|(_, text)| has(text)));
+    let rows = page_lines(&core, 46);
     let top = |wanted: &dyn Fn(&str) -> bool| {
         let found: Vec<f64> = rows
             .iter()
             .filter(|(_, text)| wanted(text))
-            .map(|(bbox, _)| bbox.y)
+            .map(|(y, _)| *y)
             .collect();
         assert_eq!(found.len(), 1, "{rows:?}");
         found[0]
     };
     let host = top(&has);
-    let next = top(&|text: &str| text.contains("행정부에") || text.contains("수행주체가"));
+    let next = top(&|text: &str| text.contains("수행주체가 행정부에"));
     assert!(host < next, "{host} {next}");
 }
 
