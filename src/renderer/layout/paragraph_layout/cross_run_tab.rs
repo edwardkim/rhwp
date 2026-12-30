@@ -7,10 +7,7 @@ use super::{
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum PendingTab {
     /// 유효한 저장 줄에서 이미 정렬된 다음 블록의 시작점이다.
-    StoredStart {
-        position: f64,
-        fill_type: u8,
-    },
+    StoredStart { position: f64, fill_type: u8 },
     /// `tab_start`는 탭 앞 글이 끝나는 자리다. 탭은 이 자리보다 뒤로 물러나지 않는다.
     Right {
         position: f64,
