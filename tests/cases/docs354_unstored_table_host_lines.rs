@@ -1,8 +1,9 @@
 //! 관계형·고정형 렌더링 회귀. 저장 줄이 없는 문서에서 표만 가진 문단의 줄·앞 간격·바깥 여백이 인쇄본과 같은 자리를 차지하는지 검사한다.
-//! 주석 갱신 2026-12-30 00:00 KST. 글줄 기준선과 글자 원점은 한글 2020 인쇄본에서 읽었고, 속성을 바꾼 대조는 관계 검사다.
+//! 주석 갱신 2026-12-30 16:08 KST. 글줄 기준선과 글자 원점은 한글 2020 인쇄본에서 읽었고, 속성을 바꾼 대조는 관계 검사다.
 //! 측정 2026-12-30, 96 DPI, 색상 경계 보정 전 2px 실루엣(`silhouette_raw_match_percent`), 한글 2020 Print PDF와
 //! 전쪽 대조(Native / fresh WASM):
-//! - `pdf/docs354/theater_safety_rule_analysis-2020.pdf`: PENDING
+//! - `pdf/docs354/theater_safety_rule_analysis-2020.pdf`: 4쪽 100.00% / 100.00%, 7쪽 100.00% / 100.00%, 12쪽 99.74% / 99.74%, 13쪽 100.00% / 100.00%, 14쪽 100.00% / 100.00%, 15쪽 100.00% / 100.00%,
+//!   전체 19쪽(PDF 19쪽), 전쪽 최저 99.74% / 99.74%
 //!
 //! 증거는 `mydocs/pr/assets/docs354/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
@@ -147,8 +148,12 @@ fn docs354_field_end_keeps_a_line_below_the_table() {
 fn docs354_cell_lines_before_and_below_tables_match_the_print() {
     let core = open();
     let at = lines(&core, 12);
+    // 「법」·「제28조」·「제n호」가 세 줄로 나뉜 칸이 인쇄본처럼 세 곳이다.
     let split: Vec<_> = at.iter().filter(|(text, _)| text == "법").collect();
-    assert_eq!(split.len(), 2, "{at:?}");
+    assert_eq!(split.len(), 3, "{at:?}");
+    for ((_, actual), printed) in split.iter().zip([631.9, 707.7, 851.9]) {
+        assert!((actual - printed).abs() <= 2.0, "{actual} {printed}");
+    }
     assert!(at.iter().all(|(text, _)| !text.starts_with("법 제28조")));
     let follower = "- 시설관리 책임자의";
     assert_baselines(&at, &[("6) 법 제25조제9항을", 851.9), (follower, 970.8)]);
