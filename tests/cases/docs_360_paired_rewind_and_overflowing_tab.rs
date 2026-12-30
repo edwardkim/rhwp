@@ -271,3 +271,25 @@ fn docs_279_refilled_rows_keep_their_trailing_blanks() {
         rows[first + 1]
     );
 }
+
+/// 문장 사이에 수식 개체가 놓인 문단은 머리 도형 문단이 아니므로 저장한 줄 경계를 그대로 쓴다.
+#[test]
+fn docs_279_formula_objects_between_words_keep_the_stored_rows() {
+    let core = open("samples/docs875/leave-substitute-staffing.hwp", 208);
+    let tree = page(&core, 73);
+    let rows = lines(body(&tree.root));
+    let first = rows
+        .iter()
+        .position(|(_, line)| line.contains("여성공무원 수에 영향을 주"))
+        .unwrap_or_else(|| panic!("{rows:?}"));
+    assert!(
+        rows[first].1.trim_end().ends_with("영향을 주"),
+        "{:?}",
+        rows[first]
+    );
+    assert!(
+        rows[first + 1].1.starts_with("는 기타 변수들"),
+        "{:?}",
+        rows[first + 1]
+    );
+}
