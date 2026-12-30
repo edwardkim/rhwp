@@ -179,7 +179,9 @@ pub(in crate::renderer::typeset) fn scan_lines(
                     para,
                     li,
                     line_count,
-                    page.body_height,
+                    // 저장 줄은 위에서 현재 흐름에 앵커됐으므로 좌표가 단 구역 안에서 센 값이다.
+                    // 쪽 중간에서 시작한 구역은 남은 본문이 그만큼 짧다.
+                    page.body_height - page.current_zone_y_offset,
                     current_page_vpos_base.unwrap_or(0),
                     dpi,
                 );

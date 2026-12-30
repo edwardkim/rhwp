@@ -919,6 +919,7 @@ pub(crate) fn resolve_styles_with_environment(
                     shape.use_font_space,
                     &style.font_families,
                     &style.font_families_original_glyph_metric_face,
+                    style.metric_face_for_lang(1),
                     style.bold,
                     style.italic,
                 );
@@ -1249,6 +1250,7 @@ fn resolved_space_advance_em(
     use_font_space: bool,
     families: &[String],
     original_glyph_faces: &[Option<String>],
+    latin_metric_face: Option<&str>,
     bold: bool,
     italic: bool,
 ) -> Option<f64> {
@@ -1267,6 +1269,10 @@ fn resolved_space_advance_em(
                     crate::renderer::font_metrics_data::declared_original_glyph_advance_em(
                         face, bold, italic, ' ',
                     )
+                })
+                .or_else(|| {
+                    latin_metric_face
+                        .and_then(crate::renderer::font_metrics_data::legacy_hft_space_advance_em)
                 })
                 .or_else(|| {
                     families
@@ -1483,6 +1489,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         cs.use_font_space,
         &font_families,
         &font_families_original_glyph_metric_face,
+        font_families_metric_face[1].as_deref(),
         cs.bold,
         cs.italic,
     );

@@ -16,6 +16,9 @@ mod system;
 #[path = "font_metric_hci_hollyhock.rs"]
 mod hollyhock;
 
+#[path = "font_metric_legacy_sinmyeong.rs"]
+pub(super) mod sinmyeong;
+
 static ASCII_0: [u16; 95] = [
     400, 500, 400, 660, 660, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 660, 660,
     660, 660, 660, 660, 660, 660, 660, 660, 500, 500, 500, 1000, 500, 660, 1000, 782, 713, 764,
@@ -366,12 +369,15 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
         "HCI Hollyhock" => Some("HCI Hollyhock (HFT)"),
-        _ => None,
+        _ => sinmyeong::metric_face_name(requested),
     }
 }
 
 pub(crate) fn is_metric_face(name: &str) -> bool {
-    METRICS.iter().any(|metric| metric.name == name)
+    METRICS
+        .iter()
+        .chain(&sinmyeong::METRICS)
+        .any(|metric| metric.name == name)
 }
 
 fn owns_regular_bar(face: &str, character: char) -> bool {

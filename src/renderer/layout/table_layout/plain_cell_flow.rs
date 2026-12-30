@@ -230,7 +230,7 @@ impl super::LayoutEngine {
             }
         }
         let mut closed_plain_rows = vec![false; initial_rows.len()];
-        for (start, end) in components {
+        for &(start, end) in &components {
             if initial_rows[start..end].iter().any(|&height| height <= 0.0) {
                 continue;
             }
@@ -307,12 +307,70 @@ impl super::LayoutEngine {
             constraints.sort_by_key(|&(_, span, _)| span);
             constraints
         };
+        // 선언만 푼 행에 모자란 내용을 칸 순서대로 마지막 걸침 행에 더한다.
+        let grow_to_content = |rows: &mut [f64]| {
+            for &(index, height) in requirements {
+                let cell = &table.cells[index];
+                let row = usize::from(cell.row);
+                let end = row + usize::from(cell.row_span);
+                if end > rows.len() {
+                    continue;
+                }
+                let combined = rows[row..end].iter().sum::<f64>()
+                    + super::hwpunit_to_px(1, dpi)
+                        * table.inner_cell_spacing_hu(usize::from(cell.row_span)) as f64;
+                if height > combined {
+                    rows[end - 1] += height - combined;
+                }
+            }
+        };
+        // 내용 제약을 먼저 풀어 요구 없는 행을 0으로 닫으면, 그 여유가
+        // 같은 끝 경계를 공유하는 다음 행으로 옮겨 총높이는 같을 수 있다.
+        // 높이 감소만 성공으로 보면 이미 소비한 병합 잔여를 다시 남긴다.
+        // 전체를 늘리거나 0인 행을 회수하지 않는 기존 배분은 그대로 둔다.
+        let content_solution_reclaims = |content: &[f64], declared: &[f64]| {
+            let content_total = content.iter().sum::<f64>();
+            let declared_total = declared.iter().sum::<f64>();
+            let reclaims_empty_row = content
+                .iter()
+                .zip(declared)
+                .any(|(&height, &declared)| height == 0.0 && declared > 0.0);
+            content_total + 0.5 < declared_total
+                || (reclaims_empty_row && content_total <= declared_total + 1e-6)
+        };
         let mut heights = initial_rows.to_vec();
         if plain_overflow || closed_overflow {
             crate::renderer::height_measurer::solve_rowspan_row_heights(
                 &span_constraints(&|cell| is_plain_reflow(cell) || is_closed_plain(cell)),
                 &mut heights,
             );
+            // 닫힌 구간이 같은 표에 있어도 나머지 병합 구간의 규칙은 아래 갈래와 같다. 구간끼리는
+            // 행을 나누지 않으므로 구간마다 따로 고른다(주파수 분배표 8쪽: 아래 구간이 닫혀
+            // 있어 위 구간의 선언 잔여와 내용 성장분이 끝 행에 겹쳐 6.9px 길어졌다).
+            let mut content_rows = initial_rows.to_vec();
+            if components
+                .iter()
+                .any(|&(start, _)| !closed_plain_rows[start])
+                && crate::renderer::height_measurer::solve_rowspan_row_heights(
+                    &span_constraints(&|cell| {
+                        is_plain_reflow(cell) || is_closed_plain(cell) || is_horizontal(cell)
+                    }),
+                    &mut content_rows,
+                )
+            {
+                let mut declared_rows = heights.clone();
+                grow_to_content(&mut declared_rows);
+                for &(start, end) in &components {
+                    if !closed_plain_rows[start]
+                        && content_solution_reclaims(
+                            &content_rows[start..end],
+                            &declared_rows[start..end],
+                        )
+                    {
+                        heights[start..end].copy_from_slice(&content_rows[start..end]);
+                    }
+                }
+            }
         } else {
             // 엇갈린 병합 칸 사슬에서 선언(예: 282HU)이 이미 정한 앞 행보다 작으면
             // 그 제약은 아무 행도 정하지 못하고, 남은 행은 고르게 나뉜다. 한/글은 칸의
@@ -332,33 +390,8 @@ impl super::LayoutEngine {
                 return None;
             }
             if declared_solved {
-                for &(index, height) in requirements {
-                    let cell = &table.cells[index];
-                    let row = usize::from(cell.row);
-                    let end = row + usize::from(cell.row_span);
-                    if end > declared_rows.len() {
-                        continue;
-                    }
-                    let combined = declared_rows[row..end].iter().sum::<f64>()
-                        + super::hwpunit_to_px(1, dpi)
-                            * table.inner_cell_spacing_hu(usize::from(cell.row_span)) as f64;
-                    if height > combined {
-                        declared_rows[end - 1] += height - combined;
-                    }
-                }
-                let content_total = heights.iter().sum::<f64>();
-                let declared_total = declared_rows.iter().sum::<f64>();
-                // 내용 제약을 먼저 풀어 요구 없는 행을 0으로 닫으면, 그 여유가
-                // 같은 끝 경계를 공유하는 다음 행으로 옮겨 총높이는 같을 수 있다.
-                // 높이 감소만 성공으로 보면 이미 소비한 병합 잔여를 다시 남긴다.
-                // 전체를 늘리거나 0인 행을 회수하지 않는 기존 배분은 그대로 둔다.
-                let reclaims_empty_row = heights
-                    .iter()
-                    .zip(&declared_rows)
-                    .any(|(&height, &declared)| height == 0.0 && declared > 0.0);
-                if content_total + 0.5 >= declared_total
-                    && (!reclaims_empty_row || content_total > declared_total + 1e-6)
-                {
+                grow_to_content(&mut declared_rows);
+                if !content_solution_reclaims(&heights, &declared_rows) {
                     return None;
                 }
             }
