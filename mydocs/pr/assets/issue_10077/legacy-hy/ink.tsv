@@ -1,0 +1,16 @@
+sample	row	glyph	unit_px	width_em	height_em	center_above_baseline_em
+commands	C02	…	12.0	0.76	0.12	0.35
+commands	C03	∩	12.0	0.79	0.91	0.353
+commands	C04	∪	12.0	0.79	0.91	0.348
+commands	C06	…	12.0	0.76	0.12	0.35
+commands	C07	∩	12.0	0.79	0.91	0.353
+commands	C08	∪	12.0	0.79	0.91	0.348
+slots	C02	…	12.0	0.76	0.12	0.35
+slots	C03	∩	12.0	0.79	0.91	0.353
+slots	C04	∪	12.0	0.79	0.91	0.348
+slots	C06	…	12.0	0.76	0.12	0.35
+slots	C07	∩	12.0	0.79	0.91	0.353
+slots	C08	∪	12.0	0.79	0.91	0.348
+slots	C10	…	16.0	0.76	0.12	0.35
+slots	C11	∩	16.0	0.79	0.91	0.353
+slots	C12	∪	16.0	0.79	0.91	0.348
