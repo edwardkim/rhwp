@@ -17,6 +17,8 @@ docs1293/insurance.hwpx	1
 docs360/dietary-education-basic-plan.hwp	2
 # 문서 #462의 바깥 표는 기준과 수정본 모두 본문 아래 8.19px까지 놓인다. 한컴 인쇄본과 마지막 수신인의 하단이 같다. mydocs/verification/docs462/README.md
 docs462/consent.hwp	1
+# 문서 #746의 141쪽(가로) 표는 수정 전후 모두 본문 바닥을 17.64px 넘어 저장 높이대로 놓인다. 한글 2020 인쇄본의 아래 괘선도 같은 자리이고 141쪽은 100.00%다. mydocs/pr/assets/issue_746_outline_flow/
+docs746/smoke-free-sports-facility-study.hwp	1
 # 문서 #767 묶음의 새 견본 셋은 수정 전(d78be20395)과 후가 같은 넘침 한 건씩이다. 한글 2020 인쇄본의 표도 같은 자리에 있다. mydocs/pr/assets/issue_767_saved_row_cut/
 # #630 6쪽 3.23px(Native·fresh WASM 99.96%), #242 13쪽 4.63px(100.00%), #51 6쪽 2.52px(100.00%).
 docs767/emergency-resource-survey-form.hwpx	1
