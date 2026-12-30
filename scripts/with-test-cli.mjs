@@ -243,16 +243,40 @@ export function runReviewNextest(plan, dir, execute, prepare = cargo) {
   if (!sources.length) throw new Error('nextest 실행 파일이 없습니다.');
   const folder = path.join(dir, 'tests');
   fs.mkdirSync(folder);
+  // Keep one independent copy per target and binary ID, never a test result.
+  // Take it into the new command directory so a later invocation cannot replace
+  // a running executable. A failed run never returns its copies to the cache.
+  const cache = path.join(path.dirname(dir), '.review-nextest.noindex');
+  fs.mkdirSync(cache, { recursive: true, mode: 0o700 });
+  if (!fs.lstatSync(cache).isDirectory()) throw new Error(`잘못된 nextest 보관 경로: ${cache}`);
   const pinned = new Map();
+  const copies = new Map();
+  let reused = 0;
   for (const { record, source } of sources) {
     const file = path.join(folder, path.basename(source));
-    copyReviewExecutable(source, file);
-    const identity = binaryIdentity(file);
-    if (fs.statSync(file).nlink !== 1 || digest(file) !== digest(source)) {
-      throw new Error(`nextest 실행 파일 복사 불일치: ${source}`);
+    if (fs.existsSync(file)) throw new Error(`중복 nextest 실행 파일: ${file}`);
+    const key = createHash('sha256').update(JSON.stringify([target, record['binary-id']])).digest('hex');
+    const saved = path.join(cache, key);
+    fs.accessSync(source, fs.constants.X_OK);
+    const expected = digest(source);
+    const previous = fs.lstatSync(saved, { throwIfNoEntry: false });
+    if (previous) {
+      if (!previous.isFile() || previous.nlink !== 1) throw new Error(`잘못된 nextest 보관 파일: ${saved}`);
+      fs.renameSync(saved, file);
     }
+    let identity = previous && binaryIdentity(file);
+    if (previous && digest(file) === expected) {
+      reused++;
+    } else {
+      if (previous) fs.unlinkSync(file);
+      copyReviewExecutable(source, file);
+      identity = binaryIdentity(file);
+      if (digest(file) !== expected) throw new Error(`nextest 실행 파일 복사 불일치: ${source}`);
+    }
+    if (fs.lstatSync(file).nlink !== 1) throw new Error(`독립된 nextest 사본이 아닙니다: ${file}`);
     fs.accessSync(file, fs.constants.X_OK);
     pinned.set(file, identity);
+    copies.set(file, saved);
     record['binary-path'] = file;
   }
   for (const { source, original } of sources) {
@@ -262,12 +286,13 @@ export function runReviewNextest(plan, dir, execute, prepare = cargo) {
   fs.writeFileSync(manifest, JSON.stringify(metadata), { flag: 'wx' });
   pinned.set(workspace, binaryIdentity(workspace));
   pinned.set(manifest, binaryIdentity(manifest));
-  process.stderr.write(`[Review] nextest 실행 파일 ${sources.length}개 고정\n`);
+  process.stderr.write(`[Review] nextest 실행 파일 ${sources.length}개 고정 (동일 사본 ${reused}개)\n`);
   const code = execute([...plan.run, '--cargo-metadata', workspace, '--binaries-metadata', manifest, ...plan.trailing]);
   if (code === 0) {
     for (const [file, identity] of pinned) {
       if (binaryIdentity(file) !== identity) throw new Error(`nextest 검토 사본이 바뀌었습니다: ${file}`);
     }
+    for (const [file, saved] of copies) fs.renameSync(file, saved);
   }
   return code;
 }

@@ -126,6 +126,75 @@ test('the pinned nextest inventory survives replacement of every shared executab
   assert.equal(code, 0);
 });
 
+test('a repeat run checks fresh Cargo bytes and only moves matching executables into the new run', async t => {
+  const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
+  const { folder, args, metadata } = testInventory(t);
+  const plan = reviewNextestPlan(args);
+  const cache = path.join(folder, '.review-nextest.noindex');
+  const seen = [];
+  let builds = 0;
+  const run = status => runReviewNextest(plan, fs.mkdtempSync(path.join(folder, 'run-')), command => {
+    const actual = JSON.parse(fs.readFileSync(command.at(-1)))['rust-binaries'];
+    assert.deepEqual(fs.readdirSync(cache), []);
+    const files = Object.values(actual).map(r => r['binary-path']);
+    for (const [id, record] of Object.entries(actual)) {
+      const file = record['binary-path'];
+      assert.equal(fs.statSync(file).nlink, 1);
+      assert.deepEqual(fs.readFileSync(file), fs.readFileSync(metadata['rust-binaries'][id]['binary-path']));
+    }
+    seen.push(files.map(file => ({ file, ino: fs.statSync(file, { bigint: true }).ino })));
+    return status;
+  }, command => {
+    if (command === plan.workspace) return '{}';
+    builds++;
+    return JSON.stringify(metadata);
+  });
+  assert.equal(run(0), 0);
+  assert.equal(fs.readdirSync(cache).length, 3);
+  // Same path, ID and size, different bytes. Also corrupt one stored copy.
+  fs.writeFileSync(metadata['rust-binaries'].suite0['binary-path'], 'RHWP');
+  const cached = fs.readdirSync(cache).map(name => path.join(cache, name));
+  fs.writeFileSync(cached.find(file => fs.readFileSync(file, 'utf8') === 'rhwp-q'), 'stale!');
+  assert.equal(run(0), 0);
+  assert.equal(seen[0][2].ino, seen[1][2].ino);
+  assert.notEqual(seen[0][2].file, seen[1][2].file);
+  assert.equal(run(100), 100);
+  assert.equal(fs.readdirSync(cache).length, 0);
+  assert.equal(run(0), 0);
+  assert.equal(builds, 4);
+  assert.equal(seen.length, 4);
+});
+
+test('a stored nextest executable cannot alias a shared file or mask a mid-run change', async t => {
+  const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
+  const { folder, args, metadata } = testInventory(t);
+  const cache = path.join(folder, '.review-nextest.noindex');
+  const run = execute => runReviewNextest(reviewNextestPlan(args), fs.mkdtempSync(path.join(folder, 'run-')),
+    execute, () => JSON.stringify(metadata));
+  assert.equal(run(() => 0), 0);
+  assert.throws(() => run(command => {
+    const saved = JSON.parse(fs.readFileSync(command.at(-1)))['rust-binaries'].suite0['binary-path'];
+    fs.writeFileSync(saved, 'changed');
+    return 0;
+  }), /검토 사본이 바뀌었습니다/);
+  assert.equal(fs.readdirSync(cache).length, 0);
+  assert.equal(run(() => 0), 0);
+  const file = path.join(cache, fs.readdirSync(cache)[0]);
+  fs.unlinkSync(file);
+  fs.linkSync(metadata['rust-binaries'].suite0['binary-path'], file);
+  assert.throws(() => run(() => assert.fail('must not run')), /잘못된 nextest 보관 파일/);
+});
+
+test('reject duplicate destination names even on a cache hit', async t => {
+  const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
+  const { folder, args, metadata } = testInventory(t);
+  const run = execute => runReviewNextest(reviewNextestPlan(args), fs.mkdtempSync(path.join(folder, 'run-')),
+    execute, () => JSON.stringify(metadata));
+  assert.equal(run(() => 0), 0);
+  metadata['rust-binaries'].suite1['binary-path'] = metadata['rust-binaries'].suite0['binary-path'];
+  assert.throws(() => run(() => assert.fail('must not run')), /중복 nextest 실행 파일/);
+});
+
 test('rejects an empty, unexpected or changed review test executable set', async t => {
   const { reviewNextestPlan, runReviewNextest } = await import('../with-test-cli.mjs');
   const { folder, args, metadata } = testInventory(t);
