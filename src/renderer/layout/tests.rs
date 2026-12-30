@@ -2347,10 +2347,12 @@ fn task290_inline_left_returns_none() {
             for aligned in [
                 PendingTab::Right {
                     position: 300.0,
+                    tab_start: 0.0,
                     fill_type: fill,
                 },
                 PendingTab::Center {
                     position: 300.0,
+                    tab_start: 0.0,
                     fill_type: fill,
                 },
             ] {
@@ -2426,6 +2428,7 @@ fn task290_inline_center_uses_tabdef() {
         result,
         Some(super::paragraph_layout::PendingTab::Center {
             position: 200.0,
+            tab_start: estimate_text_width("abc", &ts),
             fill_type: 0
         }),
         "CENTER inline → TabDef 기반 위치, fill 없음"
@@ -2449,6 +2452,7 @@ fn task290_no_inline_fallback_to_tabdef() {
         result,
         Some(super::paragraph_layout::PendingTab::Right {
             position: 250.0,
+            tab_start: estimate_text_width("abc", &ts),
             fill_type: 0
         }),
         "inline 없음 → TabDef RIGHT stop 사용, fill 없음"
@@ -2476,6 +2480,7 @@ fn task290_no_inline_fallback_to_tabdef() {
                 pending,
                 PendingTab::Right {
                     position: 300.0,
+                    tab_start: 0.0,
                     fill_type: 3
                 }
             );
@@ -2501,6 +2506,7 @@ fn task290_no_inline_auto_tab_right_fallthrough() {
         result.unwrap(),
         super::paragraph_layout::PendingTab::Right {
             position: 420.0,
+            tab_start: estimate_text_width("abcdef", &ts),
             fill_type: 0
         }
     );
@@ -3529,6 +3535,7 @@ fn source_fragment_tab_record_boundaries_preserve_dynamic_stop() {
         ),
         Some(PendingTab::Right {
             position: 300.0,
+            tab_start: dynamic.line_x_offset,
             fill_type: 0
         }),
     );

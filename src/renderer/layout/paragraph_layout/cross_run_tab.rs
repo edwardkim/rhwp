@@ -11,23 +11,36 @@ pub(crate) enum PendingTab {
         position: f64,
         fill_type: u8,
     },
+    /// `tab_start`는 탭 앞 글이 끝나는 자리다. 탭은 이 자리보다 뒤로 물러나지 않는다.
     Right {
         position: f64,
+        tab_start: f64,
         fill_type: u8,
     },
     Center {
         position: f64,
+        tab_start: f64,
         fill_type: u8,
     },
 }
 
 impl PendingTab {
     /// 측정과 배치는 같은 단 기준 시작을 소비한다. 저장 전진에는 폭을 다시 빼지 않는다.
+    /// 정렬할 글이 정지까지의 폭보다 길면 탭은 나아가지 않고 앞 글에 바로 이어진다
+    /// (문서 #346 5쪽 `○ \t(유사사례) …`, 같은 런 안의 탭과 같은 규칙).
     pub(super) fn block_start(self, block_width: f64) -> f64 {
         match self {
             Self::StoredStart { position, .. } => position,
-            Self::Right { position, .. } => position - block_width,
-            Self::Center { position, .. } => position - block_width / 2.0,
+            Self::Right {
+                position,
+                tab_start,
+                ..
+            } => (position - block_width).max(tab_start),
+            Self::Center {
+                position,
+                tab_start,
+                ..
+            } => (position - block_width / 2.0).max(tab_start),
         }
     }
 
@@ -100,8 +113,9 @@ pub(crate) fn resolve_last_tab_pending(
             _ => return None,
         }
     }
+    let tab_start = style.line_x_offset + estimate_text_width(before, style);
     let (position, kind, fill_type) = find_next_tab_stop(
-        style.line_x_offset + estimate_text_width(before, style),
+        tab_start,
         stops,
         if tab_width > 0.0 { tab_width } else { 48.0 },
         auto_right,
@@ -111,10 +125,12 @@ pub(crate) fn resolve_last_tab_pending(
     match kind {
         1 => Some(PendingTab::Right {
             position,
+            tab_start,
             fill_type,
         }),
         2 => Some(PendingTab::Center {
             position,
+            tab_start,
             fill_type,
         }),
         _ => None,
