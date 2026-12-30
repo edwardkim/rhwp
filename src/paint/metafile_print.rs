@@ -52,11 +52,17 @@ pub(super) fn payload(
     }
     let source = catalogue.source(image.data.as_deref()?)?;
     let tile = device_brush::MONOCHROME_TILE.as_bytes();
-    if source.embedded_wmf_fallback && source.svg.windows(tile.len()).any(|w| w == tile) {
-        return None;
-    }
-    let viewport = crate::renderer::metafile_geometry::svg_viewport(&source.svg)?;
-    let document = roxmltree::Document::parse(std::str::from_utf8(&source.svg).ok()?).ok()?;
+    // 단색 브러시가 든 차트도 펜과 글자는 같은 장치 좌표로 그린다. 타일만 장치 격자로 옮긴다
+    // (문서 이슈 #165 3쪽 차트 테두리).
+    let placed =
+        if source.embedded_wmf_fallback && source.svg.windows(tile.len()).any(|w| w == tile) {
+            Some(device_brush::scaled_tiles(image, bbox, dpi, &source.svg)?.into_bytes())
+        } else {
+            None
+        };
+    let svg = placed.as_deref().unwrap_or(&source.svg);
+    let viewport = crate::renderer::metafile_geometry::svg_viewport(svg)?;
+    let document = roxmltree::Document::parse(std::str::from_utf8(svg).ok()?).ok()?;
     let window = xml::numbers::<8>(document.root_element().attribute("data-rhwp-wmf-window")?)?;
     if (window[2], window[3]) != viewport || window[4..] != [1.0, 1.0, 0.0, 0.0] {
         return None;
@@ -72,13 +78,13 @@ pub(super) fn payload(
         return None;
     }
     let frame = frame::Frame::new(page, origin, bbox, dpi)?;
-    let coverage = fonts.coverage_fingerprint(&requests(&source.svg)?)?;
+    let coverage = fonts.coverage_fingerprint(&requests(svg)?)?;
     let mut hash = blake3::Hasher::new();
     hash.update(b"wmf-2020-source-replay-v1");
     hash.update(&catalogue.fingerprint);
     hash.update(&fonts.fingerprint);
     hash.update(&coverage);
-    hash.update(&source.svg);
+    hash.update(svg);
     hash.update(frame.encode().as_bytes());
     let key = *hash.finalize().as_bytes();
     let cached = fonts.surfaces.lock().ok()?.get(&key);
@@ -87,8 +93,7 @@ pub(super) fn payload(
     } else {
         // ROP 마스크의 작은 조각은 사진 자원이 아니다. 원본 격자로 합성한
         // 결과에는 표식을 남겨 JPEG 전달로 다시 압축하지 않는다.
-        let pictures =
-            masks::flatten_bitmap_masks(&source.svg).unwrap_or_else(|| source.svg.as_ref().clone());
+        let pictures = masks::flatten_bitmap_masks(svg).unwrap_or_else(|| svg.to_vec());
         let pictures = images::prepare(&pictures, frame, viewport, catalogue)?;
         let outlines = text::prepare(&pictures, frame, source.preceding_polygon?, fonts)?;
         let outlines = if source.embedded_wmf_fallback {

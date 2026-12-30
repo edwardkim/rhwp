@@ -97,7 +97,31 @@ pub(crate) fn rasterize(
                 )?);
             }
         }
-        if let Some(marker) = node.attribute(device_coverage::ATTRIBUTE) {
+        let marker = node.attribute(device_coverage::ATTRIBUTE);
+        // 직교하지 않는 얇은 펜도 래스터에서는 한 픽셀보다 가늘어지지 않는다.
+        if node.has_tag_name("path")
+            && marker.is_none()
+            && node.attribute("fill") == Some("none")
+            && node
+                .attribute("stroke")
+                .is_some_and(|stroke| stroke != "none")
+            && !node.ancestors().any(|parent| {
+                parent.has_attribute("transform") || parent.has_attribute(text::ATTRIBUTE)
+            })
+        {
+            let unit = 2.0 / (root_matrix[0] + root_matrix[1]);
+            if unit.is_finite()
+                && unit > 0.0
+                && xml::number(node, "stroke-width").is_some_and(|width| width < unit)
+            {
+                edits.extend(xml::attributes(
+                    source,
+                    node,
+                    &[("stroke-width", unit.to_string())],
+                )?);
+            }
+        }
+        if let Some(marker) = marker {
             let sampled = device_coverage::sampled_path(node, marker, matrix, root_matrix)?;
             edits.push((node.range(), sampled));
         }

@@ -41,6 +41,13 @@ pub(super) fn prepare(data: &[u8], frame: Frame, viewport: (f64, f64)) -> Option
             x(a[0].max(b[0])),
             y(a[1].max(b[1])),
         ];
+        // 장치 격자에서 길이나 넓이가 사라진 획은 피복률로 나눌 상자가 없다. 표시하지 않고 원래
+        // 획으로 두어야 한 점짜리 선 하나가 차트 전체의 재생을 막지 않는다(문서 이슈 #165 3쪽).
+        if (ring && (left >= right || top >= bottom))
+            || (!ring && (left == right) == (top == bottom))
+        {
+            continue;
+        }
         let width =
             frame.layout_dpi() * device_width / crate::renderer::print_picture_pen::DEVICE_DPI;
         let kind = if grids.contains(&node.id()) {
@@ -73,13 +80,19 @@ pub(super) fn sampled_path(
     use std::fmt::Write;
 
     let [left, top, right, bottom, width, ring] = xml::numbers::<6>(marker)?;
-    let (dx, dy) = (width * page[0] / 2.0, width * page[1] / 2.0);
+    // 인쇄본의 0.32px 펜도 래스터에서는 한 픽셀 폭으로 그려진다(문서 이슈 #165 3쪽 차트).
+    let (dx, dy) = (
+        (width * page[0]).max(1.0) / 2.0,
+        (width * page[1]).max(1.0) / 2.0,
+    );
     let (left, right) = (left * page[0] + page[2], right * page[0] + page[2]);
     let (top, bottom) = (top * page[1] + page[3], bottom * page[1] + page[3]);
-    let (outer, inner) = if ring == 1.0 && right - left > 2.0 * dx && bottom - top > 2.0 * dy {
+    let (outer, inner) = if ring == 1.0 && left < right && top < bottom {
+        // 펜 폭보다 좁은 상자는 안쪽이 남지 않는다.
+        let hollow = right - left > 2.0 * dx && bottom - top > 2.0 * dy;
         (
             [left - dx, top - dy, right + dx, bottom + dy],
-            Some([left + dx, top + dy, right - dx, bottom - dy]),
+            hollow.then_some([left + dx, top + dy, right - dx, bottom - dy]),
         )
     } else if ring == 0.0 && left == right && top < bottom {
         ([left - dx, top, right + dx, bottom], None)
@@ -107,7 +120,14 @@ pub(super) fn sampled_path(
     let xs = stops(outer[0], outer[2], inner.map(|i| (i[0], i[2])));
     let ys = stops(outer[1], outer[3], inner.map(|i| (i[1], i[3])));
     let fill = quick_xml::escape::escape(node.attribute("stroke")?);
-    let clip = quick_xml::escape::escape(node.attribute("clip-path").unwrap_or("none"));
+    // 한 픽셀로 넓힌 펜의 바깥 절반을 원본 폭에 맞춘 클립이 다시 자르지 않게 한다.
+    // 중심선이 클립 안에 온전히 들면 잘릴 원본 선분은 없다.
+    let widened = width * page[0] < 1.0 || width * page[1] < 1.0;
+    let clip = node
+        .attribute("clip-path")
+        .filter(|clip| !(widened && clip_contains_center_line(node, clip)))
+        .unwrap_or("none");
+    let clip = quick_xml::escape::escape(clip);
     let id = quick_xml::escape::escape(node.attribute("id")?);
     let mut result = format!("<g id=\"{id}\" clip-path=\"{clip}\" fill=\"{fill}\">");
     for py in ys.windows(2) {
@@ -125,4 +145,46 @@ pub(super) fn sampled_path(
     }
     result.push_str("</g>");
     Some(result)
+}
+
+#[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
+fn clip_contains_center_line(node: roxmltree::Node<'_, '_>, clip: &str) -> bool {
+    let Some([a, b]) =
+        device_stroke::line_points(node).or_else(|| device_stroke::rectangle_corners(node))
+    else {
+        return false;
+    };
+    let Some(id) = clip
+        .strip_prefix("url(#")
+        .and_then(|rest| rest.strip_suffix(')'))
+    else {
+        return false;
+    };
+    let Some(rect) = node
+        .document()
+        .descendants()
+        .find(|item| item.has_tag_name("clipPath") && item.attribute("id") == Some(id))
+        .and_then(|item| {
+            let mut children = item.children().filter(|child| child.is_element());
+            children.next().filter(|_| children.next().is_none())
+        })
+        .filter(|item| item.has_tag_name("rect") && !item.has_attribute("transform"))
+    else {
+        return false;
+    };
+    let (Some(x), Some(y), Some(width), Some(height)) = (
+        xml::number(rect, "x"),
+        xml::number(rect, "y"),
+        xml::number(rect, "width"),
+        xml::number(rect, "height"),
+    ) else {
+        return false;
+    };
+    // 테두리 다각형은 클립의 끝 단위보다 한 단위 바깥에 놓일 수 있다. 펜 폭의 절반까지는
+    // 같은 선으로 본다(클립 3..11059, 다각형 3..11060).
+    let half = xml::number(node, "stroke-width").unwrap_or(0.0) / 2.0;
+    [a, b].iter().all(|point| {
+        (x - half..=x + width + half).contains(&point[0])
+            && (y - half..=y + height + half).contains(&point[1])
+    })
 }
