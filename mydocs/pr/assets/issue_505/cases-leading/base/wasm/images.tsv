@@ -1,0 +1,5 @@
+case	page	type	path	sha256
+orig	3	review	orig-p3-wasm-review.png	f983d4bdf35890432a88bb37036271aa9258ce91482fe999d6974d015896dfc1
+orig	3	overlay	orig-p3-wasm-overlay.png	bcf647afadb3a5a8982d324519b2813d7e1597faea2ee62f962bdb9457e1cd2b
+landscape	3	review	landscape-p3-wasm-review.png	8176a78b6835647f1e2353b412b17096e84abc99069d8976a1d7d433872995e4
+landscape	3	overlay	landscape-p3-wasm-overlay.png	d52d4aca255f4a2477bf6e7fd517147b4397cd1029d7857caf0c895ee21bbfc5
