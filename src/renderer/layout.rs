@@ -18971,7 +18971,7 @@ impl LayoutEngine {
                             y_offset += outer_margin_top_px;
                         }
                     } else if let Some(Control::Table(t)) = para.controls.get(control_index) {
-                        y_offset = self.table_top_below_undrawn_prefix_lines(
+                        let below_prefix_lines = self.table_top_below_undrawn_prefix_lines(
                             paragraphs,
                             composed,
                             para_index,
@@ -18981,6 +18981,10 @@ impl LayoutEngine {
                             &col_area,
                             y_offset,
                         );
+                        // 앞 줄 차이로 내려온 y 는 표 줄의 위끝이다. 첫 줄 표처럼 위 바깥 여백은
+                        // 그 아래에 둔다(문서 #746 304쪽: 두 표 윗변 차이 = 저장 줄 차이 195.6px).
+                        let lowered_to_own_line = below_prefix_lines > y_offset;
+                        y_offset = below_prefix_lines;
                         // [#5729] 직전 TAC 의 저장 seg 로 흐름이 전진해 왔어도, 이
                         // 표의 저장 밴드가 정확히 om_top+선언높이+om_bottom 이면
                         // 표 상단 앞의 om_top 은 그 밴드 몫이다 — 건너뛰면 표가
@@ -19018,6 +19022,7 @@ impl LayoutEngine {
                                 .is_some();
                         if Self::tac_stored_band_is_captioned_outer_box(para, t)
                             || owns_first_line_band
+                            || lowered_to_own_line
                             || owns_text_dominant_line
                             || crate::renderer::para_has_no_stored_line_segs(para)
                         {

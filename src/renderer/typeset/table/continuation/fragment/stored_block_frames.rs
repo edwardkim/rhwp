@@ -290,6 +290,7 @@ impl TypesetEngine {
                 && layout.stored_row_tail_is_shorter_than_line(table, first, left)
             {
                 rows[0] = opened;
+                layout.restore_open_span_frames(table, (first, end), &mut rows, 0);
             }
             StoredBlockPhysicalFrame {
                 start: first,
@@ -387,6 +388,7 @@ impl TypesetEngine {
                     && layout.stored_row_tail_is_shorter_than_line(table, stop - 1, left)
                 {
                     frame.rows[closing] -= left;
+                    layout.restore_open_span_frames(table, (first, end), &mut frame.rows, closing);
                 }
             }
         }
