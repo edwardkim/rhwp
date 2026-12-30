@@ -1755,7 +1755,7 @@ fn word_after_spaces_fits(
     mut width_hwp: i32,
     mut condense_budget: i64,
     condense_min_space: u8,
-    available_hwp: i32,
+    fits: impl Fn(i32, FitWidthHwp, i64) -> bool,
 ) -> bool {
     for token in tokens {
         match token {
@@ -1770,13 +1770,7 @@ fn word_after_spaces_fits(
                     condense_space_budget(to_hwp(*condense_base), condense_min_space);
             }
             BreakToken::Text { base_width, .. } => {
-                return fits_physical_line(
-                    width_hwp,
-                    FitWidthHwp(to_hwp(*base_width)),
-                    condense_budget,
-                    available_hwp,
-                    None,
-                );
+                return fits(width_hwp, FitWidthHwp(to_hwp(*base_width)), condense_budget);
             }
             _ => return false,
         }
@@ -2800,7 +2794,15 @@ fn fill_one_interval(
                         cursor.lw,
                         cursor.line_condense_budget,
                         condense_min_space,
-                        eff_w(cursor.is_first_line),
+                        |current, token, budget| {
+                            fits_physical_line(
+                                current,
+                                token,
+                                budget,
+                                eff_w(cursor.is_first_line),
+                                None,
+                            )
+                        },
                     );
                 if let Some(cut) = overflowing_space_cut(
                     cursor.line_start_idx,
