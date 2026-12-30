@@ -351,7 +351,9 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
         // 이어지는 쪽에서도 같은 문단의 다음 저장 reset 은 물리 쪽 경계다. 첫 조각과
         // 같은 원본·흐름 일치 근거(`stored_body_reset_fragment_matches_current_flow`)로
         // 확인한 다음 reset 만 이 조각의 경계로 쓴다(합성 `cont_reset_F20_L70_N4`: 23줄째와 59줄째 reset).
-        let line_scan_page = st.paragraph_line_scan_page();
+        let mut line_scan_page = st.paragraph_line_scan_page();
+        line_scan_page.counts_lines_on_earlier_page =
+            stored_lines::page_counts_lines_left_earlier(st, paragraphs, para_idx);
         // 앞 조각이 저장 reset 에서 끝났을 때(이 조각 첫 줄이 reset 줄)만 저장 사다리가 쪽
         // 경계로 확인된 것이다. 예산으로 끊긴 조각의 다음 쪽은 원본 쪽 소속이 다르다.
         let continuation_reset_line = (!on_entry_page

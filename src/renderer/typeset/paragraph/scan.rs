@@ -33,6 +33,8 @@ pub(in crate::renderer::typeset) struct LineScanPage {
     pub current_zone_y_offset: f64,
     pub current_bottom_fixed_exclusion: f64,
     pub next_page_stored_body_origin: Option<f64>,
+    /// 이 쪽의 저장 좌표가 앞 쪽에 놓인 줄까지 세어 문단 안 되감김이 쪽 경계가 아니다.
+    pub counts_lines_on_earlier_page: bool,
 }
 
 /// 보정 전 후보와 전체 문단 fit 재확인에 필요한 저장 꼬리 채택 증거.
@@ -167,6 +169,12 @@ pub(in crate::renderer::typeset) fn scan_lines(
                 // 이 좌표로 붙든 줄은 본문 하단 밖에 그려진다(3249937 p3
                 // '바.' +25.1pt). 한글 fresh 도 이 줄을 다음 쪽에 둔다.
                 && !page.vpos_ladder_dirty
+                // 되감김을 넘겨 줄을 더 담는 쪽에서는 되감긴 좌표가 이 쪽의 축이 아니다. 새 쪽
+                // 위에서 센 작은 값이라 바닥을 넘은 줄도 본문 안에 있는 것처럼 보인다.
+                && (!page.counts_lines_on_earlier_page
+                    || para.line_segs[cursor_line..=li]
+                    .windows(2)
+                    .all(|pair| pair[1].vertical_pos >= pair[0].vertical_pos))
                 && saved_line_range_fits_body_tail(
                     para,
                     li,
