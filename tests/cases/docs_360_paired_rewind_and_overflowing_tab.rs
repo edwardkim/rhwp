@@ -157,6 +157,26 @@ fn docs_346_text_wider_than_a_right_tab_starts_after_the_tab() {
     assert!(name[0].x - runs[0].x < 4.0 * runs[0].height, "{name:?}");
 }
 
+/// 탭 뒤의 글이 다음 글자 모양에서 시작해도 탭 앞 글(`○`) 위로 물러나지 않는다.
+#[test]
+fn docs_346_next_run_after_a_right_tab_does_not_cover_the_bullet() {
+    let core = open(WEATHER, 43);
+    let tree = page(&core, 5);
+    let found = pick(&tree.root, |node| {
+        (matches!(node.node_type, RenderNodeType::TextLine(_))
+            && shown(node).contains("(유사사례) 일본레이더"))
+        .then_some(node)
+    });
+    assert_eq!(found.len(), 1);
+    let runs = pick(found[0], |node| {
+        matches!(node.node_type, RenderNodeType::TextRun(_)).then_some(node.bbox)
+    });
+    assert!(runs.len() > 3, "{runs:?}");
+    for pair in runs.windows(2) {
+        assert!(pair[1].x + 0.5 >= pair[0].x + pair[0].width, "{pair:?}");
+    }
+}
+
 /// 안 여백만 선언한 칸도 표 높이가 증명하면 저장 줄 자리까지 늘어나 그림을 모두 담는다.
 #[test]
 fn docs_346_collapsed_picture_row_keeps_its_stored_height() {
