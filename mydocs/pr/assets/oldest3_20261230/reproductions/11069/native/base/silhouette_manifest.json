@@ -1,0 +1,80 @@
+{
+  "key": "nested-table",
+  "mode": "silhouette_only",
+  "run_state": "complete",
+  "requested_pages": [
+    1,
+    2
+  ],
+  "completed_pages": [
+    1,
+    2
+  ],
+  "missing_pages": [],
+  "tsv": "silhouette.tsv",
+  "tsv_sha256": "7f3f7b7648bd3a6d97ec4c96861f9633a73f64ad22d2545146890fe21ad7dd8f",
+  "dpi": null,
+  "radius_px": 2,
+  "inputs": [
+    {
+      "page": 1,
+      "rhwp_png": "rhwp/rhwp_001.png",
+      "rhwp_sha256": "f2aa2ae5445d28e9293b33e6503041f58a1b506441adda6c746318aba42064d9",
+      "pdf_png": "pdf/pdf-001.png",
+      "pdf_sha256": "f1680a0d4f66dc6931f15bd3ab3cbfa57f7f2c9ab4dd2c518a4d8f2d7049925d"
+    },
+    {
+      "page": 2,
+      "rhwp_png": "rhwp/rhwp_002.png",
+      "rhwp_sha256": "323b7fdcba07b2c2bbc7e6cefa715a22f831b11fc2d00a89a879980bb20c70d7",
+      "pdf_png": "pdf/pdf-002.png",
+      "pdf_sha256": "d4667aebde3f4a37388019e20f9a8d121fc6225f62529981ec875367f7c5d3c2"
+    }
+  ],
+  "metrics": [
+    {
+      "page": 1,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 100.0,
+      "silhouette_raw_unmatched_pixels": 0,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 251,
+      "tolerant_content_match_percent": 100.0
+    },
+    {
+      "page": 2,
+      "silhouette_method": "threshold_boundary_color_support_v1",
+      "silhouette_raw_match_percent": 38.37152,
+      "silhouette_raw_unmatched_pixels": 14956,
+      "silhouette_boundary_reconciled_pixels": 0,
+      "silhouette_color_tolerance": 32,
+      "silhouette_content_union_pixels": 24268,
+      "tolerant_content_match_percent": 38.37152
+    }
+  ],
+  "silhouette_method": "threshold_boundary_color_support_v1",
+  "image_decoding": {
+    "alpha_background": "#ffffff",
+    "script_sha256": "319623fb7f2f32c82a006c2170ba580d02f1a93c1d0b910a48d5fa3a0b2ecfa6",
+    "pillow_version": "12.3.0",
+    "pillow_core_sha256": "ee754300d3bda6413b80ddabe3a7ed7b419e1b0468bf2830e2b19fe68f14be42",
+    "zlib_version": "1.3.1.zlib-ng"
+  },
+  "color_tolerance": 32,
+  "pr_review_gate": {
+    "status": "re_review_required",
+    "metric": "silhouette_raw_match_percent",
+    "minimum_silhouette_raw_match_percent": 90.0,
+    "below_threshold_pages": [
+      {
+        "page": 2,
+        "silhouette_raw_match_percent": 38.37152
+      }
+    ],
+    "unavailable_metric_pages": [],
+    "font_mismatch_evidence": null,
+    "document_page_counts": null,
+    "page_count_mismatch": false
+  }
+}
