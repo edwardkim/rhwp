@@ -385,6 +385,8 @@ issue10831/public_data_open_plan.hwp	1
 issue11085/scaled-box-and-unrotated-group.hwp	1
 # #11002 신규 견본 2쪽의 로고 글상자는 본문 하단(1028.0px) 아래 1028.8~1081.4px에 놓인다. 독립 한컴 2020 Print도 같은 상자를 1027.5~1080.3px에 인쇄한다. 수정 전에는 앞 표 위에 겹쳐 그려 검출되지 않았다. 근거: mydocs/pr/assets/issue_10999/.
 issue10999/float-box-after-inline-table-line.hwpx	1
+# 문서 #15(이슈 #11175) 새 표본(290쪽): 한컴 2020 Print와 전쪽 Native 98.10·fresh WASM 98.20 이상. mydocs/pr/assets/issue_11175/
+issue11175/frequency_allocation_table.hwpx	12
 # #8114: 제보의 189×267mm 그림은 기준과 후보 모두 1건이다. 한컴 2024 인쇄와 두 경로에서 전 2쪽 100%. 근거: mydocs/pr/assets/oldest-batch34-20261225/8114/print-proof.json.
 issue8114/8114-new.hwp	1
 # 문서 #835 의 6·12쪽 표는 수정 전후 모두 본문 바닥(1046.9px) 아래 1057.6·1053.4px 까지 놓인다. 한글 2020 인쇄본의 아래 괘선도 1056~1057·1052px 이고 두 쪽은 Native·fresh WASM 99.78% 이상이다. mydocs/pr/assets/issue_835_line_chart/
