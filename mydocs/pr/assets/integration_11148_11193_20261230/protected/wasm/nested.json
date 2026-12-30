@@ -1,0 +1,46 @@
+{
+  "document_id": "c0f945d2f6e0e778",
+  "backend_path": "wasm-canvas2d",
+  "count": 17,
+  "dpi": 96,
+  "compat": "2022",
+  "input": {
+    "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+    "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626"
+  },
+  "pdf": {
+    "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+    "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf"
+  },
+  "matching_font_sets": [
+    "12e7a2ce19993a40"
+  ],
+  "supplied_fonts": 22,
+  "sorted_hash_list_sha256": "2452f7af74c2159548d7c233b3a889ec8b7b91d9ec6f347f04f18d6e9db5c644",
+  "ordered_hash_list_sha256": "3419a05324863d549e1a4ce8c4fcadba0e558b09a81989c9ba76e1e22d3f752b",
+  "font_environment_sha256": "1cf9a2adc202e91b2665956096434a414ad9b146e3b4fadfd8fc06f9874dd489",
+  "base": {
+    "tsv_sha256": "1393b352e05b236475f59ca6b1b2b86bec199b8a4213248b17a3ac205f448291",
+    "minimum": "99.82",
+    "pages": 17,
+    "conditions_sha256": "15f84ce6e9b0376b9fc83fceace4d5f0af2a06b646e3a6232082ae114e9e0675",
+    "rhwp_png_list_sha256": "3c764dc63c43f95d94468d4a486ab42d13504955c03d2699765ab2781f72f33b",
+    "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+  },
+  "grid": {
+    "tsv_sha256": "3f4962630228c74c9d0f35d3cc8a3ca59e626502d03ef8ad651008375539c7f0",
+    "minimum": "99.83",
+    "pages": 17,
+    "conditions_sha256": "15f84ce6e9b0376b9fc83fceace4d5f0af2a06b646e3a6232082ae114e9e0675",
+    "rhwp_png_list_sha256": "23d86187ce55baffccd9df9500935bb73c8a51ceaa230e553a3d479d17c114a9",
+    "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+  },
+  "differences": {
+    "base_below_official": 0,
+    "candidate_below_official": 0,
+    "candidate_below_base": 0,
+    "candidate_above_official": 3,
+    "candidate_below_98": 0,
+    "base_below_98": 0
+  }
+}
