@@ -39,10 +39,15 @@ pub(super) fn geometry(
     {
         return None;
     }
-    let Some((left, top, right, bottom)) = image.crop else {
+    let Some(crop) = image.crop else {
         return Some((clip, clip));
     };
     let (width, height) = image_resolver::image_crop_reference(image)?;
+    let (left, top, right, bottom) =
+        crate::renderer::metafile_geometry::crop_within_normalized_frame(
+            crop,
+            Some((width, height)),
+        );
     if left < 0
         || top < 0
         || right <= left
