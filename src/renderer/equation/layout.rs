@@ -50,6 +50,7 @@ pub(crate) use variable_style::is_styled_variable;
 pub(crate) use variable_style::plain_variable;
 
 pub use super::box_types::{FontGlyphPaint, LayoutBox, LayoutKind};
+pub(super) use source_greek_symbol::LEGACY_FAMILY as LEGACY_GREEK_FAMILY;
 pub(super) fn supports_implicit_legacy(node: &EqNode, allow_newline: bool) -> bool {
     implicit_legacy::supports(node, allow_newline)
 }
@@ -538,11 +539,11 @@ impl EqLayout {
             if self.legacy_hft_metrics && !self.legacy_equation && index > 0 {
                 // Glyph projection changes paint data, not the AST operator's
                 // logical slot or the source-owned contextual spacing.
+                let (left, right) = (source_nodes[index - 1], source_nodes[index]);
                 x += self
-                    .original_group_boundary_gap(source_nodes[index - 1], source_nodes[index])
-                    .unwrap_or_else(|| {
-                        legacy_operator_gap(source_nodes[index - 1], source_nodes[index], fs)
-                    });
+                    .original_gap_after_script(&source_nodes[..index], right)
+                    .or_else(|| self.original_group_boundary_gap(left, right))
+                    .unwrap_or_else(|| legacy_operator_gap(left, right, fs));
             }
             let b = &mut boxes[index];
             b.x = x;
@@ -799,6 +800,11 @@ impl EqLayout {
         }
         if self.uses_modern_hyhwpeq_commands() {
             if let Some(result) = source_font_symbol::layout_command(text, fs, self.dpi) {
+                return result;
+            }
+        }
+        if self.legacy_hft_metrics && self.legacy_math_face && !self.implicit_legacy_font {
+            if let Some(result) = source_greek_symbol::legacy_command(text, fs) {
                 return result;
             }
         }

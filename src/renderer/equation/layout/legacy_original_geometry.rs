@@ -132,6 +132,25 @@ impl EqLayout {
             })
     }
 
+    /// 위첨자 뒤, 또는 명시 공백을 둔 아래첨자 뒤의 여는 괄호는 왼쪽 묶음 여백을 갖지 않는다.
+    /// 한글 2024 Print의 구명정 규정 219쪽 `n_B``(`과 분할 대조본 129쪽 `)^{2/3 } (`이 그렇고,
+    /// 같은 129쪽의 공백 없는 `{ C}_{L } (`은 여백을 유지한다.
+    pub(super) fn original_gap_after_script(
+        &self,
+        before: &[&EqNode],
+        right: &EqNode,
+    ) -> Option<f64> {
+        self.original_group_unit()?;
+        let last = before
+            .iter()
+            .rposition(|node| !matches!(node, EqNode::Space(_)))?;
+        let spaced = last + 1 < before.len();
+        if !starts_round_delimiter(right) || !ends_with_script(before[last], spaced) {
+            return None;
+        }
+        Some(0.0)
+    }
+
     pub(super) fn original_opening_inset(&self, source: &EqNode) -> f64 {
         if starts_round_delimiter(source) {
             self.original_group_unit().map_or(0.0, |unit| unit * 0.5)
@@ -149,6 +168,18 @@ fn starts_round_delimiter(node: &EqNode) -> bool {
         EqNode::Subscript { base, .. }
         | EqNode::Superscript { base, .. }
         | EqNode::SubSup { base, .. } => starts_round_delimiter(base),
+        _ => false,
+    }
+}
+
+fn ends_with_script(node: &EqNode, spaced: bool) -> bool {
+    match node {
+        EqNode::Superscript { .. } | EqNode::SubSup { .. } => true,
+        EqNode::Subscript { .. } => spaced,
+        EqNode::FontStyle { body, .. } | EqNode::Color { body, .. } => {
+            ends_with_script(body, spaced)
+        }
+        EqNode::Row(items) => items.last().is_some_and(|n| ends_with_script(n, spaced)),
         _ => false,
     }
 }

@@ -44,6 +44,7 @@ mod legacy_coordinate_plane;
 mod legacy_glyphs;
 pub(crate) mod legacy_hwpeq;
 mod legacy_symbol_ink;
+mod legacy_vertical_frame;
 mod logical_font_frame;
 pub mod parser;
 pub(crate) mod produced_frame;
@@ -630,14 +631,24 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
-    // 줄이 저장 선언 상자를 그대로 쓰는 옛 분수식은 표시도 그 폭을 채운다.
+    let declared_width = super::hwpunit_to_px(equation.common.width as i32, dpi);
     if equation.retains_legacy_source_frame()
-        && flow_metrics_hwp(equation) == declared_flow_metrics(equation)
+        && !legacy_coordinate_plane::exceeds_declared_width(&result, declared_width)
     {
-        legacy_coordinate_plane::project_fractions(
+        // 원본 저장 상자를 가진 옛 수식은 첨자·분수·괄호가 있어도 식 전체의 전진을
+        // 선언 폭에 맞춘다. 단일 글줄은 layout 이 이미 같은 폭으로 투영했다.
+        if document_script::starts_with_font_switch(&equation.script) {
+            legacy_coordinate_plane::reserve_leading_font_switch(&mut result);
+        }
+        legacy_coordinate_plane::project_implicit_rows(&mut result, declared_width);
+        // 첨자 없는 단일 글줄·분수는 이미 자기 논리 프레임에 놓였다. 확인하지 않은 구조는
+        // 아래의 선언 기준선 배치를 그대로 쓴다.
+        if legacy_vertical_frame::place(
             &mut result,
-            super::hwpunit_to_px(equation.common.width as i32, dpi),
-        );
+            super::hwpunit_to_px(equation.common.height as i32, dpi),
+        ) {
+            return result;
+        }
     }
     let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
     if ((declared_frame::retains_unpositioned_host_frame(equation)

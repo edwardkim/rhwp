@@ -128,6 +128,46 @@ fn greek(ch: char, fs: f64, dpi: f64) -> Option<LayoutBox> {
     })
 }
 
+/// 원본 HFT에 없는 그리스 문자는 한글 2020 Print가 정체 Batang으로 그린다.
+/// 전진은 같은 face의 UPM 1024 hmtx다.
+pub(in crate::renderer::equation) const LEGACY_FAMILY: &str =
+    "Batang, 바탕, Haansoft Batang, 한컴바탕, serif";
+
+pub(super) fn legacy_command(text: &str, fs: f64) -> Option<LayoutBox> {
+    let mut chars = text.chars();
+    let ch = chars.next()?;
+    if chars.next().is_some() {
+        return None;
+    }
+    const LOWER: [u16; 25] = [
+        557, 670, 575, 555, 497, 448, 638, 725, 408, 576, 640, 555, 560, 448, 555, 579, 535, 512,
+        555, 539, 498, 677, 641, 707, 640,
+    ];
+    const UPPER: [u16; 25] = [
+        768, 670, 625, 674, 683, 640, 768, 725, 384, 768, 768, 934, 768, 617, 725, 717, 624, 0,
+        800, 733, 683, 754, 700, 759, 734,
+    ];
+    let units = match ch {
+        'α'..='ω' => LOWER[ch as usize - 'α' as usize],
+        'Α'..='Ω' => UPPER[ch as usize - 'Α' as usize],
+        _ => return None,
+    };
+    Some(LayoutBox {
+        font_size: fs,
+        x: 0.0,
+        y: 0.0,
+        width: f64::from(units) / 1024.0 * fs,
+        height: fs,
+        baseline: fs * 0.8,
+        kind: LayoutKind::FontGlyph {
+            text: ch.to_string(),
+            font_family: LEGACY_FAMILY,
+            outline: None,
+            paint: None,
+        },
+    })
+}
+
 fn fallback(ch: char, fs: f64, dpi: f64) -> Option<LayoutBox> {
     // 독립 Print와 설치 Haansoft Batang의 UPM 1024 hmtx를 대조했다.
     let units = match ch {

@@ -1,5 +1,6 @@
 //! 실제 과거 분할 저장본과 독립 한컴2024 Print의130쪽 기호 슬롯 계약.
 //! 원문 △/U+2024는 보존하고 그리는 글리프만 수식 기호로 투영한다.
+//! 주석 갱신 2026-12-31 KST: 저장 폭 투영(#695)에 맞춰 전진 허용 오차를 독립 Print 원점 간격으로 바꿨다.
 //! 두 Type3 기호의 독립 /Widths=1000/1000em; 페이지 절대 px 고정은 아니다.
 use rhwp::renderer::{
     equation::{
@@ -94,12 +95,15 @@ fn literal_symbols_use_independent_full_em_slots_in_final_paint() {
     let glyphs = literal_run(&eq.layout_box).expect("실제 paint가 읽는 수식 글꼴의 기호 슬롯");
     assert_eq!(glyphs.glyphs, "△․");
     assert_eq!(glyphs.positions.len(), 2);
+    // 식 전체를 저장 폭에 맞추므로 전진은 정확한 1em이 아니다. 독립 Print130쪽의 두 기호
+    // 원점 239.07·251.06px 간격 11.99px(글자 12px)과 비교한다.
+    let advance = (glyphs.positions[1] - glyphs.positions[0]) / eq.font_size;
     assert!(
-        (glyphs.positions[1] - glyphs.positions[0] - eq.font_size).abs() < 1e-6,
-        "독립 Type3의 첫 기호1em 전진폭"
+        (advance - 11.99 / 12.0).abs() < 0.02,
+        "독립 Type3의 첫 기호1em 전진폭: {advance}"
     );
     assert!(
-        (glyphs.width - 2.0 * eq.font_size).abs() < 1e-6,
+        (glyphs.width / eq.font_size - 2.0).abs() < 0.04,
         "독립 Type3의 두 기호2em 슬롯"
     );
     let painted = eq
