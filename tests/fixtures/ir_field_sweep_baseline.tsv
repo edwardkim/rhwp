@@ -217,6 +217,14 @@ hwp5rb	issue11085/ole-in-group.hwp	sections[].paragraphs[].controls[].raw_pictur
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	9
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/nested-bracket-fraction.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/nested-bracket-fraction.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/split-merged-row-block.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/split-merged-row-block.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
