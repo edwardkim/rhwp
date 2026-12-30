@@ -37,13 +37,13 @@ hwp5rb	basic/issue2007_nested_cell_pagination_42065.hwp	sections[].paragraphs[].
 hwp5rb	basic/request.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	basic/treatise sample.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	5
 hwp5rb	biz_plan.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	6
+hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	byeolpyo1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	25
 hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	142
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.len	1
-hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
-hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38
