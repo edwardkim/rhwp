@@ -517,6 +517,60 @@ impl DocumentCore {
         parsed_paras
     }
 
+    /// HTML 파서는 대상 칸을 확인하기 전에 문서 공통 서식을 뒤에 추가한다.
+    /// 검증에 실패하면 새로 등록한 서식만 취소하고 기존 참조와 저장 상태를 유지한다.
+    fn paste_cell_html(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        path: &[(usize, usize, usize)],
+        caret: CellCaret,
+        html: &str,
+        insert: impl FnOnce(&mut Self, &[Paragraph]) -> Result<String, HwpError>,
+    ) -> Result<String, HwpError> {
+        let info = &self.document.doc_info;
+        let fonts: Vec<_> = info.font_faces.iter().map(Vec::len).collect();
+        let chars = info.char_shapes.len();
+        let paras = info.para_shapes.len();
+        let borders = info.border_fills.len();
+        let dirty = info.raw_stream_dirty;
+        let parsed = self.parse_html_for_cell(html);
+        let result = (|| {
+            if let ([(control, cell, paragraph)], CellCaret::Text(0) | CellCaret::Logical(0)) =
+                (path, caret)
+            {
+                if let Some(done) = self.try_paste_html_cell_block(
+                    section_idx,
+                    parent_para_idx,
+                    *control,
+                    *cell,
+                    *paragraph,
+                    &parsed,
+                )? {
+                    return Ok(Some(done));
+                }
+            }
+            let paragraphs = Self::normalize_html_paragraphs_for_cell_paste(parsed);
+            if paragraphs.is_empty() {
+                return Ok(None);
+            }
+            insert(self, &paragraphs).map(Some)
+        })();
+        if let Ok(Some(done)) = result {
+            return Ok(done);
+        }
+        let info = &mut self.document.doc_info;
+        for (slot, size) in info.font_faces.iter_mut().zip(fonts) {
+            slot.truncate(size);
+        }
+        info.char_shapes.truncate(chars);
+        info.para_shapes.truncate(paras);
+        info.border_fills.truncate(borders);
+        info.raw_stream_dirty = dirty;
+        self.rebuild_resolved_styles();
+        result.map(|_| r#"{"ok":false,"error":"empty html"}"#.to_string())
+    }
+
     /// HTML 문자열을 파싱하여 셀 내부 캐럿 위치에 삽입한다. 셀 캐럿 `char_offset` 은 글자 위치다.
     pub fn paste_html_in_cell_native(
         &mut self,
@@ -528,77 +582,73 @@ impl DocumentCore {
         char_offset: usize,
         html: &str,
     ) -> Result<String, HwpError> {
-        let parsed = self.parse_html_for_cell(html);
-        if char_offset == 0 {
-            if let Some(result) = self.try_paste_html_cell_block(
-                section_idx,
-                parent_para_idx,
-                control_idx,
-                cell_idx,
-                cell_para_idx,
-                &parsed,
-            )? {
-                return Ok(result);
-            }
-        }
-        let parsed_paras = Self::normalize_html_paragraphs_for_cell_paste(parsed);
-        if parsed_paras.is_empty() {
-            return Ok("{\"ok\":false,\"error\":\"empty html\"}".to_string());
-        }
-
-        let (last_para_idx, merge_point) = {
-            let section =
-                self.document.sections.get_mut(section_idx).ok_or_else(|| {
-                    HwpError::RenderError(format!("구역 {} 범위 초과", section_idx))
-                })?;
-            section.raw_stream = None;
-            let para = section.paragraphs.get_mut(parent_para_idx).ok_or_else(|| {
-                HwpError::RenderError(format!("문단 {} 범위 초과", parent_para_idx))
-            })?;
-            let control = para.controls.get_mut(control_idx).ok_or_else(|| {
-                HwpError::RenderError(format!("컨트롤 {} 범위 초과", control_idx))
-            })?;
-            let table = match control {
-                Control::Table(t) => t,
-                _ => return Err(HwpError::RenderError("표가 아님".to_string())),
-            };
-            let cell_paras = &mut table
-                .cells
-                .get_mut(cell_idx)
-                .ok_or_else(|| HwpError::RenderError(format!("셀 {} 범위 초과", cell_idx)))?
-                .paragraphs;
-            Self::paste_paragraphs_into_cell_paragraphs(
-                cell_paras,
-                cell_para_idx,
-                CellCaret::Text(char_offset),
-                &parsed_paras,
-            )?
-        };
-
-        for i in cell_para_idx..=last_para_idx {
-            self.reflow_cell_paragraph(section_idx, parent_para_idx, control_idx, cell_idx, i);
-        }
-        self.recalculate_cell_paragraph_vpos_native(
+        self.paste_cell_html(
             section_idx,
             parent_para_idx,
-            control_idx,
-            cell_idx,
-            cell_para_idx,
-            None,
-        );
-        self.reflow_html_cell_host(section_idx, parent_para_idx, control_idx);
-        self.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
-        self.mark_section_dirty(section_idx);
-        self.paginate_if_needed();
+            &[(control_idx, cell_idx, cell_para_idx)],
+            CellCaret::Text(char_offset),
+            html,
+            |core, parsed_paras| {
+                let (last_para_idx, merge_point) = {
+                    let section = core.document.sections.get_mut(section_idx).ok_or_else(|| {
+                        HwpError::RenderError(format!("구역 {} 범위 초과", section_idx))
+                    })?;
+                    let para = section.paragraphs.get_mut(parent_para_idx).ok_or_else(|| {
+                        HwpError::RenderError(format!("문단 {} 범위 초과", parent_para_idx))
+                    })?;
+                    let control = para.controls.get_mut(control_idx).ok_or_else(|| {
+                        HwpError::RenderError(format!("컨트롤 {} 범위 초과", control_idx))
+                    })?;
+                    let table = match control {
+                        Control::Table(t) => t,
+                        _ => return Err(HwpError::RenderError("표가 아님".to_string())),
+                    };
+                    let cell_paras = &mut table
+                        .cells
+                        .get_mut(cell_idx)
+                        .ok_or_else(|| HwpError::RenderError(format!("셀 {} 범위 초과", cell_idx)))?
+                        .paragraphs;
+                    Self::paste_paragraphs_into_cell_paragraphs(
+                        cell_paras,
+                        cell_para_idx,
+                        CellCaret::Text(char_offset),
+                        parsed_paras,
+                    )?
+                };
 
-        self.event_log.push(DocumentEvent::HtmlImported {
-            section: section_idx,
-            para: parent_para_idx,
-        });
-        Ok(format!(
-            "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
-            last_para_idx, merge_point
-        ))
+                core.document.sections[section_idx].raw_stream = None;
+                for i in cell_para_idx..=last_para_idx {
+                    core.reflow_cell_paragraph(
+                        section_idx,
+                        parent_para_idx,
+                        control_idx,
+                        cell_idx,
+                        i,
+                    );
+                }
+                core.recalculate_cell_paragraph_vpos_native(
+                    section_idx,
+                    parent_para_idx,
+                    control_idx,
+                    cell_idx,
+                    cell_para_idx,
+                    None,
+                );
+                core.reflow_html_cell_host(section_idx, parent_para_idx, control_idx);
+                core.mark_cell_control_dirty(section_idx, parent_para_idx, control_idx);
+                core.mark_section_dirty(section_idx);
+                core.paginate_if_needed();
+
+                core.event_log.push(DocumentEvent::HtmlImported {
+                    section: section_idx,
+                    para: parent_para_idx,
+                });
+                Ok(format!(
+                    "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
+                    last_para_idx, merge_point
+                ))
+            },
+        )
     }
 
     /// HTML 문자열을 파싱하여 cellPath가 가리키는 중첩 표 셀에 삽입한다.
@@ -650,49 +700,38 @@ impl DocumentCore {
             return Err(HwpError::RenderError("경로가 비어있습니다".to_string()));
         }
 
-        let parsed = self.parse_html_for_cell(html);
-        if let ([(control, cell, paragraph)], CellCaret::Text(0) | CellCaret::Logical(0)) =
-            (path, caret)
-        {
-            if let Some(result) = self.try_paste_html_cell_block(
-                section_idx,
-                parent_para_idx,
-                *control,
-                *cell,
-                *paragraph,
-                &parsed,
-            )? {
-                return Ok(result);
-            }
-        }
-        let parsed_paras = Self::normalize_html_paragraphs_for_cell_paste(parsed);
-        if parsed_paras.is_empty() {
-            return Ok("{\"ok\":false,\"error\":\"empty html\"}".to_string());
-        }
+        self.paste_cell_html(
+            section_idx,
+            parent_para_idx,
+            path,
+            caret,
+            html,
+            |core, parsed_paras| {
+                let cell_para_idx = path[path.len() - 1].2;
+                let (last_para_idx, merge_point) = {
+                    let cell_paras =
+                        core.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
+                    Self::paste_paragraphs_into_cell_paragraphs(
+                        cell_paras,
+                        cell_para_idx,
+                        caret,
+                        parsed_paras,
+                    )?
+                };
 
-        let cell_para_idx = path[path.len() - 1].2;
-        let (last_para_idx, merge_point) = {
-            let cell_paras =
-                self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
-            Self::paste_paragraphs_into_cell_paragraphs(
-                cell_paras,
-                cell_para_idx,
-                caret,
-                &parsed_paras,
-            )?
-        };
+                core.finish_cell_paste(section_idx, parent_para_idx, path, last_para_idx);
+                core.document.sections[section_idx].raw_stream = None;
 
-        self.finish_cell_paste(section_idx, parent_para_idx, path, last_para_idx);
-        self.document.sections[section_idx].raw_stream = None;
-
-        self.event_log.push(DocumentEvent::HtmlImported {
-            section: section_idx,
-            para: parent_para_idx,
-        });
-        Ok(format!(
-            "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
-            last_para_idx, merge_point
-        ))
+                core.event_log.push(DocumentEvent::HtmlImported {
+                    section: section_idx,
+                    para: parent_para_idx,
+                });
+                Ok(format!(
+                    "{{\"ok\":true,\"cellParaIdx\":{},\"charOffset\":{}}}",
+                    last_para_idx, merge_point
+                ))
+            },
+        )
     }
 
     /// `path` 의 칸 문단부터 `last_para_idx` 까지 새로 들어온 뒤 줄과 쪽을 다시 나눈다.

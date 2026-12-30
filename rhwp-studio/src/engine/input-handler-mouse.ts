@@ -16,6 +16,7 @@ import { computeLineEndpointRecord } from './object-drag-record';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { cacheTableCellBboxes, ensureTableCellBboxCache } from './table-bbox-cache';
 import { isNestedCellDescendantOfControl } from './picture-hit-policy';
+import { MIN_SIZE_HWP } from './picture-resize';
 import { shouldStartPersistentTableResize } from './table-resize-updates';
 import {
   isDropInsideView,
@@ -696,6 +697,9 @@ export function onClick(this: any, e: MouseEvent): void {
               // 각 개체의 원래 크기/위치/bbox 저장
               const multiResizeRefs: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[] = [];
               let hasSizeProtected = false;
+              // #10851 합산 상자에 들어간 모든 개체를 함께 조절할 수 있어야 한다.
+              let imageCorners = refs.length > 1 && ['nw', 'ne', 'sw', 'se'].includes(dir);
+              let imageScaleFloor = 0;
               for (const r of refs) {
                 try {
                   const p = this.getObjectProperties(r);
@@ -704,7 +708,17 @@ export function onClick(this: any, e: MouseEvent): void {
                     continue;
                   }
                   const bb = this.findPictureBbox(r);
-                  if (!p.treatAsChar && bb) multiResizeRefs.push({ ...r, origWidth: p.width, origHeight: p.height, origHorzOffset: p.horzOffset, origVertOffset: p.vertOffset, bboxX: bb.x, bboxY: bb.y });
+                  if (p.treatAsChar || !bb) continue;
+                  multiResizeRefs.push({ ...r, origWidth: p.width, origHeight: p.height, origHorzOffset: p.horzOffset, origVertOffset: p.vertOffset, bboxX: bb.x, bboxY: bb.y });
+                  if (r.type !== 'image' || r.headerFooter || r.noteRef || r.cellPath?.length || r.cellIdx != null ||
+                      bb.pageIndex !== bboxPage || (p.rotationAngle ?? 0) !== 0 || !(p.width > 0 && p.height > 0)) {
+                    imageCorners = false;
+                  } else {
+                    // 기존 하한보다 얇은 그림은 단일 선택과 같이 긴 변을 기준으로 제한한다.
+                    const short = Math.min(p.width, p.height);
+                    const limit = short < MIN_SIZE_HWP ? Math.max(p.width, p.height) : short;
+                    imageScaleFloor = Math.max(imageScaleFloor, Math.min(1, MIN_SIZE_HWP / limit));
+                  }
                 } catch { /* skip */ }
               }
               if (hasSizeProtected) return;
@@ -720,6 +734,8 @@ export function onClick(this: any, e: MouseEvent): void {
                   pageIndex: bboxPage,
                   bbox: { x: minX, y: minY, w: combinedW, h: combinedH },
                   multiRefs: multiResizeRefs,
+                  imageGroupMinScale: imageCorners && multiResizeRefs.length === refs.length
+                    ? imageScaleFloor : undefined,
                 };
                 document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
                 return;

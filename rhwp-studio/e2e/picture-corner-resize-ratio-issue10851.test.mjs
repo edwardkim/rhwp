@@ -130,4 +130,125 @@ await runTest('그림 모서리 조절점의 비율 유지 (#10851)', async ({ p
   await page.evaluate(() => window.__inputHandler.handleUndo());
   const undone = await props();
   assert(JSON.stringify(undone) === JSON.stringify(u.before), `끌기 전으로 복원: ${JSON.stringify(undone)}`);
+
+  await createNewDocument(page);
+  const images = await page.evaluate(async ({ W, H }) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 400;
+    canvas.height = 200;
+    canvas.getContext('2d').fillRect(0, 0, 400, 200);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    for (let i = 0; i < 2; i++) window.__wasm.insertPicture(0, 0, 0, '[]', bytes, W, H, 400, 200, 'png');
+    return window.__wasm.getPageControlLayout(0).controls.filter(c => c.type === 'image')
+      .map(c => [0, c.paraIdx, c.controlIdx]);
+  }, { W, H });
+  assert(images.length === 2, '새 문서에 그림 두 장 삽입');
+
+  const frame = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  const pair = () => page.evaluate(refs => refs.map(ref => {
+    const p = window.__wasm.getPictureProperties(...ref);
+    return [p.width, p.height, p.horzOffset, p.vertOffset];
+  }), images);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const dragPair = async (dir, moves, second = [W, H, X + W, Y]) => {
+    const points = await page.evaluate(({ images, dims }) => {
+      const ih = window.__inputHandler;
+      ih.cursor.exitPictureObjectSelection();
+      ih.renderPictureObjectSelection();
+      const sc = ih.container.querySelector('#scroll-content');
+      const rect = sc.getBoundingClientRect(), zoom = ih.viewportManager.getZoom();
+      const left = rect.left + ih.virtualScroll.getPageLeftResolved(0, sc.clientWidth);
+      const top = rect.top + ih.virtualScroll.getPageOffset(0);
+      const points = images.map((ref, i) => {
+        const [width, height, horzOffset, vertOffset] = dims[i];
+        window.__wasm.setPictureProperties(...ref, {
+          width, height, horzOffset, vertOffset, treatAsChar: false,
+          textWrap: 'InFrontOfText', horzRelTo: 'Paper', vertRelTo: 'Paper',
+        });
+        return [left + (horzOffset + width / 2) * zoom / 75, top + (vertOffset + height / 2) * zoom / 75];
+      });
+      window.__eventBus.emit('document-changed');
+      return points;
+    }, { images, dims: [[W, H, X, Y], second] });
+    await frame();
+    await page.mouse.click(...points[0]);
+    await page.keyboard.down('Shift');
+    await page.mouse.click(...points[1]);
+    await page.keyboard.up('Shift');
+    await frame();
+    const h = await page.evaluate(dir => {
+      const ih = window.__inputHandler;
+      if (ih.cursor.getSelectedPictureRefs().length !== 2) throw new Error('그림 두 장이 선택되지 않음');
+      const handle = ih.pictureObjectRenderer.handles.find(h => h.dir === dir);
+      const rect = ih.container.querySelector('#scroll-content').getBoundingClientRect();
+      return { x: Math.round(rect.left + handle.cx), y: Math.round(rect.top + handle.cy), zoom: ih.viewportManager.getZoom() };
+    }, dir);
+    const before = await pair();
+    await page.mouse.move(h.x, h.y);
+    await page.mouse.down();
+    for (const [dx, dy] of moves) {
+      await page.mouse.move(h.x + dx * h.zoom, h.y + dy * h.zoom);
+      await frame();
+    }
+    const live = await pair();
+    await page.mouse.up();
+    await frame();
+    const after = await pair();
+    assert(same(live, after), dir + ' 미리보기와 확정 좌표·크기 일치');
+    return { before, after };
+  };
+  const step = async method => {
+    await page.evaluate(method => window.__inputHandler[method](), method);
+    await frame();
+    return pair();
+  };
+
+  for (const dir of ['se', 'ne', 'sw', 'nw']) {
+    setTestCase('두 그림 모서리 ' + dir);
+    const { before, after } = await dragPair(dir, [[dir.includes('e') ? -240 : 240, 0]]);
+    // 합산 480×120px의 대각선에 240×120px를 투영한 배율은 9/17이다.
+    assert(after.every(([w, h]) => w === 9529 && h === 4765), '공통 배율과 개별 비율 유지 ' + JSON.stringify(after));
+    const [[w, h, left, top], [, , right, y]] = after;
+    assert(near(right - left, w, 1) && y === top, '서로 닿은 그림의 상대 위치 유지');
+    assert((dir.includes('e') ? left === X : near(right + w, X + 2 * W, 1))
+      && (dir.includes('s') ? top === Y : near(top + h, Y + H, 1)), '맞은편 꼭짓점 고정');
+    if (dir !== 'se') continue;
+    assert(same(await step('handleUndo'), before), '한 번의 실행 취소로 두 그림 복원');
+    assert(same(await step('handleRedo'), after), '한 번의 재실행으로 두 그림 복원');
+    const reopened = await page.evaluate(async refs => {
+      const { WasmBridge } = await import('/src/core/wasm-bridge.ts');
+      return ['hwp', 'hwpx'].map(format => {
+        const saved = format === 'hwp' ? window.__wasm.exportHwp() : window.__wasm.exportHwpx();
+        const opened = new WasmBridge();
+        try {
+          opened.loadDocument(saved, 'pair.' + format);
+          return refs.map(ref => {
+            const p = opened.getPictureProperties(...ref);
+            return [p.width, p.height, p.horzOffset, p.vertOffset];
+          });
+        } finally { opened.releaseDocument(); }
+      });
+    }, images);
+    assert(reopened.every(saved => same(saved, after)), 'HWP와 HWPX 재열기에서 두 그림의 좌표·크기 유지');
+  }
+
+  setTestCase('같은 끝점까지의 경로와 무관하게 원본 좌표에서 조절');
+  const offset = [W, H, X + W, Y + 3000];
+  const direct = await dragPair('se', [[-240, 0]], offset);
+  const detour = await dragPair('se', [[-240, -40], [-240, 0]], offset);
+  assert(same(direct.after, detour.after) && direct.after[1][3] === 16650,
+    '다른 높이에 놓인 두 그림의 위치가 경로에 무관함 ' + JSON.stringify([direct.after, detour.after]));
+
+  setTestCase('서로 다른 비율과 간격, 개별 하한 및 맞은편 통과');
+  const mixed = [9000, 6000, 35250, 18000];
+  const spaced = await dragPair('se', [[-130, -40]], mixed);
+  assert(same(spaced.after, [[12000, 6000, X, Y], [6000, 4000, 28500, 17000]]), '두 그림의 크기와 사이 간격을 2/3로 조절');
+  const origin = await dragPair('se', [[-390, -120]], mixed);
+  assert(origin.after[0][0] === 849 && origin.after[1][1] === 283 && origin.after[0][2] === X, '가장 작은 변의 하한을 공통 배율에 적용');
+  const beyond = await dragPair('se', [[-484, -122]]);
+  assert(same(beyond.after, [[566, 283, X - 1132, Y - 283], [566, 283, X - 566, Y - 283]]),
+    '맞은편을 조금 넘긴 경우에도 최소 크기와 방향 유지');
+  const edge = await dragPair('e', [[-240, 0]]);
+  assert(edge.after.every(([w, h]) => w === 9000 && h === H), '여러 그림도 가운데 손잡이는 한 축만 조절');
 });

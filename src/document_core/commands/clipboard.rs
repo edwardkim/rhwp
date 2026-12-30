@@ -1529,11 +1529,13 @@ impl DocumentCore {
         for i in 0..clip_char_shapes.len() {
             let cs = &clip_char_shapes[i];
 
-            // UTF-16 위치를 char 인덱스로 변환
-            let start_char_idx = clip_char_offsets
+            // #11141. 마지막 글자 뒤의 문단 끝 모양은 붙여 넣을 글자에 걸리지 않는다.
+            let Some(start_char_idx) = clip_char_offsets
                 .iter()
                 .position(|&off| off >= cs.start_pos)
-                .unwrap_or(0);
+            else {
+                continue;
+            };
 
             let end_char_idx = if i + 1 < clip_char_shapes.len() {
                 clip_char_offsets

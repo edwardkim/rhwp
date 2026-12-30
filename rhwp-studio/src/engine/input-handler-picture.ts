@@ -5,7 +5,7 @@ import { t } from '../i18n/index.ts';
 import { ResizeObjectCommand } from './command';
 import type { ObjectResizeTarget } from './command';
 import { PictureResizeJournal } from './picture-resize-journal';
-import { computeArrowResize, MIN_SIZE_HWP, type ArrowKey } from './picture-resize';
+import { computeArrowResize, multiResizeScales, MIN_SIZE_HWP, type ArrowKey } from './picture-resize';
 import { computeRotationRecord } from './object-drag-record';
 import {
   exactSelectedControlLayoutPages,
@@ -756,7 +756,7 @@ function calcResizedBboxRotated(
     // 저장할 때 축마다 걸리는 하한(MIN_SIZE_HWP)이 비율을 깨지 않도록 배율에서 먼저 막는다.
     // 짧은 변이 처음부터 하한보다 얇은 구분선 같은 그림은 긴 변을 기준으로 막아 계속 줄일 수 있게 한다.
     const floor = MIN_SIZE_HWP / PX_TO_HWP;
-    const minScale = Math.min(floor / (Math.min(w0, h0) < floor ? Math.max(w0, h0) : Math.min(w0, h0)), 1);
+    const minScale = state.imageGroupMinScale ?? Math.min(floor / (Math.min(w0, h0) < floor ? Math.max(w0, h0) : Math.min(w0, h0)), 1);
     // 맞은편을 넘겼다면 최소 크기에서도 음수 방향을 유지한다.
     const scale = (rawScale < 0 ? -1 : 1) * Math.max(Math.abs(rawScale), minScale);
     valW = w0 * scale;
@@ -782,6 +782,35 @@ function calcResizedBboxRotated(
   const newCy = pivotPageY - (newPivotLocalX * sinA + newPivotLocalY * cosA);
 
   return { x: newCx - newW / 2, y: newCy - newH / 2, width: newW, height: newH };
+}
+
+/** 미리보기와 확정 모두 드래그 시작 시의 사각형과 저장 좌표에서 계산한다. */
+function multiResizeTarget(
+  state: any, box: { x: number; y: number; width: number; height: number },
+  ref: PictureObjectRef & {
+    origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number;
+    bboxX: number; bboxY: number;
+  },
+): ObjectResizeTarget {
+  const uniform = state.imageGroupMinScale !== undefined;
+  const { sx, sy } = multiResizeScales(state.dir, state.bbox, box, uniform);
+  const dx = Math.round((box.x + (ref.bboxX - state.bbox.x) * sx - ref.bboxX) * PX_TO_HWP);
+  const dy = Math.round((box.y + (ref.bboxY - state.bbox.y) * sy - ref.bboxY) * PX_TO_HWP);
+  const before: Record<string, unknown> = { width: ref.origWidth, height: ref.origHeight };
+  // 이미 하한보다 얇게 저장된 축은 원점으로 돌아올 때도 임의로 키우지 않는다.
+  const size = (original: number, scale: number) =>
+    Math.max(Math.round(original * scale), uniform && original < MIN_SIZE_HWP ? 1 : MIN_SIZE_HWP);
+  const after: Record<string, unknown> = { width: size(ref.origWidth, sx), height: size(ref.origHeight, sy) };
+  // 0도 전달해야 이전 프레임에서 이동한 축을 되돌릴 수 있다.
+  if (uniform || dx !== 0) {
+    before.horzOffset = ref.origHorzOffset;
+    after.horzOffset = ref.origHorzOffset + dx;
+  }
+  if (uniform || dy !== 0) {
+    before.vertOffset = ref.origVertOffset;
+    after.vertOffset = ref.origVertOffset + dy;
+  }
+  return { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, type: ref.type, cellPath: ref.cellPath, before, after };
 }
 
 export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
@@ -828,31 +857,9 @@ export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
       this.renderPictureObjectSelection();
       return;
     }
-    const scaleX = newBbox.width / state.bbox.w;
-    const scaleY = newBbox.height / state.bbox.h;
-    const origX = state.bbox.x;
-    const origY = state.bbox.y;
-    const newOrigX = newBbox.x;
-    const newOrigY = newBbox.y;
-    const PX2HWP = PX_TO_HWP;
-    const isCorner = ['nw', 'ne', 'sw', 'se'].includes(state.dir);
     try {
-      for (const r of state.multiRefs) {
-        const relX = r.bboxX - origX;
-        const relY = r.bboxY - origY;
-        // 코너: 자유 리사이즈 (scaleX, scaleY 독립 반영), 측면: 해당 축만
-        const sx = (isCorner || state.dir === 'e' || state.dir === 'w') ? scaleX : 1;
-        const sy = (isCorner || state.dir === 'n' || state.dir === 's') ? scaleY : 1;
-        const newPx = newOrigX + relX * scaleX;
-        const newPy = newOrigY + relY * scaleY;
-        const deltaH = Math.round((newPx - r.bboxX) * PX2HWP);
-        const deltaV = Math.round((newPy - r.bboxY) * PX2HWP);
-        const newW = Math.max(Math.round(r.origWidth * sx), MIN_SIZE_HWP);
-        const newH = Math.max(Math.round(r.origHeight * sy), MIN_SIZE_HWP);
-        const updated: Record<string, unknown> = { width: newW, height: newH };
-        if (deltaH !== 0) updated['horzOffset'] = r.origHorzOffset + deltaH;
-        if (deltaV !== 0) updated['vertOffset'] = r.origVertOffset + deltaV;
-        setObjectProperties.call(this, r, updated);
+      for (const ref of state.multiRefs) {
+        setObjectProperties.call(this, ref, multiResizeTarget(state, newBbox, ref).after);
       }
       this.eventBus.emit('document-changed');
     } catch { /* ignore */ }
@@ -917,41 +924,13 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
   // 다중 선택 리사이즈: 드래그 중 실시간 반영 완료 → 최종 확정만
   if (state.multiRefs && state.multiRefs.length > 0) {
     const newBbox = this.calcResizedBbox(e, zoom);
-    const scaleX = newBbox.width / state.bbox.w;
-    const scaleY = newBbox.height / state.bbox.h;
-    const origX = state.bbox.x;
-    const origY = state.bbox.y;
-    const newOrigX = newBbox.x;
-    const newOrigY = newBbox.y;
-    const isCorner = ['nw', 'ne', 'sw', 'se'].includes(state.dir);
-
     try {
-      const historyTargets = [];
-      for (const r of state.multiRefs) {
-        const relX = r.bboxX - origX;
-        const relY = r.bboxY - origY;
-        const sx = isCorner ? scaleX : (state.dir === 'n' || state.dir === 's' ? 1 : scaleX);
-        const sy = isCorner ? scaleY : (state.dir === 'e' || state.dir === 'w' ? 1 : scaleY);
-        const newPx = newOrigX + relX * sx;
-        const newPy = newOrigY + relY * sy;
-        const deltaH = Math.round((newPx - r.bboxX) * PX2HWP);
-        const deltaV = Math.round((newPy - r.bboxY) * PX2HWP);
-        const newW = Math.max(Math.round(r.origWidth * sx), MIN_SIZE_HWP);
-        const newH = Math.max(Math.round(r.origHeight * sy), MIN_SIZE_HWP);
-        const updated: Record<string, unknown> = { width: newW, height: newH };
-        const before: Record<string, unknown> = { width: r.origWidth, height: r.origHeight };
-        if (deltaH !== 0) {
-          updated['horzOffset'] = r.origHorzOffset + deltaH;
-          before['horzOffset'] = r.origHorzOffset;
-        }
-        if (deltaV !== 0) {
-          updated['vertOffset'] = r.origVertOffset + deltaV;
-          before['vertOffset'] = r.origVertOffset;
-        }
-        const changed = Object.keys(updated).some(key => updated[key] !== before[key]);
-        if (!changed) continue;
-        setObjectProperties.call(this, r, updated);
-        historyTargets.push({ sec: r.sec, ppi: r.ppi, ci: r.ci, type: r.type, cellPath: r.cellPath, before, after: updated });
+      const historyTargets: ObjectResizeTarget[] = [];
+      for (const ref of state.multiRefs) {
+        const target = multiResizeTarget(state, newBbox, ref);
+        if (!Object.keys(target.after).some(key => target.after[key] !== target.before[key])) continue;
+        setObjectProperties.call(this, ref, target.after);
+        historyTargets.push(target);
       }
       if (historyTargets.length > 0) {
         this.executeOperation({ kind: 'record', command: state.resizeTransformJournal.command(this.wasm, historyTargets) });
@@ -1023,6 +1002,8 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
 
 export function calcResizedBbox(this: any, e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
   const s = this.pictureResizeState!;
+  // #10851 같은 쪽의 본문 그림만 선택했을 때 단일 그림의 투영과 피벗 계산을 공유한다.
+  if (s.imageGroupMinScale !== undefined) return calcResizedBboxRotated(s, e, zoom);
   const dx = (e.clientX - s.startClientX) / zoom; // page px
   const dy = (e.clientY - s.startClientY) / zoom;
   const MIN = 1;

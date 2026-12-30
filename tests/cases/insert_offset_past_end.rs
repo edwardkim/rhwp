@@ -1,3 +1,7 @@
+//! 관계형. 본문과 표 칸에서 문단 끝 모양이 붙여 넣은 글자의 모양을 바꾸지 않아야 한다.
+//! 주석 갱신 2026-12-30T14:11:26+09:00. 직전 파일 커밋 2026-12-30T11:55:05+09:00 (4bfc6cb9093b54eedd6afe9cb5683e88c6dbc585).
+//! 문자·자원 또는 선택 결과를 검사하며 쪽 일치율을 판정하지 않는다. 근거는 mydocs/tech/investigations/oldest4_20261230/11141.md에 있다.
+//!
 //! 검사 유형: 관계형. 문단 끝을 넘는 위치에 넣은 결과가 문단 끝에 넣은 결과와 같은지 본다.
 //! 주석 갱신 2026-12-17T00:20:00+09:00. 직전 커밋 88d0b55998e77a7e5d3846390b465c7e46ae29f1.
 //! 입력은 테스트가 만드는 합성 문서다. 화면 좌표와 글자 모양의 그림은 검사하지 않는다.
@@ -211,4 +215,84 @@ fn inserting_past_the_end_leaves_no_empty_slots() {
     for at in [4, PAST_END] {
         assert_eq!(offsets(at), offsets(3), "위치 {at}");
     }
+}
+
+// #11141. 마지막 글자를 지워 남긴 문단 끝 모양은 실제 붙이는 글자의 모양이 아니다.
+// 보조 평면 문자 뒤의 마지막 글자에는 별도 기울임을 두어 그 모양은 유지되는지 확인한다.
+#[test]
+fn issue_11141_paragraph_end_style_does_not_overwrite_body_or_cell_text() {
+    let mut source = blank("가🦦다라");
+    source
+        .apply_char_format_native(0, 0, 2, 3, r#"{"italic":true}"#)
+        .unwrap();
+    source
+        .apply_char_format_native(0, 0, 3, 4, r#"{"bold":true}"#)
+        .unwrap();
+    source.delete_text_native(0, 0, 3, 1).unwrap();
+    let style = |core: &DocumentCore, at| {
+        let p = &core.document().sections[0].paragraphs[0];
+        let shape = &core.document().doc_info.char_shapes[p.char_shape_id_at(at).unwrap() as usize];
+        (shape.bold, shape.italic)
+    };
+    let expected = [style(&source, 0), style(&source, 1), style(&source, 2)];
+    assert_eq!(expected, [(false, false), (false, false), (false, true)]);
+    assert!(style(&source, 3).0);
+    let mut other = blank("앞뒤");
+    other
+        .paste_foreign_document_native(0, 0, 1, source.document().clone())
+        .unwrap();
+    source.copy_selection_native(0, 0, 0, 0, 3).unwrap();
+    source.paste_internal_native(0, 0, 3).unwrap();
+
+    // 편집 직후와 같은 형식으로 두 번 저장·재열기한 각 단계에서 검사한다.
+    let check_roundtrips = |doc: &DocumentCore, check: &dyn Fn(&DocumentCore)| {
+        check(doc);
+        for save in [
+            DocumentCore::export_hwp_native,
+            DocumentCore::export_hwpx_native,
+        ] {
+            let first = DocumentCore::from_bytes(&save(doc).unwrap()).unwrap();
+            check(&first);
+            let second = DocumentCore::from_bytes(&save(&first).unwrap()).unwrap();
+            check(&second);
+        }
+    };
+
+    for (doc, at, text) in [(&source, 3, "가🦦다가🦦다"), (&other, 1, "앞가🦦다뒤")] {
+        let check = |core: &DocumentCore| {
+            assert_eq!(body_text(core), text);
+            assert_eq!(
+                [style(core, at), style(core, at + 1), style(core, at + 2)],
+                expected
+            );
+        };
+        check_roundtrips(doc, &check);
+    }
+
+    let made: Value =
+        serde_json::from_str(&source.create_table_native(0, 0, 0, 1, 1).unwrap()).unwrap();
+    let p = made["paraIdx"].as_u64().unwrap() as usize;
+    let c = made["controlIdx"].as_u64().unwrap() as usize;
+    source
+        .insert_text_in_cell_native(0, p, c, 0, 0, 0, "앞뒤")
+        .unwrap();
+    source
+        .paste_internal_in_cell_by_path_logical_native(0, p, &[(c, 0, 0)], 1)
+        .unwrap();
+    check_roundtrips(&source, &|core| {
+        assert_eq!(
+            core.get_text_in_cell_native(0, p, c, 0, 0, 0, 5).unwrap(),
+            "앞가🦦다뒤"
+        );
+        for (i, (bold, italic)) in expected.into_iter().enumerate() {
+            let s: Value = serde_json::from_str(
+                &core
+                    .get_cell_char_properties_at_native(0, p, c, 0, 0, i + 1)
+                    .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(s["bold"], bold);
+            assert_eq!(s["italic"], italic);
+        }
+    });
 }
