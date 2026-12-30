@@ -6159,13 +6159,7 @@ impl LayoutEngine {
 
         let render_caption = should_render_table_caption(table);
         let (caption_height, caption_spacing) = if render_caption {
-            let ch = self.calculate_caption_height(&table.caption, styles);
-            let cs = table
-                .caption
-                .as_ref()
-                .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
-                .unwrap_or(0.0);
-            (ch, cs)
+            self.caption_height_and_spacing(table, styles)
         } else {
             (0.0, 0.0)
         };
@@ -9588,6 +9582,23 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 캡션 높이와 캡션 간격 계산(#11046 4단계 공통화) — 두 경로 토큰 동일 사본.
+    /// 렌더 조건 가드는 경로별 의미(일반: 렌더 여부, partial: 첫/마지막 조각)가 달라
+    /// 호출부에 남긴다.
+    pub(super) fn caption_height_and_spacing(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+    ) -> (f64, f64) {
+        let ch = self.calculate_caption_height(&table.caption, styles);
+        let cs = table
+            .caption
+            .as_ref()
+            .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
+            .unwrap_or(0.0);
+        (ch, cs)
+    }
+
     /// 저장 wrap spacer 접기 판정(#11046 4단계 공통화) — 두 경로 토큰 동일 사본.
     pub(super) fn should_collapse_stored_wrap_spacers(
         &self,

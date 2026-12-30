@@ -10503,13 +10503,7 @@ impl LayoutEngine {
         let is_first_part = start_row == 0 && !is_continuation && start_cut.is_empty();
         let is_last_part = end_row >= row_count && end_cut.is_empty();
         let (caption_height, caption_spacing) = if is_first_part || is_last_part {
-            let ch = self.calculate_caption_height(&table.caption, styles);
-            let cs = table
-                .caption
-                .as_ref()
-                .map(|c| hwpunit_to_px(c.spacing as i32, self.dpi))
-                .unwrap_or(0.0);
-            (ch, cs)
+            self.caption_height_and_spacing(table, styles)
         } else {
             (0.0, 0.0)
         };
