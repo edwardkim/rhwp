@@ -849,7 +849,8 @@ struct PartialResolvedOpening {
     flow_branch_opened_outer_top: bool,
     y_start: f64,
     single_cell_page_fragment: bool,
-    empty_opening_continuation: Option<crate::renderer::float_placement::StoredEmptyOpeningRowFrame>,
+    empty_opening_continuation:
+        Option<crate::renderer::float_placement::StoredEmptyOpeningRowFrame>,
     rowbreak_reopens_outer_top: bool,
     body_filling_source_frame: bool,
 }
@@ -5078,7 +5079,9 @@ impl LayoutEngine {
         predecessor_flow_bottom: Option<f64>,
         repeat_fragment_outer_margin: bool,
         resolved_table_top: Option<f64>,
-        stored_reset_paint_geometry: Option<crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry>,
+        stored_reset_paint_geometry: Option<
+            crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry,
+        >,
         host: PartialTableHostContext<'_>,
     ) -> PartialResolvedOpening {
         let vert_off_signed = table.common.vertical_offset as i32;
@@ -5550,7 +5553,9 @@ impl LayoutEngine {
         start_row_height_override: Option<f64>,
         straddle_row_relief: &[(usize, f64)],
         straddle_page_bands: &[crate::renderer::pagination::StraddleCellCarry],
-        empty_opening_continuation: Option<crate::renderer::float_placement::StoredEmptyOpeningRowFrame>,
+        empty_opening_continuation: Option<
+            crate::renderer::float_placement::StoredEmptyOpeningRowFrame,
+        >,
     ) -> PartialRowGeometry {
         let col_count = table.col_count as usize;
         let row_count = table.row_count as usize;
@@ -5880,7 +5885,8 @@ impl LayoutEngine {
                     })
                     .flatten()
                     .unwrap_or(start_row);
-                    if start_row < row_count && !measured_owns_block_row(measured_table, start_row) {
+                    if start_row < row_count && !measured_owns_block_row(measured_table, start_row)
+                    {
                         // 이어받은 물리 높이는 남은 행의 최소 점유다. 스캐너의
                         // RowScanQuery::whole_row_height와 같이 현재 컷의 내용과
                         // 유효 여백을 보존한다. 이 조각을 다시 자른 경우에는 아래
@@ -5984,7 +5990,9 @@ impl LayoutEngine {
                     last
                 }
             });
-            if let Some(last) = last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r)) {
+            if let Some(last) =
+                last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r))
+            {
                 row_heights[last] = limit.max(0.0);
             }
         }
@@ -6022,7 +6030,9 @@ impl LayoutEngine {
         paragraphs: &[Paragraph],
         para_index: usize,
         single_cell_page_fragment: bool,
-        stored_reset_paint_geometry: Option<crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry>,
+        stored_reset_paint_geometry: Option<
+            crate::renderer::float_placement::NativeStoredResetFragmentPaintGeometry,
+        >,
         end_row_owns_stored_frame: bool,
         start_row_height_override: Option<f64>,
         cell_spacing: f64,
@@ -6856,8 +6866,7 @@ impl LayoutEngine {
         let automatic_break_edges = super::table_break_border::AutomaticBreakEdges {
             top_row: (is_continuation && !start_cut.is_empty() && header_rows.is_empty())
                 .then_some(start_row),
-            bottom_row: (!is_last_part && !end_cut.is_empty())
-                .then_some(end_row.saturating_sub(1)),
+            bottom_row: (!is_last_part && !end_cut.is_empty()).then_some(end_row.saturating_sub(1)),
         };
         if let Some(line) = super::table_break_border::separate_break_line(table, styles) {
             if automatic_break_edges.top_row.is_some() {
