@@ -8756,8 +8756,12 @@ pub(crate) fn stored_object_lead(
     if !hosts_para_topbottom_object(para) {
         return None;
     }
+    let previous_end = paragraph_flow_end(previous)?;
+    if start < previous_end {
+        return Some(page_start_object_lead(para, styles, dpi));
+    }
     let lead = start
-        .saturating_sub(paragraph_flow_end(previous)?)
+        .saturating_sub(previous_end)
         .saturating_sub(paragraph_boundary_gap(
             previous,
             para,
@@ -8766,6 +8770,25 @@ pub(crate) fn stored_object_lead(
             is_hwp3_variant,
         ));
     Some(lead.max(0))
+}
+
+/// 쪽을 연 문단의 글줄이 자기 개체 바로 아래에 있으면 그 개체의 높이. 이 글줄은 앞 문단이 아니라 쪽 위에서 잰
+/// 자리다.
+fn page_start_object_lead(para: &Paragraph, styles: &ResolvedStyleSet, dpi: f64) -> i32 {
+    let (Some(line), Some(extent)) = (para.line_segs.first(), para_topbottom_object_extent(para))
+    else {
+        return 0;
+    };
+    let lead = line.vertical_pos
+        - styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0, |style| px_to_hwpunit(style.spacing_before, dpi));
+    if (lead - extent).abs() <= PAGE_OPENING_TABLE_ROUNDING_HU {
+        lead
+    } else {
+        0
+    }
 }
 
 /// [`stored_object_lead`] 가운데 이 문단이 가진 개체의 몫.
@@ -9127,6 +9150,16 @@ pub(crate) fn recalculate_section_vpos_with_start(
                         && in_start_run
                         && is_original_lineseg
                         && !is_ignored(start_para)
+                        && hosts_para_topbottom_object(&paragraphs[pi])
+                        && current_start < stored_end =>
+                {
+                    page_start_object_lead(&paragraphs[pi], styles, dpi)
+                }
+                Some(stored_end)
+                    if !para_modified
+                        && in_start_run
+                        && is_original_lineseg
+                        && !is_ignored(start_para)
                         && hosts_para_topbottom_object(&paragraphs[pi]) =>
                 {
                     let stored_gap = stored_gap_after(&paragraphs[pi]);
@@ -9339,6 +9372,11 @@ fn next_vpos_below_own_float(
         );
     };
     let first = host.line_segs.first()?.vertical_pos;
+    // 글 없는 문단의 줄은 표에 밀리지 않는다. 아래 간격은 그 줄에서 재므로 표보다 길 때만 다음 문단을 민다.
+    if let ([line], true) = (host.line_segs.as_slice(), host.text.trim().is_empty()) {
+        let below_line = first.saturating_add(line.line_height).saturating_add(gap);
+        return Some(next_start.max(below_line));
+    }
     let table_top = first.saturating_add(table.common.vertical_offset as i32);
     let text_only = host.controls.is_empty();
     let mut pushed = false;

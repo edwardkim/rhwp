@@ -2480,9 +2480,10 @@ fn para_is_empty_topbottom_table_anchor(para: &Paragraph) -> bool {
 /// 저장 사다리의 음수 줄간격(`line_spacing < 0`)은 줄 상자를 글자보다 좁게 만든다.
 /// 흐름 커서는 그 좁은 상자만 전진하므로, 뒤따르는 표가 이미 그려진 글자를 물 수
 /// 있다. 그때 하한으로 쓴다. 개체(그림·도형·글상자)는 절대 좌표라 흐름 하한이 될
-/// 수 없어 하위 노드까지 건너뛴다.
-fn painted_flow_text_bottom(node: &RenderNode) -> Option<f64> {
-    fn walk(node: &RenderNode, out: &mut f64) {
+/// 수 없어 하위 노드까지 건너뛴다. `host`의 다른 표도 뺀다. 한 문단에 달린 표끼리는 각자의
+/// 오프셋으로 놓이므로, 아래에 놓인 표의 칸 글자는 다음 표의 하한이 아니다.
+fn painted_flow_text_bottom(node: &RenderNode, host: usize) -> Option<f64> {
+    fn walk(node: &RenderNode, host: usize, out: &mut f64) {
         // 빈 줄의 캐럿 상자는 줄간격대로 전진하지만, 표를 피하게 할 잉크는 없다.
         if node.is_empty_text_carrier() {
             return;
@@ -2494,17 +2495,18 @@ fn painted_flow_text_bottom(node: &RenderNode) -> Option<f64> {
             | RenderNodeType::Path(_)
             | RenderNodeType::Group(_)
             | RenderNodeType::TextBox => return,
+            RenderNodeType::Table(table) if table.para_index == Some(host) => return,
             RenderNodeType::TextRun(_) => {
                 *out = out.max(node.bbox.y + node.bbox.height);
             }
             _ => {}
         }
         for child in &node.children {
-            walk(child, out);
+            walk(child, host, out);
         }
     }
     let mut bottom = f64::NEG_INFINITY;
-    walk(node, &mut bottom);
+    walk(node, host, &mut bottom);
     bottom.is_finite().then_some(bottom)
 }
 
@@ -4016,7 +4018,9 @@ fn stored_mixed_control_line(
     control_index: usize,
     profile: crate::model::provenance::LayoutCompatibilityProfile,
 ) -> Option<usize> {
-    if !crate::renderer::typeset::stored_control_only_reset_host(para, profile)
+    // 편집으로 밀린 문단의 저장 위치는 더 이상 쪽 위끝에서 잰 값이 아니다.
+    if para.stored_flow_shifted
+        || !crate::renderer::typeset::stored_control_only_reset_host(para, profile)
         || !para
             .controls
             .iter()
@@ -10982,7 +10986,7 @@ impl LayoutEngine {
                 && item_ordinal > 0
                 && matches!(item, PageItem::Table { .. } | PageItem::PartialTable { .. })
             {
-                if let Some(text_bottom) = painted_flow_text_bottom(&col_node) {
+                if let Some(text_bottom) = painted_flow_text_bottom(&col_node, item_para) {
                     if y_offset < text_bottom {
                         y_offset = text_bottom;
                     }
@@ -14216,6 +14220,10 @@ impl LayoutEngine {
                         };
                         empty_offset_float_deferred_text_ladder_hu(host, table, following).map(
                             |(vertical_pos, line_advance)| {
+                                let vertical_pos = carried_column_origin::from_carried_origin(
+                                    vertical_pos,
+                                    self.column_carried_origin_hu.get(),
+                                );
                                 col_area.y
                                     + hwpunit_to_px(
                                         vertical_pos.saturating_add(line_advance),
@@ -18116,6 +18124,12 @@ impl LayoutEngine {
             .collect::<Vec<_>>()
             .windows(2)
             .any(|w| w[1] < w[0] && w[0] > 5000)
+            && !carried_column_origin::text_before_reset_sits_above_table(
+                para,
+                control_index,
+                page_content,
+                para_index,
+            )
         {
             let painted_bottom = self.last_item_content_bottom.get();
             if painted_bottom.is_finite() && painted_bottom > y_offset {
@@ -18200,7 +18214,13 @@ impl LayoutEngine {
                                     & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                                     == 0
                             })
-                            .map(|seg| col_area.y + hwpunit_to_px(seg.vertical_pos, self.dpi))
+                            .map(|seg| {
+                                let vertical_pos = carried_column_origin::from_carried_origin(
+                                    seg.vertical_pos,
+                                    self.column_carried_origin_hu.get(),
+                                );
+                                col_area.y + hwpunit_to_px(vertical_pos, self.dpi)
+                            })
                     }
                     _ => None,
                 })
@@ -19133,7 +19153,6 @@ impl LayoutEngine {
                 let stack_closes_at_outer_box = !is_tac
                     && (self.profile.get().hwp5_stored_pagination_layout()
                         || self.profile.get().hwpx_stored_layout())
-                    && !self.profile.get().session_edited()
                     && matches!(
                         (para.controls.get(control_index), paragraphs.get(para_index + 1)),
                         (Some(Control::Table(table)), Some(next))

@@ -509,7 +509,9 @@ impl LayoutEngine {
                             // 36661. 같은 문단의 앞 개체(표)까지 gap 에 든 형상(1490000-200800034
                             // pi1090 표 뒤 그림)은 종전대로 앞 개체가 진행시킨 흐름 뒤에 둔다.
                             let own_line_below_band = vpos_accounts_for_height
-                                && paragraphs[para_index]
+                                && (super::composer::shifted_picture_top(paragraphs, para_index)
+                                    .is_some()
+                                || paragraphs[para_index]
                                     .line_segs
                                     .first()
                                     .map(|s| s.vertical_pos)
@@ -525,7 +527,7 @@ impl LayoutEngine {
                                             .saturating_add(pic.common.margin.bottom as i32);
                                         hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
                                             <= 0.5
-                                    });
+                                    }));
                             // 같은 문단의 앞 자리차지 표가 이 쪽에서 문단 원점을 열었으면 저장 gap 은
                             // 표 띠와 그림 띠를 함께 담는다. 문단 원점은 gap 의 윗변이므로 host 저장
                             // 줄 윗변은 원점 + (저장 줄 − 앞 흐름 끝)이다. 그림 상자 바닥은 그 줄
@@ -870,6 +872,15 @@ impl LayoutEngine {
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
                                 } else if !has_visible_text
+                                    // 그림 아래에 이미 그린 글줄은 흐름에 들어 있다.
+                                    && !(own_line_below_band
+                                        && picture_footnote::emitted_text_line_top(
+                                            &col_node.children,
+                                            page_content.section_index,
+                                            para_index,
+                                            0,
+                                        )
+                                        .is_some())
                                     // 표가 뒤 저장 줄에 놓이면 앞 줄의 전진은 표 배치가 저장 줄
                                     // 차이로 더한다. 앞 줄 상자에는 표 높이가 들어 있기도 하다.
                                     && !((self.profile.get().hwp5_stored_pagination_layout()
