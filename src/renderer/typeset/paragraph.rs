@@ -163,22 +163,35 @@ fn record_stored_column_top_spacing_with_storage<S: crate::storage::Storage>(
         || (st.current_height - st.current_start_height).abs() > dpi / 7200.0
         || st.current_start_height.abs() > dpi / 7200.0
         || st.current_endnote_flow
-        || st.profile.session_edited()
         || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
         || fmt.line_count() != paragraphs[para_idx].line_segs.len()
     {
         return Ok(());
     }
-    let _: () = if let Some(before) =
+    // 편집으로 옮긴 문단의 저장 위치는 쪽 위 간격을 증언하지 않는다. 한/글은 쪽을 새로 여는 문단에도
+    // 위 간격을 두므로 편집 중에는 그 간격을 바로 쓴다. 다시 연 화면은 저장한 위치에서 같은 값을 얻는다.
+    // 줄 높이를 정하는 개체가 있는 문단은 편집 중에도 저장 줄이 간격을 증언할 때만 남긴다.
+    let edited = (st.profile.session_edited() || paragraphs[para_idx].stored_flow_shifted)
+        .then(|| {
+            crate::renderer::float_placement::edited_column_top_spacing_before(
+                &paragraphs[para_idx],
+                fmt.spacing_before,
+                dpi,
+            )
+        })
+        .flatten();
+    let spacing = edited.or_else(|| {
         crate::renderer::float_placement::stored_column_top_spacing_before(
             paragraphs,
             para_idx,
             fmt.spacing_before,
             styles,
             dpi,
-        ) {
+        )
+    });
+    if let Some(before) = spacing {
         st.record_stored_column_top_spacing_with_storage(para_idx, before, storage)?;
-    };
+    }
     Ok(())
 }
 

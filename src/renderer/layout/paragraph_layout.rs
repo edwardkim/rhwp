@@ -83,7 +83,9 @@ fn line_below_opening_picture(para: &Paragraph, start_line: usize, origin: i32) 
         && para
             .line_segs
             .first()
-            .zip(crate::renderer::composer::para_topbottom_object_extent(para))
+            .zip(crate::renderer::composer::para_topbottom_object_extent(
+                para,
+            ))
             .is_some_and(|(line, extent)| (line.vertical_pos - origin - extent).abs() <= 8)
 }
 

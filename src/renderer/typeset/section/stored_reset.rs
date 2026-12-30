@@ -648,7 +648,14 @@ impl TypesetEngine {
                     && !crate::renderer::typeset::controls::overlay_blank_run::boundary_already_open(
                         st, paragraphs, para_idx,
                     )
-                    && !st.stored_boundary_crossed_by_overflow(paragraphs, para_idx, self.dpi)
+                    && !(st.stored_boundary_crossed_by_overflow(paragraphs, para_idx, self.dpi)
+                        && !(self.profile.get().session_edited()
+                            && stored_page_opens_a_split_table(
+                                paragraphs,
+                                para_idx,
+                                measured_tables,
+                                st.layout.body_area.height,
+                            )))
                     && !stored_boundary_invalidated_by_reflow
                     && !crate::renderer::typeset::paragraph::stored_lines::stored_blank_prefix_fits_reduced_frame(
                         st, paragraphs, para_idx, styles,
@@ -697,6 +704,39 @@ impl TypesetEngine {
         };
         Ok(())
     }
+}
+
+/// `para_idx`에서 시작하는 저장 쪽에 여러 쪽으로 나뉘는 자리 차지 표가 있는가.
+///
+/// 나뉜 표의 첫 조각은 저장된 쪽 위 자리에 놓인다. 앞 내용이 밀려 들어온 쪽에 그 저장 쪽을 이으면 표가 앞
+/// 내용과 겹치므로 저장 경계에서 쪽을 넘긴다.
+fn stored_page_opens_a_split_table(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    measured_tables: &[MeasuredTable],
+    body_height: f64,
+) -> bool {
+    let first = |para: &Paragraph| para.line_segs.first().map(|line| line.vertical_pos);
+    let mut previous = None;
+    for (index, para) in paragraphs.iter().enumerate().skip(para_idx) {
+        let top = first(para);
+        if index > para_idx && previous.zip(top).is_some_and(|(before, top)| top < before) {
+            return false;
+        }
+        previous = top.or(previous);
+        let splits = para.controls.iter().enumerate().any(|(control, item)| {
+            matches!(item, Control::Table(table) if !table.common.treat_as_char)
+                && measured_tables.iter().any(|measured| {
+                    measured.para_index == index
+                        && measured.control_index == control
+                        && measured.total_height > body_height
+                })
+        });
+        if splits {
+            return true;
+        }
+    }
+    false
 }
 
 /// A stored reset for a complete inline table is stale when the same table

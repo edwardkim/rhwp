@@ -1514,17 +1514,15 @@ impl HeightCursor {
         {
             return y_offset;
         }
-        if !self.session_edited
-            && self.stored_column_origin.is_some_and(|(base, _)| {
-                paragraphs
-                    .get(item_para)
-                    .and_then(|para| para.line_segs.first())
-                    .is_some_and(|first| {
-                        first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                            && first.vertical_pos < base
-                    })
-            })
-        {
+        if self.stored_column_origin.is_some_and(|(base, _)| {
+            paragraphs
+                .get(item_para)
+                .and_then(|para| para.line_segs.first())
+                .is_some_and(|first| {
+                    first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && first.vertical_pos < base
+                })
+        }) {
             // This owner starts a new source axis inside the accepted physical
             // column. The preceding axis must not restore a stale tail here.
             self.vpos_page_base = None;

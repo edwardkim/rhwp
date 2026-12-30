@@ -439,7 +439,12 @@ pub(super) fn measure(
     }
     let cap = if tac_seg_total > 0.0 {
         let is_col_top = height_before < 1.0;
-        let effective_sb = if is_col_top { 0.0 } else { fmt.spacing_before };
+        // 편집한 문서는 쪽 맨 위에서도 앞 간격을 남기므로 상한에도 센다.
+        let effective_sb = if is_col_top && !profile.session_edited() {
+            0.0
+        } else {
+            fmt.spacing_before
+        };
         let outer_top: f64 = para
             .controls
             .iter()
@@ -524,10 +529,12 @@ pub(super) fn measure(
     let stored_column_top_spacing_before = if height_before >= 1.0 {
         fmt.spacing_before
     } else if (profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
-        && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
-            para, next_para, styles, dpi,
-        )
+        && (profile.session_edited()
+            || crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                para, next_para, styles, dpi,
+            ))
     {
+        // 편집으로 옮긴 문단은 저장 위치로 알 수 없지만, 한/글은 쪽 맨 위에서도 앞 간격을 남긴다.
         fmt.spacing_before
     } else {
         0.0
