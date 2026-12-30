@@ -1,7 +1,9 @@
 //! 관계형. 문서 #369의 칸 안 표 줄, 나뉜 한 칸 표, 병합 칸 조각의 닫힘, 줄어든 표 줄 뒤의 쪽 소속을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T04:20:36+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #369 cosmetics-safety-regulation-impact.hwpx: 전체 32쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 100.00 / 99.99, 11쪽 100.00 / 100.00, 16쪽 100.00 / 100.00, 19쪽 100.00 / 100.00, 32쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.95(13쪽), fresh WASM 99.95(13쪽).
 //! 증거: mydocs/pr/assets/issue_727_page_number/cosmetics/
 #![cfg(not(target_arch = "wasm32"))]
 
