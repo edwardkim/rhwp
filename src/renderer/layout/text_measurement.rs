@@ -4306,6 +4306,9 @@ fn is_fullwidth_symbol(c: char) -> bool {
     )
     || ('\u{2190}'..='\u{21FF}').contains(&c) // Arrows (→, ⇨, ⇒ 등)
     || ('\u{2460}'..='\u{24FF}').contains(&c) // Enclosed Alphanumerics (①②③ 등)
+    // Block Elements(█▌ 등): 한컴바탕·한컴돋움은 32자 모두 1024/1024em이다. 원 글꼴에 없어
+    // 한컴바탕으로 찍힌 `▌`도 1em 전진한다(문서 이슈 #654 4쪽, 윤고딕120 제목).
+    || ('\u{2580}'..='\u{259F}').contains(&c)
     || ('\u{25A0}'..='\u{25FF}').contains(&c) // Geometric Shapes (□■▲◆○ 등, 섹션 머리 기호)
     || ('\u{2600}'..='\u{26FF}').contains(&c) // Miscellaneous Symbols (☆★ 등)
     || ('\u{2700}'..='\u{27BF}').contains(&c) // Dingbats (✓✗ 등)

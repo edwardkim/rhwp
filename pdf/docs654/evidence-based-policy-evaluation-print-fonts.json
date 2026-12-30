@@ -1,0 +1,60 @@
+{
+ "documentSubstitutions": [],
+ "id": "hwp2020-print-654",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [],
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "HY견고딕": "HYGothic-Extra",
+  "HY중고딕": "HYGothic-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "HCI Hollyhock": "휴먼고딕",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "한컴바탕": "Haansoft Batang",
+  "맑은 고딕": "Malgun Gothic",
+  "-윤고딕120": "휴먼고딕"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "HYGothic-Extra",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ],
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 25,
+   "languageSlot": 0,
+   "source": "-윤고딕120"
+  },
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 29,
+   "languageSlot": 1,
+   "source": "-윤고딕120"
+  },
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 26,
+   "languageSlot": 5,
+   "source": "-윤고딕120"
+  }
+ ]
+}
