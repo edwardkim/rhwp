@@ -1,5 +1,9 @@
 //! 고정형·관계형. 문서 #884의 쪽 끝 어울림 그림, 빈 각주, 글상자 글머리표, 가로 막대 차트, 나뉜 걸침 칸을 검사한다.
-//! 주석 갱신 2026-12-28T21:20:11+09:00 (새 파일).
+//! 주석 갱신 2026-12-31T08:17:11+09:00. 직전 변경 2026-12-29T22:03:47+09:00, 7d42faac9bc141fe2035b03a5e9c1f82df244d96.
+//! 관계형 추가 검사의 근거는 2026-12-30 같은 인쇄본과 96 DPI, 2px raw로 대조한 30482525559a이다.
+//! 165쪽 중 117쪽 Native / fresh WASM 99.84 / 99.79, 전쪽 최저 99.41 / 98.68.
+//! mydocs/pr/assets/layout5-20261229/pages/camb/final54-{native,wasm}.tsv
+//! 아래는 기존 검사의 기여자 측정이다.
 //! 전체 쪽수는 한글 2020 인쇄본의 고정형이고, 쪽 소속·순서·포함·비율은 관계형이다.
 //! 측정 2026-12-28, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! cambodia-civil-service-training.hwp: 전체 165쪽(한글 2020 인쇄본과 같음).
@@ -116,6 +120,40 @@ fn docs_884_text_box_bullets_are_drawn() {
         assert!(
             !text.trim_start().starts_with(item.chars().next().unwrap()),
             "글머리 기호가 없다: {text}"
+        );
+    }
+}
+
+/// 확대 후 저장된 글상자의 폭 19410 HU에서 안 여백 283 HU씩과 문단 오른쪽
+/// 여백 686 HU를 빼면 저장 줄 폭 18158 HU와 같다. 한글 인쇄본의 기본교육
+/// 본문 세 줄과 그 아래 교육 기간 안내는 모두 같은 높이의 글줄이다.
+#[test]
+fn docs_884_expanded_group_preserves_rows_already_at_paragraph_width() {
+    let tree = page(&open(), 117);
+    let frames = pick(&tree.root, |node| {
+        matches!(node.node_type, RenderNodeType::TextBox).then_some(node)
+    });
+    let rows = frames
+        .into_iter()
+        .map(text_lines)
+        .find(|lines| lines.iter().any(|(_, text)| text.contains("신규채용자")))
+        .expect("기본교육 글상자");
+    let expected = [
+        "승진자(후보자)에",
+        "대하여 공무원",
+        "및 자질 배양",
+        "5급 27주",
+    ];
+    assert_eq!(rows.len(), expected.len(), "{rows:?}");
+    for ((_, text), phrase) in rows.iter().zip(expected) {
+        assert!(text.contains(phrase), "{text:?}에 {phrase:?} 없음");
+    }
+    for pair in rows.windows(2) {
+        let (above, below) = (&pair[0].0, &pair[1].0);
+        assert!(above.y + above.height <= below.y, "{rows:?}");
+        assert!(
+            (above.height - below.height).abs() < f64::EPSILON,
+            "{rows:?}"
         );
     }
 }
