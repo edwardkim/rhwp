@@ -229,6 +229,24 @@ impl DeviceContext {
     /// y-up 창(SetWindowExt y<0)의 음수 높이 DIB 는 두 부호가 상쇄돼 바로 선 그림이다
     /// (bitmap.hwp OLE 표현, 156462405 7쪽 인물 사진).
     pub fn blit_dest_rect(&self, x: i16, y: i16, width: i16, height: i16) -> BlitDestRect {
+        // #11056 마지막 화소 번호로 적힌 축은 장치 좌표로 확대하기 전에
+        // 양쪽이 모두 닫히는지 검사한다. 부분 비트맵은 원래 배율을 유지한다.
+        if x == 0
+            && y == 0
+            && (0..=1).contains(&(i32::from(width) - i32::from(self.window.x)))
+            && (0..=1).contains(&(i32::from(height) - i32::from(self.window.y)))
+        {
+            if let Some((w, h)) = self.window.nested_device_extent() {
+                return BlitDestRect {
+                    x: 0,
+                    y: 0,
+                    width: i32::from(w),
+                    height: i32::from(h),
+                    flip_x: false,
+                    flip_y: false,
+                };
+            }
+        }
         let (x0, y0) = self.window.to_device(f32::from(x), f32::from(y));
         let (x1, y1) = self.window.to_device(
             f32::from(x) + f32::from(width),
@@ -382,6 +400,28 @@ impl Window {
             }
             None => (ux, uy),
         }
+    }
+
+    /// SaveDC 안에서 논리 창만 줄여 바깥 장치 크기를 유지한 경우.
+    pub(super) fn nested_device_extent(&self) -> Option<(i16, i16)> {
+        let (w, h) = self.device_ext?;
+        let v = self.viewport?;
+        (self.origin_x == 0
+            && self.origin_y == 0
+            && !self.x_inverted
+            && !self.y_inverted
+            && self.scale_x == 1.0
+            && self.scale_y == 1.0
+            && self.x > 0
+            && self.y > 0
+            && self.x <= w
+            && self.y <= h
+            && (self.x, self.y) != (w, h)
+            && v.origin_x == 0.0
+            && v.origin_y == 0.0
+            && v.ext_x == f32::from(w)
+            && v.ext_y == f32::from(h))
+        .then_some((w, h))
     }
 
     fn viewport_ratio(&self, v: Viewport) -> (f32, f32) {

@@ -1,5 +1,5 @@
 //! 관계형 검사. 합성 WMF의 창과 비트맵 배치·반복 자원 직렬화를 대조한다.
-//! 주석 갱신 2026-12-30T12:13:08+09:00. 직전 파일 변경 2026-12-27T02:38:25+09:00 c3a409254b34bac98e746b0d0a1d2a40812fe88a.
+//! 주석 갱신 2026-12-30T20:22:29+09:00. 직전 파일 변경 2026-12-30T19:26:47+09:00 4d65962dd6d9a093eb6ab38116f623600250b862.
 //! 글꼴·문서 좌표에 의존하지 않는 합성 레코드 검사다. 문서 시각 일치는 별도 Print로 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -322,8 +322,29 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         let mut result: Vec<String> = ["width", "height", "viewBox"]
             .map(|key| root.attribute(key).unwrap().to_owned())
             .into();
-        assert_eq!(bitmap.attribute("width"), Some("149"));
-        assert_eq!(bitmap.attribute("height"), Some("41"));
+        // #11169 명시한 바깥 창 안에서만 안쪽 논리 좌표가 장치 좌표로 바뀐다.
+        // 마지막 화소 번호는 전폭이고 두 화소 차이는 장치 경계에서 잘린다.
+        let expected = if outer && save {
+            if width - extent.0 <= 1 && height - extent.1 <= 1 {
+                (301, 88)
+            } else {
+                (
+                    149 * 301 / i32::from(extent.0),
+                    41 * 88 / i32::from(extent.1),
+                )
+            }
+        } else {
+            (149, 41)
+        };
+        let size = |key: &str| bitmap.attribute(key).unwrap().parse::<i32>().unwrap();
+        assert_eq!(
+            (size("width"), size("height")),
+            expected,
+            "창 범위 {extent:?}"
+        );
+        if outer {
+            assert_eq!(result[2], "0 0 301 88");
+        }
         if !outer && (!save || extent == (width, height)) {
             for key in ["width", "height"] {
                 assert_eq!(root.attribute(key), bitmap.attribute(key));
