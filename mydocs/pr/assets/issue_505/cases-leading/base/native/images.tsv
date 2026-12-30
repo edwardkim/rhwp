@@ -1,0 +1,5 @@
+case	page	type	path	sha256
+orig	3	review	orig-p3-native-review.png	6d7a7e6b92ece3ffa6972e89e705d1b558221c6f10c17e4c8e2f6a5e8e8f08c7
+orig	3	overlay	orig-p3-native-overlay.png	ebe7b6744cff1b431624d84303bf5e3ad9245f527e9c5951fc25f201c0aa0f3c
+landscape	3	review	landscape-p3-native-review.png	89f48afa409f8fa2ec0b9f2e6655c130ce266025d1323202a2b7e18e775553aa
+landscape	3	overlay	landscape-p3-native-overlay.png	699db02a352e744e111f126d57dd92bed1f9e681e3c060338589ca7a794b3ee7
