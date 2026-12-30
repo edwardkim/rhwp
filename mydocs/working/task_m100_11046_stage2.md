@@ -226,3 +226,28 @@ like-for-like 785쪽 해시 대조)으로 처리한다.
 실제 타입을 컴파일러에게 묻는 기법을 사용했다. `float_placement.rs`에
 `StoredEmptySuccessorGeometry` 재수출 1줄을 추가했다(1단계 ParagraphPictureBand 선례).
 기준 원장 재생성 중 소스 수정 1회는 §3g에 기록한 절차로 교정했다.
+
+## 3i. E3 소형 프로브 라운드 (2026-12-30, 4단계 PR #11195 병합 후)
+
+base `e530da59c3`(#11195 병합 devel 선두). 대상은 `layout_partial_table_cells`의
+빈 문단 프로브 군집(≈7596..7690, 정의 6클로저+값 3)이다. 3B에서 "클로저는 수출
+구조체 필드가 될 수 없다"는 사유로 비범위였던 구간을, **프로브 구조체 + 메서드화**로
+해소한다.
+
+- 캡처 없는 `unstored_shape_paragraph`는 모듈 fn으로 승격(선례: `measured_owns_block_row`).
+- 수명 없는 구조체 `CellEmptyParagraphProbe { empty_paragraphs: Vec<bool>,
+  empty_owners: Option<Vec<bool>>, whole_cell_cut: bool, cut_units: Option<(usize, usize)> }`
+  를 엔진 빌더 `build_cell_empty_paragraph_probe(cell, table, styles, cut_units,
+  &stored_empty_line_advances)`로 생성한다. cell·table·styles는 저장하지 않고 메서드
+  인자로 받아 수명 주석을 피한다.
+- 클로저 5종(control_owned·whole_cell_shape·overlay_rows_continue·owns·height)은
+  프로브 메서드로 옮기고(캡처→필드 접근, 엔진 호출→`engine` 인자), 상호 호출은
+  메서드 호출로 바꾼다. 본문은 이 치환 외 무변경.
+- 3B의 E2 수입 지점(7803~7804, `&impl Fn` 2종)은 어댑터 클로저
+  `&|pi| probe.owns…(self, …)`로 호환해 E2 시그니처를 건드리지 않는다.
+- 후방 소비 9곳(empty_paragraphs 3·owns 4·기타)을 프로브 접근으로 개명한다.
+
+커밋: W1(모듈 fn 승격) → W2(프로브 구조체·메서드화·호출부 개명). 검증은 기존과
+동일(커밋별 clippy·debug 785쪽, 기준 `baseline-e3-hashes.tsv`, 단계말 게이트
+base `e530da59c3`). 이 라운드는 순수 이동이 아니라 캡처→필드 치환을 포함하므로
+785쪽 해시 일치가 필수 증거다.
