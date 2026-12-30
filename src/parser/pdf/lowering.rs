@@ -52,6 +52,7 @@ fn imported_font_family(name: &str) -> &str {
         "HCRDotum" | "HCRDotum-Bold" => "HCR Dotum",
         "Haansoft-Dotum" => "Haansoft Dotum",
         "MalgunGothic" | "MalgunGothicBold" => "맑은 고딕",
+        "H2gtrE" => "HY견고딕",
         "H2hdrM" => "HY헤드라인M",
         "Wingdings-Regular" => "Wingdings",
         // Hancom PDF encodes this legacy Korean family name as CP949 bytes.

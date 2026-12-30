@@ -107,6 +107,33 @@ fn hancom_printed_text_stroke_opens_in_both_layouts_and_keeps_its_width() {
 }
 
 #[test]
+fn hancom_subset_gothic_extra_keeps_its_family_on_import_and_reopen() {
+    // 의견제출서 PDF의 12번 글꼴 INPILL+H2gtrE는 제목과 수신처에만 쓰인다.
+    // H2GTRE.TTF의 PostScript 이름을 그대로 쓰면 일반 굵기 대체 글꼴이 선택된다.
+    for layout in [PdfImportLayout::Fidelity, PdfImportLayout::Editable] {
+        let core = open(PRINTED, layout).unwrap();
+        let saved = core.export_hwpx_native().unwrap();
+        let reopened = DocumentCore::from_bytes(&saved).unwrap();
+        for doc in [&core, &reopened] {
+            let svg = doc.render_page_svg_native(0).unwrap();
+            let xml = roxmltree::Document::parse(&svg).unwrap();
+            let extra: String = xml
+                .descendants()
+                .filter(|n| n.has_tag_name("text"))
+                .filter(|n| {
+                    n.attribute("font-family")
+                        .is_some_and(|family| family.contains("HY견고딕"))
+                })
+                .filter_map(|n| n.text())
+                .flat_map(str::chars)
+                .filter(|c| !c.is_whitespace())
+                .collect();
+            assert_eq!(extra, "의견제출서관악구청장귀하");
+        }
+    }
+}
+
+#[test]
 fn stroke_axes_within_one_stored_unit_are_accepted_across_a_rounding_boundary() {
     for (x, y, width) in [
         // 0.28065 / 0.28049pt: 차이는 0.15단위지만 281과 280으로 갈린다.
