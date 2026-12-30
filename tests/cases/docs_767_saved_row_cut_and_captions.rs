@@ -136,6 +136,20 @@ fn docs_767_row_splits_where_both_cells_rewind() {
     assert!(head.iter().all(|n| !tail.contains(n)), "{head:?} {tail:?}");
 }
 
+/// 대조군: 되감김과 겹쳐도 원본 물리 띠가 높이를 정한 컷은 그 높이로 닫혀, 다음 쪽의 행 소속이 그대로다.
+#[test]
+fn docs_767_measured_band_at_a_rewind_keeps_the_next_page_rows() {
+    let core = open(
+        "samples/issue6854/22037757-chuncheon-personnel-rule-annex13.hwpx",
+        15,
+    );
+    // 한글 2020 인쇄본 4쪽은 "산림보호" 행에서 끝나고 "산림이용" 행은 5쪽에서 시작한다.
+    let (fourth, fifth) = (page(&core, 4), page(&core, 5));
+    assert!(shown(&fourth.root).contains("산림보호"));
+    assert!(!shown(&fourth.root).contains("산림이용"));
+    assert!(shown(&fifth.root).contains("산림이용"));
+}
+
 /// 글자처럼 취급하는 한 칸 표는 저장 높이를 지키고, 큰 글자 줄의 기준선 비율대로 놓인다.
 #[test]
 fn docs_629_single_cell_rule_keeps_its_stored_height_on_the_baseline() {

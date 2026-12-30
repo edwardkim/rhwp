@@ -2393,21 +2393,22 @@ impl TypesetEngine {
                 );
             // 한/글은 그 쪽 끝 조각을 내용과 칸 선언 중 큰 높이로 닫되 쪽 바닥을 넘기지 않는다
             // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
-            let (split_total, source_blank_band) = if (deferred_picture_band_keep
-                || joint_first_restart_cut)
-                && row_start_cut.is_empty()
-            {
-                let declared = layout_engine
-                    .cells_starting_on_row(table, r)
-                    .filter(|cell| cell.row_span == 1)
-                    .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
-                    .fold(0.0f64, f64::max);
-                let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
-                let band = split_total.max(declared.min(band_rest));
-                (band, Some(band).filter(|band| *band > split_total))
-            } else {
-                (split_total, source_blank_band)
-            };
+            // 이어받기 조각의 쪽 끝 띠는 emit이 표가 닫히는 선까지 정한다. 여기서 쪽 바닥까지
+            // 먼저 늘리면 다음 쪽의 나머지가 줄어 행이 하나 더 들어간다(issue6854 별표 3·4쪽).
+            let joint_restart_band = joint_first_restart_cut && !is_continuation;
+            let (split_total, source_blank_band) =
+                if (deferred_picture_band_keep || joint_restart_band) && row_start_cut.is_empty() {
+                    let declared = layout_engine
+                        .cells_starting_on_row(table, r)
+                        .filter(|cell| cell.row_span == 1)
+                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                        .fold(0.0f64, f64::max);
+                    let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                    let band = split_total.max(declared.min(band_rest));
+                    (band, Some(band).filter(|band| *band > split_total))
+                } else {
+                    (split_total, source_blank_band)
+                };
             let stored_page_reset_keep = mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && res.consumed_height > 0.5
