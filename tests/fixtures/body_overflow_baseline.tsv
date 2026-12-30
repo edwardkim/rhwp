@@ -22,6 +22,8 @@ docs462/consent.hwp	1
 docs767/emergency-resource-survey-form.hwpx	1
 docs767/livestock-heritage-survey-proposal.hwp	1
 docs767/manufacturing-supply-trend.hwpx	1
+# 문서 #634의 72·73·76쪽 표 상자는 수정 전(d78be20395)과 후가 같은 57.23·43.03·77.59px 넘침이다. 한글 2020 인쇄본의 표도 같은 자리에 있고 세 쪽 Native·fresh WASM 99.96% 이상이다. mydocs/pr/assets/issue_779_vertical_drift/mine/
+docs779/mine-cleanup-final-report.hwp	3
 hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 # #10180 신규 원본: 고정 devel과 후보의 전체 264쪽 layout-anomaly JSON 동일. 4개 기존 표 하단 넘침은 #10179에서 후속 추적한다. 근거: mydocs/pr/assets/issues-oldest-batch17-20261222/10180-direct-pdf-text.md
 issue10180/daemo-supervision.hwp	4
