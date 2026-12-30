@@ -961,17 +961,22 @@ impl LayoutEngine {
                                 // ls[0] 표 449.9px 로 전진, 실제 도형 줄은 222.1px
                                 // — 227.8px 과전진이 뒤따르는 문단 10개를 쪽 밖으로
                                 // 밀어냈다). 선행 자리차지 개체 수를 줄 인덱스로 쓴다.
-                                let line_idx = para
-                                    .controls
-                                    .iter()
-                                    .take(control_index)
-                                    .filter(|c| match c {
-                                        Control::Table(t) => t.common.treat_as_char,
-                                        Control::Picture(p) => p.common.treat_as_char,
-                                        Control::Shape(s) => s.common().treat_as_char,
-                                        _ => false,
-                                    })
-                                    .count();
+                                // 저장 줄의 글자 위치로 이 개체의 줄을 먼저 찾는다. 쪽 번호 등
+                                // 비가시 제어가 앞 줄을 따로 차지하면 개체 수만으로는 한 줄
+                                // 앞(앞 개체의 줄)을 골라 그 높이만큼 과전진한다(#10859).
+                                let line_idx = control_line_seg_index(para, control_index)
+                                    .unwrap_or_else(|| {
+                                        para.controls
+                                            .iter()
+                                            .take(control_index)
+                                            .filter(|c| match c {
+                                                Control::Table(t) => t.common.treat_as_char,
+                                                Control::Picture(p) => p.common.treat_as_char,
+                                                Control::Shape(s) => s.common().treat_as_char,
+                                                _ => false,
+                                            })
+                                            .count()
+                                    });
                                 let line_advance = para
                                     .line_segs
                                     .get(line_idx)

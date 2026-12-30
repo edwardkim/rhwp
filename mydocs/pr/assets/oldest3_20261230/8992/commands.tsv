@@ -1,0 +1,140 @@
+field	devel	candidate
+source	8929f2683581da4c64a0e04d95671b7e7d9462a3	e792a51024b1e28965bd1257c463edc23436429a
+node	v24.15.0	v24.15.0
+resizeFixture	samples/21868765_별표2_보건소_분장사무.hwp	samples/21868765_별표2_보건소_분장사무.hwp
+resizeFixtureSha256	ae694583e739ac48af97cb12ce573c2da9f4cb637721fdf84e5af4bf7ca17c13	ae694583e739ac48af97cb12ce573c2da9f4cb637721fdf84e5af4bf7ca17c13
+selectionModes[0].setup	cell	cell
+selectionModes[0].selectionMode	3	3
+selectionModes[0].success	True	True
+selectionModes[0].beforeHU	7384	7384
+selectionModes[0].afterHU	7667	7667
+selectionModes[1].setup	field	field
+selectionModes[1].selectionMode	3	3
+selectionModes[1].success	True	True
+selectionModes[1].beforeHU	7384	7384
+selectionModes[1].afterHU	7667	7667
+selectionModes[2].setup	none	none
+selectionModes[2].selectionMode	0	0
+selectionModes[2].success	True	False
+selectionModes[2].beforeHU	7384	7384
+selectionModes[2].afterHU	7667	7384
+selectionModes[3].setup	cancel	cancel
+selectionModes[3].selectionMode	0	0
+selectionModes[3].success	True	False
+selectionModes[3].beforeHU	7384	7384
+selectionModes[3].afterHU	7667	7384
+selectionModes[4].setup	extend	extend
+selectionModes[4].selectionMode	19	19
+selectionModes[4].success	True	True
+selectionModes[4].beforeHU	7384	7384
+selectionModes[4].afterHU	7667	7667
+wasmSha256	ba604a118564c7cc43a11d82fbda015dc08d2a96bb5e3bcd88bdfa114ac60ba2	fe703aefe0faad6d3845a3f9074cc36d998c83421d117d13a9d4a79ca1d933b8
+adapterSha256	6a8f730d572bee6767a7a672693e69d988f1a94d655cef500054137b000eac26	4d5fc48d7b0110c6ebbfb029604fadcc7e19316dae91d7d6468ed422f31f1228
+pluginSha256	a39e26bf9313f91d77173e306a2d8baae084edd21c68cb00668a99e36221a731	b04bc9d8f755bce3c7441628cfaaec42385c623ae803f877355997ade33b8057
+resize[0].selected	False	False
+resize[0].accepted	TableResizeRight, TableResizeLeft, TableResizeDown, TableResizeUp, TableResizeCellRight, TableResizeCellLeft, TableResizeCellDown, TableResizeCellUp, TableResizeLineRight, TableResizeLineLeft, TableResizeLineDown, TableResizeLineUp	[]
+resize[0].rejected	[]	TableResizeRight, TableResizeLeft, TableResizeDown, TableResizeUp, TableResizeCellRight, TableResizeCellLeft, TableResizeCellDown, TableResizeCellUp, TableResizeLineRight, TableResizeLineLeft, TableResizeLineDown, TableResizeLineUp
+resize[0].stateUnchanged	0	12
+resize[0].savedBytesChanged	12	0
+resize[0].rightWidthHU	7384, 7667, 7667	7384, 7384, 7384
+resize[1].selected	True	True
+resize[1].accepted	TableResizeRight, TableResizeLeft, TableResizeDown, TableResizeUp, TableResizeCellRight, TableResizeCellLeft, TableResizeCellDown, TableResizeCellUp, TableResizeLineRight, TableResizeLineLeft, TableResizeLineDown, TableResizeLineUp	TableResizeRight, TableResizeLeft, TableResizeDown, TableResizeUp, TableResizeCellRight, TableResizeCellLeft, TableResizeCellDown, TableResizeCellUp, TableResizeLineRight, TableResizeLineLeft, TableResizeLineDown, TableResizeLineUp
+resize[1].rejected	[]	[]
+resize[1].stateUnchanged	0	0
+resize[1].savedBytesChanged	12	12
+resize[1].rightWidthHU	7384, 7667, 7667	7384, 7667, 7667
+standaloneUnselectedResize.result	True	False
+standaloneUnselectedResize.modified	True	False
+standaloneUnselectedResize.undo	True	False
+studio[0].batch	False	False
+studio[0].run	TableResizeRight	TableResizeRight
+studio[0].accepted	True	False
+studio[0].transactions	1	0
+studio[0].sameHwpBytes	False	True
+studio[1].batch	False	False
+studio[1].run	TableResizeCellRight	TableResizeCellRight
+studio[1].accepted	True	False
+studio[1].transactions	1	0
+studio[1].sameHwpBytes	False	True
+studio[2].batch	False	False
+studio[2].run	TableResizeLineRight	TableResizeLineRight
+studio[2].accepted	True	False
+studio[2].transactions	1	0
+studio[2].sameHwpBytes	False	True
+studio[3].batch	False	False
+studio[3].run	TableCellBlock, Cancel, TableResizeLineRight	TableCellBlock, Cancel, TableResizeLineRight
+studio[3].accepted	True, True, True	True, True, False
+studio[3].transactions	1	0
+studio[3].sameHwpBytes	False	True
+studio[4].batch	False	False
+studio[4].run	TableCellBlock, TableResizeRight	TableCellBlock, TableResizeRight
+studio[4].accepted	True, True	True, True
+studio[4].transactions	1	1
+studio[4].sameHwpBytes	False	False
+studio[5].batch	False	False
+studio[5].run	TableResizeRight, TableCellBlock, TableResizeCellRight	TableResizeRight, TableCellBlock, TableResizeCellRight
+studio[5].accepted	True, True, True	False, True, True
+studio[5].transactions	2	1
+studio[5].sameHwpBytes	False	False
+studio[6].batch	True	True
+studio[6].run	TableResizeRight	TableResizeRight
+studio[6].accepted	True	False
+studio[6].transactions	1	0
+studio[6].sameHwpBytes	False	True
+studio[7].batch	True	True
+studio[7].run	TableResizeCellRight	TableResizeCellRight
+studio[7].accepted	True	False
+studio[7].transactions	1	0
+studio[7].sameHwpBytes	False	True
+studio[8].batch	True	True
+studio[8].run	TableResizeLineRight	TableResizeLineRight
+studio[8].accepted	True	False
+studio[8].transactions	1	0
+studio[8].sameHwpBytes	False	True
+studio[9].batch	True	True
+studio[9].run	TableCellBlock, Cancel, TableResizeLineRight	TableCellBlock, Cancel, TableResizeLineRight
+studio[9].accepted	True, True, True	True, True, False
+studio[9].transactions	1	0
+studio[9].sameHwpBytes	False	True
+studio[10].batch	True	True
+studio[10].run	TableCellBlock, TableResizeRight	TableCellBlock, TableResizeRight
+studio[10].accepted	True, True	True, True
+studio[10].transactions	1	1
+studio[10].sameHwpBytes	False	False
+studio[11].batch	True	True
+studio[11].run	TableResizeRight, TableCellBlock, TableResizeCellRight	TableResizeRight, TableCellBlock, TableResizeCellRight
+studio[11].accepted	True, True, True	False, True, True
+studio[11].transactions	1	1
+studio[11].sameHwpBytes	False	False
+arrowRight.B1	15, 16, 17, 26, 26	15, 16, 17, 18, 26
+arrowRight.T11	8, 9, 10, 19, 19	8, 9, 10, 11, 19
+blankGuide	0, 8, 22, 23	0, 8, 22, 23
+bodyCaret[0].value	홍길동	홍길동
+bodyCaret[0].start	15	15
+bodyCaret[0].end	18	18
+bodyCaret[0].forward	15, 16, 17, 26, 26, 26	15, 16, 17, 18, 26, 26
+bodyCaret[0].backward	17, 16, 15, 7, 6	18, 17, 16, 15, 7
+bodyCaret[0].selection[0]	16, 16	16, 16
+bodyCaret[0].selection[1]	17, 17	17, 17
+bodyCaret[0].selection[2]	26, 26	18, 18
+bodyCaret[0].selection[3]	26, 26	26, 26
+bodyCaret[0].selection[4]	26, 26	26, 26
+bodyCaret[1].value	😀	😀
+bodyCaret[1].start	15	15
+bodyCaret[1].end	17	17
+bodyCaret[1].forward	15, 25, 25, 25, 25	15, 17, 25, 25, 25
+bodyCaret[1].backward	15, 7, 6, 5	17, 15, 7, 6
+bodyCaret[1].selection[0]	25, 25	17, 17
+bodyCaret[1].selection[1]	25, 25	25, 25
+bodyCaret[1].selection[2]	25, 25	25, 25
+bodyCaret[1].selection[3]	25, 25	25, 25
+bodyCaret[2].value	"갑	을"	"갑	을"
+bodyCaret[2].start	15	15
+bodyCaret[2].end	25	25
+bodyCaret[2].forward	15, 16, 24, 33, 33, 33	15, 16, 24, 25, 33, 33
+bodyCaret[2].backward	24, 16, 15, 7, 6	25, 24, 16, 15, 7
+bodyCaret[2].selection[0]	16, 16	16, 16
+bodyCaret[2].selection[1]	24, 24	24, 24
+bodyCaret[2].selection[2]	33, 33	25, 25
+bodyCaret[2].selection[3]	33, 33	33, 33
+bodyCaret[2].selection[4]	33, 33	33, 33

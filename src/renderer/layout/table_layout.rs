@@ -29242,6 +29242,27 @@ impl LayoutEngine {
                 minimum - self.row_cut_content_height(table, row, start, &cut.end_cut, styles),
             );
         }
+        // [#11078] 앞쪽에서 이어받은 자리차지 표 안에서 새로 시작한 행도
+        // 저장 줄의 재시작과 실제 컷이 일치하면 선언 상자의 빈 부분을 쓴다.
+        // 이 값은 줄을 더 소비하지 않고 부모의 남은 쪽 공간에서만 예약한다.
+        if cut.start_row > 0
+            && row > cut.start_row
+            && !cut.end_cut.is_empty()
+            && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            // [#7140] 자식 표가 제목행을 다시 그리면 선언 높이만으로
+            // 끝줄 아래의 여백을 더 예약하지 않고 기존 조각 계산에 맡긴다.
+            && (!table.repeat_header || table.leading_header_rows().is_empty())
+            && self
+                .row_plain_restart_capacity_cut(table, row, styles)
+                .as_deref()
+                == Some(cut.end_cut.as_slice())
+        {
+            let declared = self.declared_row_frame_height(table, row);
+            let content = self.row_cut_content_height(table, row, start, &cut.end_cut, styles);
+            if declared > content {
+                return Some(declared - content);
+            }
+        }
         // 자식 개체의 선언 첫 상자에서 닫힌 컷도 부모 행의 최소 공간을
         // 소비한다. 원본 행 선언과 정확한 자식 행 경계가 함께 있어야 하며,
         // 임의 용량 컷이나 이어받은 내용에 선언 높이를 다시 부과하지 않는다.

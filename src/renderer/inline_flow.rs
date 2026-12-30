@@ -698,6 +698,8 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
     // 이 줄에서 건 꼬리 공백이 시작하는 줄 안 위치.
     let mut float_tail_hung_from: Option<usize> = None;
     let atom_count = atoms.len();
+    // 넓은 표 앞 제어의 글자 모양을 찾을 때만 원문 위치를 한 번 구한다.
+    let mut marker_positions = Vec::new();
     for (index, atom) in atoms.into_iter().enumerate() {
         match atom {
             Atom::Float(exclusion) => {
@@ -966,6 +968,72 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                         return Ok(None);
                     };
                     row_metrics = RowMetrics::default();
+                    // #11067 줄 전체보다 넓은 표는 바로 앞 누름틀 시작과도 한 줄에
+                    // 들어가지 않는다. 앞 줄을 닫은 뒤 제어 문자만 든 글줄을 둔다.
+                    if let InlineFlowContent::Table { control, .. } = &item.content {
+                        let width = paragraph_row_horizontal(&horizontal, style, false);
+                        if px_to_hwpunit(item.width, frame.dpi)
+                            > px_to_hwpunit(width.end - width.start, frame.dpi)
+                            && super::para_has_no_stored_line_segs(para)
+                            && *control > 0
+                            && positions[*control - 1] == positions[*control]
+                            && super::composer::control_is_line_content_marker(
+                                &para.controls[*control - 1],
+                            )
+                        {
+                            if marker_positions.is_empty() {
+                                marker_positions =
+                                    para.control_utf16_positions_with_storage(storage)?;
+                            }
+                            let Some(&offset) = marker_positions.get(*control - 1) else {
+                                return Ok(None);
+                            };
+                            let cs =
+                                super::composer::find_active_char_shape(&para.char_shapes, offset);
+                            let font = styles
+                                .char_styles
+                                .get(cs as usize)
+                                .map_or(result.fallback_font_size, |s| s.font_size);
+                            let metrics = super::composer::frame_metrics_for_line(
+                                font,
+                                result.fallback_font_size,
+                                style.line_spacing_type,
+                                style.line_spacing,
+                                frame.dpi,
+                            );
+                            let pos = positions[*control];
+                            storage.push(
+                                &mut row,
+                                InlineFlowBox {
+                                    content: InlineFlowContent::Text {
+                                        range: pos..pos,
+                                        style: cs,
+                                        lang: 0,
+                                        alignment_baseline: None,
+                                    },
+                                    x: 0.0,
+                                    y: 0.0,
+                                    width: 0.0,
+                                    height: hwpunit_to_px(metrics.line_height, frame.dpi),
+                                    baseline: hwpunit_to_px(metrics.baseline_distance, frame.dpi),
+                                },
+                            )?;
+                            let Some(()) = finish_row_with_storage(
+                                &mut result,
+                                &mut row,
+                                &horizontal,
+                                &exclusions,
+                                style,
+                                frame.dpi,
+                                RowEnding::Forced(&chars),
+                                None,
+                                storage,
+                            )?
+                            else {
+                                return Ok(None);
+                            };
+                        }
+                    }
                 }
                 row_metrics = row_metrics.with(&item);
                 storage.push(&mut row, item)?;

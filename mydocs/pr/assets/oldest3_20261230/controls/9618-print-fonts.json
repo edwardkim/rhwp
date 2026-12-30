@@ -1,0 +1,13 @@
+{
+  "id": "hwp2020-print-9618",
+  "preserveSourceMetrics": true,
+  "documentSubstitutions": [],
+  "substitutions": {
+    "HCI Poppy": "Gulim",
+    "KoPub돋움체 Light": "Haansoft Batang"
+  },
+  "trueTypeFaces": [
+    "Gulim",
+    "Haansoft Batang"
+  ]
+}

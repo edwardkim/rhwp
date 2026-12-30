@@ -5512,6 +5512,19 @@ impl TypesetEngine {
         } else {
             table_height
         };
+        let unstored_prefix = if side_wrap_placement.is_none() && owned_row.is_none() {
+            controls::tac_flow::unstored_table_prefix(
+                para,
+                ctrl_idx,
+                advance,
+                column.width - left - right,
+                styles,
+                self.dpi,
+            )
+        } else {
+            None
+        };
+        let occupied_height_for_fit = occupied_height_for_fit + unstored_prefix.unwrap_or(0.0);
         let available = st.available_height();
         let fits_after_overlay_shapes = st.current_column_is_unspent()
             || (st.current_column_has_only_overlay_shapes() && table_height <= available + 12.0);
@@ -5687,8 +5700,18 @@ impl TypesetEngine {
         } else {
             fmt.spacing_before
         };
-        let owns_flow_origin =
-            reclaimed_frame.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+        // 인라인 표 줄이 새 단으로 넘어가도 그 줄에 붙은 부동 표의 앵커 줄은
+        // 유지한다. 앞 인라인 표가 남긴 뒤 간격은 같은 단에서만 소비한다.
+        let unstored_prefix = unstored_prefix.filter(|_| {
+            !st.current_items.is_empty()
+                || matches!(para.controls.get(ctrl_idx.saturating_sub(1)), Some(Control::Table(t)) if !t.common.treat_as_char)
+        });
+        if let Some(leading) = unstored_prefix {
+            st.advance_flow_by(leading);
+        }
+        let owns_flow_origin = unstored_prefix.is_some()
+            || reclaimed_frame.is_some()
+            || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();

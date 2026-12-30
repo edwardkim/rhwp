@@ -3608,6 +3608,17 @@ export class WasmBridge {
     }
   }
 
+  /** 본문 개체와 실제로 바뀐 연결선의 이동을 기존 변환 저널에 한 번에 기록한다. */
+  moveConnectedObject(sec: number, para: number, ci: number, x: number, y: number, picture: boolean): number | undefined {
+    const doc = this.doc as any;
+    if (!doc || typeof doc.moveConnectedObject !== 'function') return undefined;
+    // 그림의 음수 오프셋은 유효하다. 형식별 범위 밖은 기존 setter의 검사를 거친다.
+    const min = picture ? -0x8000_0000 : 0;
+    const max = picture ? 0x7fff_ffff : 0xffff_ffff;
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < min || y < min || x > max || y > max) return undefined;
+    return doc.moveConnectedObject(sec, para, ci, x, y);
+  }
+
   updateConnectorsInSection(sec: number): void {
     if (!this.doc) return;
     (this.doc as any).updateConnectorsInSection(sec);

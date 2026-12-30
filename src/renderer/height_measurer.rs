@@ -3900,6 +3900,34 @@ impl HeightMeasurer {
             .total_height)
     }
 
+    /// [#11069] 저장 줄이 없는 빈 문단의 단독 자리차지 표는 문단 위끝을
+    /// 원점으로 쓴다. 글 앞·뒤에 겹친 표는 중첩 표 합산에서도 제외된다.
+    fn unstored_cell_table_lead(&self, paragraphs: &[Paragraph]) -> f64 {
+        let [host] = paragraphs else {
+            return 0.0;
+        };
+        if !crate::renderer::float_placement::para_relative_float_table_host(host) {
+            return 0.0;
+        }
+        let mut tables = host.controls.iter().filter_map(|control| match control {
+            Control::Table(table)
+                if !crate::renderer::float_placement::nested_table_is_overlay(table)
+                    && !crate::renderer::float_placement::nested_table_is_page_overlay(table) =>
+            {
+                Some(table)
+            }
+            _ => None,
+        });
+        match (tables.next(), tables.next()) {
+            (Some(table), None) if table.common.vert_align == VertAlign::Top => {
+                crate::renderer::layout::table_layout::para_relative_float_table_lead(
+                    table, self.dpi,
+                )
+            }
+            _ => 0.0,
+        }
+    }
+
     fn unabsorbed_paragraph_height<E>(
         &self,
         p: &Paragraph,
@@ -5396,6 +5424,13 @@ let body_height=match nested_body_heights
                         depth,
                         storage,
                     )?;
+                    // 표 위의 빈 글줄과 오프셋은 같은 원점에서 시작한다.
+                    // 합산한 표 높이에는 이미 위·아래 바깥여백이 들어 있다.
+                    let flow_end = if cell_all_no_ls && nested_sum > 0.0 {
+                        flow_end.max(nested_sum + self.unstored_cell_table_lead(&cell.paragraphs))
+                    } else {
+                        flow_end
+                    };
                     flow_end.max(overlay_end)
                 } else if has_nested_table_in_cell {
                     // 마지막 문단의 마지막 LINE_SEG의 vpos + line_height

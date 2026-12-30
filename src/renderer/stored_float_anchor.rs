@@ -42,8 +42,25 @@ fn stored_vpos(para: &Paragraph) -> Option<i64> {
 /// A successor on a new saved page does not authenticate spacing between two
 /// stacked empty anchors. The preceding table's split policy does not change
 /// which frame owns that successor. Both pagination and paint use this query.
-pub(crate) fn stored_anchor_successor_rewinds(para: &Paragraph, next: &Paragraph) -> bool {
-    !para.stored_text_partition_is_dirty()
+pub(crate) fn stored_anchor_successor_rewinds(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    para: &Paragraph,
+    next: &Paragraph,
+) -> bool {
+    use crate::model::control::Control;
+
+    // #11077 HWPX에서 단독 인라인 표는 저장 줄을 따라 새 쪽에서 시작한다.
+    // #9618 자리차지 표는 앵커 줄만 되감겨도 표 사이 간격을 보존해야 한다.
+    (profile.hwp5_stored_pagination_layout()
+        || (profile.hwpx_stored_layout()
+            && profile.hwpx_container()
+            && matches!(
+                (next.line_segs.as_slice(), next.controls.as_slice()),
+                ([line], [Control::Table(table)])
+                    if line.vertical_pos == 0 && table.common.treat_as_char
+            )))
+        && !profile.session_edited()
+        && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && !next.stored_text_partition_is_dirty()
         && !next.cell_format_vpos_dirty

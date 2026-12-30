@@ -1150,7 +1150,14 @@ fn matrix_textbox_lines_overflow_height(para: &Paragraph, available_height: f64,
     })
 }
 
-fn should_reflow_matrix_textbox_lines(
+enum MatrixTextboxReflow {
+    None,
+    All,
+    ExpandedGroup,
+    WiderParagraphs,
+}
+
+fn matrix_textbox_reflow(
     matrix_positioned: bool,
     drawing: &DrawingObjAttr,
     text_box: &TextBox,
@@ -1158,31 +1165,50 @@ fn should_reflow_matrix_textbox_lines(
     available_width: f64,
     available_height: f64,
     dpi: f64,
-) -> bool {
-    if text_direction != 0 || available_width <= 0.0 || available_height <= 0.0 {
-        return false;
-    }
-
-    if !matrix_positioned {
-        return false;
+) -> MatrixTextboxReflow {
+    if text_direction != 0
+        || available_width <= 0.0
+        || available_height <= 0.0
+        || !matrix_positioned
+    {
+        return MatrixTextboxReflow::None;
     }
 
     let sa = &drawing.shape_attr;
     let has_axis_scale =
         (sa.render_sx.abs() - 1.0).abs() > 0.001 || (sa.render_sy.abs() - 1.0).abs() > 0.001;
     let has_rotation_or_shear = sa.render_b.abs() > 1e-6 || sa.render_c.abs() > 1e-6;
+    if !has_axis_scale || has_rotation_or_shear {
+        return MatrixTextboxReflow::None;
+    }
     // Y-only 축소(sy<1, sx≈1)는 저장 줄의 가로폭을 바꾸지 않는다. groupLevel>0 만으로
     // 재래핑하면 행정업무운영편람 바탕쪽 "업무관리시스템"처럼 저장 1글자×7줄이
     // 가용 폭(lastWidth 2374 HU) 기준 2글자 줄로 합쳐져 세로 제목이 깨진다.
+    // 축소와 높이 초과는 기존처럼 글상자 전체에서 판단한다.
     let width_compressed_group_child =
         sa.group_level > 0 && sa.render_sx > 0.0 && sa.render_sx < 0.99;
-    has_axis_scale
-        && !has_rotation_or_shear
-        && text_box.paragraphs.iter().any(|para| {
+    if width_compressed_group_child
+        || text_box.paragraphs.iter().any(|para| {
             matrix_textbox_lines_need_reflow(para)
-                && (width_compressed_group_child
-                    || matrix_textbox_lines_overflow_height(para, available_height, dpi))
+                && matrix_textbox_lines_overflow_height(para, available_height, dpi)
         })
+    {
+        return MatrixTextboxReflow::All;
+    }
+    if sa.group_level > 0 && sa.render_sx > 1.01 {
+        return MatrixTextboxReflow::ExpandedGroup;
+    }
+    // 명시된 틀의 실제 문단 폭이 커진 경우만 해당 문단을 다시 나눈다.
+    // curSz가 0인 바탕쪽 제목은 저장 줄이 우선이다(#5947).
+    if sa.group_level > 0
+        && !sa.current_width_was_zero
+        && sa.current_width > 0
+        && text_box.max_width == sa.current_width
+    {
+        MatrixTextboxReflow::WiderParagraphs
+    } else {
+        MatrixTextboxReflow::None
+    }
 }
 
 /// 한/글 개체 속성의 기울이기만 저장한 독립 도형(회전·대칭 없음)의 쪽 공간 행렬과
@@ -4254,7 +4280,7 @@ impl LayoutEngine {
         // (0=가로, 1=영문 눕힘, 2=영문 세움)
         // 주의: 테이블 셀은 bit 16~18이지만 글상자 LIST_HEADER는 bit 0~2
         let text_direction = (text_box.list_attr & 0x07) as u8;
-        let reflows_matrix_lines = should_reflow_matrix_textbox_lines(
+        let matrix_scope = matrix_textbox_reflow(
             matrix_positioned,
             drawing,
             text_box,
@@ -4263,6 +4289,32 @@ impl LayoutEngine {
             inner_area.height,
             self.dpi,
         );
+        let reflow_matrix_paragraph = |para: &Paragraph| {
+            if !matrix_textbox_lines_need_reflow(para) {
+                return false;
+            }
+            match matrix_scope {
+                MatrixTextboxReflow::None => false,
+                MatrixTextboxReflow::All => true,
+                MatrixTextboxReflow::ExpandedGroup => {
+                    // #10858 확대만으로 목록의 저장 원점을 0으로 바꾸면 한 줄짜리
+                    // 항목과 이어지는 줄의 내어쓰기가 달라진다(#848).
+                    let style = styles.para_styles.get(para.para_shape_id as usize);
+                    para.line_segs.iter().all(|row| row.column_start == 0)
+                        || ParagraphBox::content_for_style(inner_area.width, style, self.dpi)
+                            .origin_is_derivable()
+                }
+                MatrixTextboxReflow::WiderParagraphs => {
+                    // #10858 실제 재조판과 같은 4 HU 격자와 문단 여백을 적용한다.
+                    let style = styles.para_styles.get(para.para_shape_id as usize);
+                    let width = ParagraphBox::content_for_style(inner_area.width, style, self.dpi)
+                        .width_hwp();
+                    para.line_segs.iter().all(|row| {
+                        row.column_start == 0 && row.segment_width > 0 && row.segment_width < width
+                    })
+                }
+            }
+        };
         // [#9076] 안내문을 넣고 나눈 개체 줄도 같은 사전 단계에서 이 글상자 폭으로 다시 나눈다.
         let reflows_hidden_guide_rows = text_direction == 0
             && inner_area.width > 0.0
@@ -4409,6 +4461,16 @@ impl LayoutEngine {
                     Some(Some((row.segment_width, row.vertical_pos)))
                 })
                 .is_some();
+        // #10858 확대 시 HWPX의 여러 문단을 함께 실측하는 경로가 우선이다.
+        // 일부만 다시 나누면 감추기 제어가 있는 문단만 옛 폭의 저장 줄로 남는다.
+        // 축소·높이 초과는 이 전용 경로보다 먼저 처리하던 순서를 유지한다.
+        let reflows_matrix_lines = match matrix_scope {
+            MatrixTextboxReflow::None => false,
+            MatrixTextboxReflow::All => text_box.paragraphs.iter().any(reflow_matrix_paragraph),
+            MatrixTextboxReflow::ExpandedGroup | MatrixTextboxReflow::WiderParagraphs => {
+                !remeasure_expanded_group && text_box.paragraphs.iter().any(reflow_matrix_paragraph)
+            }
+        };
         let refolded_leaders = (text_direction == 0
             && self.profile.get().hwp5_stored_pagination_layout()
             && !self.profile.get().session_edited()
@@ -4431,8 +4493,7 @@ impl LayoutEngine {
         } else if reflows_matrix_lines || reflows_hidden_guide_rows {
             let mut paragraphs = text_box.paragraphs.clone();
             for index in 0..paragraphs.len() {
-                let matrix_lines =
-                    reflows_matrix_lines && matrix_textbox_lines_need_reflow(&paragraphs[index]);
+                let matrix_lines = reflow_matrix_paragraph(&text_box.paragraphs[index]);
                 let hidden_guide_rows = reflows_hidden_guide_rows
                     && hidden_guide_object_rows_need_reflow(&paragraphs[index]);
                 if !matrix_lines && !hidden_guide_rows {
