@@ -15,7 +15,14 @@ use crate::renderer::skia::{
 pub const DEFAULT_REGION_CACHE_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_REGION_CACHE_BYTES: usize = 64 * 1024 * 1024;
 /// Bound metadata as well as pixel storage, including very small page rasters.
+/// This is the full-page entry cap at the default byte budget; a raised budget
+/// scales the cap proportionally up to [`MAX_REGION_CACHE_PAGE_ENTRIES`]
+/// (#11205 — a fixed cap of 4 kept five-page revisits at zero hits even when
+/// the byte budget held all five pages).
 pub const MAX_REGION_CACHE_ENTRIES: usize = 4;
+/// Ceiling of the budget-derived full-page entry cap. Keeps metadata bounded
+/// for very small rasters while letting larger budgets retain more pages.
+pub const MAX_REGION_CACHE_PAGE_ENTRIES: usize = 16;
 pub const MAX_TILE_CACHE_ENTRIES: usize = 64;
 
 /// Counters accumulate for the session lifetime, including across cache clears.
@@ -228,6 +235,16 @@ impl NativeRegionCache {
         self.entries.iter().map(RegionEntry::retained_bytes).sum()
     }
 
+    /// Full-page entry cap derived from the byte budget: the default budget
+    /// keeps the historical cap of [`MAX_REGION_CACHE_ENTRIES`], and larger
+    /// budgets scale it by the same bytes-per-slot ratio, clamped to
+    /// [`MAX_REGION_CACHE_PAGE_ENTRIES`]. `set_region_cache_limit` evicts all
+    /// entries on change, so the cap never shrinks below the live count.
+    fn page_entry_cap(&self) -> usize {
+        const BYTES_PER_SLOT: usize = DEFAULT_REGION_CACHE_BYTES / MAX_REGION_CACHE_ENTRIES;
+        (self.max_bytes / BYTES_PER_SLOT).clamp(MAX_REGION_CACHE_ENTRIES, MAX_REGION_CACHE_PAGE_ENTRIES)
+    }
+
     fn page_count(&self) -> usize {
         self.entries
             .iter()
@@ -252,7 +269,7 @@ impl NativeRegionCache {
             let cap = if for_tile {
                 MAX_TILE_CACHE_ENTRIES
             } else {
-                MAX_REGION_CACHE_ENTRIES
+                self.page_entry_cap()
             };
             if count >= cap {
                 let index = self
@@ -411,7 +428,8 @@ impl NativeRegionCache {
 }
 
 impl NativeDocumentSession {
-    /// Configure combined retention for up to four full-page snapshots, one
+    /// Configure combined retention for full-page snapshots (budget-derived
+    /// cap of 4 at the 8 MiB default, 2 MiB per slot, at most 16), one
     /// estimated page picture and 64 fixed-grid tiles, from zero (disabled) to 64 MiB. Changing the limit evicts all
     /// entries before returning. Rejected values leave the existing limit,
     /// snapshots and counters intact.
