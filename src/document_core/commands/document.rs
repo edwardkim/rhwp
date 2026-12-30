@@ -1961,6 +1961,15 @@ impl DocumentCore {
                                     inner_vpos.max(band_bottom.saturating_add(boundary_gap));
                                 pending_float_band = None;
                             }
+                        } else if include_empty
+                            && line_index > 0
+                            && !(owns_float_bands || owns_pushed_shape_line)
+                        {
+                            // 파일에서 앞 문단의 표를 비켜 표 아래로 내려간 줄은 다시 쌓아도 그만큼
+                            // 내려간 자리에 둔다.
+                            let skipped = previous_source_end
+                                .map_or(0, |end| source_vpos.saturating_sub(end).max(0));
+                            inner_vpos = inner_vpos.saturating_add(skipped);
                         }
                         previous_source_end = Some(
                             source_vpos

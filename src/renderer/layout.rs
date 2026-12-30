@@ -4751,6 +4751,8 @@ pub struct LayoutEngine {
     /// 측정/원본 사다리가 확인한 현재 문단의 앞 간격을 한 번 소비한다.
     /// 현재 항목만 소유하며 다른 문단의 트림 계약은 유지한다.
     confirmed_paragraph_spacing: std::cell::Cell<Option<(usize, f64)>>,
+    /// 조판이 정한 자리에서 첫 줄을 시작하고 뒤 줄은 저장된 거리만큼 떼어 그릴 문단.
+    float_skipping_para: std::cell::Cell<Option<usize>>,
     /// [#6267] 지금 배치하는 자리차지(TopAndBottom) 표의 호스트 문단이 **이미 그린
     /// 본문 텍스트를 가지고 있는지**. body_bottom 클램프 해제(#5699 J3)의 판별자다 —
     /// 하단 고정 틀(#1658/#1858)은 빈 host 라 클램프가 흐름을 넘어도 겹칠 텍스트가
@@ -5081,6 +5083,7 @@ impl LayoutEngine {
             unreset_column_vpos_base_hu: std::cell::Cell::new(0),
             page_top_axis_restart_spacing: std::cell::Cell::new(None),
             confirmed_paragraph_spacing: std::cell::Cell::new(None),
+            float_skipping_para: std::cell::Cell::new(None),
             para_float_host_has_text: std::cell::Cell::new(false),
             para_float_host_is_whitespace: std::cell::Cell::new(false),
             para_float_host_spacing_before_hu: std::cell::Cell::new(0),
@@ -10983,10 +10986,23 @@ impl LayoutEngine {
             // (밴드 하단)에서 그린다. 배치는 밴드를 따로 판정하지 않는다 — 측정과 배치가 같은
             // 줄 시작을 써야 쪽 넘김과 그리기가 갈라지지 않는다.
             // 표 문단도 측정(`prepare_table_paragraph_column`)이 같은 밴드로 시작을 확정한다.
+            self.float_skipping_para.set(None);
             if item_is_paragraph || matches!(item, PageItem::Table { .. }) {
                 if let Some(&start) = col_content.page_band_flow_starts.get(&item_para) {
                     let band_start = col_area.y + start;
-                    if band_start > y_offset + 0.5 {
+                    // 표를 비켜 간 문단은 첫 줄이 표 위에 있으므로 표 아래까지 내려온 흐름을 되돌린다.
+                    let skips_float = matches!(
+                        item,
+                        PageItem::FullParagraph { .. }
+                            | PageItem::PartialParagraph { start_line: 0, .. }
+                    ) && paragraphs.get(item_para).is_some_and(|para| {
+                        super::stored_float_anchor::heights_skipped_between_lines(para)
+                            .any(|height| height > 0)
+                    });
+                    if skips_float {
+                        self.float_skipping_para.set(Some(item_para));
+                    }
+                    if skips_float || band_start > y_offset + 0.5 {
                         y_offset = band_start;
                     }
                 }

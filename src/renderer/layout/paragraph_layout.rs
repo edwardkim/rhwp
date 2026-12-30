@@ -7581,7 +7581,10 @@ impl LayoutEngine {
         // 되감기지 않은 사다리는 쪽 시작 좌표만큼 단 상단에서 떨어져 있다.
         let column_vpos_base = self.unreset_column_vpos_base_hu.get();
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
-            if cell_ctx.is_none()
+            if cell_ctx.is_none() && self.float_skipping_para.get() == Some(para_index) {
+                para.and_then(|p| p.line_segs.get(start_line))
+                    .map(|line| (line.vertical_pos, y))
+            } else if cell_ctx.is_none()
                 && (has_para_topbottom_float
                     || has_spanning_float_frame_jump
                     || has_own_table_band_jump)

@@ -443,9 +443,17 @@ pub(super) fn measure(
         let outer_top: f64 = para
             .controls
             .iter()
-            .filter_map(|c| match c {
+            .enumerate()
+            .filter_map(|(index, c)| match c {
                 Control::Table(t) if flow.is_effective_tac_table(para, t, fmt) => {
-                    Some(hwpunit_to_px(t.outer_margin_top as i32, dpi))
+                    // 줄 높이가 표와 바깥 위·아래 여백을 모두 담으면 위 여백은 이미 센 값이다.
+                    let framed_height = i64::from(t.common.height)
+                        + i64::from(t.outer_margin_top)
+                        + i64::from(t.outer_margin_bottom);
+                    let line_owns_margins = has_owned_rowbreak_tac_frame
+                        && crate::renderer::composer::owned_rowbreak_tac_height(para, index)
+                            .is_some_and(|line| i64::from(line) >= framed_height);
+                    (!line_owns_margins).then(|| hwpunit_to_px(t.outer_margin_top as i32, dpi))
                 }
                 _ => None,
             })

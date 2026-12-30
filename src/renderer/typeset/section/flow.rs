@@ -226,6 +226,8 @@ impl TypesetEngine {
             );
             self.format_next_stored_vpos.set(None);
             let mut formatted = formatted?;
+            let skips_float = st.vpos_ladder_dirty
+                && formatted.include_height_skipped_beside_float(para, self.dpi);
             // HWP5 컨테이너는 파서의 raw 출처 봉인으로 편집 여부를 확인할 수 있다.
             // HWPX/원본 HWP3는 같은 출처 봉인이 없으므로 이 저장 증언 경로에 넣지 않는다.
             // 편집 중 복제한 줄을 정상 저장 원점으로 믿지 않고 기존 소유자에 남긴다.
@@ -302,6 +304,9 @@ impl TypesetEngine {
                 formatted.spacing_before,
                 storage,
             )?;
+            if skips_float {
+                st.record_page_band_flow_start(para_idx);
+            }
             // 단 첫 줄이 완전한 자리차지 상자 뒤에 저장됐으면, 상자와 줄의
             // 닫힌 경계가 쪽 축 0을 인증한다. 그 줄의 양수 vpos를 쪽 원점으로
             // 빼면 뒤 본문이 올라가고 문단 내부의 다음 쪽 reset도 사라진다.
