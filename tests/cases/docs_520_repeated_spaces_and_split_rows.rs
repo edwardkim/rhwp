@@ -339,3 +339,46 @@ fn docs_165_clipped_metafile_text_keeps_its_origin_and_slant() {
         }
     }
 }
+
+/// 단색 브러시가 든 차트도 인쇄 장치 좌표로 옮겨 그린다. 장치 격자에서 한 점이 된 선은 펜 표식을
+/// 받지 않고, 표식을 받은 나머지 펜은 모두 피복률로 나눌 길이나 넓이가 있다.
+#[test]
+fn docs_165_patterned_charts_keep_device_pens() {
+    let mut core = open(
+        "samples/issue6879/156767332-broadcast-revenue-attachment.hwp",
+        8,
+    );
+    for name in ["Calibri", "맑은 고딕"] {
+        core.register_metafile_font_native(
+            name,
+            include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf"),
+            0,
+        )
+        .expect("글꼴 등록");
+    }
+    let tree = core
+        .build_page_layer_tree_with_profile(2, RenderProfile::Print)
+        .expect("3쪽");
+    let mut images = Vec::new();
+    converted_images(&tree.root, &mut images);
+    images.retain(|(_, svg)| svg.contains("data-rhwp-print-wmf-pen"));
+    assert!(!images.is_empty(), "차트가 장치 좌표로 옮겨지지 않았다");
+    let mut boxes = 0;
+    for (_, svg) in images {
+        let xml = roxmltree::Document::parse(svg).expect("SVG");
+        for marker in xml
+            .descendants()
+            .filter_map(|node| node.attribute("data-rhwp-print-wmf-pen"))
+        {
+            let value: Vec<f64> = marker.split(' ').map(|v| v.parse().unwrap()).collect();
+            let (wide, tall) = (value[0] < value[2], value[1] < value[3]);
+            if value[5] == 1.0 {
+                boxes += 1;
+                assert!(wide && tall, "넓이가 없는 상자 {marker}");
+            } else {
+                assert!(wide != tall, "길이가 없는 선 {marker}");
+            }
+        }
+    }
+    assert!(boxes > 0, "차트 테두리 상자가 없다");
+}
