@@ -99,6 +99,23 @@ fn docs_520_overflowing_spaces_open_the_next_line() {
     }
 }
 
+/// 공백을 줄여 다음 낱말까지 담을 수 있는 줄은 거듭 친 공백 뒤의 낱말도 앞줄에 둔다.
+#[test]
+fn docs_520_repeated_spaces_still_shrink_for_a_word_that_fits() {
+    let core = open("samples/86712_regulatory_analysis.hwp", 64);
+    let rows = lines(&page(&core, 25).root);
+    let at = rows
+        .iter()
+        .position(|(_, text)| text.starts_with("으로 운영하고"))
+        .expect("위하여 줄");
+    assert!(
+        rows[at].1.trim_end().ends_with("위하여  월"),
+        "{:?}",
+        rows[at]
+    );
+    assert!(rows[at + 1].1.starts_with("1회 정기"), "{:?}", rows[at + 1]);
+}
+
 /// 앞 쪽에 내용이 모두 놓인 한 행 표의 빈 끝 조각은 다음 쪽 첫머리에 자리를 남긴다.
 #[test]
 fn docs_342_empty_row_tail_keeps_its_place_on_the_next_page() {
