@@ -54,16 +54,45 @@ pub struct NativeRegionCacheStats {
     pub parallel_tile_pairs: u64,
     pub tile_evictions: u64,
     pub tile_bypassed_oversized: u64,
+    /// Cause split of `evictions`/`tile_evictions` for the LRU paths that
+    /// compare against a limit. Clears and invalidations stay in the totals only.
+    pub evictions_entry_cap: u64,
+    pub evictions_budget: u64,
+    pub evictions_allocation_guard: u64,
+    pub tile_evictions_entry_cap: u64,
+    pub tile_evictions_budget: u64,
+    pub tile_evictions_allocation_guard: u64,
+}
+
+/// Why an LRU entry left the cache. `Clear` covers whole-cache drops
+/// (oversized bypass, invalidation, limit change) and page-generation discard.
+#[derive(Clone, Copy)]
+enum EvictionCause {
+    EntryCap,
+    Budget,
+    AllocationGuard,
+    Clear,
 }
 
 impl NativeRegionCacheStats {
-    fn record_eviction(&mut self, entry: &RegionEntry) {
-        let counter = if entry.page().is_some() {
+    fn record_eviction(&mut self, entry: &RegionEntry, cause: EvictionCause) {
+        let is_page = entry.page().is_some();
+        let counter = if is_page {
             &mut self.evictions
         } else {
             &mut self.tile_evictions
         };
         *counter = counter.saturating_add(1);
+        let cause_counter = match (is_page, cause) {
+            (true, EvictionCause::EntryCap) => &mut self.evictions_entry_cap,
+            (true, EvictionCause::Budget) => &mut self.evictions_budget,
+            (true, EvictionCause::AllocationGuard) => &mut self.evictions_allocation_guard,
+            (false, EvictionCause::EntryCap) => &mut self.tile_evictions_entry_cap,
+            (false, EvictionCause::Budget) => &mut self.tile_evictions_budget,
+            (false, EvictionCause::AllocationGuard) => &mut self.tile_evictions_allocation_guard,
+            (_, EvictionCause::Clear) => return,
+        };
+        *cause_counter = cause_counter.saturating_add(1);
     }
 }
 
@@ -172,20 +201,20 @@ impl NativeRegionCache {
         Ok(None)
     }
 
-    fn evict(&mut self, index: usize) {
+    fn evict(&mut self, index: usize, cause: EvictionCause) {
         if let Some(entry) = self.entries.remove(index) {
-            self.stats.record_eviction(&entry);
+            self.stats.record_eviction(&entry, cause);
         }
     }
 
-    fn evict_oldest(&mut self) {
-        self.evict(0);
+    fn evict_oldest(&mut self, cause: EvictionCause) {
+        self.evict(0, cause);
     }
 
     fn evict_all(&mut self) {
         self.picture = None;
         while !self.entries.is_empty() {
-            self.evict_oldest();
+            self.evict_oldest(EvictionCause::Clear);
         }
     }
 
@@ -231,10 +260,10 @@ impl NativeRegionCache {
                     .iter()
                     .position(|entry| entry.page().is_none() == for_tile)
                     .expect("entry at kind limit");
-                self.evict(index);
+                self.evict(index, EvictionCause::EntryCap);
             }
             while self.retained_bytes() + bytes > self.max_bytes {
-                self.evict_oldest();
+                self.evict_oldest(EvictionCause::Budget);
             }
         }
         self.evict_for_allocation(allocation_bytes);
@@ -246,7 +275,7 @@ impl NativeRegionCache {
         while !self.entries.is_empty()
             && self.retained_bytes() as u64 + allocation_bytes > SkiaRegionPlan::MAX_BITMAP_BYTES
         {
-            self.evict_oldest();
+            self.evict_oldest(EvictionCause::AllocationGuard);
         }
     }
 
@@ -272,7 +301,7 @@ impl NativeRegionCache {
             if key.page < page_count && key.page_generation == core.page_generation(key.page) {
                 true
             } else {
-                self.stats.record_eviction(entry);
+                self.stats.record_eviction(entry, EvictionCause::Clear);
                 false
             }
         });
