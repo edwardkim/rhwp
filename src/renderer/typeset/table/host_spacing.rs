@@ -286,6 +286,19 @@ pub(super) fn resolve(
         crate::renderer::float_placement::stored_empty_square_host_uses_paragraph_origin(
             para, table,
         );
+    // 글 있는 문단의 어울림 표도 세로 오프셋을 문단 위끝에서 잰다. 문단 앞 간격은 첫 글줄의
+    // 몫이다(609쪽 영농교육 보고서 62쪽: 문단 위끝 39764HU + 오프셋 12143HU = 인쇄 표 윗변).
+    let square_text_paragraph_origin = !is_tac
+        && matches!(
+            table.common.text_wrap,
+            crate::model::shape::TextWrap::Square
+        )
+        && matches!(
+            table.common.vert_rel_to,
+            crate::model::shape::VertRelTo::Para
+        )
+        && signed_hwpunit(table.common.vertical_offset) > 0
+        && crate::renderer::typeset::para_has_visible_text(para);
     // 저장 줄이 없는 HWPX에서 문단 첫 제어인 0 오프셋 표는 재조판한
     // 본문보다 먼저 흐름을 점유한다. 표 앞에는 개체의 바깥 위 여백만 둔다.
     let computed_rowbreak_precedes_text = profile().hwpx_stored_layout()
@@ -363,6 +376,7 @@ pub(super) fn resolve(
         outer_top + closed_onto_overlap
     } else if square_paragraph_origin
         || inline_line_closes_float_band
+        || square_text_paragraph_origin
         || computed_rowbreak_precedes_text
         || (!is_tac && table_wrap_take_place && !keeps_stack_spacing_before)
     {

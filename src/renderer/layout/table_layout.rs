@@ -31635,11 +31635,19 @@ impl LayoutEngine {
                 }
                 _ => 0.0,
             };
-            let next_height = (hwpunit_to_px(source.height as i32, self.dpi) - used)
-                .max(next_declared)
-                .max(carried);
-            (next_height >= self.row_complete_cut_content_height(table, range.end, styles))
-                .then_some((last_height, range.end, Vec::new(), next_height))
+            // 병합 칸의 저장 높이에 다음 행의 내용이 들지 않으면 앞 조각은 빈 높이를 받지 않은 것이다.
+            // 아래 하한은 이 판정을 통과한 행의 높이만 되돌린다(18095317 7쪽 행 52).
+            let remaining = hwpunit_to_px(source.height as i32, self.dpi) - used;
+            (remaining >= self.row_complete_cut_content_height(table, range.end, styles)).then(
+                || {
+                    (
+                        last_height,
+                        range.end,
+                        Vec::new(),
+                        remaining.max(next_declared).max(carried),
+                    )
+                },
+            )
         } else {
             let bs = block_start?;
             let mut cells = Self::row_block_cells(table, bs, range.end);
