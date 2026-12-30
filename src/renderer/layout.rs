@@ -10498,6 +10498,33 @@ impl LayoutEngine {
                 if band_below_host {
                     continue;
                 }
+                // 단 맨 위 host 의 앞 간격이 띠를 통째로 덮으면 저장 첫 줄은 이미 띠 아래다. 띠
+                // 아래끝에서 앞 간격을 다시 더하면 제목이 띠 높이만큼 내려간다(문서 이슈 #654
+                // 2쪽: 앞 간격 13000HU = 첫 줄 vpos, 용지 기준 표 띠 아래끝 5601HU).
+                let spacing_clears_band = item_para == anchor_pi
+                    && item_is_paragraph
+                    && self.profile.get().hwp5_stored_pagination_layout()
+                    && (y_offset - col_area.y).abs() <= 0.5
+                    && {
+                        let anchor_para = &paragraphs[anchor_pi];
+                        let before = styles
+                            .para_styles
+                            .get(anchor_para.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before);
+                        para_has_visible_text(anchor_para)
+                            && !anchor_para.stored_text_partition_is_dirty()
+                            && anchor_para.line_segs.first().is_some_and(|line| {
+                                let top = hwpunit_to_px(line.vertical_pos, self.dpi);
+                                line.tag
+                                    & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                    == 0
+                                    && (top - before).abs() <= 0.5
+                                    && y_offset + top + 0.5 >= bottom_y
+                            })
+                    };
+                if spacing_clears_band {
+                    continue;
+                }
                 if item_para == anchor_pi && bottom_y > y_offset {
                     // [Task #901 Stage 8] flow-around 시도: anchor 의 text height 가 picture 위
                     // 영역 (col_area.y ~ picture_top_y) 에 fit 가능하면 pre-jump skip.

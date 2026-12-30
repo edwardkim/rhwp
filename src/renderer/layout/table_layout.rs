@@ -9158,6 +9158,16 @@ impl LayoutEngine {
                     HorzRelTo::Para | HorzRelTo::Column
                 )
             {
+                // 문단 기준이면 자리차지·어울림 표와 같이 문단 안쪽(왼쪽·오른쪽 여백을 뺀
+                // 영역)이 원점이다(문서 이슈 #654 113쪽: 왼쪽 여백 500HU = 6.67px).
+                let (area_x, area_w) = if table.common.horz_rel_to == HorzRelTo::Para {
+                    (
+                        area_x + host_margin_left,
+                        (area_w - host_margin_left - host_margin_right).max(0.0),
+                    )
+                } else {
+                    (area_x, area_w)
+                };
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
                 return match table
