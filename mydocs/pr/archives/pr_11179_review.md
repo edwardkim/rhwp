@@ -32,3 +32,11 @@
 ## GitHub CI와 병합 후 조치
 
 코드 [`58bf034e82`](https://github.com/edwardkim/rhwp/commit/58bf034e827d14f0530d67f0090d3d1b9e82951d)의 [CI](https://github.com/edwardkim/rhwp/actions/runs/52679298979) 결과는 성공 34건, 건너뜀 7건, 중립 0건입니다. [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/52684164737) 통과를 확인했습니다. 문서 커밋의 필수 검사와 병합 가능 여부를 재확인한 뒤 병합합니다. #11141에 종료 근거를 게시하고 나머지 9건에는 검증한 범위와 미해결 사항을 남깁니다.
+
+## 병합 전 리뷰 반영
+
+[seo-rii님의 제안](https://github.com/edwardkim/rhwp/pull/11179#issuecomment-8210600969)에 따라
+[#11141 회귀](../../../tests/cases/insert_offset_past_end.rs)를 보강했습니다.
+표 칸에서도 HWP와 HWPX로 각 두 번 저장하고 다시 열어 글과 서식을 검사합니다.
+기본·Native Skia 빌드에서 각각 9건, 포맷과 워크스페이스 Clippy가 통과했습니다.
+제품 코드는 같아 기존 화면 비교와 보호문서 검증을 재사용합니다. 최종 병합은 이 테스트 변경을 포함한 커밋의 CI로 판정합니다.

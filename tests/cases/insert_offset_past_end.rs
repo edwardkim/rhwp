@@ -1,5 +1,5 @@
 //! 관계형. 본문과 표 칸에서 문단 끝 모양이 붙여 넣은 글자의 모양을 바꾸지 않아야 한다.
-//! 주석 갱신 2026-12-30T11:55:04+09:00. 직전 파일 커밋 2026-12-30T11:40:06+09:00 (d180b2e0bc878c8e33f7f966ff6fd28a1a1106db).
+//! 주석 갱신 2026-12-30T14:11:26+09:00. 직전 파일 커밋 2026-12-30T11:55:05+09:00 (4bfc6cb9093b54eedd6afe9cb5683e88c6dbc585).
 //! 문자·자원 또는 선택 결과를 검사하며 쪽 일치율을 판정하지 않는다. 근거는 mydocs/tech/investigations/oldest4_20261230/11141.md에 있다.
 //!
 //! 검사 유형: 관계형. 문단 끝을 넘는 위치에 넣은 결과가 문단 끝에 넣은 결과와 같은지 본다.
@@ -244,6 +244,20 @@ fn issue_11141_paragraph_end_style_does_not_overwrite_body_or_cell_text() {
     source.copy_selection_native(0, 0, 0, 0, 3).unwrap();
     source.paste_internal_native(0, 0, 3).unwrap();
 
+    // 편집 직후와 같은 형식으로 두 번 저장·재열기한 각 단계에서 검사한다.
+    let check_roundtrips = |doc: &DocumentCore, check: &dyn Fn(&DocumentCore)| {
+        check(doc);
+        for save in [
+            DocumentCore::export_hwp_native,
+            DocumentCore::export_hwpx_native,
+        ] {
+            let first = DocumentCore::from_bytes(&save(doc).unwrap()).unwrap();
+            check(&first);
+            let second = DocumentCore::from_bytes(&save(&first).unwrap()).unwrap();
+            check(&second);
+        }
+    };
+
     for (doc, at, text) in [(&source, 3, "가🦦다가🦦다"), (&other, 1, "앞가🦦다뒤")] {
         let check = |core: &DocumentCore| {
             assert_eq!(body_text(core), text);
@@ -252,9 +266,7 @@ fn issue_11141_paragraph_end_style_does_not_overwrite_body_or_cell_text() {
                 expected
             );
         };
-        check(doc);
-        check(&DocumentCore::from_bytes(&doc.export_hwp_native().unwrap()).unwrap());
-        check(&DocumentCore::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap());
+        check_roundtrips(doc, &check);
     }
 
     let made: Value =
@@ -267,18 +279,20 @@ fn issue_11141_paragraph_end_style_does_not_overwrite_body_or_cell_text() {
     source
         .paste_internal_in_cell_by_path_logical_native(0, p, &[(c, 0, 0)], 1)
         .unwrap();
-    assert_eq!(
-        source.get_text_in_cell_native(0, p, c, 0, 0, 0, 5).unwrap(),
-        "앞가🦦다뒤"
-    );
-    for (i, (bold, italic)) in expected.into_iter().enumerate() {
-        let s: Value = serde_json::from_str(
-            &source
-                .get_cell_char_properties_at_native(0, p, c, 0, 0, i + 1)
-                .unwrap(),
-        )
-        .unwrap();
-        assert_eq!(s["bold"], bold);
-        assert_eq!(s["italic"], italic);
-    }
+    check_roundtrips(&source, &|core| {
+        assert_eq!(
+            core.get_text_in_cell_native(0, p, c, 0, 0, 0, 5).unwrap(),
+            "앞가🦦다뒤"
+        );
+        for (i, (bold, italic)) in expected.into_iter().enumerate() {
+            let s: Value = serde_json::from_str(
+                &core
+                    .get_cell_char_properties_at_native(0, p, c, 0, 0, i + 1)
+                    .unwrap(),
+            )
+            .unwrap();
+            assert_eq!(s["bold"], bold);
+            assert_eq!(s["italic"], italic);
+        }
+    });
 }
