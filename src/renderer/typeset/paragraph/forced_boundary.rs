@@ -38,6 +38,10 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         && st.col_count == 1
         && para.controls.is_empty()
         && st.current_height + fmt.height_for_fit <= available;
+    // 앞줄이 줄어 넘침이 사라진 되감김은 쪽 경계가 아니다. 남은 줄은 예산대로 나눈다.
+    let vanished_reset_line = super::stored_lines::vanished_reset_line(
+        st, para_idx, para, fmt, paragraphs, 0, available, dpi,
+    );
     let anchored_stored_body_reset_line = (!reflowed_text_fits
         && !st.profile.session_edited()
         && stored_frame_valid
@@ -131,7 +135,7 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         // full-fit early return보다 앞의 같은 chain에 넣어야 reset tail을 통째로
         // 배치해 separator와 겹치는 우회가 없다.
         .or(native_hwp5_existing_footnote_boundary.map(|boundary| boundary.break_line))
-        .filter(|_| !reflowed_text_fits);
+        .filter(|line| !reflowed_text_fits && vanished_reset_line != Some(*line));
     if std::env::var("RHWP_DIAG_SPLIT_BUDGET").is_ok() && forced_page_break_line.is_some() {
         // 물리 예산 부족과 저장 경계 강제를 구분한다. 내용·동작은 바꾸지 않는다.
         eprintln!(
@@ -140,6 +144,8 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
             fmt.line_count(), st.vpos_ladder_dirty,
         );
     }
+    let anchored_stored_body_reset_line =
+        anchored_stored_body_reset_line.filter(|line| vanished_reset_line != Some(*line));
     ForcedPageBoundary {
         native_hwp5_existing_footnote_boundary,
         current_page_vpos_base,

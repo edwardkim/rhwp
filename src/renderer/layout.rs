@@ -15963,7 +15963,16 @@ impl LayoutEngine {
                     // `pushed_host_line_proves_outer_box` 가 바깥 위 여백을 그리기 보정으로 더하므로
                     // 원점은 바깥 상자 위끝(본체 윗변 − 위 여백)으로 준다. 본체 윗변을 주면 위 여백이
                     // 두 번 든다(심결제도 보고서 102쪽 pi=943, 07362 5쪽 pi=24).
+                    // 표가 단의 첫 항목이면 앞 문단은 다른 쪽에 있어 그 끝이 이 단의 원점이 아니다
+                    // (문서 #851 32쪽).
+                    let opens_column = page_content.column_contents.iter().any(|column| {
+                        matches!(column.items.first(), Some(PageItem::Table {
+                            para_index: first,
+                            control_index: control,
+                        }) if *first == para_index && *control == control_index)
+                    });
                     let pushed_host_top = (!is_current_empty_square_sibling_float
+                        && !opens_column
                         && self.profile.get().hwp5_stored_pagination_layout()
                         && !self.profile.get().session_edited()
                         && !self.render_normalization.borrow().table_text_reflowed(t))
@@ -20341,7 +20350,27 @@ impl LayoutEngine {
                             styles,
                         )
                     }) {
-                        stored_top
+                        // 단 첫머리가 저장 쪽 중간의 글줄이면 예산과 같은 원점만큼 당긴다.
+                        let opening_origin_hu = page_content
+                            .column_contents
+                            .iter()
+                            .find(|column| {
+                                column.items.iter().any(|item| {
+                                    matches!(item, PageItem::PartialTable {
+                                        para_index: owner,
+                                        control_index: control,
+                                        is_continuation: false,
+                                        ..
+                                    } if *owner == para_index && *control == control_index)
+                                })
+                            })
+                            .map_or(0, |column| {
+                                super::pagination::continued_opening_line_origin_hu(
+                                    &column.items,
+                                    paragraphs,
+                                )
+                            });
+                        stored_top - hwpunit_to_px(opening_origin_hu, self.dpi)
                     } else if crate::renderer::float_placement::stored_coanchored_square_suffix(
                         para, t,
                     ) || (!t.common.treat_as_char

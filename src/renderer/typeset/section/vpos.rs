@@ -78,6 +78,27 @@ fn previous_text_rows_explain_rewind(
     late > 0 && (rewind - late as f64 * dpi / 7200.0).abs() <= dpi / 7200.0
 }
 
+/// 단을 연 이어받은 표의 확정한 끝(바깥여백·호스트 줄 포함)이 측정 흐름을 되돌린 상자 바닥보다
+/// 아래인가. 배치는 확정한 끝에서 잇는다(06665 10쪽: 346.2 / 333.0px).
+fn opening_table_end_is_short(st: &TypesetState) -> bool {
+    let Some(crate::renderer::typeset::PageItem::PartialTable {
+        para_index,
+        control_index,
+        is_continuation: true,
+        ..
+    }) = st.current_items.first()
+    else {
+        return false;
+    };
+    st.stored_paragraph_flow_ends
+        .get(para_index)
+        .zip(
+            st.paragraph_float_placements
+                .get(&(*para_index, *control_index)),
+        )
+        .is_some_and(|(end, placement)| *end > placement.occupied_bottom + 0.5)
+}
+
 impl TypesetEngine {
     fn source_height_cursor(
         &self,
@@ -92,6 +113,7 @@ impl TypesetEngine {
             col_anchor_y: st.vpos_col_anchor,
             vpos_page_base: st.vpos_page_base,
             vpos_lazy_base: st.vpos_lazy_base,
+            opening_table_end_is_short: opening_table_end_is_short(st),
             stored_column_origin: st.vpos_stored_column_origin.or_else(|| {
                 // A complete TAC table at the physical column origin can
                 // certify its source frame even if the legacy table path did

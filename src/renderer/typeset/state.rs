@@ -900,9 +900,21 @@ impl TypesetState {
                 &self.data.current_items,
                 paragraphs,
             ),
+            crosses_stored_page: crate::renderer::pagination::continued_column_crosses_stored_page(
+                &self.data.current_items,
+                paragraphs,
+            ),
             source_prefix_origin_hu: super::stored_reset_ownership::accepted_source_prefix_origin(
                 self, paragraphs, para_index,
-            ),
+            )
+            .or_else(|| {
+                // 저장 쪽 첫 줄들이 앞쪽에 들어갔으면 이 단은 이어진 글줄의 저장 자리에서 열린다.
+                Some(crate::renderer::pagination::continued_opening_line_origin_hu(
+                    &self.data.current_items,
+                    paragraphs,
+                ))
+                .filter(|origin| *origin > 0)
+            }),
             // 원본 0 줄이 실제 첫 완전한 본문 항목으로 수용된 단만 원점을
             // 증명한다. 이어받기 조각·첫 표·추가 zone의 raw vpos는 다른 축이다.
             original_column_origin: self.data.current_zone_y_offset == 0.0

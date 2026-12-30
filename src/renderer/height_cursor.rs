@@ -353,6 +353,9 @@ pub(crate) struct HeightCursor {
     pub vpos_lazy_base: Option<i32>,
     /// 처음 확정한 저장 단 원점. TAC 뒤 활성 기준이 지워져도 독립 대조에 보존한다.
     pub stored_column_origin: Option<(i32, f64)>,
+    /// 단을 연 이어받은 표의 끝을 측정이 배치보다 위로 본 단. 순차 흐름이 저장 자리와
+    /// 어긋나 있으므로 새로 넓힌 연속 판정으로 그 차이를 확정하지 않는다.
+    pub opening_table_end_is_short: bool,
     /// native HWP5 의 저장 vpos 는 쪽 상대 절대 좌표 —
     /// page_base 가 소거된 상황에서도 lazy 역산(부정확 기준) 대신 base=0 페이지
     /// 경로를 쓴다 (재현 문서 C pi4: lazy 2748 로 저장 958 대신 921 에 그려져
@@ -486,6 +489,7 @@ impl HeightCursor {
             vpos_page_base,
             vpos_lazy_base: None,
             stored_column_origin: vpos_page_base.map(|base| (base, col_anchor_y)),
+            opening_table_end_is_short: false,
             prev_layout_para: None,
             prev_item_was_partial_table: false,
             skip_spacing_before_prededuct,
@@ -1140,9 +1144,10 @@ impl HeightCursor {
         // 합성 vpos에는 문단 앞 간격이나 이전 재조판의 높이가 반영되지 않을 수
         // 있으므로 저장 절대 원점처럼 다시 적용하지 않는다. 그 뒤의 저장 빈 줄도
         // 자체 줄 높이·간격만 소비하며, 옛 절대 위치를 빈 공간으로 추가하지 않는다.
+        // 필드·링크 표식은 글줄에 상자를 더하지 않으므로 표식만 든 문단도 일반 본문이다.
         if let Some(para) = paragraphs
             .get(item_para)
-            .filter(|para| para.controls.is_empty())
+            .filter(|para| crate::renderer::cell_paragraph_has_only_text_metadata(para))
         {
             if crate::renderer::para_has_no_stored_line_segs(para) {
                 return y_offset;
@@ -1632,9 +1637,25 @@ impl HeightCursor {
             // 실제 직전 점유 끝과 순차 커서가 저장 줄간격만큼 떨어져 있으면
             // 그 간격은 이미 소비됐다. 빈 글줄도 공간을 소유하므로 텍스트 유무로
             // 이 소비를 부정하지 않는다. 비연속·합성·편집 경로는 기존 bridge를 쓴다.
+            // 다음 문단의 앞 간격은 줄을 놓을 때 한 번 더하므로 저장 경계가 꼭 그만큼 벌어져도
+            // 연속이다(문서 #851 26쪽: 7332 + 1050 + 860 + 앞 간격 200 = 9442).
+            let before_hu = paragraphs
+                .get(item_para)
+                .filter(|para| {
+                    !self.skip_spacing_before_prededuct
+                        && !self.opening_table_end_is_short
+                        && para.controls.is_empty()
+                })
+                .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                .map_or(0, |style| {
+                    (style.spacing_before * 7200.0 / self.dpi).round() as i32
+                })
+                .max(0);
             let rendered_spent_trailing = !self.session_edited
                 && !synthetic_prev_seg
-                && curr_first_vpos == Some(prev_vpos_end)
+                && curr_first_vpos.is_some_and(|first| {
+                    first == prev_vpos_end || first == prev_vpos_end.saturating_add(before_hu)
+                })
                 && paragraphs
                     .get(item_para)
                     .and_then(|p| p.line_segs.first())

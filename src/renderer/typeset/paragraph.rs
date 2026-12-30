@@ -385,6 +385,17 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             .filter(|&line| line > cursor_line)
             .or(continuation_reset_line);
 
+        // 전체 fit 판정과 같은 근거로, 넘침이 사라진 되감김은 뒤의 저장 경계 보정에서도 뺀다.
+        let vanished_reset_line = stored_lines::vanished_reset_line(
+            st,
+            para_idx,
+            para,
+            fmt,
+            paragraphs,
+            cursor_line,
+            st.current_height + page_avail,
+            dpi,
+        );
         let base_available_height = st.base_available_height();
         let hwp5_stored_pagination = st.profile.hwp5_stored_pagination_layout();
         let widow_orphan = para.controls.is_empty()
@@ -412,6 +423,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 forced,
                 native_hwp5_existing_footnote_boundary,
                 fragment_page_vpos_base,
+                vanished_reset_line,
                 is_tac_picture_stack,
                 &line_scan_page,
                 dpi,
@@ -426,6 +438,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 base_available_height,
                 hwp5_stored_pagination,
                 dpi,
+                vanished_reset_line,
                 split::SplitBoundary {
                     end_line,
                     cumulative,
