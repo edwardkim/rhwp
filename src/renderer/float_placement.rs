@@ -12802,7 +12802,12 @@ pub(crate) fn para_float_group_member_is_eligible(table: &Table) -> bool {
     !table.common.treat_as_char
         && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
         && matches!(table.common.vert_rel_to, VertRelTo::Para)
-        && matches!(table.common.horz_rel_to, HorzRelTo::Para)
+        // 칸 안에서는 단 기준과 문단 기준이 같은 칸 안쪽 폭에서 출발한다(어린이집 평가인증
+        // 보고서 190쪽: 문단 기준 0 과 단 기준 27960HU 인 두 표를 한/글이 같은 y 에 놓는다).
+        && matches!(
+            table.common.horz_rel_to,
+            HorzRelTo::Para | HorzRelTo::Column
+        )
         && signed_hwpunit(table.common.horizontal_offset) >= 0
 }
 
@@ -14379,7 +14384,7 @@ fn native_folded_empty_rowbreak_host_advance_hu(
     table: &Table,
     next: &Paragraph,
 ) -> Option<i32> {
-    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0, false)
+    rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0, 0, false)
 }
 
 /// 쪽 맨 위 빈 host 의 저장 줄이 자리차지 표의 바깥 상자 바로 아래에 있고, 다음 문단이 그 줄
@@ -14463,6 +14468,7 @@ pub(crate) fn split_rowbreak_empty_host_terminal_line_advance_hu(
     table: &Table,
     next_para: Option<&Paragraph>,
     host_spacing_after_hu: i32,
+    next_spacing_before_hu: i32,
     // 저장 위치가 호스트 줄을 꼬리 조각 아래에 두었는가. 칸 나눔 표도 같은 줄을 잇는다.
     host_line_follows_tail: bool,
 ) -> Option<i32> {
@@ -14473,6 +14479,7 @@ pub(crate) fn split_rowbreak_empty_host_terminal_line_advance_hu(
         next_para?,
         false,
         host_spacing_after_hu,
+        next_spacing_before_hu,
         host_line_follows_tail,
     )
 }
@@ -14508,6 +14515,7 @@ fn rowbreak_empty_host_line_advance_hu(
     next: &Paragraph,
     leading_offset_contract: bool,
     host_spacing_after_hu: i32,
+    next_spacing_before_hu: i32,
     host_line_follows_tail: bool,
 ) -> Option<i32> {
     if native_hwp5_layout && !leading_offset_contract {
@@ -14593,7 +14601,15 @@ fn rowbreak_empty_host_line_advance_hu(
     // pi=163: 다음 문단 23346 = host 20646 + 줄 1100 + 줄간격 1100 + 문단 뒤 500).
     let has_saved_after = !leading_offset_contract
         && host_spacing_after_hu > 0
-        && (residual - i64::from(host_spacing_after_hu)).abs() <= 1;
+        && ((residual - i64::from(host_spacing_after_hu)).abs() <= 1
+            // 다음 문단의 저장 첫 줄은 그 문단의 앞 간격 아래에 있다(문서 #616 19쪽: 16072 =
+            // host 13172 + 줄 1200 + 줄간격 600 + 문단 뒤 600 + 다음 문단 앞 500).
+            || (next_spacing_before_hu > 0
+                && (residual
+                    - i64::from(host_spacing_after_hu)
+                    - i64::from(next_spacing_before_hu))
+                .abs()
+                    <= 1));
     // 꼬리 조각 아래로 확인한 호스트 줄은 문단 뒤 간격이 없어도 정확한 사다리가 증거다.
     if !has_saved_after && ((cell_break_tail && !host_line_follows_tail) || residual.abs() > 1) {
         return None;

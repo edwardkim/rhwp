@@ -42,6 +42,8 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     pub(in crate::renderer::typeset) stored_row_box_sum: Option<(usize, f64)>,
     /// 저장 블록의 원본 행 상자와 앞 조각이 실제 수용한 물리 높이.
     pub(in crate::renderer::typeset) stored_block_frame: Option<StoredBlockPhysicalFrame>,
+    /// 앞 쪽이 다음 블록의 첫 행만 받고 닫았을 때 그 행 상자의 높이 `(행, px)`.
+    pub(in crate::renderer::typeset) opened_block_row_box: Option<(usize, f64)>,
     /// [#7531] 행 경계를 넘는 걸침 칸(칸 색인)마다 앞 조각들이 남긴 쪽 끝 빈 띠의 합(px).
     /// 다음 조각의 scan 과 paint 가 같은 행 높이 덜기(`straddle_page_band_relief`)를 쓴다.
     pub(in crate::renderer::typeset) straddle_page_bands:
@@ -139,6 +141,7 @@ impl TableContinuationCursor {
         self.straddle_page_bands.clear();
         self.nested_row_trims.clear();
         self.stored_block_frame = None;
+        self.opened_block_row_box = None;
         self.pending_row_box = None;
         if emitted_fragment {
             self.fragments_emitted = self.fragments_emitted.saturating_add(1);

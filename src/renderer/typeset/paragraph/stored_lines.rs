@@ -1407,9 +1407,14 @@ pub(in crate::renderer::typeset) fn spacing_trim_restorable(
             // [표 7-2] 7.2px). 한 줄 호스트도 포함한다 — 각주 적합 예약을 구분선 굵기 없이
             // 세면(#10087) #8891 PDF 124~126쪽의 이어지는 표 첫 조각도 이 간격을 보존한 채
             // 한/글 2020 Print 와 같게 나뉜다(raw 99.96·99.95·99.84%, 좁힌 규칙은 87·75·58%).
+            // 문단 기준 어울림 표도 같은 표 문단 경로를 지난다(문서 #616 71쪽: 앞 문단 끝 줄간격
+            // 720HU 를 깎으면 표가 9.6px 위로 가고, 102쪽은 600HU 만큼 8px 위로 간다).
             let flow_lane_tables = para.controls.iter().any(|control| {
                 matches!(control, crate::model::control::Control::Table(table)
-                    if crate::renderer::float_placement::is_para_topbottom_float(&table.common))
+                    if crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+                        || (!table.common.treat_as_char
+                            && matches!(table.common.text_wrap, crate::model::shape::TextWrap::Square)
+                            && matches!(table.common.vert_rel_to, crate::model::shape::VertRelTo::Para)))
             });
             // 글자처럼 취급한 표 하나가 유일한 저장 줄을 소유한 host 도 같다 — 표 문단 경로는
             // 제목 쪽이 아니면 스냅하지 않아 앞 문단의 끝 줄간격이 흐름에서 사라지고, 그 뒤 lazy

@@ -370,24 +370,27 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
                 &st.current_items,
             )
     } else {
-        table_entry::needs_stored_line_advance(
-            para,
-            table,
-            order_pos,
-            st.table_control_page().has_items,
-            dpi,
-        ) && !super::stored_terminal_tac_reset_prefix(
-            // 문서 #727 3쪽: 앞줄이 이 쪽 저장 위치에 그대로 놓이면 표 배치가 앞줄을 먼저
-            // 소비한 뒤 넘긴다. 여기서 먼저 넘기면 앞줄이 소유한 꼬리말과 새 쪽 번호까지
-            // 다음 쪽부터 적용된다.
-            para,
-            1,
-            st.profile,
-            st.current_height,
-            st.vpos_page_base.or(st.vpos_lazy_base),
-            st.vpos_col_anchor,
-            dpi,
-        )
+        // 앞 글줄이 아직 놓이지 않았으면 쪽은 그 줄을 앞 쪽에 둔 뒤 표 배치가 넘긴다.
+        !super::stored_table_stack_prefix_pending(st, para, para_idx, ctrl_idx, dpi)
+            && table_entry::needs_stored_line_advance(
+                para,
+                table,
+                order_pos,
+                st.table_control_page().has_items,
+                dpi,
+            )
+            && !super::stored_terminal_tac_reset_prefix(
+                // 문서 #727 3쪽: 앞줄이 이 쪽 저장 위치에 그대로 놓이면 표 배치가 앞줄을 먼저
+                // 소비한 뒤 넘긴다. 여기서 먼저 넘기면 앞줄이 소유한 꼬리말과 새 쪽 번호까지
+                // 다음 쪽부터 적용된다.
+                para,
+                1,
+                st.profile,
+                st.current_height,
+                st.vpos_page_base.or(st.vpos_lazy_base),
+                st.vpos_col_anchor,
+                dpi,
+            )
     };
     if needs_advance {
         st.advance_column_or_new_page_with_storage(storage)?;

@@ -700,7 +700,33 @@ pub(crate) fn declared_tail_row_height(
         })
         .map(|cell| hwpunit_to_px(cell.height as i32, dpi))
         .fold(0.0f64, f64::max);
-    if declared_tail <= 0.0 || (row_heights[last_row] - declared_tail).abs() > 0.5 {
+    if declared_tail <= 0.0 {
+        return None;
+    }
+    // 마지막 행에서 끝나는 세로 병합 칸의 선언이 걸친 행 선언 합보다 커서 자란 행도 내용이
+    // 아니라 선언으로 잡힌 행이다(어린이집 평가인증 보고서 170쪽 11×5: 행 9·10 선언 1475×2,
+    // 병합 선언 3418, 표 선언 16071HU. 한/글 2020 정본은 앞 아홉 행 선언을 그대로 두고 두 행을
+    // 37.8px 로 닫는다). 이때 축소 하한에는 그 병합 칸의 내용도 넣는다.
+    let tail_spans = || {
+        table.cells.iter().filter(|cell| {
+            cell.row_span > 1
+                && cell.height < 0x8000_0000
+                && usize::from(cell.row) + usize::from(cell.row_span) == row_count
+        })
+    };
+    let above_tail = |cell: &crate::model::table::Cell| {
+        row_heights[usize::from(cell.row)..last_row]
+            .iter()
+            .sum::<f64>()
+            + cell_spacing * (usize::from(cell.row_span) - 1) as f64
+    };
+    let tail_height = row_heights[last_row];
+    let span_grown = (tail_height - declared_tail).abs() > 0.5;
+    if span_grown
+        && !tail_spans().any(|cell| {
+            (hwpunit_to_px(cell.height as i32, dpi) - above_tail(cell) - tail_height).abs() <= 0.5
+        })
+    {
         return None;
     }
 
@@ -754,6 +780,31 @@ pub(crate) fn declared_tail_row_height(
         let floor = hwpunit_to_px(i32::try_from(content_hu).ok()?, dpi) + pad;
         if floor > content_floor {
             content_floor = floor;
+        }
+    }
+    if span_grown {
+        for cell in tail_spans() {
+            if cell.paragraphs.iter().any(|paragraph| {
+                crate::renderer::para_has_no_stored_line_segs(paragraph)
+                    || paragraph
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Table(_)))
+            }) {
+                return None;
+            }
+            let content_hu = cell
+                .paragraphs
+                .iter()
+                .flat_map(|paragraph| paragraph.line_segs.iter())
+                .map(|seg| i64::from(seg.vertical_pos) + i64::from(seg.line_height))
+                .max()
+                .unwrap_or(0)
+                .max(paragraph_anchored_block_end_hu(&cell.paragraphs));
+            let floor = hwpunit_to_px(i32::try_from(content_hu).ok()?, dpi)
+                + hwpunit_to_px(cell.effective_vertical_padding_hu(&table.padding), dpi)
+                - above_tail(cell);
+            content_floor = content_floor.max(floor);
         }
     }
     if content_floor <= 0.0

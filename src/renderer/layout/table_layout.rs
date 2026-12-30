@@ -8,6 +8,7 @@ mod declared_frame_empty_restart;
 mod deferred_flow_units;
 mod empty_line_flow;
 mod inline_picture_caption;
+mod inline_row_baseline;
 mod nested_empty_line_flow;
 mod nested_header_frame;
 mod nested_row_page_band;
@@ -12828,6 +12829,14 @@ impl LayoutEngine {
                 } else {
                     table_anchor_y
                 };
+                // 같은 줄의 더 큰 그림과 기준선을 맞춘다. 그림은 이미 같은 규칙으로 놓인다.
+                let table_anchor_y = table_anchor_y
+                    + inline_row_baseline::table_drop_beside_picture(
+                        actx.para,
+                        nested_table,
+                        self.calc_nested_table_height(nested_table, actx.styles),
+                        self.dpi,
+                    );
                 (*cursors.inline_x) = self
                     .stored_inline_control_pen(
                         actx.para,
@@ -31600,7 +31609,35 @@ impl LayoutEngine {
             let used = heights[bs..last].iter().sum::<f64>()
                 + cs * last.saturating_sub(bs) as f64
                 + last_height;
-            let next_height = hwpunit_to_px(source.height as i32, self.dpi) - used;
+            // 앞 조각이 빈 높이를 더 받아도 다음 행은 자기 칸의 저장 높이와 다음 쪽으로 넘어간
+            // 병합 셀 글이 차지하는 높이 아래로 줄지 않는다(문서 #557 295→296쪽: 행 8 의 저장
+            // 높이 11383, 302→303쪽: 넘어간 글 55282 > 행 11 의 저장 높이 54999).
+            let next_declared = table
+                .cells
+                .iter()
+                .filter(|cell| {
+                    cell.row as usize == range.end
+                        && cell.row_span == 1
+                        && cell.height <= i32::MAX as u32
+                })
+                .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
+                .fold(0.0f64, f64::max);
+            let units = self.cell_units(source, table, styles);
+            let mut restarts = units
+                .iter()
+                .enumerate()
+                .skip(1)
+                .filter(|(_, unit)| unit.page_frame_reset_before)
+                .map(|(index, _)| index);
+            let carried = match (restarts.next(), restarts.next()) {
+                (Some(unit), None) => {
+                    self.cell_cut_visible_height(source, table, styles, unit, usize::MAX)
+                }
+                _ => 0.0,
+            };
+            let next_height = (hwpunit_to_px(source.height as i32, self.dpi) - used)
+                .max(next_declared)
+                .max(carried);
             (next_height >= self.row_complete_cut_content_height(table, range.end, styles))
                 .then_some((last_height, range.end, Vec::new(), next_height))
         } else {

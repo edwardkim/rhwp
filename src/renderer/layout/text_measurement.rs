@@ -2339,7 +2339,19 @@ fn measure_scalar_advance<'a>(
         // 결합 원은 원점 주위에 그린다. 단독 표시는 셀 가운데에 놓인다.
         (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
         // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
-        (_, '\u{20DE}') => Some("combiningEnclosingMark"),
+        // 이 글자를 독립 글리프로 가진 HFT 는 그 글리프의 칸만큼 전진한다.
+        (_, '\u{20DE}')
+            if super::super::glyph_fit::hft_enclosing_square_advance_em(style).is_none() =>
+        {
+            Some("combiningEnclosingMark")
+        }
+        // 라틴 결합 발음 기호는 HFT 에 없어 한컴바탕의 전진 0 글리프로 앞 글자 위에
+        // 겹친다. 문서 #557 244쪽의 `ä`·`û` 는 뒤 글자가 기본 글자의 끝에서 시작한다.
+        (_, '\u{0300}'..='\u{034E}' | '\u{0360}'..='\u{036F}')
+            if style.source_font_is_hft && !style.natural_program_metrics =>
+        {
+            Some("combiningDiacriticalMark")
+        }
         // 한컴 2020·2024 인쇄는 혼자 남은 하위 서로게이트를 `□` 로 그리고 전진하지 않는다.
         // 상위 반쪽은 전각으로 전진하므로 출처를 확인한 run 만 해당한다.
         (_, '\u{25A1}') if style.unpaired_low_surrogate => Some("unpairedLowSurrogate"),

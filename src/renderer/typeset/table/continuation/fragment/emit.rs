@@ -63,6 +63,14 @@ impl TypesetEngine {
                     .map_or(0, |style| {
                         crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
                     }),
+                input
+                    .source
+                    .paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
+                    }),
             )
             .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
         let terminal_host_spacing = input.prepared.terminal_host_spacing + stored_host_line_advance;
@@ -4112,6 +4120,10 @@ impl TypesetEngine {
             );
         continuation.nested_row_trims = next_nested_row_trims;
         continuation.stored_block_frame = block_acceptance.and_then(|accepted| accepted.frame);
+        continuation.opened_block_row_box = split_block_start
+            .filter(|&first| first >= cursor_row && end_row == first + 1)
+            .filter(|&first| first > cursor_row || start_cut.is_empty())
+            .zip(end_row_height_override);
         continuation.advance(
             end_row,
             split_block_start,

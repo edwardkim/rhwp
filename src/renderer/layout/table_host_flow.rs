@@ -17,6 +17,7 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
     host_line_consumed: bool,
     is_continuation: bool,
     host_spacing_after_hu: i32,
+    next_spacing_before_hu: i32,
 ) -> Option<i32> {
     // 표 제어만 있는 줄의 전진은 머리 조각의 앵커가 소비한다.
     // 실제 공백 문자를 저장한 줄은 이어받는 조각 뒤에도 별도 흐름을 소유할 수 있다.
@@ -60,6 +61,7 @@ pub(crate) fn stored_unconsumed_rowbreak_host_advance_hu(
             table,
             next_para,
             host_spacing_after_hu,
+            next_spacing_before_hu,
             host_line_follows_tail,
         )
     } else {

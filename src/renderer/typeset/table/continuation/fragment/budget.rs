@@ -469,9 +469,11 @@ impl TypesetEngine {
                                 | crate::model::table::TablePageBreak::CellBreak
                         )
                         && start_cut.iter().all(|&unit| unit == 0)
-                        && empty_square_outer_top.is_none()
                         && host_before_overhead < 0.5))
                 && !text_host_reopened_outer_top
+                // 빈 어울림 host 의 이어받기는 바로 위에서 같은 여백을 이미 열었다. 칸 중간에서
+                // 이어지는 반복 제목행 표(`grid_fragment_opens_outer_top`)도 한 번만 연다.
+                && empty_square_outer_top.is_none()
                 && !strict_following_plain_text_fit
                 && !single_cell_page_fragment
                 && !recursive_overlay_frame

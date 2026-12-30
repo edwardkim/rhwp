@@ -81,6 +81,8 @@ impl LayoutEngine {
         if table_content_offset == 0.0 && render_host_text {
             if has_host_text {
                 if let Some(comp) = composed.get(table_para_index) {
+                    let headed = self.resolved_paragraph_head(comp, table_para, styles);
+                    let comp = headed.as_ref().unwrap_or(comp);
                     let text_start_line = comp.lines.iter().position(|line| {
                         line.runs
                             .iter()
