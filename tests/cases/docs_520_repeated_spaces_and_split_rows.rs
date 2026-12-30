@@ -104,16 +104,13 @@ fn docs_520_overflowing_spaces_open_the_next_line() {
 fn docs_520_repeated_spaces_still_shrink_for_a_word_that_fits() {
     let core = open("samples/86712_regulatory_analysis.hwp", 64);
     let rows = lines(&page(&core, 25).root);
-    let at = rows
+    // 줄 끝 위치는 글꼴 환경마다 다르므로 두 칸 공백과 그 뒤 낱말의 줄 소속만 본다.
+    let found: Vec<_> = rows
         .iter()
-        .position(|(_, text)| text.starts_with("으로 운영하고"))
-        .expect("위하여 줄");
-    assert!(
-        rows[at].1.trim_end().ends_with("위하여  월"),
-        "{:?}",
-        rows[at]
-    );
-    assert!(rows[at + 1].1.starts_with("1회 정기"), "{:?}", rows[at + 1]);
+        .filter(|(_, text)| text.contains("추진을 위하여") || text.contains("위하여  "))
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].1.contains("위하여  월"), "{:?}", found[0]);
 }
 
 /// 앞 쪽에 내용이 모두 놓인 한 행 표의 빈 끝 조각은 다음 쪽 첫머리에 자리를 남긴다.
