@@ -1,6 +1,6 @@
 //! 다른 컨트롤 바로 뒤 자동 번호는 HWP 로 저장해도 자기 자리표 글자에 남는다.
-//! 주석 갱신 2026-12-30T20:38:14+09:00. 직전 파일 변경 2026-12-30T20:31:02+09:00 20c5e523c266b9de622e0a1324558464712c04cd.
-//! 고정형·관계형. #9566 한글 2020 조직도 인쇄 2쪽의 행 간격과 후속 표 경계를 96 DPI에서 ±1px로 검사한다.
+//! 주석 갱신 2026-12-30T20:42:12+09:00. 직전 파일 변경 2026-12-30T20:38:36+09:00 451e0348d24cb6b35f9cdb8634b10cd375d394ee.
+//! 관계형·고정형. #9566 한글 2020 조직도의 대조본 간 행 이동량, 다음 표와의 비겹침 및 전체 쪽수를 검사한다.
 //!
 //! `앞[각주][번호]뒤` 를 HWP 로 저장해 다시 열면 `앞 뒤 ` 가 된다. 번호 자리표가 그냥 공백
 //! 글자로 써지고 번호는 문단 끝에 붙는다. 구역 첫 문단 맨 앞 번호도 구역·단 정의 뒤라 같다.
@@ -308,38 +308,42 @@ fn sparse_rowspan_retains_host_height_and_expands_for_wrapped_text() {
         }
         node.children.iter().find_map(|child| bounds(child, rows))
     }
-    // 한컴 2020 PDF에서 잰 다음 표의 위쪽 경계. 칸의 여백 2400 HU는 32px을 더 쓴다.
-    for (name, expected, next_y) in [
-        ("105-edited-no-phantom", 46.6, 338.7),
-        ("122-nested-wide-no-phantom", 46.6, 338.7),
-        ("122-nested-narrow-no-phantom", 73.3, 365.4),
-        ("candidate-cell11-top", 46.6, 370.7),
-        ("candidate-cell88-bottom", 78.6, 370.7),
-        // 기존 저장본에는 실제 공백이 들어 있다. 20pt × 120% = 24pt(32px).
-        ("base-body", 46.6, 370.7),
-        ("122-nested-narrow-print", 73.3, 397.4),
-        ("122-cell11-top-print", 46.6, 402.7),
-        ("candidate-body", 46.6, 338.7),
-    ] {
+    // 한컴 2020 인쇄본에서 넓은 칸과 대조한 증가량이다. 좁은 칸에
+    // 추가된 두 줄은 각 1,000 HU이고 실제 공백 한 줄은 20pt × 120%다.
+    let layout = |name: &str| {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("mydocs/pr/assets/issue_9566/new-number/inputs")
             .join(format!("{name}.hwpx"));
         let doc = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
         let tree = doc.build_page_render_tree(1).unwrap();
-        if name == "base-body" || name == "candidate-body" {
-            let (start, _) = bounds(&tree.root, 1).unwrap();
-            let expected_start = if name == "base-body" { 107.6 } else { 75.6 };
-            assert!((start - expected_start).abs() <= 1.0, "{name}: {start}");
-            assert_eq!(doc.page_count(), 2);
-        }
-        if name == "122-cell11-top-print" {
-            assert_eq!(doc.page_count(), 3);
-        }
         let gap = top(&tree.root, "차관").unwrap() - top(&tree.root, "장관").unwrap();
-        let (_, end) = bounds(&tree.root, 24).unwrap();
+        let (title, _) = bounds(&tree.root, 1).unwrap();
+        let (start, end) = bounds(&tree.root, 24).unwrap();
         let (next, _) = bounds(&tree.root, 10).unwrap();
         assert!(end <= next, "{name}: {end} > {next}");
-        assert!((next - next_y).abs() <= 1.0, "{name}: {next}");
-        assert!((gap - expected).abs() <= 1.0, "{name}: {gap}");
+        (doc.page_count(), [title, start, gap, next])
+    };
+    let (_, reference) = layout("122-nested-wide-no-phantom");
+    // 표 앞의 실제 공백만 제목을 밀고, 표 뒤 공백은 다음 문단부터 민다.
+    for (name, pages, changes_hu) in [
+        ("105-edited-no-phantom", 2, [0, 0, 0, 0]),
+        ("122-nested-narrow-no-phantom", 3, [0, 0, 2000, 2000]),
+        ("candidate-cell11-top", 2, [0, 0, 0, 2400]),
+        ("candidate-cell88-bottom", 2, [0, 0, 2400, 2400]),
+        ("base-body", 2, [2400, 2400, 0, 2400]),
+        ("122-nested-narrow-print", 3, [0, 2400, 2000, 4400]),
+        ("122-cell11-top-print", 3, [2400, 2400, 0, 4800]),
+        ("candidate-body", 2, [0, 0, 0, 0]),
+    ] {
+        let (actual_pages, actual) = layout(name);
+        assert_eq!(actual_pages, pages, "{name}");
+        for (index, change) in changes_hu.iter().enumerate() {
+            let expected_delta = rhwp::renderer::hwpunit_to_px(*change, 96.0);
+            let delta = actual[index] - reference[index];
+            assert!(
+                (delta - expected_delta).abs() <= 1.0,
+                "{name} 항목 {index}: {delta}, 기대 변화 {expected_delta}"
+            );
+        }
     }
 }
