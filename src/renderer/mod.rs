@@ -5550,8 +5550,17 @@ pub(crate) fn textless_host_line_above_topbottom_float(
     let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
     // 저장 줄이 띠보다 앞(문단 시작)에 있을 때만 줄이 띠 위에 따로 있다. 한/글이 줄을
     // 띠 아래로 내려 저장했으면(앞 흐름 끝 + 오프셋 + 띠 = 줄 vpos) 종전 경로가 맞다.
-    let line_before_band = stored_previous_flow_end_hu(paragraphs, para_index)
-        .is_none_or(|prev_end| seg.vertical_pos < prev_end.saturating_add(offset));
+    // 앞 문단보다 위에 저장된 줄은 새 쪽을 연 줄이라 띠가 쪽 맨 위에서 시작한다.
+    let opens_page = para_index
+        .checked_sub(1)
+        .and_then(|previous| paragraphs.get(previous)?.line_segs.last())
+        .is_some_and(|previous| seg.vertical_pos < previous.vertical_pos);
+    let line_before_band = if opens_page {
+        seg.vertical_pos < offset.saturating_add(common.height as i32)
+    } else {
+        stored_previous_flow_end_hu(paragraphs, para_index)
+            .is_none_or(|prev_end| seg.vertical_pos < prev_end.saturating_add(offset))
+    };
     seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && seg.line_height > 0
         && offset >= seg.line_height

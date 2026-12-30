@@ -9084,7 +9084,7 @@ pub(crate) fn recalculate_section_vpos_with_start(
         // 고친 문단의 글줄이 자기 자리차지 개체 아래에 저장돼 있으면 앞 문단 끝에 다시 잇지 않는다.
         let below_own_object = pi == start_para
             && !is_ignored(pi)
-            && start_stored_end.is_some()
+            && (start_stored_end.is_some() || start.edited)
             && !paragraphs[pi].layout_float_band
             && hosts_para_topbottom_object(&paragraphs[pi])
             && prev_idx.is_some_and(|owner| {

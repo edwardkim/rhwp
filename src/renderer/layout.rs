@@ -1365,12 +1365,13 @@ fn page_item_first_line(item: &PageItem) -> usize {
     }
 }
 
-/// 앞 쪽에서 넘어온 그림으로 시작한 단에서, 편집으로 옮긴 첫 문단과 그 글줄의 저장 위치·화면 위치. 그 줄은
-/// 문단 위 간격 없이 그림 바로 아래에 놓인다.
+/// 앞 쪽에서 넘어온 그림으로 시작한 단에서 첫 문단과 그 글줄의 저장 위치·화면 위치. 그 줄은
+/// 문단 위 간격 없이 그림 바로 아래에 놓인다. 옮기지 않은 문단은 글줄이 그 자리에 저장돼 있을 때만 센다.
 fn carried_picture_column_origin(
     column: &ColumnContent,
     paragraphs: &[Paragraph],
     anchor: f64,
+    dpi: f64,
 ) -> Option<(usize, i32, f64)> {
     let carried = |item: &&PageItem| {
         crate::renderer::float_placement::is_carried_picture_item(
@@ -1399,11 +1400,17 @@ fn carried_picture_column_origin(
     else {
         return None;
     };
-    let para = paragraphs
-        .get(*para_index)
-        .filter(|para| para.stored_flow_shifted)?;
+    let para = paragraphs.get(*para_index)?;
     let line = para.line_segs.first()?;
-    Some((*para_index, line.vertical_pos, anchor + bottom))
+    let stored_there = || {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && (hwpunit_to_px(line.vertical_pos, dpi) - bottom).abs() <= 0.5
+    };
+    (para.stored_flow_shifted || stored_there()).then_some((
+        *para_index,
+        line.vertical_pos,
+        anchor + bottom,
+    ))
 }
 
 /// [#6778] 저장 사다리가 이 문단을 **개체 오른쪽 레인**에 두었는가.
@@ -10073,7 +10080,7 @@ impl LayoutEngine {
         if !col_content.endnote_flow {
             hcursor.column_continues_table = continues_table(first_flow_item);
             let below_carried =
-                carried_picture_column_origin(col_content, paragraphs, col_anchor_y);
+                carried_picture_column_origin(col_content, paragraphs, col_anchor_y, self.dpi);
             hcursor.below_carried_picture = below_carried.map(|(para, _, top)| (para, top));
             hcursor.moved_column_origin =
                 moved_column_origin(first_flow_item, paragraphs, styles, col_anchor_y, self.dpi)
@@ -11945,7 +11952,21 @@ impl LayoutEngine {
                                     + 0.5
                                     >= zone.bottom
                             });
-                    if item_para_inkless && !stored_line_below_band {
+                    // 표만 다음 쪽으로 넘어가고 표의 글줄은 앞 쪽에 남았으면, 앞 쪽에서 이어 센 저장 위치는
+                    // 이 쪽의 표와 견줄 수 없다. 한/글 2024 는 이런 빈 줄도 표 아래에 놓는다.
+                    let line_from_previous_page = item_para_inkless
+                        && !col_content.items.iter().any(|other| {
+                            matches!(other,
+                                PageItem::FullParagraph { para_index }
+                                    | PageItem::PartialParagraph { para_index, .. }
+                                    if *para_index == zone.owner_para)
+                        })
+                        && paragraphs
+                            .get(zone.owner_para)
+                            .and_then(|owner| owner.line_segs.last())
+                            .zip(paragraphs.get(item_para).and_then(|p| p.line_segs.first()))
+                            .is_some_and(|(owner, line)| line.vertical_pos > owner.vertical_pos);
+                    if item_para_inkless && !stored_line_below_band && !line_from_previous_page {
                         continue;
                     }
                     let starts_in_zone = jump_to + 0.5 >= zone.top && jump_to < zone.bottom;
