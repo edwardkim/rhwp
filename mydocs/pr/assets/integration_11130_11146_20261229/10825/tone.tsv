@@ -1,0 +1,325 @@
+input	backend	row	bar	x	y	Hancom_RGB	before_RGB	after_RGB	max_channel_error
+gray_picture_opacity-hwp-2020	native	1	1	133	172	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	1	2	173	172	125,125,125		125,125,125	0
+gray_picture_opacity-hwp-2020	native	1	3	213	172	0,0,0		0,0,0	0
+gray_picture_opacity-hwp-2020	native	1	4	253	172	230,60,50		230,60,50	0
+gray_picture_opacity-hwp-2020	native	1	5	293	172	40,110,200		40,110,200	0
+gray_picture_opacity-hwp-2020	native	1	6	333	172	60,170,80		60,170,80	0
+gray_picture_opacity-hwp-2020	native	2	1	133	240	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	2	2	173	240	125,125,125		125,125,125	0
+gray_picture_opacity-hwp-2020	native	2	3	213	240	0,0,0		0,0,0	0
+gray_picture_opacity-hwp-2020	native	2	4	253	240	109,109,109		110,110,110	1
+gray_picture_opacity-hwp-2020	native	2	5	293	240	99,99,99		99,99,99	0
+gray_picture_opacity-hwp-2020	native	2	6	333	240	126,126,126		127,127,127	1
+gray_picture_opacity-hwp-2020	native	3	1	133	309	214,214,214		214,214,214	0
+gray_picture_opacity-hwp-2020	native	3	2	173	309	116,116,116		116,116,116	0
+gray_picture_opacity-hwp-2020	native	3	3	213	309	23,23,23		22,22,22	1
+gray_picture_opacity-hwp-2020	native	3	4	253	309	104,104,104		104,104,104	0
+gray_picture_opacity-hwp-2020	native	3	5	293	309	97,97,97		97,97,97	0
+gray_picture_opacity-hwp-2020	native	3	6	333	309	117,117,117		117,117,117	0
+gray_picture_opacity-hwp-2020	native	4	1	133	378	214,214,214		214,214,214	0
+gray_picture_opacity-hwp-2020	native	4	2	173	378	116,116,116		116,116,116	0
+gray_picture_opacity-hwp-2020	native	4	3	213	378	23,23,23		22,22,22	1
+gray_picture_opacity-hwp-2020	native	4	4	253	378	195,68,60		195,67,60	1
+gray_picture_opacity-hwp-2020	native	4	5	293	378	53,105,173		52,105,172	1
+gray_picture_opacity-hwp-2020	native	4	6	333	378	68,150,83		67,150,82	1
+gray_picture_opacity-hwp-2020	native	5	1	133	448	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	5	2	173	448	151,151,151		151,151,151	0
+gray_picture_opacity-hwp-2020	native	5	3	213	448	12,12,12		12,12,12	0
+gray_picture_opacity-hwp-2020	native	5	4	253	448	133,133,133		133,133,133	0
+gray_picture_opacity-hwp-2020	native	5	5	293	448	122,122,122		122,122,122	0
+gray_picture_opacity-hwp-2020	native	5	6	333	448	152,152,152		152,152,152	0
+gray_picture_opacity-hwp-2020	native	6	1	133	517	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	6	2	173	517	151,151,151		151,151,151	0
+gray_picture_opacity-hwp-2020	native	6	3	213	517	12,12,12		12,12,12	0
+gray_picture_opacity-hwp-2020	native	6	4	253	517	255,79,68		255,79,68	0
+gray_picture_opacity-hwp-2020	native	6	5	293	517	57,134,234		57,134,234	0
+gray_picture_opacity-hwp-2020	native	6	6	333	517	79,201,101		79,201,101	0
+gray_picture_opacity-hwp-2020	native	7	1	133	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	7	2	173	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	7	3	213	586	197,197,197		197,197,197	0
+gray_picture_opacity-hwp-2020	native	7	4	253	586	252,252,252		252,252,252	0
+gray_picture_opacity-hwp-2020	native	7	5	293	586	247,247,247		247,247,247	0
+gray_picture_opacity-hwp-2020	native	7	6	333	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	8	1	133	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	8	2	173	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	8	3	213	655	197,197,197		197,197,197	0
+gray_picture_opacity-hwp-2020	native	8	4	253	655	255,227,222		255,227,222	0
+gray_picture_opacity-hwp-2020	native	8	5	293	655	217,252,255		217,252,255	0
+gray_picture_opacity-hwp-2020	native	8	6	333	655	227,255,237		227,255,237	0
+gray_picture_opacity-hwp-2020	native	9	1	133	725	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2020	native	9	2	173	725	176,176,176		176,176,176	0
+gray_picture_opacity-hwp-2020	native	9	3	213	725	51,51,51		51,51,51	0
+gray_picture_opacity-hwp-2020	native	9	4	253	725	160,160,160		160,160,160	0
+gray_picture_opacity-hwp-2020	native	9	5	293	725	150,150,150		150,150,150	0
+gray_picture_opacity-hwp-2020	native	9	6	333	725	177,177,177		177,177,177	0
+gray_picture_opacity-hwp-2024	native	1	1	133	172	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	1	2	173	172	125,125,125		125,125,125	0
+gray_picture_opacity-hwp-2024	native	1	3	213	172	0,0,0		0,0,0	0
+gray_picture_opacity-hwp-2024	native	1	4	253	172	230,60,50		230,60,50	0
+gray_picture_opacity-hwp-2024	native	1	5	293	172	40,110,200		40,110,200	0
+gray_picture_opacity-hwp-2024	native	1	6	333	172	60,170,80		60,170,80	0
+gray_picture_opacity-hwp-2024	native	2	1	133	240	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	2	2	173	240	125,125,125		125,125,125	0
+gray_picture_opacity-hwp-2024	native	2	3	213	240	0,0,0		0,0,0	0
+gray_picture_opacity-hwp-2024	native	2	4	253	240	109,109,109		110,110,110	1
+gray_picture_opacity-hwp-2024	native	2	5	293	240	99,99,99		99,99,99	0
+gray_picture_opacity-hwp-2024	native	2	6	333	240	126,126,126		127,127,127	1
+gray_picture_opacity-hwp-2024	native	3	1	133	309	214,214,214		214,214,214	0
+gray_picture_opacity-hwp-2024	native	3	2	173	309	116,116,116		116,116,116	0
+gray_picture_opacity-hwp-2024	native	3	3	213	309	23,23,23		22,22,22	1
+gray_picture_opacity-hwp-2024	native	3	4	253	309	104,104,104		104,104,104	0
+gray_picture_opacity-hwp-2024	native	3	5	293	309	97,97,97		97,97,97	0
+gray_picture_opacity-hwp-2024	native	3	6	333	309	117,117,117		117,117,117	0
+gray_picture_opacity-hwp-2024	native	4	1	133	378	214,214,214		214,214,214	0
+gray_picture_opacity-hwp-2024	native	4	2	173	378	116,116,116		116,116,116	0
+gray_picture_opacity-hwp-2024	native	4	3	213	378	23,23,23		22,22,22	1
+gray_picture_opacity-hwp-2024	native	4	4	253	378	195,68,60		195,67,60	1
+gray_picture_opacity-hwp-2024	native	4	5	293	378	53,105,173		52,105,172	1
+gray_picture_opacity-hwp-2024	native	4	6	333	378	68,150,83		67,150,82	1
+gray_picture_opacity-hwp-2024	native	5	1	133	448	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	5	2	173	448	151,151,151		151,151,151	0
+gray_picture_opacity-hwp-2024	native	5	3	213	448	12,12,12		12,12,12	0
+gray_picture_opacity-hwp-2024	native	5	4	253	448	133,133,133		133,133,133	0
+gray_picture_opacity-hwp-2024	native	5	5	293	448	122,122,122		122,122,122	0
+gray_picture_opacity-hwp-2024	native	5	6	333	448	152,152,152		152,152,152	0
+gray_picture_opacity-hwp-2024	native	6	1	133	517	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	6	2	173	517	151,151,151		151,151,151	0
+gray_picture_opacity-hwp-2024	native	6	3	213	517	12,12,12		12,12,12	0
+gray_picture_opacity-hwp-2024	native	6	4	253	517	255,79,68		255,79,68	0
+gray_picture_opacity-hwp-2024	native	6	5	293	517	57,134,234		57,134,234	0
+gray_picture_opacity-hwp-2024	native	6	6	333	517	79,201,101		79,201,101	0
+gray_picture_opacity-hwp-2024	native	7	1	133	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	7	2	173	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	7	3	213	586	197,197,197		197,197,197	0
+gray_picture_opacity-hwp-2024	native	7	4	253	586	252,252,252		252,252,252	0
+gray_picture_opacity-hwp-2024	native	7	5	293	586	247,247,247		247,247,247	0
+gray_picture_opacity-hwp-2024	native	7	6	333	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	8	1	133	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	8	2	173	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	8	3	213	655	197,197,197		197,197,197	0
+gray_picture_opacity-hwp-2024	native	8	4	253	655	255,227,222		255,227,222	0
+gray_picture_opacity-hwp-2024	native	8	5	293	655	217,252,255		217,252,255	0
+gray_picture_opacity-hwp-2024	native	8	6	333	655	227,255,237		227,255,237	0
+gray_picture_opacity-hwp-2024	native	9	1	133	725	255,255,255		255,255,255	0
+gray_picture_opacity-hwp-2024	native	9	2	173	725	176,176,176		176,176,176	0
+gray_picture_opacity-hwp-2024	native	9	3	213	725	51,51,51		51,51,51	0
+gray_picture_opacity-hwp-2024	native	9	4	253	725	160,160,160		160,160,160	0
+gray_picture_opacity-hwp-2024	native	9	5	293	725	150,150,150		150,150,150	0
+gray_picture_opacity-hwp-2024	native	9	6	333	725	177,177,177		177,177,177	0
+gray_picture_opacity-hwpx-2020	native	1	1	133	172	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	1	2	173	172	125,125,125		125,125,125	0
+gray_picture_opacity-hwpx-2020	native	1	3	213	172	0,0,0		0,0,0	0
+gray_picture_opacity-hwpx-2020	native	1	4	253	172	230,60,50		230,60,50	0
+gray_picture_opacity-hwpx-2020	native	1	5	293	172	40,110,200		40,110,200	0
+gray_picture_opacity-hwpx-2020	native	1	6	333	172	60,170,80		60,170,80	0
+gray_picture_opacity-hwpx-2020	native	2	1	133	240	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	2	2	173	240	125,125,125		125,125,125	0
+gray_picture_opacity-hwpx-2020	native	2	3	213	240	0,0,0		0,0,0	0
+gray_picture_opacity-hwpx-2020	native	2	4	253	240	109,109,109		110,110,110	1
+gray_picture_opacity-hwpx-2020	native	2	5	293	240	99,99,99		99,99,99	0
+gray_picture_opacity-hwpx-2020	native	2	6	333	240	126,126,126		127,127,127	1
+gray_picture_opacity-hwpx-2020	native	3	1	133	309	214,214,214		214,214,214	0
+gray_picture_opacity-hwpx-2020	native	3	2	173	309	116,116,116		116,116,116	0
+gray_picture_opacity-hwpx-2020	native	3	3	213	309	23,23,23		22,22,22	1
+gray_picture_opacity-hwpx-2020	native	3	4	253	309	104,104,104		104,104,104	0
+gray_picture_opacity-hwpx-2020	native	3	5	293	309	97,97,97		97,97,97	0
+gray_picture_opacity-hwpx-2020	native	3	6	333	309	117,117,117		117,117,117	0
+gray_picture_opacity-hwpx-2020	native	4	1	133	378	214,214,214		214,214,214	0
+gray_picture_opacity-hwpx-2020	native	4	2	173	378	116,116,116		116,116,116	0
+gray_picture_opacity-hwpx-2020	native	4	3	213	378	23,23,23		22,22,22	1
+gray_picture_opacity-hwpx-2020	native	4	4	253	378	195,68,60		195,67,60	1
+gray_picture_opacity-hwpx-2020	native	4	5	293	378	53,105,173		52,105,172	1
+gray_picture_opacity-hwpx-2020	native	4	6	333	378	68,150,83		67,150,82	1
+gray_picture_opacity-hwpx-2020	native	5	1	133	448	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	5	2	173	448	151,151,151		151,151,151	0
+gray_picture_opacity-hwpx-2020	native	5	3	213	448	12,12,12		12,12,12	0
+gray_picture_opacity-hwpx-2020	native	5	4	253	448	133,133,133		133,133,133	0
+gray_picture_opacity-hwpx-2020	native	5	5	293	448	122,122,122		122,122,122	0
+gray_picture_opacity-hwpx-2020	native	5	6	333	448	152,152,152		152,152,152	0
+gray_picture_opacity-hwpx-2020	native	6	1	133	517	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	6	2	173	517	151,151,151		151,151,151	0
+gray_picture_opacity-hwpx-2020	native	6	3	213	517	12,12,12		12,12,12	0
+gray_picture_opacity-hwpx-2020	native	6	4	253	517	255,79,68		255,79,68	0
+gray_picture_opacity-hwpx-2020	native	6	5	293	517	57,134,234		57,134,234	0
+gray_picture_opacity-hwpx-2020	native	6	6	333	517	79,201,101		79,201,101	0
+gray_picture_opacity-hwpx-2020	native	7	1	133	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	7	2	173	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	7	3	213	586	197,197,197		197,197,197	0
+gray_picture_opacity-hwpx-2020	native	7	4	253	586	252,252,252		252,252,252	0
+gray_picture_opacity-hwpx-2020	native	7	5	293	586	247,247,247		247,247,247	0
+gray_picture_opacity-hwpx-2020	native	7	6	333	586	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	8	1	133	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	8	2	173	655	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	8	3	213	655	197,197,197		197,197,197	0
+gray_picture_opacity-hwpx-2020	native	8	4	253	655	255,227,222		255,227,222	0
+gray_picture_opacity-hwpx-2020	native	8	5	293	655	217,252,255		217,252,255	0
+gray_picture_opacity-hwpx-2020	native	8	6	333	655	227,255,237		227,255,237	0
+gray_picture_opacity-hwpx-2020	native	9	1	133	725	255,255,255		255,255,255	0
+gray_picture_opacity-hwpx-2020	native	9	2	173	725	176,176,176		176,176,176	0
+gray_picture_opacity-hwpx-2020	native	9	3	213	725	51,51,51		51,51,51	0
+gray_picture_opacity-hwpx-2020	native	9	4	253	725	160,160,160		160,160,160	0
+gray_picture_opacity-hwpx-2020	native	9	5	293	725	150,150,150		150,150,150	0
+gray_picture_opacity-hwpx-2020	native	9	6	333	725	177,177,177		177,177,177	0
+gray_picture_opacity-hwp-2020	wasm	1	1	133	172	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	1	2	173	172	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwp-2020	wasm	1	3	213	172	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwp-2020	wasm	1	4	253	172	230,60,50	230,60,50	230,60,50	0
+gray_picture_opacity-hwp-2020	wasm	1	5	293	172	40,110,200	40,110,200	40,110,200	0
+gray_picture_opacity-hwp-2020	wasm	1	6	333	172	60,170,80	60,170,80	60,170,80	0
+gray_picture_opacity-hwp-2020	wasm	2	1	133	240	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	2	2	173	240	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwp-2020	wasm	2	3	213	240	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwp-2020	wasm	2	4	253	240	109,109,109	109,109,109	109,109,109	0
+gray_picture_opacity-hwp-2020	wasm	2	5	293	240	99,99,99	99,99,99	99,99,99	0
+gray_picture_opacity-hwp-2020	wasm	2	6	333	240	126,126,126	126,126,126	126,126,126	0
+gray_picture_opacity-hwp-2020	wasm	3	1	133	309	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwp-2020	wasm	3	2	173	309	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwp-2020	wasm	3	3	213	309	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwp-2020	wasm	3	4	253	309	104,104,104	104,104,104	104,104,104	0
+gray_picture_opacity-hwp-2020	wasm	3	5	293	309	97,97,97	97,97,97	97,97,97	0
+gray_picture_opacity-hwp-2020	wasm	3	6	333	309	117,117,117	117,117,117	117,117,117	0
+gray_picture_opacity-hwp-2020	wasm	4	1	133	378	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwp-2020	wasm	4	2	173	378	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwp-2020	wasm	4	3	213	378	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwp-2020	wasm	4	4	253	378	195,68,60	195,67,60	195,67,60	1
+gray_picture_opacity-hwp-2020	wasm	4	5	293	378	53,105,173	52,105,172	52,105,172	1
+gray_picture_opacity-hwp-2020	wasm	4	6	333	378	68,150,83	67,150,82	67,150,82	1
+gray_picture_opacity-hwp-2020	wasm	5	1	133	448	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	5	2	173	448	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwp-2020	wasm	5	3	213	448	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwp-2020	wasm	5	4	253	448	133,133,133	133,133,133	133,133,133	0
+gray_picture_opacity-hwp-2020	wasm	5	5	293	448	122,122,122	122,122,122	122,122,122	0
+gray_picture_opacity-hwp-2020	wasm	5	6	333	448	152,152,152	152,152,152	152,152,152	0
+gray_picture_opacity-hwp-2020	wasm	6	1	133	517	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	6	2	173	517	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwp-2020	wasm	6	3	213	517	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwp-2020	wasm	6	4	253	517	255,79,68	255,79,68	255,79,68	0
+gray_picture_opacity-hwp-2020	wasm	6	5	293	517	57,134,234	57,134,234	57,134,234	0
+gray_picture_opacity-hwp-2020	wasm	6	6	333	517	79,201,101	79,201,101	79,201,101	0
+gray_picture_opacity-hwp-2020	wasm	7	1	133	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	7	2	173	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	7	3	213	586	197,197,197	245,245,245	197,197,197	0
+gray_picture_opacity-hwp-2020	wasm	7	4	253	586	252,252,252	254,254,254	252,252,252	0
+gray_picture_opacity-hwp-2020	wasm	7	5	293	586	247,247,247	254,254,254	247,247,247	0
+gray_picture_opacity-hwp-2020	wasm	7	6	333	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	8	1	133	655	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	8	2	173	655	255,255,255	254,254,254	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	8	3	213	655	197,197,197	217,217,217	197,197,197	0
+gray_picture_opacity-hwp-2020	wasm	8	4	253	655	255,227,222	234,217,217	255,227,222	0
+gray_picture_opacity-hwp-2020	wasm	8	5	293	655	217,252,255	227,246,250	217,252,255	0
+gray_picture_opacity-hwp-2020	wasm	8	6	333	655	227,255,237	230,252,230	227,255,237	0
+gray_picture_opacity-hwp-2020	wasm	9	1	133	725	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2020	wasm	9	2	173	725	176,176,176	176,176,176	176,176,176	0
+gray_picture_opacity-hwp-2020	wasm	9	3	213	725	51,51,51	51,51,51	51,51,51	0
+gray_picture_opacity-hwp-2020	wasm	9	4	253	725	160,160,160	160,160,160	160,160,160	0
+gray_picture_opacity-hwp-2020	wasm	9	5	293	725	150,150,150	150,150,150	150,150,150	0
+gray_picture_opacity-hwp-2020	wasm	9	6	333	725	177,177,177	177,177,177	177,177,177	0
+gray_picture_opacity-hwp-2024	wasm	1	1	133	172	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	1	2	173	172	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwp-2024	wasm	1	3	213	172	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwp-2024	wasm	1	4	253	172	230,60,50	230,60,50	230,60,50	0
+gray_picture_opacity-hwp-2024	wasm	1	5	293	172	40,110,200	40,110,200	40,110,200	0
+gray_picture_opacity-hwp-2024	wasm	1	6	333	172	60,170,80	60,170,80	60,170,80	0
+gray_picture_opacity-hwp-2024	wasm	2	1	133	240	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	2	2	173	240	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwp-2024	wasm	2	3	213	240	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwp-2024	wasm	2	4	253	240	109,109,109	109,109,109	109,109,109	0
+gray_picture_opacity-hwp-2024	wasm	2	5	293	240	99,99,99	99,99,99	99,99,99	0
+gray_picture_opacity-hwp-2024	wasm	2	6	333	240	126,126,126	126,126,126	126,126,126	0
+gray_picture_opacity-hwp-2024	wasm	3	1	133	309	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwp-2024	wasm	3	2	173	309	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwp-2024	wasm	3	3	213	309	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwp-2024	wasm	3	4	253	309	104,104,104	104,104,104	104,104,104	0
+gray_picture_opacity-hwp-2024	wasm	3	5	293	309	97,97,97	97,97,97	97,97,97	0
+gray_picture_opacity-hwp-2024	wasm	3	6	333	309	117,117,117	117,117,117	117,117,117	0
+gray_picture_opacity-hwp-2024	wasm	4	1	133	378	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwp-2024	wasm	4	2	173	378	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwp-2024	wasm	4	3	213	378	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwp-2024	wasm	4	4	253	378	195,68,60	195,67,60	195,67,60	1
+gray_picture_opacity-hwp-2024	wasm	4	5	293	378	53,105,173	52,105,172	52,105,172	1
+gray_picture_opacity-hwp-2024	wasm	4	6	333	378	68,150,83	67,150,82	67,150,82	1
+gray_picture_opacity-hwp-2024	wasm	5	1	133	448	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	5	2	173	448	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwp-2024	wasm	5	3	213	448	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwp-2024	wasm	5	4	253	448	133,133,133	133,133,133	133,133,133	0
+gray_picture_opacity-hwp-2024	wasm	5	5	293	448	122,122,122	122,122,122	122,122,122	0
+gray_picture_opacity-hwp-2024	wasm	5	6	333	448	152,152,152	152,152,152	152,152,152	0
+gray_picture_opacity-hwp-2024	wasm	6	1	133	517	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	6	2	173	517	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwp-2024	wasm	6	3	213	517	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwp-2024	wasm	6	4	253	517	255,79,68	255,79,68	255,79,68	0
+gray_picture_opacity-hwp-2024	wasm	6	5	293	517	57,134,234	57,134,234	57,134,234	0
+gray_picture_opacity-hwp-2024	wasm	6	6	333	517	79,201,101	79,201,101	79,201,101	0
+gray_picture_opacity-hwp-2024	wasm	7	1	133	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	7	2	173	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	7	3	213	586	197,197,197	245,245,245	197,197,197	0
+gray_picture_opacity-hwp-2024	wasm	7	4	253	586	252,252,252	254,254,254	252,252,252	0
+gray_picture_opacity-hwp-2024	wasm	7	5	293	586	247,247,247	254,254,254	247,247,247	0
+gray_picture_opacity-hwp-2024	wasm	7	6	333	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	8	1	133	655	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	8	2	173	655	255,255,255	254,254,254	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	8	3	213	655	197,197,197	217,217,217	197,197,197	0
+gray_picture_opacity-hwp-2024	wasm	8	4	253	655	255,227,222	234,217,217	255,227,222	0
+gray_picture_opacity-hwp-2024	wasm	8	5	293	655	217,252,255	227,246,250	217,252,255	0
+gray_picture_opacity-hwp-2024	wasm	8	6	333	655	227,255,237	230,252,230	227,255,237	0
+gray_picture_opacity-hwp-2024	wasm	9	1	133	725	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwp-2024	wasm	9	2	173	725	176,176,176	176,176,176	176,176,176	0
+gray_picture_opacity-hwp-2024	wasm	9	3	213	725	51,51,51	51,51,51	51,51,51	0
+gray_picture_opacity-hwp-2024	wasm	9	4	253	725	160,160,160	160,160,160	160,160,160	0
+gray_picture_opacity-hwp-2024	wasm	9	5	293	725	150,150,150	150,150,150	150,150,150	0
+gray_picture_opacity-hwp-2024	wasm	9	6	333	725	177,177,177	177,177,177	177,177,177	0
+gray_picture_opacity-hwpx-2020	wasm	1	1	133	172	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	1	2	173	172	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwpx-2020	wasm	1	3	213	172	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwpx-2020	wasm	1	4	253	172	230,60,50	230,60,50	230,60,50	0
+gray_picture_opacity-hwpx-2020	wasm	1	5	293	172	40,110,200	40,110,200	40,110,200	0
+gray_picture_opacity-hwpx-2020	wasm	1	6	333	172	60,170,80	60,170,80	60,170,80	0
+gray_picture_opacity-hwpx-2020	wasm	2	1	133	240	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	2	2	173	240	125,125,125	125,125,125	125,125,125	0
+gray_picture_opacity-hwpx-2020	wasm	2	3	213	240	0,0,0	0,0,0	0,0,0	0
+gray_picture_opacity-hwpx-2020	wasm	2	4	253	240	109,109,109	109,109,109	109,109,109	0
+gray_picture_opacity-hwpx-2020	wasm	2	5	293	240	99,99,99	99,99,99	99,99,99	0
+gray_picture_opacity-hwpx-2020	wasm	2	6	333	240	126,126,126	126,126,126	126,126,126	0
+gray_picture_opacity-hwpx-2020	wasm	3	1	133	309	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwpx-2020	wasm	3	2	173	309	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwpx-2020	wasm	3	3	213	309	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwpx-2020	wasm	3	4	253	309	104,104,104	104,104,104	104,104,104	0
+gray_picture_opacity-hwpx-2020	wasm	3	5	293	309	97,97,97	97,97,97	97,97,97	0
+gray_picture_opacity-hwpx-2020	wasm	3	6	333	309	117,117,117	117,117,117	117,117,117	0
+gray_picture_opacity-hwpx-2020	wasm	4	1	133	378	214,214,214	214,214,214	214,214,214	0
+gray_picture_opacity-hwpx-2020	wasm	4	2	173	378	116,116,116	116,116,116	116,116,116	0
+gray_picture_opacity-hwpx-2020	wasm	4	3	213	378	23,23,23	22,22,22	22,22,22	1
+gray_picture_opacity-hwpx-2020	wasm	4	4	253	378	195,68,60	195,67,60	195,67,60	1
+gray_picture_opacity-hwpx-2020	wasm	4	5	293	378	53,105,173	52,105,172	52,105,172	1
+gray_picture_opacity-hwpx-2020	wasm	4	6	333	378	68,150,83	67,150,82	67,150,82	1
+gray_picture_opacity-hwpx-2020	wasm	5	1	133	448	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	5	2	173	448	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwpx-2020	wasm	5	3	213	448	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwpx-2020	wasm	5	4	253	448	133,133,133	133,133,133	133,133,133	0
+gray_picture_opacity-hwpx-2020	wasm	5	5	293	448	122,122,122	122,122,122	122,122,122	0
+gray_picture_opacity-hwpx-2020	wasm	5	6	333	448	152,152,152	152,152,152	152,152,152	0
+gray_picture_opacity-hwpx-2020	wasm	6	1	133	517	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	6	2	173	517	151,151,151	151,151,151	151,151,151	0
+gray_picture_opacity-hwpx-2020	wasm	6	3	213	517	12,12,12	12,12,12	12,12,12	0
+gray_picture_opacity-hwpx-2020	wasm	6	4	253	517	255,79,68	255,79,68	255,79,68	0
+gray_picture_opacity-hwpx-2020	wasm	6	5	293	517	57,134,234	57,134,234	57,134,234	0
+gray_picture_opacity-hwpx-2020	wasm	6	6	333	517	79,201,101	79,201,101	79,201,101	0
+gray_picture_opacity-hwpx-2020	wasm	7	1	133	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	7	2	173	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	7	3	213	586	197,197,197	245,245,245	197,197,197	0
+gray_picture_opacity-hwpx-2020	wasm	7	4	253	586	252,252,252	254,254,254	252,252,252	0
+gray_picture_opacity-hwpx-2020	wasm	7	5	293	586	247,247,247	254,254,254	247,247,247	0
+gray_picture_opacity-hwpx-2020	wasm	7	6	333	586	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	8	1	133	655	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	8	2	173	655	255,255,255	254,254,254	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	8	3	213	655	197,197,197	217,217,217	197,197,197	0
+gray_picture_opacity-hwpx-2020	wasm	8	4	253	655	255,227,222	234,217,217	255,227,222	0
+gray_picture_opacity-hwpx-2020	wasm	8	5	293	655	217,252,255	227,246,250	217,252,255	0
+gray_picture_opacity-hwpx-2020	wasm	8	6	333	655	227,255,237	230,252,230	227,255,237	0
+gray_picture_opacity-hwpx-2020	wasm	9	1	133	725	255,255,255	255,255,255	255,255,255	0
+gray_picture_opacity-hwpx-2020	wasm	9	2	173	725	176,176,176	176,176,176	176,176,176	0
+gray_picture_opacity-hwpx-2020	wasm	9	3	213	725	51,51,51	51,51,51	51,51,51	0
+gray_picture_opacity-hwpx-2020	wasm	9	4	253	725	160,160,160	160,160,160	160,160,160	0
+gray_picture_opacity-hwpx-2020	wasm	9	5	293	725	150,150,150	150,150,150	150,150,150	0
+gray_picture_opacity-hwpx-2020	wasm	9	6	333	725	177,177,177	177,177,177	177,177,177	0

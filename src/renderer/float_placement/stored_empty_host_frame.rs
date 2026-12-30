@@ -11,7 +11,7 @@ use crate::renderer::{hwpunit_to_px, px_to_hwpunit};
 use super::{is_para_topbottom_float, signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement};
 
 /// 종이·쪽에 고정된 장식은 보이더라도 호스트의 글줄 흐름을 밀지 않는다.
-fn detached_overlay(common: &CommonObjAttr) -> bool {
+pub(super) fn detached_overlay(common: &CommonObjAttr) -> bool {
     !common.treat_as_char
         && !common.flow_with_text
         && !common.affect_line_spacing

@@ -1,0 +1,183 @@
+{
+  "base_source": "61eb762bc342798ad39dec29cc2dc9d4987badc9",
+  "candidate_source": "faf156e1069118e5a81ce9eee0ee5d752e83bfb2",
+  "pages": 1,
+  "dpi": 96,
+  "generation": 2022,
+  "profile": "print",
+  "metric": "2px raw silhouette_raw_match_percent",
+  "visual_sweep_sha256": "26962f7db215d076a0c82c4bb7cf393876c9901fd17df9167ba94c181ec330fb",
+  "input": {
+    "path": "mydocs/pr/assets/issue_11110/canonical-header-plain.hwpx",
+    "sha256": "1feafb9f86bf9bb918b7a6a125316dcd75371057c78b51c98d89889f6b4eb84f",
+    "bytes": 8130
+  },
+  "reference_pdf": {
+    "path": "mydocs/pr/assets/issue_11110/canonical-header-plain-2020.pdf",
+    "sha256": "fc22a6ccd33129f9cb60a25cb8c0d60b56a41730b3db7ffd15d97edddbcb751a",
+    "bytes": 11676
+  },
+  "reference_metadata": {
+    "creator": "Hwp 2020 11.0.0.9172",
+    "producer": "Hancom PDF 1.3.0.550",
+    "pages": "1"
+  },
+  "paths": [
+    {
+      "mode": "native",
+      "baseline_tsv": {
+        "path": "mydocs/pr/assets/issue_11110/native/baseline-silhouette.tsv",
+        "sha256": "62bca3a68e07c45e0f3268470648272b4880ac4804f5ea1f845e002a19b1c88f",
+        "bytes": 130
+      },
+      "candidate_tsv": {
+        "path": "mydocs/pr/assets/issue_11110/native/silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "review": {
+        "path": "mydocs/pr/assets/issue_11110/native/p001-review.png",
+        "sha256": "37a8cdf3ada6d09a2313155db53935f1e014c24bdb8bb49f7d73df095d07ac4c",
+        "bytes": 43760
+      },
+      "overlay": {
+        "path": "mydocs/pr/assets/issue_11110/native/p001-overlay.png",
+        "sha256": "07374b718ba2a5a60087de611f0bb725d7c129c6299776f95ab62d3fa4b35c9b",
+        "bytes": 27019
+      },
+      "font_supply": {
+        "mode": "direct-font-programs",
+        "source": "automatic_local_and_web",
+        "files": [
+          "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee",
+          "49bf312aec309ba88c3eb612c591c2d8e28b765c156c808691850137431bb1bf",
+          "9d0ccb452d2d1b3f585b0179a52be072db95b2a05cd9e47f9be76e594a15fe57",
+          "b3192018e3bd4da76b29b0530f71c79fb6f465a2b7cd41308bc38f9a4ae09a6c"
+        ]
+      },
+      "backend": "native-skia",
+      "baseline_producer": {
+        "binary_sha256": "2792a7c8ef9653c66c2ebaa3ade525071e7429ab2e766533dd76ad9b49672ad0"
+      },
+      "candidate_producer": {
+        "binary_sha256": "63fe721422fc2669f6d620d86ac19fe174d3521db9f68a953f2c1f68ddab7316"
+      },
+      "minimum": "100.00",
+      "maximum_decline_pp": "0",
+      "pages": [
+        {
+          "page": 1,
+          "baseline": "56.63",
+          "candidate": "100.00",
+          "baseline_precise": "56.6258",
+          "candidate_precise": "100.0",
+          "decline_pp": "-43.3742"
+        }
+      ]
+    },
+    {
+      "mode": "wasm",
+      "baseline_tsv": {
+        "path": "mydocs/pr/assets/issue_11110/wasm/baseline-silhouette.tsv",
+        "sha256": "ccc36d515a3b84088eb8b0cb708fd955237adcf15cceef85ee7418205adbf60a",
+        "bytes": 130
+      },
+      "candidate_tsv": {
+        "path": "mydocs/pr/assets/issue_11110/wasm/silhouette.tsv",
+        "sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "bytes": 132
+      },
+      "review": {
+        "path": "mydocs/pr/assets/issue_11110/wasm/p001-review.png",
+        "sha256": "802dfdbbbc46fb0a9aea0189b05bde0d86b8cb664ce48fb582421bfad94a480b",
+        "bytes": 46101
+      },
+      "overlay": {
+        "path": "mydocs/pr/assets/issue_11110/wasm/p001-overlay.png",
+        "sha256": "99df0762dd8ec188742ce0c98d417f77f89f00cd58d0b71a19927e622c2b8a45",
+        "bytes": 29067
+      },
+      "font_supply": {
+        "mode": "direct-font-programs",
+        "source": "explicit",
+        "files": [
+          "2d9a6fc7545efc7eef039c1134ebead1c981bec47b5caafe3239e28b50de09ee"
+        ]
+      },
+      "backend": "wasm-canvas2d",
+      "baseline_producer": {
+        "files": [
+          {
+            "name": "rhwp.js",
+            "sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7"
+          },
+          {
+            "name": "rhwp_bg.wasm",
+            "sha256": "63e8587657e16f4461d25306b64108a9e79de327fd79a0142be89f4e20d55e29"
+          }
+        ]
+      },
+      "candidate_producer": {
+        "files": [
+          {
+            "name": "rhwp.js",
+            "sha256": "c0462c4e9fb5364c101731097f4868f9797e291ecb50f49068938141ce069fe7"
+          },
+          {
+            "name": "rhwp_bg.wasm",
+            "sha256": "3e2a5f0ca069f9687eeb71067907b00cac6058d09138b5ddedb8bb8448370ce1"
+          }
+        ]
+      },
+      "minimum": "100.00",
+      "maximum_decline_pp": "0",
+      "pages": [
+        {
+          "page": 1,
+          "baseline": "58.18",
+          "candidate": "100.00",
+          "baseline_precise": "58.17664",
+          "candidate_precise": "100.0",
+          "decline_pp": "-41.82336"
+        }
+      ]
+    }
+  ],
+  "print_receipt": {
+    "engine": "2020",
+    "hancom_version": "11.0.0.9172",
+    "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+    "pdf_page_count": 1,
+    "pdf_print_method": 0,
+    "sha256": "fc22a6ccd33129f9cb60a25cb8c0d60b56a41730b3db7ffd15d97edddbcb751a"
+  },
+  "canvaskit_control": {
+    "header_pdf_ink_matched": {
+      "baseline": 0.32432432432432434,
+      "candidate": 0.9305019305019305
+    },
+    "header_input": [
+      490,
+      75,
+      663,
+      110
+    ],
+    "body_input": [
+      105,
+      121,
+      272,
+      154
+    ],
+    "body_ink_identical": true,
+    "baseline": {
+      "path": "mydocs/pr/assets/issue_11110/canvaskit/baseline-p001.png",
+      "sha256": "fc6e6c93742e12a5e2578a65f020343a0f5d865b3c0789daff1a61c623007ab9",
+      "bytes": 26764
+    },
+    "candidate": {
+      "path": "mydocs/pr/assets/issue_11110/canvaskit/candidate-p001.png",
+      "sha256": "28f7e610cc786239a35b7a3aced396ee70856afe206700d9e4d8c90a274a171b",
+      "bytes": 26654
+    }
+  }
+}

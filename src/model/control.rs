@@ -404,10 +404,30 @@ pub struct PageHide {
 crate::storage::clone_fields!(PageHide, {hide_header, hide_footer, hide_master_page, hide_border, hide_fill, hide_page_num});
 
 /// 숨은 설명 ('tcmt' 컨트롤)
-#[derive(Debug, Default, Clone, serde::Serialize)]
+#[derive(Debug, Default, Clone)]
 pub struct HiddenComment {
     /// 문단 리스트
     pub paragraphs: Vec<Paragraph>,
+    /// HWP5 tcmt의 LIST_HEADER 속성. 문단 수는 저장 시 다시 계산한다.
+    pub list_attr: u32,
+    /// 16바이트 형식에서 공통 헤더 뒤에 오는 8바이트.
+    pub list_header_extension: Option<[u8; 8]>,
+}
+
+impl serde::Serialize for HiddenComment {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        // 공개 JSON은 문단만 노출한다. 구역 원본 재사용 판정에는 목록 머리도 포함한다.
+        let include_header = !serializer.is_human_readable();
+        let mut state =
+            serializer.serialize_struct("HiddenComment", if include_header { 3 } else { 1 })?;
+        state.serialize_field("paragraphs", &self.paragraphs)?;
+        if include_header {
+            state.serialize_field("list_attr", &self.list_attr)?;
+            state.serialize_field("list_header_extension", &self.list_header_extension)?;
+        }
+        state.end()
+    }
 }
 
 /// 초기 상태 누름틀에서 적재 정규화가 제거한 안내문 본문 run 의 원본 형상 (#3545).

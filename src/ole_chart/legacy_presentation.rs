@@ -134,6 +134,7 @@ pub(super) struct Pen {
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct AxisStyle {
     pub labels_visible: bool,
+    pub tick_count: u16,
     pub pen: Pen,
     pub major_grid: Pen,
     pub minor_grid: Pen,
@@ -403,6 +404,11 @@ impl<'a> Reader<'a> {
                 self.base("VtValue")?;
                 return Ok(Node::String(text));
             }
+            "VtInteger" => {
+                let value = self.i32()?;
+                self.base("VtValue")?;
+                return Ok(Node::Number(f64::from(value)));
+            }
             "VtDouble" => {
                 let bytes = self.bytes(10)?;
                 let value = f64::from_le_bytes(bytes[..8].try_into().map_err(|_| ())?);
@@ -662,7 +668,7 @@ impl<'a> Reader<'a> {
             "VtAxis" => {
                 self.u16()?;
                 let labels_visible = self.u16()? != 0;
-                self.u16()?;
+                let tick_count = self.u16()?;
                 let manual = self.i16()? != 0;
                 let props = self.bytes(74)?;
                 let tick_length =
@@ -672,6 +678,7 @@ impl<'a> Reader<'a> {
                 }
                 let mut style = AxisStyle {
                     labels_visible,
+                    tick_count,
                     tick_style: 0,
                     percent_basis: 0,
                     pen: pen(&props[..22])?,

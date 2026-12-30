@@ -6,6 +6,7 @@ use skia_safe::{FontMgr, FontStyle, Typeface};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
 use super::font_catalog::TypefaceCatalog;
+use crate::renderer::composer::MAPPED_SYMBOL_FONT;
 use crate::renderer::{
     base_family_without_weight_suffix, generic_fallback_for_weight, installed_render_font_aliases,
     internal_font_family_members,
@@ -441,26 +442,35 @@ fn typeface_candidates_for_families_for_source(
     source_ttf: bool,
 ) -> Vec<TypefaceCandidate> {
     let mut chain = Vec::new();
+    let mut companions = Vec::new();
     let mut seen = HashSet::new();
-    let mut push = |typeface: Typeface, source: &'static str, family_order: usize| {
-        if is_placeholder_typeface(&typeface) {
-            return;
-        }
-        let key = typeface.unique_id();
-        if seen.insert(key) {
-            chain.push(TypefaceCandidate {
-                typeface,
-                source,
-                declared: families
-                    .get(family_order)
-                    .is_some_and(|family| postscript_requests.contains(family)),
-                family_order,
-            });
-        }
-    };
+    let mut push =
+        |typeface: Typeface, source: &'static str, family_order: usize, coverage_only: bool| {
+            if is_placeholder_typeface(&typeface) {
+                return;
+            }
+            let key = typeface.unique_id();
+            if seen.insert(key) {
+                let candidates = if coverage_only {
+                    &mut companions
+                } else {
+                    &mut chain
+                };
+                candidates.push(TypefaceCandidate {
+                    typeface,
+                    source,
+                    declared: families
+                        .get(family_order)
+                        .is_some_and(|family| postscript_requests.contains(family)),
+                    family_order,
+                });
+            }
+        };
     for (family_order, family) in families.iter().enumerate() {
-        for typeface in custom_typefaces.candidates(family, style) {
-            push(typeface, "custom", family_order);
+        let mut custom = custom_typefaces.glyph_candidates(family, style).peekable();
+        let has_custom = custom.peek().is_some();
+        for (face, coverage_only) in custom {
+            push(face, "custom", family_order, coverage_only);
         }
         // 원 face의 system 프로그램보다 뒤 face의 custom 프로그램을 먼저
         // 고르면 선언 순서를 뒤집는다. 공급 출처는 각 face 내부에서 우선한다.
@@ -478,7 +488,7 @@ fn typeface_candidates_for_families_for_source(
                     // 명시 TTF에서는 먼저 OS 원래 선택을 확인하고, 그것이 CFF이면
                     // 같은 스타일의 설치 TTF를 찾는다. 없는 경우 기존 사다리를 유지한다.
                     if let Some(ttf) = system_families.preferred_truetype(font_mgr, family, style) {
-                        push(ttf, "system", family_order);
+                        push(ttf, "system", family_order, false);
                     }
                 }
                 // 같은 family와 스타일이라도 한글·영문 OTF와 TTF가 서로 다른
@@ -489,24 +499,41 @@ fn typeface_candidates_for_families_for_source(
                 // 글리프 공급자를 찾고, paint에서 요청한 굵기를 적용한다.
                 // 같은 형식·스타일 사이에서는 OS가 고른 프로그램을 먼저 보존한다.
                 // 추가 열거는 그 프로그램에 없는 글리프를 공급하는 사다리다.
-                push(typeface.clone(), "system", family_order);
+                push(typeface.clone(), "system", family_order, false);
                 let physical = super::synthetic_typeface::unobliqued_typeface(font_mgr, &typeface)
                     .unwrap_or_else(|| typeface.clone());
                 let program_style =
                     super::synthetic_typeface::unemboldened_typeface(font_mgr, &physical)
                         .map_or_else(|| physical.font_style(), |face| face.font_style());
                 for candidate in matching_system_programs(font_mgr, family, program_style) {
-                    push(candidate, "system", family_order);
+                    push(candidate, "system", family_order, false);
                 }
             }
-            push(typeface, "system", family_order);
+            push(typeface, "system", family_order, false);
         }
-        for typeface in bundled_typefaces.candidates(family, style) {
-            push(typeface, "bundled", family_order);
+        let mut bundled = bundled_typefaces.glyph_candidates(family, style).peekable();
+        if family.eq_ignore_ascii_case(MAPPED_SYMBOL_FONT)
+            && !has_custom
+            && installed.is_none()
+            && bundled.peek().is_none()
+        {
+            // 매핑된 표시 기호는 실행 위치에 관계없이 Noto 기호 프로그램을 쓴다.
+            static PACKAGED: OnceLock<Option<Typeface>> = OnceLock::new();
+            if let Some(typeface) = PACKAGED.get_or_init(|| {
+                FontMgr::default().new_from_bytes(
+                    include_bytes!("../../../assets/fonts/NotoSansSymbols2-Regular.ttf"),
+                    None,
+                )
+            }) {
+                push(typeface.clone(), "bundled", family_order, false);
+            }
+        }
+        for (face, coverage_only) in bundled {
+            push(face, "bundled", family_order, coverage_only);
         }
     }
     if let Some(typeface) = legacy_typeface_for_style(font_mgr, style) {
-        push(typeface, "legacy", families.len());
+        push(typeface, "legacy", families.len(), false);
     }
     chain.sort_by_key(|candidate| {
         (
@@ -524,6 +551,20 @@ fn typeface_candidates_for_families_for_source(
                 .unwrap_or_else(|| typeface_program_order(&candidate.typeface)),
         )
     });
+    // Preserve the ordinary style/program ranking. A later supplied path
+    // extends its own family after the owner's faces and before lower sources.
+    for companion in companions {
+        let position = chain
+            .iter()
+            .rposition(|owner| {
+                owner.family_order == companion.family_order && owner.source == companion.source
+            })
+            .map_or_else(
+                || chain.partition_point(|face| face.family_order <= companion.family_order),
+                |last_owner| last_owner + 1,
+            );
+        chain.insert(position, companion);
+    }
     chain
 }
 

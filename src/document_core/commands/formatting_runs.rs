@@ -3,7 +3,7 @@ use crate::document_core::DocumentCore;
 use crate::error::HwpError;
 use crate::model::event::DocumentEvent;
 use crate::model::paragraph::{CharShapeRun, Paragraph};
-use crate::renderer::composer::{reflow_line_segs, ParagraphBox};
+use crate::renderer::composer::{paragraph_flow_end, reflow_line_segs, ParagraphBox};
 use crate::renderer::page_layout::PageLayoutInfo;
 
 fn range_error(detail: impl std::fmt::Display) -> HwpError {
@@ -154,6 +154,7 @@ impl DocumentCore {
         if start == end {
             return Ok("{\"ok\":true}".into());
         }
+        let before = paragraph_flow_end(paragraph);
         paragraph.restore_char_shape_runs(start, end, &runs);
         let &(control, cell, cell_para) = path.last().ok_or_else(|| range_error("빈 셀 경로"))?;
         if path.len() == 1 {
@@ -161,9 +162,18 @@ impl DocumentCore {
         } else {
             self.reflow_cell_paragraph_by_path(sec, para, path, cell_para);
         }
+        // Studio의 실행 취소는 모양 ID 대신 구간을 복원한다. 줄 끝이 이동한
+        // 글자처럼 취급 표는 다음 칸 문단의 저장 위치도 함께 복원한다.
+        if self.tac_host_row_candidate(sec, para, path[0].0).is_some() {
+            let paragraph = self.get_cell_paragraph_mut_by_path(sec, para, path)?;
+            if paragraph_flow_end(paragraph) != before {
+                paragraph.cell_format_vpos_dirty = true;
+                self.pending_cell_format_vpos = true;
+            }
+        }
         self.mark_cell_control_dirty(sec, para, path[0].0);
         self.document.sections[sec].raw_stream = None;
-        self.rebuild_section_deferred_in_batch(sec);
+        self.rebuild_formatted_cell(sec, para, path[0].0);
         self.event_log.push(DocumentEvent::CharFormatChanged {
             section: sec,
             para,

@@ -133,6 +133,24 @@ pub const REAL_PICTURE_WATERMARK_FILL_CHROMA_GAIN: f64 = 0.42;
 pub const REAL_PICTURE_WATERMARK_FILL_WHITE_BLEND: f64 = 0.16;
 pub const LEGACY_IMAGE_WATERMARK_OPACITY: f64 = 0.17;
 
+/// 한컴 "워터마크 효과"가 넣는 밝기·대비 값(밝기 70 · 대비 −50)인지.
+///
+/// [`LEGACY_IMAGE_WATERMARK_OPACITY`] 반투명 합성은 이 값에만 쓴다. 저장 파일에는
+/// 워터마크 비트가 없고, 한컴은 "워터마크 효과"를 켜면 이 두 값을 넣는다. 종전에는
+/// "밝기·대비가 둘 다 0 이 아니면 워터마크"로 보아, 밝기·대비를 조금 바꾼 그림까지
+/// 반투명으로 그렸다. 회색조 + 밝기 −4 · 대비 −25 인 칸 배경 막대를 한컴 한글 2024 는
+/// 불투명하게, 밝기·대비만 적용해 그린다(원본 255 → 213, 125 → 115 — SVG
+/// `ensure_brightness_contrast_filter` 의 선형식을 sRGB 값에 건 결과와 같다). 엔진은 같은 값에 투명도
+/// 0.17 을 더 얹어 막대가 거의 보이지 않았다.
+///
+/// 인자 순서를 가리지 않는다. HWP5 그림 레코드(`SC_PICTURE`)는 두 칸을 대비·밝기
+/// 순으로 저장하고 IR 이 그 순서를 그대로 담는다(`hwpx_to_hwp` 의
+/// `normalize_picture_geometry_for_hwp` 참조). 그래서 `.hwp` 그림의 [`ImageNode`] 는
+/// 이 프리셋을 `(-50, 70)` 으로, `.hwpx` 그림과 채우기 그림은 `(70, -50)` 으로 나른다.
+pub fn is_hancom_watermark_preset(a: i8, b: i8) -> bool {
+    matches!((a, b), (70, -50) | (-50, 70))
+}
+
 /// 한컴 "워터마크 효과" 프리셋(밝기 70 · 대비 −50)인지.
 ///
 /// [#6895] 인자는 **화면 순서**다. 종전에는 이진 저장 순서(`-50, 70`)로 적혀 있었는데,
@@ -382,6 +400,38 @@ impl RenderNode {
                 child.control_code = ControlCode::Hidden;
             }
         }
+    }
+
+    /// The stored horizontal reflection applies to the rectangle. Hancom
+    /// prints its ordinary horizontal text upright, in the same text frame.
+    /// A horizontal reflection is its own inverse, so reuse the exact frame
+    /// transform on the text box and its clip. Graphic children keep theirs.
+    pub(crate) fn text_box_counter_transform(
+        &self,
+        child: &Self,
+        frame: BoundingBox,
+    ) -> Option<[f64; 6]> {
+        let RenderNodeType::Rectangle(rect) = &self.node_type else {
+            return None;
+        };
+        let transform = rect.transform;
+        if !transform.horz_flip
+            || transform.vert_flip
+            || transform.rotation != 0.0
+            || transform.skew.is_some()
+            || !matches!(child.node_type, RenderNodeType::TextBox)
+            || child.children.is_empty()
+            || !child.children.iter().all(|line| {
+                matches!(line.node_type, RenderNodeType::TextLine(_))
+                    && line.children.iter().all(|run| {
+                        matches!(&run.node_type, RenderNodeType::TextRun(text) if !text.is_vertical)
+                            && run.children.is_empty()
+                    })
+            })
+        {
+            return None;
+        }
+        Some(transform.matrix_about(frame))
     }
 
     pub fn control_code_label(&self) -> Option<&'static str> {
@@ -1050,6 +1100,11 @@ impl PageBackgroundImage {
     /// 경우 워터마크로 판정한다 (한쪽이라도 0 이면 워터마크 아님, effect 무관).
     pub fn is_watermark(&self) -> bool {
         self.brightness != 0 && self.contrast != 0
+    }
+
+    /// 반투명 합성 대상인 한컴 워터마크 값인지 ([`is_hancom_watermark_preset`]).
+    pub fn is_watermark_preset(&self) -> bool {
+        is_hancom_watermark_preset(self.brightness, self.contrast)
     }
 
     pub fn is_real_picture_watermark_tone_preset(&self) -> bool {
@@ -2006,6 +2061,23 @@ impl ImageNode {
     /// HWP/HWPX 에 워터마크 비트는 없으며 한컴은 해제 시 밝기·대비를 0/0 으로 되돌린다.
     pub fn is_watermark(&self) -> bool {
         self.brightness != 0 && self.contrast != 0
+    }
+
+    /// 반투명 합성 대상인 한컴 워터마크 값인지 ([`is_hancom_watermark_preset`]).
+    pub fn is_watermark_preset(&self) -> bool {
+        is_hancom_watermark_preset(self.brightness, self.contrast)
+    }
+
+    /// #10825: 본문 PNG는 워터마크 값도 밝기·대비로 한 번만 적용한다.
+    /// 배경 채우기의 합성 및 JPEG 전용 변환은 별도 경로를 유지한다.
+    pub(crate) fn uses_direct_png_tone(&self) -> bool {
+        self.fill_mode.is_none()
+            && (self.brightness, self.contrast) == (70, -50)
+            && matches!(self.effect, ImageEffect::GrayScale | ImageEffect::RealPic)
+            && self
+                .data
+                .as_deref()
+                .is_some_and(|data| data.starts_with(b"\x89PNG\r\n\x1a\n"))
     }
 
     pub fn is_real_picture_watermark_tone_preset(&self) -> bool {

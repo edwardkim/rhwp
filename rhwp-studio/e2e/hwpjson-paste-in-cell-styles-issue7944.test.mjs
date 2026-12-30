@@ -7,7 +7,7 @@ import { runTest, createNewDocument } from './helpers.mjs';
 const fixture = (name) => readFileSync(new URL(`../../tests/fixtures/issue_7944/${name}.json`, import.meta.url), 'utf8').trim();
 const TWO = fixture('two-paragraphs');
 const MIXED = fixture('text-and-tables');
-const htmlOf = (model) => '<html><body><!--StartFragment--><p>HTML 경로</p><!--EndFragment-->'
+const htmlOf = (model, content = '<p>HTML 경로</p>') => `<html><body><!--StartFragment-->${content}<!--EndFragment-->`
   + `<!--[data-hwpjson]${model}--></body></html>`;
 
 async function setup(page) {
@@ -26,8 +26,8 @@ async function setup(page) {
 }
 
 // 칸에 `text` 를 넣고 [from, to) 를 고른 뒤(같으면 캐럿만) 붙인다.
-const pasteAt = (page, target, path, text, from, to, html) => page.evaluate(async (args) => {
-  const { target, path, text, from, to, html } = args;
+const pasteAt = (page, target, path, text, from, to, html, preview = false) => page.evaluate(async (args) => {
+  const { target, path, text, from, to, html, preview } = args;
   const wasm = window.__wasm;
   const input = window.__inputHandler;
   wasm.insertTextInCellByPath(0, target.para, JSON.stringify(path), 0, text);
@@ -44,8 +44,13 @@ const pasteAt = (page, target, path, text, from, to, html) => page.evaluate(asyn
   const data = new DataTransfer();
   data.setData('text/plain', '글자 경로');
   data.setData('text/html', html);
+  if (preview) {
+    const canvas = document.createElement('canvas');
+    const png = await new Promise((resolve) => canvas.toBlob(resolve));
+    data.items.add(new File([png], 'preview.png', { type: 'image/png' }));
+  }
   input.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-}, { target, path, text, from, to, html });
+}, { target, path, text, from, to, html, preview });
 
 const readCell = (page, target, path) => page.evaluate(({ target, path }) => {
   const wasm = window.__wasm;
@@ -100,6 +105,49 @@ runTest('Issue 7944: Hangul clipboard keeps its styles inside a table cell', asy
     assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞HTML 경로뒤']);
     await page.evaluate(() => window.__inputHandler.performUndo());
     assert.deepEqual((await readCell(page, malformed, malformed.plain)).texts, ['앞지울글뒤']);
+  }
+
+  // 같은 복사에 HTML 표와 PNG가 있어도 칸 첫머리에서는 글을 칸별로 넣는다.
+  const grid = '<table><tr><td>10</td><td>20</td></tr><tr><td>30</td><td>40</td></tr></table>';
+  const withPreview = async (html, offset = 0) => {
+    await createNewDocument(page);
+    const target = await page.evaluate(() => {
+      const { paraIdx, controlIdx } = window.__wasm.createTable(0, 0, 0, 2, 2);
+      return { para: paraIdx, control: controlIdx };
+    });
+    const path = [{ controlIndex: target.control, cellIndex: 0, cellParaIndex: 0 }];
+    await pasteAt(page, target, path, '원본', offset, offset, html, true);
+    return target;
+  };
+  const texts = (target) => page.evaluate(({ para, control }) => {
+    const w = window.__wasm;
+    return [0, 1, 2, 3].map(i => w.getTextInCell(0, para, control, i, 0, 0,
+      w.getCellParagraphLength(0, para, control, i, 0)));
+  }, target);
+  const dest = await withPreview(grid);
+  assert.deepEqual(await texts(dest), ['10', '20', '30', '40']);
+  await page.evaluate(() => window.__inputHandler.performUndo());
+  assert.deepEqual(await texts(dest), ['원본', '', '', '']);
+  await page.evaluate(() => window.__inputHandler.performRedo());
+  assert.deepEqual(await texts(dest), ['10', '20', '30', '40']);
+
+  // 한컴의 표 단독 문서 모델이 있더라도 칸별로 분배하는 경로는 HTML이다.
+  const hancom = htmlOf(fixture('table-only'),
+    '<table><tr><td>A1굵게</td><td>B1노랑</td></tr><tr><td>A2빨강테두리</td><td>B2큰글자</td></tr></table>');
+  const tableOnly = await withPreview(hancom);
+  assert.deepEqual(await texts(tableOnly), ['A1굵게', 'B1노랑', 'A2빨강테두리', 'B2큰글자']);
+
+  // 표도 함께 제공됐지만 칸별로 붙일 내용이 아니면 기존 그림 경로를 보존한다.
+  for (const [html, offset] of [
+    [grid, 1], ['표 앞의 글' + grid, 0], [grid.replace('10', '<img alt="그림">'), 0],
+    ['<table><tr><td colspan="2">병합</td></tr><tr><td>다</td><td>라</td></tr></table>', 0],
+    ['<table><tr><td>한 칸</td></tr></table>', 0],
+  ]) {
+    const target = await withPreview(html, offset);
+    await page.waitForFunction(({ para, control }) => window.__wasm.findNearestControlAt(
+      { section: 0, para, cellPath: [[control, 0, 0]] }, 0, -1, true,
+    ).type === 'picture', { timeout: 3000 }, target);
+    assert.deepEqual(await texts(target), ['원본', '', '', '']);
   }
 
   // 본문에서도 고른 글을 지운 자리에 붙는다.

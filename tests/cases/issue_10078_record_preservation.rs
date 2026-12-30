@@ -1,4 +1,8 @@
-//! HWP5 source wire records must retain their meaning when re-encoded.
+//! 관계형·고정형 회귀. HWP5 레코드를 다시 쓸 때 문자 모양과 목록 머리의 속성을 보존한다.
+//! 주석 갱신 2026-12-30 03:15 KST. 직전 변경 2026-12-21 16:10:55 KST (e17f0045fe802de5aff0ba0d6cb147194da73088).
+//! #10889 추가 검사는 숨은 설명의 6·8·16바이트 목록 머리를 직접 구성한다.
+//! 문단 수만 다시 계산하고 8·16바이트 속성을 유지한다. 파일 레코드 검사로 화면 좌표를 고정하지 않는다.
+//! 실물 저장본 확인은 issue_10889_container.rs와 mydocs/tech/investigations/oldest_20261230/10889.md에 기록한다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::model::control::{Control, HiddenComment};
@@ -13,6 +17,7 @@ use rhwp::serializer::{
 fn hidden_comment_list_header_matches_hancom_record_and_parent_level() {
     let mut control = Control::HiddenComment(Box::new(HiddenComment {
         paragraphs: vec![Paragraph::default()],
+        ..Default::default()
     }));
     for _ in 0..2 {
         let mut records = Vec::new();
@@ -101,6 +106,37 @@ fn original_court_report_hidden_comment_survives_two_rebuilt_hwp_files() {
                 section.raw_stream = None;
             }
             document = parse_hwp(&serialize_document(&document).unwrap()).unwrap();
+        }
+    }
+}
+
+#[test]
+fn hidden_comment_header_preserves_attributes_but_recounts_paragraphs() {
+    let mut source = Vec::new();
+    let comment = Control::HiddenComment(Box::new(HiddenComment {
+        paragraphs: vec![Paragraph::default()],
+        ..Default::default()
+    }));
+    serialize_control(&comment, 2, None, &mut source);
+    for len in [6, 8, 16] {
+        let header = [1, 0, 0, 0, 19, 0, 0, 0, 4, 5, 6, 7, 8, 9, 10, 11];
+        source[1].data = header[..len].to_vec();
+        let mut ctrl = parse_control(tags::CTRL_HIDDEN_COMMENT, &[], &source[1..]);
+        let Control::HiddenComment(parsed) = &mut ctrl else {
+            panic!("tcmt")
+        };
+        parsed.paragraphs.push(Paragraph::default());
+        let mut expected = if len < 8 {
+            vec![0; 8]
+        } else {
+            source[1].data.clone()
+        };
+        expected[..4].copy_from_slice(&2u32.to_le_bytes());
+        for _ in 0..2 {
+            let mut output = Vec::new();
+            serialize_control(&ctrl, 2, None, &mut output);
+            assert_eq!(output[1].data, expected);
+            ctrl = parse_control(tags::CTRL_HIDDEN_COMMENT, &[], &output[1..]);
         }
     }
 }

@@ -747,6 +747,7 @@ impl DocumentCore {
             true,
         )?;
         let (mut raw, mut ci) = caret_slot(destination_para, destination.char_offset)?;
+        let destination_path_before = destination_address.path.clone();
         adjust_path_after_remove(
             &mut destination_address,
             &source_address,
@@ -816,13 +817,6 @@ impl DocumentCore {
             let end = crate::renderer::composer::paragraph_flow_end(paragraph);
             flow_starts.push((*section, root, end));
         }
-        // #10426. 대상 칸의 내용 높이 변화가 바깥 표와 그 뒤 문단에도
-        // 반영돼야 한다. 본문 이동과 개체를 공유하는 표는 한 번만 측정한다.
-        let receiving_cell = !destination_address.path.is_empty()
-            && (source_address.section != destination_address.section
-                || source_address.root != destination_address.root
-                || source_address.path.first().map(|s| s.0)
-                    != destination_address.path.first().map(|s| s.0));
         let apply = |core: &mut Self| {
             // 복제본과 같은 입력을 다시 적용해 살아 있는 Box 식별자와 조판 캐시를 보존한다.
             let source_para = paragraph_mut(
@@ -846,15 +840,30 @@ impl DocumentCore {
             }
             Ok(())
         };
-        if receiving_cell {
-            self.with_path_heights(
-                destination_address.section,
-                destination_address.root,
-                &destination_address.path,
-                apply,
-            )?;
-        } else {
+        // #10426. 받는 표만 늘리면 원래 칸으로 되돌릴 때마다 저장 높이가 누적된다.
+        // 독립된 표는 출발·도착 양쪽의 증감을 반영하고, 같은 표 안의 이동은 중복 측정하지 않는다.
+        let same_outer = source_address.section == destination_address.section
+            && source_address.root == destination_address.root
+            && source_address.path.first().map(|step| step.0)
+                == destination_path_before.first().map(|step| step.0);
+        if same_outer {
             apply(self)?;
+        } else {
+            self.with_reindexed_path_heights(
+                source_address.section,
+                source_address.root,
+                &source_address.path,
+                &source_reflow_address.path,
+                |core| {
+                    core.with_reindexed_path_heights(
+                        destination_address.section,
+                        destination_address.root,
+                        &destination_path_before,
+                        &destination_address.path,
+                        apply,
+                    )
+                },
+            )?;
         }
         self.finish_inline_control_edit(flow_starts);
         let address = InlineControlAddress {

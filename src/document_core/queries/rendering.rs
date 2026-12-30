@@ -7474,6 +7474,18 @@ impl DocumentCore {
                 crate::renderer::render_normalization::stored_tac_rows::normalize_caption_spacing_with_storage(
                     tac_source, &self.document.doc_info, storage,
                 )?
+            } else if profile.hwp5_container()
+                && profile.hwpx_stored_layout()
+                && !profile.session_edited()
+            {
+                // #10858 HWPX에서 변환한 HWP의 묶음이 차지하는 줄 간격만 복원한다.
+                crate::renderer::render_normalization::stored_tac_rows::normalize_spacing_with_storage(
+                    tac_source,
+                    |_, p| crate::renderer::render_normalization::stored_tac_rows::inline_group_spacing(
+                        p, &self.document.doc_info,
+                    ),
+                    storage,
+                )?
             } else if profile.hwpx_container()
                 && profile.hwpx_stored_layout()
                 && !profile.session_edited()

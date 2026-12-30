@@ -1,0 +1,13 @@
+phase	sample	paragraph	length	last_shape	terminal_shape	source_diff	body_diff	cell_diff
+base-before	samples/hwpx/156160455-social-pig-farm-income.hwpx	76	59	44	83	0	59	59
+base-before	samples/hwpx/156160455-social-pig-farm-income.hwpx	78	20	7	3	0	20	20
+base-before	samples/hwpx/156160455-social-pig-farm-income.hwpx	114	1	32	24	0	1	1
+base-before	samples/hwpx/156160455-social-pig-farm-income.hwpx	119	65	32	1	0	65	65
+base-before	samples/hwpx/156160455-social-pig-farm-income.hwpx	123	71	32	1	0	71	71
+base-before	samples/156457624_210622 7월부터 해외직구 구매대행업체 등록제 시행.hwp	23	3	5	38	0	3	3
+after	samples/hwpx/156160455-social-pig-farm-income.hwpx	76	59	44	83	0	0	0
+after	samples/hwpx/156160455-social-pig-farm-income.hwpx	78	20	7	3	0	0	0
+after	samples/hwpx/156160455-social-pig-farm-income.hwpx	114	1	32	24	0	0	0
+after	samples/hwpx/156160455-social-pig-farm-income.hwpx	119	65	32	1	0	0	0
+after	samples/hwpx/156160455-social-pig-farm-income.hwpx	123	71	32	1	0	0	0
+after	samples/156457624_210622 7월부터 해외직구 구매대행업체 등록제 시행.hwp	23	3	5	38	0	0	0

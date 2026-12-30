@@ -2565,6 +2565,59 @@ function moveSetProps(
   wasm.setPictureProperties(sec, ppi, ci, props);
 }
 
+/**
+ * 한쪽 도형을 옮기면 꺾은선의 제어점과 저장 행렬도 바뀐다. 되돌아오는 연속
+ * 입력은 합산 거리가 0이어도 경로가 달라지므로 각 교환을 기록 순서대로 유지한다.
+ */
+export class MoveConnectedObjectCommand implements EditCommand {
+  // 변환 ID는 이력 축출 전에 발급된다. 1,000명령 × 4개 + 새 ID 하나가 코어 한도 4,096개 안에 든다.
+  private static readonly maxMergedIds = 4;
+  readonly type = 'moveConnectedObject';
+  constructor(
+    private sec: number,
+    private ppi: number,
+    private ci: number,
+    private ids: number[],
+    readonly timestamp = Date.now(),
+  ) {}
+
+  private swap(wasm: WasmBridge, ids: number[]): DocumentPosition {
+    const apply = () => {
+      let done = 0;
+      try {
+        for (const id of ids) {
+          wasm.swapPictureTransform(id);
+          done++;
+        }
+      } catch (err) {
+        // 합쳐진 입력 가운데 한 건이 실패하면 이미 교환한 나머지도 되돌린다.
+        while (done) wasm.swapPictureTransform(ids[--done]);
+        throw err;
+      }
+    };
+    if (ids.length > 1) wasm.runInBatch(apply);
+    else apply();
+    return { sectionIndex: this.sec, paragraphIndex: this.ppi, charOffset: 0 };
+  }
+
+  execute(wasm: WasmBridge): DocumentPosition { return this.swap(wasm, this.ids); }
+  undo(wasm: WasmBridge): DocumentPosition { return this.swap(wasm, [...this.ids].reverse()); }
+
+  mergeWith(other: EditCommand): EditCommand | null {
+    if (!(other instanceof MoveConnectedObjectCommand)
+      || this.ids.length + other.ids.length > MoveConnectedObjectCommand.maxMergedIds
+      || this.sec !== other.sec || this.ppi !== other.ppi || this.ci !== other.ci
+      || other.timestamp - this.timestamp > 500) return null;
+    return new MoveConnectedObjectCommand(this.sec, this.ppi, this.ci,
+      [...this.ids, ...other.ids], this.timestamp);
+  }
+
+  discard(wasm: WasmBridge): void {
+    for (const id of this.ids) wasm.discardPictureTransform(id);
+    this.ids = [];
+  }
+}
+
 export class MovePictureCommand implements EditCommand {
   readonly type = 'movePicture';
   readonly timestamp: number;

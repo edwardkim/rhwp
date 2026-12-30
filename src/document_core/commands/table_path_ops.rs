@@ -345,14 +345,36 @@ impl DocumentCore {
         path: &CellPath,
         edit: impl FnOnce(&mut Self) -> Result<R, HwpError>,
     ) -> Result<R, HwpError> {
+        self.with_reindexed_path_heights(section_idx, parent_para_idx, path, path, edit)
+    }
+
+    /// 본문 개체를 빼거나 넣으면 같은 표의 컨트롤 번호가 달라질 수 있다.
+    /// 편집 전후에 같은 깊이의 같은 표를 각각 그때의 경로로 측정한다.
+    pub(crate) fn with_reindexed_path_heights<R>(
+        &mut self,
+        section_idx: usize,
+        parent_para_idx: usize,
+        previous: &CellPath,
+        path: &CellPath,
+        edit: impl FnOnce(&mut Self) -> Result<R, HwpError>,
+    ) -> Result<R, HwpError> {
+        debug_assert_eq!(previous.len(), path.len());
+        if path.is_empty() {
+            return edit(self);
+        }
         let measurer = self.table_content_measurer();
         let before: Vec<Option<(i64, i64)>> = (0..path.len())
             .map(|depth| {
                 let declared = self
-                    .path_table(section_idx, parent_para_idx, path, depth)
+                    .path_table(section_idx, parent_para_idx, previous, depth)
                     .map(|table| i64::from(table.common.height))?;
-                let content =
-                    self.path_table_content(section_idx, parent_para_idx, path, depth, &measurer)?;
+                let content = self.path_table_content(
+                    section_idx,
+                    parent_para_idx,
+                    previous,
+                    depth,
+                    &measurer,
+                )?;
                 Some((declared, content))
             })
             .collect();

@@ -117,6 +117,51 @@ impl SVGPlayer {
         format!("defs{}", self.definitions.len())
     }
 
+    /// 같은 자리에 이어 찍는 OR·AND 그림 짝이면 투명 그림 하나로 바꾸고 참을 준다.
+    /// `META_DIBSTRETCHBLT`와 `META_STRETCHDIB`는 레코드만 다르고 같은 연산을 한다.
+    fn compose_source_pair(
+        &mut self,
+        record_number: usize,
+        operation: TernaryRasterOperation,
+        destination: device_context::BlitDestRect,
+        source: [i16; 4],
+        dib: &DeviceIndependentBitmap,
+    ) -> bool {
+        if !matches!(
+            operation,
+            TernaryRasterOperation::SRCPAINT | TernaryRasterOperation::SRCAND
+        ) {
+            self.source_rop_pair = None;
+            return false;
+        }
+        let bitmap = crate::wmf::converter::Bitmap::from(dib.clone());
+        let composed = source_rop_pair::PendingSourcePair::observe(
+            &mut self.source_rop_pair,
+            source_rop_pair::SourceBlit {
+                record: record_number,
+                element: self.elements.len(),
+                operation,
+                destination,
+                source,
+                bitmap: &bitmap,
+            },
+        );
+        let Some(composed) = composed else {
+            return false;
+        };
+        let Some(previous) = self.elements.get_mut(composed.previous_element) else {
+            return false;
+        };
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        *previous = Node::new("g");
+        let uri = format!("data:image/png;base64,{}", STANDARD.encode(composed.png));
+        self.push_element(
+            record_number,
+            TernaryRasterOperator::image_node(destination, uri),
+        );
+        true
+    }
+
     #[inline]
     fn push_element(&mut self, record_number: usize, mut element: Node) {
         if let Some(contract) = &mut self.source_contract {
@@ -141,6 +186,13 @@ impl SVGPlayer {
         // RestoreDC는 이후 그리기의 좌표계를 복원한다. 이미 그린 비트맵의
         // 창을 EOF의 미지정 기본 창으로 키우면 그 내용이 왼쪽 위로 축소된다.
         let window = &self.context_current.window;
+        // 일부 DIB는 창 범위에 화소 수 대신 마지막 화소 번호를 기록한다.
+        let fills_axis = |name, extent: i16| {
+            element
+                .attr(name)
+                .and_then(|value| value.parse::<i32>().ok())
+                .is_some_and(|size| size == i32::from(extent) || size == i32::from(extent) + 1)
+        };
         if self.elements.is_empty()
             && !self.context_stack.is_empty()
             && window.ext_explicitly_set
@@ -152,8 +204,8 @@ impl SVGPlayer {
             && element.attr("transform").is_none()
             && element.attr("x") == Some("0")
             && element.attr("y") == Some("0")
-            && element.attr("width").and_then(|v| v.parse::<i16>().ok()) == Some(window.x)
-            && element.attr("height").and_then(|v| v.parse::<i16>().ok()) == Some(window.y)
+            && fills_axis("width", window.x)
+            && fills_axis("height", window.y)
         {
             self.bitmap_window = Some(window.clone());
         }
@@ -257,8 +309,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
         // 때의 보정이라 [Task #864] 이후 원점 상대 좌표에서는 걸릴 일이 없었고, y-up 창의
         // 음수 높이 DIB 를 논리 부호로 정규화해 생긴 가짜 음수 y 에만 걸려 viewBox 를 세로
         // 두 배로 만들었다(bitmap.hwp, 156462405). 장치 좌표에서는 그 음수가 생기지 않는다.
+        // OLE 출력 크기는 재생 대상 크기다. 단일 비트맵의 원본 창은 바깥의
+        // 명시적인 창·뷰포트나 고정 경계가 있을 때만 양보한다.
         if !fixed_window
-            && destination_extent.is_none()
             && !context_current.window.ext_explicitly_set
             && context_current.window.viewport.is_none()
             && elements.len() == 1
@@ -524,37 +577,14 @@ impl crate::wmf::converter::Player for SVGPlayer {
                         .blit_dest_rect(x_dest, y_dest, dest_width, dest_height);
                 let mut operator = TernaryRasterOperator::new(raster_operation, rect);
 
-                if matches!(
+                if self.compose_source_pair(
+                    record_number,
                     raster_operation,
-                    TernaryRasterOperation::SRCPAINT | TernaryRasterOperation::SRCAND
+                    rect,
+                    [x_src, y_src, src_width, src_height],
+                    &target,
                 ) {
-                    let bitmap = crate::wmf::converter::Bitmap::from((*target).clone());
-                    let composed = source_rop_pair::PendingSourcePair::observe(
-                        &mut self.source_rop_pair,
-                        source_rop_pair::SourceBlit {
-                            record: record_number,
-                            element: self.elements.len(),
-                            operation: raster_operation,
-                            destination: rect,
-                            source: [x_src, y_src, src_width, src_height],
-                            bitmap: &bitmap,
-                        },
-                    );
-                    if let Some(composed) = composed {
-                        if let Some(previous) = self.elements.get_mut(composed.previous_element) {
-                            use base64::{engine::general_purpose::STANDARD, Engine};
-                            *previous = Node::new("g");
-                            let uri =
-                                format!("data:image/png;base64,{}", STANDARD.encode(composed.png));
-                            self.push_element(
-                                record_number,
-                                TernaryRasterOperator::image_node(rect, uri),
-                            );
-                            return Ok(self);
-                        }
-                    }
-                } else {
-                    self.source_rop_pair = None;
+                    return Ok(self);
                 }
 
                 if raster_operation.use_selected_brush() {
@@ -732,6 +762,16 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .context_current
             .blit_dest_rect(x_dst, y_dst, dest_width, dest_height);
         let mut operator = TernaryRasterOperator::new(raster_operation, rect);
+
+        if self.compose_source_pair(
+            record_number,
+            raster_operation,
+            rect,
+            [x_src, y_src, src_width, src_height],
+            &dib,
+        ) {
+            return Ok(self);
+        }
 
         if raster_operation.use_selected_brush() {
             operator = operator.brush(self.selected_brush().clone());

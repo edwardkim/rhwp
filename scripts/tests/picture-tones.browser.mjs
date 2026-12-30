@@ -8,6 +8,11 @@ import {createSweepBrowserProfile,createSweepServer} from '../export-wasm-png-fo
 import {findChrome} from '../rasterize-svg-webfonts.mjs';
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const require=createRequire(join(root,'rhwp-studio/package.json'));
+// 격리 서버에서도 flow-image-clip의 상대 import를 실제 Studio 모듈로 해석한다.
+function viewModule(name) {
+ const source=readFileSync(join(root,'rhwp-studio/src/view',name),'utf8');
+ return ['application/javascript',Buffer.from(stripTypeScriptTypes(source,{mode:'strip'}))];
+}
 // 기대 RGB는 대응하는 한컴2024 Print PDF 내장 이미지에서 직접 추출했다.
 // tests/fixtures/issue_7751_color_controls/README.md의 SHA와 생성 job을 따른다.
 const controls = {
@@ -80,8 +85,8 @@ test(`한컴 저장 대조군 ${name}의 실제 Canvas·DOM RGB는 독립 Print�
  ['/rhwp.js',['application/javascript',readFileSync(join(pkg,'rhwp.js'))]],
  ['/rhwp_bg.wasm',['application/wasm',readFileSync(join(pkg,'rhwp_bg.wasm'))]],
  ['/input.hwp',['application/octet-stream',readFileSync(join(root,`tests/fixtures/issue_7751_color_controls/${name}.hwp`))]],
- ['/flow.js',['application/javascript',Buffer.from(stripTypeScriptTypes(
-  readFileSync(join(root,'rhwp-studio/src/view/flow-image-clip.ts'),'utf8'),{mode:'strip'}))]],
+ ['/flow.js',viewModule('flow-image-clip.ts')],
+ ['/inline-png-tone.ts',viewModule('inline-png-tone.ts')],
  ]);
  const server=createSweepServer(files,new Map());
  await new Promise((a,r)=>{server.once('error',r);server.listen(0,'127.0.0.1',a)});

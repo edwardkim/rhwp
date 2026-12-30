@@ -6987,6 +6987,20 @@ impl HwpDocument {
         .map_err(|e| e.into())
     }
 
+    /// 본문 개체와 연결선을 함께 이동한다. 연결이 없으면 변경 없이 undefined를 반환한다.
+    #[wasm_bindgen(js_name = moveConnectedObject)]
+    pub fn move_connected_object(
+        &mut self,
+        sec: u32,
+        para: u32,
+        ci: u32,
+        x: u32,
+        y: u32,
+    ) -> Result<Option<u32>, JsValue> {
+        self.move_connected_object_native(sec as usize, para as usize, ci as usize, x, y)
+            .map_err(|e| e.into())
+    }
+
     /// 구역 내 모든 연결선의 좌표를 연결된 도형 위치에 맞게 갱신한다.
     #[wasm_bindgen(js_name = updateConnectorsInSection)]
     pub fn update_connectors_in_section_wasm(&mut self, section_idx: u32) {

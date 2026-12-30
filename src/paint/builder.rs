@@ -382,7 +382,11 @@ impl LayerBuilder {
                     RenderNodeType::TextRun(run) => Some(run),
                     _ => None,
                 };
-                layer
+                let layer = layer?;
+                Some(match source.text_box_counter_transform(child, node.bbox) {
+                    Some(matrix) => super::parallel_shadow::transformed(layer, matrix),
+                    None => layer,
+                })
             })
             .collect::<Vec<_>>();
         if self.profile == RenderProfile::Print

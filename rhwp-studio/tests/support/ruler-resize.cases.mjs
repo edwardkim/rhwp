@@ -115,6 +115,34 @@ test('초기 생성도 크기 설정만 하고 끝나지 않고 한 갱신 안�
   assert.equal(f.frames.size, 0);
 });
 
+test('#6821 가로 스크롤 보정은 그린 좌표와 현재 이동 거리로 갱신하고 세로·핀을 유지한다', t => {
+  const f = rulerFixture(t, { width: 200 });
+  f.container.scrollWidth = 300;
+  f.viewport.getScrollX = () => 25.5;
+  f.bus.emit('viewport-scroll', 0, 25.5);
+  assert.equal(f.h.style['--ruler-painted-x'], '25.5px');
+  assert.equal(f.h.style['--ruler-scroll-range'], '100px');
+  assert.equal(f.ruler.hPins[0].x, 40 - 25.5);
+  assert.equal(f.frames.size, 0);
+
+  f.container.clientWidth = 250;
+  f.bus.emit('viewport-resize');
+  assert.equal(f.h.style['--ruler-scroll-range'], '100px', '크기 변경만으로 이전 그림을 옮기지 않는다');
+  assert.equal(f.flush(), 1);
+  assert.equal(f.h.style['--ruler-scroll-range'], '50px');
+  assert.equal(f.h.style['--ruler-painted-x'], '25.5px');
+
+  f.container.clientWidth = f.container.scrollWidth;
+  f.viewport.getScrollX = () => 0;
+  f.bus.emit('zoom-changed');
+  f.flush();
+  assert.equal(f.h.style['--ruler-scroll-range'], '0px');
+  assert.equal(f.h.style['--ruler-painted-x'], '0px');
+  assert.equal(f.ruler.hPins[0].x, 40);
+  assertPainted(f);
+  assert.deepEqual(f.commits, []);
+});
+
 test('서로 다른 프레임의 연속 resize도 이벤트 경계에서는 마지막 그림을 유지한다', t => {
   const f = rulerFixture(t);
   for (let round = 0; round < 10; round++) {

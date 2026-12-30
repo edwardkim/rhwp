@@ -2432,15 +2432,27 @@ fn field_content_start(
 /// 규칙은 세 가지다.
 ///
 /// - 글자마다 한 자리.
-/// - 누름틀은 **시작 코드 앞**과 **내용 시작**에 자리가 있다. 끝 코드 앞에는 없다 —
-///   빈 누름틀에서 한 칸 가면 안내문과 끝 코드를 **한꺼번에 건너뛴다**(8 → 22).
+/// - 누름틀은 시작 코드 앞과 내용 시작에 선다. 값을 채웠으면 마지막 글자 뒤에도 선다.
+///   빈 누름틀에서는 안내문과 끝 코드를 한꺼번에 건너뛴다(8 → 22).
 /// - 문단 끝에 한 자리.
 pub(crate) fn caret_stops(para: &Paragraph) -> Vec<usize> {
     let mut stops = Vec::new();
-    for (fri, _) in para.field_ranges.iter().enumerate() {
+    for (fri, fr) in para.field_ranges.iter().enumerate() {
         let content = field_content_start(para, fri, FieldPositions::Cursor);
         stops.push(content.saturating_sub(EXTENDED_CTRL_UNITS)); // 시작 코드 앞
         stops.push(content);
+        let Some(Control::Field(field)) = para.controls.get(fr.control_idx) else {
+            continue;
+        };
+        if fr.start_char_idx >= fr.end_char_idx || field.field_type != FieldType::ClickHere {
+            continue;
+        }
+        // #8992: stream_pos(end)는 이미 FIELD_END와 같은 자리에 이어진 제어를 지났다.
+        // 마지막 글자에서 그 글자의 스트림 폭만큼만 이동하면 누름틀 안쪽 끝이다.
+        let last = fr.end_char_idx - 1;
+        if let Some(ch) = para.text.chars().nth(last) {
+            stops.push(stream_pos(para, last) + Paragraph::char_stream_len(ch) as usize);
+        }
     }
     let len = para.text.chars().count();
     for i in 0..len {

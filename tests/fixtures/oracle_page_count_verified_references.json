@@ -2447,6 +2447,15 @@
       "pages": 6,
       "provenance": "desktop_hancom_print",
       "evidence": "mydocs/pr/assets/integration_10947_10960_20261227/README.md"
+    },
+    {
+      "sample": "samples/hwpx/[2027] 온새미로 1 본교재.hwpx",
+      "source_sha256": "3d973ca03799d4ee48840b3a6f670aeb6d5b544212424be60c9fcd2d22ca8e5d",
+      "pdf": "pdf/hwpx/hancom-hwp/[2027] 온새미로 1 본교재-hwp-2020.pdf",
+      "pdf_sha256": "a0b7abf5648de5fa0f0975f641d3d1b1c8c6faf2a443893f63bd36d1629b578e",
+      "pages": 46,
+      "provenance": "desktop_hancom_print",
+      "evidence": "mydocs/pr/assets/issues-oldest-batch19-20261222/7881/analysis.md"
     }
   ]
 }

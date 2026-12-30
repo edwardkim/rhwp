@@ -80,6 +80,93 @@ pub(super) fn saved_table_before_whitespace_line(
     })
 }
 
+/// 앞 어울림 표의 끝 조각 옆에 저장된 빈 앵커 줄이 부르는 자리차지 표의 첫 조각 자리.
+///
+/// 표의 세로 오프셋은 저장 앵커 줄에서 잰다. 앵커 줄이 앞 표 옆에 있으면 그 오프셋은 앞 표와
+/// 겹치는 구간에서 이미 쓰였으므로, 앞 표 바깥 상자 아래끝에서 다시 더하지 않는다.
+/// 앵커 + 오프셋이 그 아래끝보다 낮으면 저장 자리가 그대로 이긴다.
+pub(super) fn table_anchored_beside_square_tail(
+    st: &TypesetState,
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para: &crate::model::paragraph::Paragraph,
+    table: &crate::model::table::Table,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    use crate::model::{control::Control, shape::TextWrap, shape::VertAlign};
+    use crate::renderer::{
+        float_placement::{is_para_topbottom_float, signed_hwpunit, ParagraphFloatFlow},
+        pagination::PageItem,
+        typeset::is_synthetic_line_seg,
+    };
+    if !st.following_wrap_active()
+        || st.following_wrap_is_derived()
+        || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || st.profile.session_edited()
+        || st.current_zone_y_offset.abs() >= f64::EPSILON
+    {
+        return None;
+    }
+    let band = st.following_wrap_band();
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if !para.text.is_empty()
+        || !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || is_synthetic_line_seg(line)
+        || line.column_start != band.cs
+        || line.segment_width != band.sw
+        || !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || offset <= 0
+    {
+        return None;
+    }
+    // 흐름이 앞 표의 끝 조각을 이미 소비했을 때만 현재 펜이 그 표의 아래끝이다.
+    let tail_consumed = st.current_items.iter().any(|item| {
+        matches!(item, PageItem::PartialTable { para_index, is_continuation: true, .. }
+            if *para_index == band.anchor_para)
+    });
+    let square =
+        paragraphs
+            .get(band.anchor_para)?
+            .controls
+            .iter()
+            .find_map(|control| match control {
+                Control::Table(t)
+                    if !t.common.treat_as_char
+                        && matches!(t.common.text_wrap, TextWrap::Square) =>
+                {
+                    Some(t)
+                }
+                _ => None,
+            })?;
+    let anchor = hwpunit_to_px(
+        line.vertical_pos
+            .checked_sub(st.vpos_page_base.unwrap_or(0))?,
+        dpi,
+    );
+    if !tail_consumed || anchor < 0.0 || anchor + 0.5 >= st.current_height {
+        return None;
+    }
+    let square_bottom =
+        st.current_height + hwpunit_to_px(i32::from(square.outer_margin_bottom).max(0), dpi);
+    let table_top = (anchor + hwpunit_to_px(offset, dpi)).max(square_bottom)
+        + hwpunit_to_px(i32::from(table.outer_margin_top).max(0), dpi);
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: st.current_height,
+        stored_host_origin: None,
+        stored_successor_line_origin: None,
+        table_left: None,
+        table_top,
+        occupied_bottom: table_top,
+    })
+}
+
 pub(in crate::renderer::typeset) struct HostPlacementConstraint<'a> {
     pub(in crate::renderer::typeset) table: &'a crate::model::table::Table,
     pub(in crate::renderer::typeset) has_preceding_coanchored_float: bool,

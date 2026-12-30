@@ -653,7 +653,17 @@ fn find_list_header_property_for_footnote_endnote(child_records: &[Record]) -> u
 /// 숨은 설명 컨트롤 파싱
 fn parse_hidden_comment_control(child_records: &[Record]) -> Control {
     let mut comment = HiddenComment::default();
-    comment.paragraphs = find_list_header_paragraphs(child_records);
+    if let Some(index) = child_records
+        .iter()
+        .position(|r| r.tag_id == tags::HWPTAG_LIST_HEADER)
+    {
+        let header = &child_records[index].data;
+        if let [_, _, _, _, a, b, c, d, tail @ ..] = header.as_slice() {
+            comment.list_attr = u32::from_le_bytes([*a, *b, *c, *d]);
+            comment.list_header_extension = tail.try_into().ok();
+        }
+        comment.paragraphs = parse_paragraph_list(&child_records[index + 1..]);
+    }
     Control::HiddenComment(Box::new(comment))
 }
 

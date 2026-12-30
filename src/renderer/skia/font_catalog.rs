@@ -103,6 +103,7 @@ fn typeface_from_snapshot(font_mgr: &FontMgr, source: &Data, face_index: u32) ->
 #[derive(Clone, Default)]
 pub(super) struct TypefaceCatalog {
     families: HashMap<String, Vec<Typeface>>,
+    coverage_companions: HashMap<String, Vec<Typeface>>,
     // name ID 6은 특정 face의 식별자이며 family 별칭으로 등록하지 않는다.
     postscript_faces: HashMap<String, Typeface>,
     // DWrite exposes table copies, and CoreText may repack a TTC as standalone
@@ -224,12 +225,21 @@ impl TypefaceCatalog {
                     }
                 }
             }
-            // The first supplied path owns the family's complete style set.
-            // Within that directory retain all bounded faces for CSS matching
-            // and P47's per-character coverage fallback;
-            // later paths cannot override it with a closer style match.
+            // The first path owns style selection. A later path can complement
+            // the same style with glyphs absent from the owning family.
             for (family, faces) in source_catalog.families {
-                catalog.families.entry(family).or_insert(faces);
+                match catalog.families.entry(family) {
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        entry.insert(faces);
+                    }
+                    std::collections::hash_map::Entry::Occupied(entry) => {
+                        catalog
+                            .coverage_companions
+                            .entry(entry.key().clone())
+                            .or_default()
+                            .extend(faces);
+                    }
+                }
             }
             for (name, face) in source_catalog.postscript_faces {
                 catalog.postscript_faces.entry(name).or_insert(face);
@@ -307,8 +317,45 @@ impl TypefaceCatalog {
         let Some(faces) = self.families.get(&supplied.trim().to_lowercase()).cloned() else {
             return false;
         };
+        if let Some(companions) = self
+            .coverage_companions
+            .get(&supplied.trim().to_lowercase())
+            .cloned()
+        {
+            self.coverage_companions
+                .insert(requested.clone(), companions);
+        } else {
+            self.coverage_companions.remove(&requested);
+        }
         self.families.insert(requested, faces);
         true
+    }
+
+    /// Style selection remains with the first path. Faces of its chosen style
+    /// from later paths only supply characters the owning family cannot draw.
+    pub fn glyph_candidates(
+        &self,
+        family: &str,
+        requested: FontStyle,
+    ) -> impl Iterator<Item = (Typeface, bool)> {
+        let primary = self.candidates(family, requested);
+        let style = |face: &Typeface| {
+            self.program_style(face)
+                .unwrap_or_else(|| face.font_style())
+        };
+        let owner_style = primary.first().map(style);
+        let companions: Vec<_> = self
+            .coverage_companions
+            .get(&family.trim().to_lowercase())
+            .into_iter()
+            .flatten()
+            .filter(|face| Some(style(face)) == owner_style)
+            .cloned()
+            .collect();
+        primary
+            .into_iter()
+            .map(|face| (face, false))
+            .chain(companions.into_iter().map(|face| (face, true)))
     }
 
     pub fn candidates(&self, family: &str, style: FontStyle) -> Vec<Typeface> {

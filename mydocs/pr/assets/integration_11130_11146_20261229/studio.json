@@ -1,0 +1,1301 @@
+{
+  "base": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 21,
+    "local_fonts": {
+      "faces": 1650,
+      "names": 1316,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "task-order-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "819a365893f54b6425abd1d6fab999faa57b6e01d311a40e7847fcad48a26af1"
+      },
+      {
+        "sample": "task-order-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cc7913dd50d39101682e7dc672fdef00f1f72b6d86f5afbdbfc73f4f95067bfa"
+      },
+      {
+        "sample": "task-order-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "819a365893f54b6425abd1d6fab999faa57b6e01d311a40e7847fcad48a26af1"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9197286d202dd836c70a88db3030a89d4d5f8b3610e6cb49a3ae384daa2aed0e"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a313004f68170bc19ab3379644857a13c4cfc43fddbf4e17a131e0fe983a18f8"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "9197286d202dd836c70a88db3030a89d4d5f8b3610e6cb49a3ae384daa2aed0e"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a4d49707680772ef7c2c8089223fcb8b291994e14124fee3c579bd064a95ccb"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "91ee8103956713267b558d72c3b129f0848285dc361265af52d8f6b850d95829"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f933435faa65cb4056090cb3e82e27d02b0b6e6dcd9db2ab38dc336213636dc1"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae4c82ae29d0237e42bd594292468604ff8d8da5de26f2e8afb1fff261da43f5"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14c3f92d7e3374658153d32ee090a19ffbea15388f24c266f77266f5634570b8"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14c3f92d7e3374658153d32ee090a19ffbea15388f24c266f77266f5634570b8"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ef05e141e19d13a16bfac1bc83757041a4d29af1111299a5e26adb8d7fd9f50"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c30920c2932a9bc944d8d0883d1394bc0cb02ab4ec0d86a04d0c14fc6c24a765"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "504910fb05df62dfc5ba04339e2f3c4c68e9b5e54f9fb5b169cba40f49480b62"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "11a788bc4919477b14078bdfaefa61cd0332c4d3882d7f10d67a7dbe1597377f"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "23725a1cc67200c66a3f2b9cef9b0538346594cf9a7b3b0bb4b9bba762bb86a1"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e70ed27ee588c5857e0432366438a0d5f20623f1b54d85249b66b9000b46a485"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7e9609cf582bd83d40e00ece765104852c0fc2fe89a2f9e2b8dd045a103cdc5b"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ac59a7d82974481ecbef64e09ea91915f91b2522d5c38d28500e9e418916ce40"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ac59a7d82974481ecbef64e09ea91915f91b2522d5c38d28500e9e418916ce40"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "93677cf7f7c9de8053795d481b51461888075fa1a7b98afb37d75983d8ee22aa"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e0f38576e18630d2935add2198f605e02af54645c3df8acbfb629aec3b846f9e"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e0f38576e18630d2935add2198f605e02af54645c3df8acbfb629aec3b846f9e"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a95bd2dbfce09348496d75d67fe44666a3d06538ed393be5266b986c57645590"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7838f81bc733e68a99e5197b85dde06eee6e2f8c1ec3f4a222831d7b49b7b6b6"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7838f81bc733e68a99e5197b85dde06eee6e2f8c1ec3f4a222831d7b49b7b6b6"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a0e4c9eb7d39203a687f45889608e25c6a4bf8750a5402fdd9d274f5533875b2"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a5c3a941345e6b3662ab2351a6a3d8d43a15edafd0bb1d151d57c5f377cdef36"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a5c3a941345e6b3662ab2351a6a3d8d43a15edafd0bb1d151d57c5f377cdef36"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "4ed94a0f415934ed4d296f7544d4f27921929d3ba1fbf90835ba47f1ed3e04b4"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fe0af7fcb9847e9ac54c1edc85958537e2beceb3bfe8e5949729a8eb0784277d"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fe0af7fcb9847e9ac54c1edc85958537e2beceb3bfe8e5949729a8eb0784277d"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "15c2349c27e586006517ccdd48ce2140c9a73150873e3d08b05d7761c4805a7b"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "71ef61c542280bafd33d86ef5439e22b9e6ec0cdbc3ad7298ac839d2dae16bfc"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "71ef61c542280bafd33d86ef5439e22b9e6ec0cdbc3ad7298ac839d2dae16bfc"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a9b64b4fe50505509313b03dc531211c2f61ed70fa2f33ff086cde57fd25c571"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cff29e492fef9fa233ab0cfa53ba93897a01f8e62e6e87d08038568e247b102f"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "cff29e492fef9fa233ab0cfa53ba93897a01f8e62e6e87d08038568e247b102f"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6dc40aa1ef43cf27df9e6bda6977fecb2026a0b6d31e0edfead6a3a609b343cc"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2593bfb3ac5a1423d8a20afcea26db404e22cffedf3bbe0782414b7cf343a989"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2593bfb3ac5a1423d8a20afcea26db404e22cffedf3bbe0782414b7cf343a989"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d9acf946cedcc7cefe73cb79e21ca2c164dd36e3cd5b46d3f5c210cf3b567732"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87ae9fb1b3bcdf2ff410e535ccb4fe211e91c079f0864d95df45714495f4f942"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "87ae9fb1b3bcdf2ff410e535ccb4fe211e91c079f0864d95df45714495f4f942"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "420e005a174776c861d91a60278c7aa9c78507dc521e3148c218e55c289a8595"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc2db81af006bb89809a4551d33908d42d47b037ef97e3a988aa8fd45a9f4427"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc2db81af006bb89809a4551d33908d42d47b037ef97e3a988aa8fd45a9f4427"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "86bb2db7d3b09f99e6ca106d5f7d132aa5700e61d876eeddd597180473cf50d7"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ca7f1c90a9b7f2f75d35de4532c07c7c5bdb11b8e2971c8125c81a450782605"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ca7f1c90a9b7f2f75d35de4532c07c7c5bdb11b8e2971c8125c81a450782605"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "86bb2db7d3b09f99e6ca106d5f7d132aa5700e61d876eeddd597180473cf50d7"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ca7f1c90a9b7f2f75d35de4532c07c7c5bdb11b8e2971c8125c81a450782605"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6ca7f1c90a9b7f2f75d35de4532c07c7c5bdb11b8e2971c8125c81a450782605"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3ea7d7fcda1aef4217ba1e4cc8fd5a630f320d1b716215a3b4fbb07095d30212"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d4aa2470e5250d9795938c3534179383aab196c9a49ee8b0d99de2823a33f6f4"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d4aa2470e5250d9795938c3534179383aab196c9a49ee8b0d99de2823a33f6f4"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "3ea7d7fcda1aef4217ba1e4cc8fd5a630f320d1b716215a3b4fbb07095d30212"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d4aa2470e5250d9795938c3534179383aab196c9a49ee8b0d99de2823a33f6f4"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "d4aa2470e5250d9795938c3534179383aab196c9a49ee8b0d99de2823a33f6f4"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c58b7e16b8d39187e53d1c1204c6d39a8088f5846a7888142893a22d99754ff6"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "1b05f542a7a56b0e7bc299e9ee659c7fb9dde972ab2ae1b10fb423269b7179e5"
+      }
+    ],
+    "violations": [
+      [
+        "task-order-p7",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p7",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-compat",
+        "runtimeImageReplayFailure"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "weekly-plan-p2",
+        "canvaskit-compat",
+        "runtimeUnexpectedUnsupportedOps"
+      ],
+      [
+        "weekly-plan-p2",
+        "canvaskit-default",
+        "runtimeUnexpectedUnsupportedOps"
+      ]
+    ]
+  },
+  "candidate": {
+    "browser": "HeadlessChrome/160.0.8195.19",
+    "samples": 22,
+    "local_fonts": {
+      "faces": 1650,
+      "names": 1316,
+      "matched": [
+        "한양신명조",
+        "한양신명조 Italic",
+        "한양신명조V",
+        "HY울릉도B",
+        "HY울릉도M"
+      ]
+    },
+    "results": [
+      {
+        "sample": "task-order-p7",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "6e51f0ca23c96349b6597e9514129542826a43f08a5a5aad34be872a4cda2914"
+      },
+      {
+        "sample": "task-order-p7",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "6e51f0ca23c96349b6597e9514129542826a43f08a5a5aad34be872a4cda2914"
+      },
+      {
+        "sample": "task-order-p7",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "6e51f0ca23c96349b6597e9514129542826a43f08a5a5aad34be872a4cda2914"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bb7b9c2749c8e27f6e7fd97bccd7b6870d274d1f58b0439db7af4fd641c4481a"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "bb7b9c2749c8e27f6e7fd97bccd7b6870d274d1f58b0439db7af4fd641c4481a"
+      },
+      {
+        "sample": "task-order-p8",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 8 image (resolved=formatConverted;unsupportedEncodedImage;crop;wrap=topAndBottom)",
+        "missing": null,
+        "png": "bb7b9c2749c8e27f6e7fd97bccd7b6870d274d1f58b0439db7af4fd641c4481a"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "2a4d49707680772ef7c2c8089223fcb8b291994e14124fee3c579bd064a95ccb"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "91ee8103956713267b558d72c3b129f0848285dc361265af52d8f6b850d95829"
+      },
+      {
+        "sample": "pension-press-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "f933435faa65cb4056090cb3e82e27d02b0b6e6dcd9db2ab38dc336213636dc1"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ae4c82ae29d0237e42bd594292468604ff8d8da5de26f2e8afb1fff261da43f5"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14c3f92d7e3374658153d32ee090a19ffbea15388f24c266f77266f5634570b8"
+      },
+      {
+        "sample": "pension-press-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "14c3f92d7e3374658153d32ee090a19ffbea15388f24c266f77266f5634570b8"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c7c7a5e8b8d0f3008a3e71cb4d5a92b8f7ac3072f3861b5e1b162a667dfdf559"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "faf3936abb85687b0217389eacfa70d3095aadc08cab2e98434ffd203ff1c758"
+      },
+      {
+        "sample": "pension-press-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c1c61acf41146a469caf89510e16a7c66ffa6c8645ead0d52b9ca423b1a8d860"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "9c7675a6c8b1f7ea92f20784e758ce4d39215e3e7639067012bfc1556f296196"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "eef2a54c4eb9c5af909b364f8df12b32d8c85a427108a5cc7063c80b35898922"
+      },
+      {
+        "sample": "weekly-plan-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a01c6f12fa8d142675f92a466b83f73e01eb35f92d654913c4c91f0a8fcf2418"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "33abcd2b7e9556910ede7f2aba7e248310d40a423ab1735947bb94cf2ca7a563"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "684319ae2c17a5c01a4d1896264add0f7288db25071cd8714c5ddb5697b7b8fe"
+      },
+      {
+        "sample": "weekly-plan-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "684319ae2c17a5c01a4d1896264add0f7288db25071cd8714c5ddb5697b7b8fe"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "93677cf7f7c9de8053795d481b51461888075fa1a7b98afb37d75983d8ee22aa"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e0f38576e18630d2935add2198f605e02af54645c3df8acbfb629aec3b846f9e"
+      },
+      {
+        "sample": "food-waste-report-form-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "e0f38576e18630d2935add2198f605e02af54645c3df8acbfb629aec3b846f9e"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "04b1f7de50e72825749c764b36e73026f687f9ef631245937d515109adf2c98c"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "46a345f620b22b35a38730ddbb1ca9761d123be9c5bb877cc25b80f70f88fd2d"
+      },
+      {
+        "sample": "food-waste-report-form-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "46a345f620b22b35a38730ddbb1ca9761d123be9c5bb877cc25b80f70f88fd2d"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "679b31f8a0d974a610f29023d8ae34c293ac69064d079e6753e2260c9c924727"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c59d87150c2669f88e6179c6eb952c56eb1764fa8d2cf9ddacac78931df1163e"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p5",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "c59d87150c2669f88e6179c6eb952c56eb1764fa8d2cf9ddacac78931df1163e"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fce0384d79746716edbd8fdce7ad5a18fa54761a42d85730200fdf3f693fb74c"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a94ae1a382de0945bcab98c38e2e90ff118d92d15cc19df7b26ddb68a7862e41"
+      },
+      {
+        "sample": "outdoor-advertising-penalty-table-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "a94ae1a382de0945bcab98c38e2e90ff118d92d15cc19df7b26ddb68a7862e41"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8f40cffb2bc6412042813e1b21b408136493a8a3b25b8ba83a4abc2d71f310fd"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "991d186cd087a7a48ae1e3dda49f6ae724902df49b16e8061b343019a78ecf03"
+      },
+      {
+        "sample": "veterans-benefit-rule-amendment-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "991d186cd087a7a48ae1e3dda49f6ae724902df49b16e8061b343019a78ecf03"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "8b78fced46cf1dcbe62f118ac8e5978c4970cde97af0dbb0909a203a27c398da"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bbdc643e479078e061e1d9609c7ce75440bdf58d808e34ecba7132feaf6d12e9"
+      },
+      {
+        "sample": "canonical-header-plain-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bbdc643e479078e061e1d9609c7ce75440bdf58d808e34ecba7132feaf6d12e9"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "7bee33abd64aa199f84c6b6e915caeb03cfca38eb15923b8ac830dcc7c6e0878"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ba65f083fbe8a730d258e9bc2c983ce554c4ee245f39eae8d382fd070fd1ec60"
+      },
+      {
+        "sample": "square-one-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ba65f083fbe8a730d258e9bc2c983ce554c4ee245f39eae8d382fd070fd1ec60"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bb6b7a87ac22511ded59c8e970a7ffa2e75ecb3b22eb2e7e93c840932c3c2885"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "35479572ac8fd2ed25032b898b6f0305dccb028ccc5a934217a18695dcf0679b"
+      },
+      {
+        "sample": "reopened-table-heights-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "35479572ac8fd2ed25032b898b6f0305dccb028ccc5a934217a18695dcf0679b"
+      },
+      {
+        "sample": "reopened-table-heights-p2",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0730ff97c2002961b90fd64f7defb888e9dc2b5f23b1f58e50733f4647790e13"
+      },
+      {
+        "sample": "reopened-table-heights-p2",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "97a2df1c335765459b3aa023c7fdf101ac20fd03d53da13e64c326d608666bc1"
+      },
+      {
+        "sample": "reopened-table-heights-p2",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "97a2df1c335765459b3aa023c7fdf101ac20fd03d53da13e64c326d608666bc1"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "420e005a174776c861d91a60278c7aa9c78507dc521e3148c218e55c289a8595"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc2db81af006bb89809a4551d33908d42d47b037ef97e3a988aa8fd45a9f4427"
+      },
+      {
+        "sample": "chungbuk-childcare-schedule-2026-p6",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fc2db81af006bb89809a4551d33908d42d47b037ef97e3a988aa8fd45a9f4427"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "60dc888b701f0fcdabb22cf11fc572dffa427be8a693f32a017b6472868f8d00"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa709221e9cf51d6156ad946462e36bbdd8ef9396cb634c007d2d674f1f9d4f4"
+      },
+      {
+        "sample": "gray-picture-opacity-hwp-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa709221e9cf51d6156ad946462e36bbdd8ef9396cb634c007d2d674f1f9d4f4"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "60dc888b701f0fcdabb22cf11fc572dffa427be8a693f32a017b6472868f8d00"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa709221e9cf51d6156ad946462e36bbdd8ef9396cb634c007d2d674f1f9d4f4"
+      },
+      {
+        "sample": "gray-picture-opacity-hwpx-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "fa709221e9cf51d6156ad946462e36bbdd8ef9396cb634c007d2d674f1f9d4f4"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0b73337dfaa4ba3e97b3f8065ccb83af62b4a8194c9824309acec62c6caa66d9"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bf6e15cae55aaf18578e5e01ba6069583d1b98e6e0c6740856dd8f6f6339ada1"
+      },
+      {
+        "sample": "overlapping-pictures-hwp-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bf6e15cae55aaf18578e5e01ba6069583d1b98e6e0c6740856dd8f6f6339ada1"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "0b73337dfaa4ba3e97b3f8065ccb83af62b4a8194c9824309acec62c6caa66d9"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvaskit-compat",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bf6e15cae55aaf18578e5e01ba6069583d1b98e6e0c6740856dd8f6f6339ada1"
+      },
+      {
+        "sample": "overlapping-pictures-hwpx-2020-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvaskit-default",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "bf6e15cae55aaf18578e5e01ba6069583d1b98e6e0c6740856dd8f6f6339ada1"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvas2d",
+        "actual": "canvas2d",
+        "fallback": null,
+        "error": null,
+        "missing": null,
+        "png": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvaskit-compat",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+      },
+      {
+        "sample": "integer-chart-p1",
+        "requested": "canvaskit-default",
+        "actual": "canvas2d",
+        "fallback": "canvaskitResourcePreparationFailed",
+        "error": "CanvasKit cannot replay page 1 rawSvg (unsupportedDirectReplay)",
+        "missing": null,
+        "png": "ff2e5bc8022b53e95d3c1d07938e1af9d56e908adfbe06a2486e8b86e4285b83"
+      }
+    ],
+    "violations": [
+      [
+        "integer-chart-p1",
+        "canvaskit-compat",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "integer-chart-p1",
+        "canvaskit-compat",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "integer-chart-p1",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "integer-chart-p1",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "task-order-p7",
+        "canvaskit-compat",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p7",
+        "canvaskit-compat",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "task-order-p7",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p7",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-compat",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-compat",
+        "runtimeDiagnosticsUnavailable"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-default",
+        "runtimeBackendMismatch"
+      ],
+      [
+        "task-order-p8",
+        "canvaskit-default",
+        "runtimeDiagnosticsUnavailable"
+      ]
+    ]
+  }
+}

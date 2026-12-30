@@ -3135,6 +3135,9 @@ fn measure_scalar_advance<'a>(
         // 합성 좁은 기호 overlay의 폭 hit는 실제 glyph 공급의 증거가 아니다.
         // cmap 결측이 확인되면 paint와 같은 선언 공급자의 자연 전진을 우선한다.
         let verified_fallback_can_advance = verified_primary_missing
+            // [#11058, #8153] 원문 기호가 이미 전진을 정한 경우, 표시용 문자에
+            // 대한 대체 글꼴의 폭으로 덮어쓰지 않는다. 직접 입력한 문자는 그대로 잰다.
+            && (chars[i] == c || implicit_symbol_em.is_none())
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot

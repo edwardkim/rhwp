@@ -4418,38 +4418,50 @@ impl LayoutEngine {
             self.dpi,
         );
         let styled_left = style.margin_left + indent;
-        let stored = para.line_segs.get(owner)?;
+        // [#11057] 조합된 줄에 속한 표는 저장 영역이 없어도 앞 글자 폭과
+        // 문단 스타일의 유효 폭을 쓴다. 일부 저장 줄만 누락된 경우는 제외한다.
+        let stored = para.line_segs.get(owner);
+        if stored.is_none()
+            && !crate::renderer::height_measurer::single_unstored_inline_table_host(para)
+        {
+            return None;
+        }
         // A complete natural saved line owns its horizontal region. Paragraph
         // hanging indent is a reflow input, not a replacement for that region.
-        let current_region = composed.frame_owns_inline_table(control_index).then(|| {
-            let indentation = if stored.tag & LineSeg::TAG_INDENTATION != 0 {
-                style.indent.abs()
-            } else {
-                0.0
-            };
-            (
-                hwpunit_to_px(stored.column_start, self.dpi) + indentation,
-                hwpunit_to_px(stored.segment_width, self.dpi) - indentation,
-            )
-        });
+        let current_region = stored
+            .filter(|_| composed.frame_owns_inline_table(control_index))
+            .map(|stored| {
+                let indentation = if stored.tag & LineSeg::TAG_INDENTATION != 0 {
+                    style.indent.abs()
+                } else {
+                    0.0
+                };
+                (
+                    hwpunit_to_px(stored.column_start, self.dpi) + indentation,
+                    hwpunit_to_px(stored.segment_width, self.dpi) - indentation,
+                )
+            });
         // [#7840] 저장 `column_start` 가 문단 자신의 `margin_left` 로 설명되면 그 영역은
         // 여백까지만 담고 줄 들여쓰기는 담지 않는다 — 글줄은 그 위에 들여쓰기를 더해 놓인다.
         // 같은 줄의 글자처럼 취급 개체도 같은 원점을 쓴다(148738070 4쪽 내어쓰기 둘째 줄의
         // 중첩 표: 저장 cs 550HU 에서 내어쓰기 13.33px 를 빠뜨려 정본보다 13px 왼쪽).
-        let column_start_is_own_margin = stored
-            .column_start
-            .abs_diff(super::super::px_to_hwpunit(style.margin_left, self.dpi))
-            <= EMPTY_LINE_OWN_MARGIN_TOLERANCE_HU as u32;
-        let stored_region = (stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-            && stored.column_start >= 0
-            && stored.segment_width > 0
-            && stored
-                .column_start
-                .saturating_add(stored.segment_width)
-                .saturating_add(super::super::px_to_hwpunit(style.margin_right, self.dpi))
-                .abs_diff(super::super::px_to_hwpunit(area.width, self.dpi))
-                <= 1)
-            .then(|| {
+        let stored_region = stored
+            .filter(|stored| {
+                stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                    && stored.column_start >= 0
+                    && stored.segment_width > 0
+                    && stored
+                        .column_start
+                        .saturating_add(stored.segment_width)
+                        .saturating_add(super::super::px_to_hwpunit(style.margin_right, self.dpi))
+                        .abs_diff(super::super::px_to_hwpunit(area.width, self.dpi))
+                        <= 1
+            })
+            .map(|stored| {
+                let column_start_is_own_margin = stored
+                    .column_start
+                    .abs_diff(super::super::px_to_hwpunit(style.margin_left, self.dpi))
+                    <= EMPTY_LINE_OWN_MARGIN_TOLERANCE_HU as u32;
                 let indent = if column_start_is_own_margin {
                     indent
                 } else {
@@ -4469,7 +4481,7 @@ impl LayoutEngine {
         // preserve the ordinary per-table alignment instead of carrying a pen
         // from a different physical row (and potentially a different page).
         if para.text.is_empty()
-            && stored.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && stored.is_some_and(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
             && inline_table_count > 1
             && !other_inline_object
             && occupied_width > width + hwpunit_to_px(1, self.dpi)
@@ -11726,6 +11738,42 @@ impl LayoutEngine {
                         BoundingBox::new(x, text_y, full_width, line_height),
                         bin_data_content.unwrap_or_default(),
                     ));
+                }
+
+                // 기준 크기가 저장 줄 높이를 차지하면 상대 크기·위치로 옮긴
+                // 글리프와 별개로 음영은 줄 상자 전체를 덮는다 (#10889).
+                if let Some(color) = crate::model::color::char_shade(text_style.shade_color) {
+                    let covers_line = styles
+                        .char_styles
+                        .get(run.char_style_id as usize)
+                        .is_some_and(|cs| {
+                            (cs.font_size - line_height).abs() < 0.01
+                                && text_style.font_size < cs.font_size
+                        });
+                    if covers_line
+                        && full_width > 0.0
+                        && text_style.font_size > 0.0
+                        && !text_style.superscript
+                        && !text_style.subscript
+                        && text_style.bidi_layout.is_none()
+                    {
+                        line_node.children.push(RenderNode::new(
+                            tree.next_id(),
+                            RenderNodeType::Rectangle(RectangleNode::new(
+                                0.0,
+                                ShapeStyle {
+                                    fill_color: Some(color),
+                                    stroke_color: None,
+                                    stroke_width: 0.0,
+                                    ..Default::default()
+                                },
+                                None,
+                            )),
+                            BoundingBox::new(x, text_y, full_width, line_height),
+                        ));
+                        // 공통 배경을 소비하므로 백엔드의 축소 em 음영은 중복 출력하지 않는다.
+                        text_style.shade_color = crate::model::color::NONE;
+                    }
                 }
 
                 // 형광펜 배경 사각형 (RangeTag type=2)

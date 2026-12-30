@@ -1,3 +1,4 @@
+// 2026-12-30T08:47:16+09:00 #5890 연결선 갱신을 위임하는 두 진입점. 관계형 검사로 실물 좌표는 별도 검증한다.
 // 2026-12-29T02:51:54+09:00 PDF 글꼴 준비의 세션 상태 분류.
 // 직전 변경 2026-12-28T01:49:15+09:00 (7261295721b8dbc4379fc921571a4b04ce48e672).
 // 검사 유형: 관계형 소스 가드의 위임 분류. PDF 일치율·실물 px 기대값은 비해당이다.
@@ -701,6 +702,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "discard_section_raw_native",
         Exempt::SessionState,
         "[#5769] 구역 raw 저널에서 항목 제거. 문서 IR 비변경.",
+    ),
+    (
+        "commands/object_ops/connector.rs",
+        "update_connectors_in_section",
+        Exempt::DelegatesTo("update_connectors_for_move"),
+        "[#5890] 실제로 연결선의 끝점이 바뀐 구역은 공통 갱신 함수가 무효화한다.",
+    ),
+    (
+        "commands/picture_transform_journal.rs",
+        "move_connected_object_native",
+        Exempt::DelegatesTo("update_connectors_for_move"),
+        "[#5890] 대상 이동은 도형·그림 속성 setter에, 끝점 변경과 구역 무효화는 공통 갱신 함수에 맡긴다.",
     ),
     (
         "commands/picture_transform_journal.rs",
