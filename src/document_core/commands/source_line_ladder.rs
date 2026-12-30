@@ -45,7 +45,7 @@ pub(super) fn retain_declared_equation_frames(paragraph: &mut Paragraph, binary:
             // 호스트를 다시 줄 나눌 때에는 한글 세대와 무관하게 원래 상자를 지킨다.
             if binary {
                 if let Some(frame) = equation.unpositioned_host_frame_seal.take() {
-                    equation.legacy_source_frame_seal = Some(frame);
+                    equation.legacy_source_frame_seal = Some(frame.signature);
                 }
             }
         }

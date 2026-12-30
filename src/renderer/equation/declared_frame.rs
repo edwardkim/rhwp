@@ -65,10 +65,6 @@ pub(crate) fn set_generation(
                     changed |= source.legacy_layout == hangul2024;
                     source.legacy_layout = !hangul2024;
                 }
-                // 이 세대는 표시 폭만 가른다. 줄과 칸의 측정은 같은 선언 상자를 쓴다.
-                if let Some(source) = &mut equation.legacy_source_frame_seal {
-                    source.legacy_layout = !hangul2024;
-                }
             }
             Ok(())
         })

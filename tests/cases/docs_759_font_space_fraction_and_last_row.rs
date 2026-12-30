@@ -77,47 +77,46 @@ fn docs_759_font_spaces_in_a_2005_save_are_narrow() {
     assert!((0.0..size * 0.3).contains(&period), "{size} {width}");
 }
 
-/// 옛 분수식의 표시는 줄이 차지하는 저장 선언 폭을 채운다.
+/// 옛 분수식의 표시는 줄이 차지하는 저장 선언 폭을 채운다. 2020 과 2024 인쇄본의 폭이 같다.
 #[test]
 fn docs_759_legacy_fractions_fill_their_declared_width() {
-    let core = open(REPORT, 81);
-    let tree = page(&core, 35);
-    let widths = pick(&tree.root, |node| match &node.node_type {
-        RenderNodeType::Equation(equation) => Some((equation.layout_box.width, node.bbox.width)),
-        _ => None,
-    });
-    assert_eq!(widths.len(), 5);
-    for ((drawn, frame), declared) in widths
-        .into_iter()
-        .zip([31_635, 24_399, 25_947, 23_397, 25_797])
-    {
-        assert!((frame - px(declared)).abs() < 0.5, "{frame} {declared}");
-        assert!((drawn - frame).abs() < 0.5, "{drawn} {frame}");
+    let mut core = open(REPORT, 81);
+    for hangul2024 in [false, true] {
+        core.set_hangul2024_compat(hangul2024);
+        let widths = equation_widths(&page(&core, 35));
+        assert_eq!(widths.len(), 5);
+        for ((drawn, frame), declared) in widths
+            .into_iter()
+            .zip([31_635, 24_399, 25_947, 23_397, 25_797])
+        {
+            assert!((frame - px(declared)).abs() < 0.5, "{frame} {declared}");
+            assert!((drawn - frame).abs() < 0.5, "{drawn} {frame}");
+        }
     }
 }
 
-/// 한글 2024 세대는 같은 저장 상자를 줄에 놓고 표시는 자연 폭으로 그린다.
-/// 2024 인쇄본 6쪽의 분수식은 12pt 한글이 한 글자에 12pt 씩 전진한다.
+/// 늘인 괄호가 분수를 감싼 수식은 선언 폭이 좁아도 자연 폭으로 그린다.
+/// 2020 과 2024 인쇄본 6쪽에서 이 수식의 12pt 한글은 한 글자에 12pt 씩 전진한다.
 #[test]
-fn docs_759_hangul_2024_draws_legacy_fractions_at_their_natural_width() {
+fn docs_759_fractions_in_stretched_parentheses_keep_their_natural_width() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("samples/hwp3-sample16-hwp5-2024.hwp");
     let mut core = DocumentCore::from_bytes(&std::fs::read(path).expect("read")).expect("open");
-    let mut drawn = |hangul2024: bool| {
+    for hangul2024 in [false, true] {
         core.set_hangul2024_compat(hangul2024);
-        let tree = page(&core, 6);
-        let widths = pick(&tree.root, |node| match &node.node_type {
-            RenderNodeType::Equation(equation) => {
-                Some((equation.layout_box.width, node.bbox.width))
-            }
-            _ => None,
-        });
+        let widths = equation_widths(&page(&core, 6));
         assert_eq!(widths.len(), 2);
-        widths
-    };
-    for ((natural, _), (filled, frame)) in drawn(true).into_iter().zip(drawn(false)) {
-        assert!((filled - frame).abs() < 0.5, "{filled} {frame}");
-        assert!(natural > frame * 1.1, "{natural} {frame}");
+        for (natural, frame) in widths {
+            assert!(natural > frame * 1.1, "{natural} {frame}");
+        }
     }
+}
+
+/// 쪽의 수식마다 (그린 폭, 줄이 차지하는 폭).
+fn equation_widths(tree: &PageRenderTree) -> Vec<(f64, f64)> {
+    pick(&tree.root, |node| match &node.node_type {
+        RenderNodeType::Equation(equation) => Some((equation.layout_box.width, node.bbox.width)),
+        _ => None,
+    })
 }
 
 /// 이어받은 표의 끝 행이 닫는 선에 닿으면, 표 뒤 문단의 저장 줄이 적은 자리만큼 그 행부터 다음 쪽에 둔다.
