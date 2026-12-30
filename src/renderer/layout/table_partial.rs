@@ -883,6 +883,14 @@ struct PartialCenterFrames {
     stored_reset_logical_height_delta: f64,
 }
 
+/// 분할 표의 saved/accepted 개방 프레임 판정 결과(#11046 3단계 3C 승격).
+struct PartialSavedOpeningFrames {
+    align_saved_opening_frame: bool,
+    page_cap_fold: f64,
+    original_restart_alignment_rows: [Option<usize>; 2],
+    fold_last_row: Option<usize>,
+}
+
 impl LayoutEngine {
     /// 부모 내용 컷이 새 자식 행의 물리 경계를 가리키는 열을 반환한다.
     fn nested_row_cut_frame_columns(
@@ -6358,6 +6366,313 @@ impl LayoutEngine {
         }
     }
 
+    /// 분할 표의 saved/accepted 개방 프레임 판정(#11046 3단계 3C 이동).
+    #[allow(clippy::too_many_arguments)]
+    fn resolve_partial_saved_opening_frames(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+        is_continuation: bool,
+        is_block_split: bool,
+        start_cut_is_block: bool,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        start_row: usize,
+        end_row: usize,
+        end_row_height_override: Option<f64>,
+        start_row_height_override: Option<f64>,
+        enclosing_cell_ctx: Option<&CellContext>,
+        col_area: &LayoutRect,
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        row_heights: &[f64],
+        resolved_row_heights: &[f64],
+        table_y: f64,
+        partial_table_height: f64,
+        source_first_row_frame: &Option<(Vec<usize>, f64, f64)>,
+        source_row_frames: &Option<crate::renderer::float_placement::StoredRowFrames>,
+        row_count: usize,
+        resolved_table_top: Option<f64>,
+        render_rows: &[usize],
+        probe: Option<&PartialTableCellProbe>,
+        measured_table: Option<&MeasuredTable>,
+        end_row_owns_stored_frame: bool,
+        computed_fragment_frame: bool,
+        center_saved_spanning_cell: Option<usize>,
+        budget_row_height_0: Option<f64>,
+        body_filling_source_frame: bool,
+    ) -> PartialSavedOpeningFrames {
+        let saved_opening_alignment_height = self
+            .saved_single_cell_full_prefix_frame_height(table, start_cut, end_cut, styles)
+            .or_else(|| {
+                (start_row == 0 && end_row == 1 && start_cut.is_empty())
+                    .then_some(source_first_row_frame.as_ref())
+                    .flatten()
+                    .filter(|(cut, opening, _)| {
+                        cut.as_slice() == end_cut && end_row_height_override == Some(*opening)
+                    })
+                    .map(|(_, opening, _)| *opening)
+            })
+            .or_else(|| {
+                source_row_frames
+                    .as_ref()
+                    .filter(|frame| {
+                        end_cut == frame.opening_cut.as_slice()
+                            && end_row_height_override == Some(frame.opening_height)
+                    })
+                    .map(|frame| frame.opening_height)
+            })
+            .or_else(|| {
+                end_row_height_override.and_then(|_| {
+                    self.saved_multirow_opening_frame_height(
+                        table, start_row, end_row, start_cut, end_cut, styles,
+                    )
+                })
+            });
+        let block_opening_height = (start_row == 0
+            && start_cut.is_empty()
+            && is_block_split
+            && end_row_height_override.is_some()
+            && resolved_table_top.is_some())
+        .then(|| {
+            paragraphs.get(para_index).and_then(|host| {
+                self.stored_block_opening_frame_height(table, host, end_row, end_cut, styles)
+            })
+        })
+        .flatten();
+        // 완결 행 또는 저장 쪽 재시작에서 끝난 블록 컷은 선언된 첫 상자도 소유한다.
+        // 예약과 같은 원본 프레임 소유자를 소비한다. 사용하지 않은 띠는 정렬 공간이며,
+        // 그린 뒤 접어야 할 끝 줄간격이 아니다.
+        let align_saved_opening_frame = !is_continuation
+            && enclosing_cell_ctx.is_none()
+            && block_opening_height
+                .or(saved_opening_alignment_height.filter(|_| !is_block_split))
+                .is_some_and(|frame_height| (partial_table_height - frame_height).abs() <= 0.5);
+
+        // ── 6. 셀 렌더링 (render_rows 범위 내 셀만) ──
+        // [#6976] 쪽을 끝내는 조각의 마지막 행 상자를 **배치 뒤에** 접는다.
+        //
+        // 행 높이에는 조각 마지막 줄 **뒤의 줄간격**이 들어 있는데 한/글은 그 띠를 그리지
+        // 않는다. 그 여분은 행 높이를 정하는 단계에서는 알 수 없다 — 실제로 얼마가 남는지는
+        // 칸 내용을 배치해 봐야 나오고, 배치는 행 높이가 정해진 **뒤**에 일어난다. 그래서
+        // 행 높이(흐름·예약)는 그대로 두고 **그리는 상자만** 배치 뒤에 접는다.
+        //
+        // 조각이 쪽을 끝내므로(뒤 내용은 다음 쪽 소유) 이 축소는 뒤 내용을 밀지 않는다.
+        // 쪽이 상자를 정한 조각(`budget_row_height_0`)은 제외한다 — 그 높이는 내용이 아니라
+        // 쪽이 정한 값이고 정본도 그 자리를 채운다(hwpx_sample2 19쪽 pi=182 · 22~25쪽 pi=201).
+        //
+        // 접는 양은 그 행 **모든 칸**이 내놓는 여분의 최솟값이다. 셀 하나만 방출하는
+        // `probe`(#4149 캐럿 fast path)는 그 행을 통째로 보지 못하므로, 대상 셀이 그 행의
+        // 유일한 칸일 때만 접는다. 그 밖의 형상은 호출자가 legacy 로 폴백한다.
+        // 줄간격 축소는 실제 이어받는 조각만 소유하지만, 완료 조각도 쪽 상한을 넘을 수 있다.
+        let page_cap = crate::renderer::float_placement::rowbreak_fragment_frame_bottom(
+            table,
+            col_area.y + col_area.height,
+            self.dpi,
+            body_filling_source_frame,
+        );
+        let page_cap_fold = (table_y + partial_table_height - page_cap).max(0.0);
+        let accepted_nested_opening_frame = (!is_continuation
+            && start_row == 0
+            && start_cut.is_empty()
+            && !is_block_split
+            && !start_cut_is_block)
+            .then(|| {
+                let frame = self.stored_nested_parent_opening_frame(
+                    table,
+                    end_row.checked_sub(1)?,
+                    end_cut,
+                    &resolved_row_heights,
+                    styles,
+                )?;
+                let height = end_row_height_override?;
+                ((height - frame.last_row_height).abs() <= hwpunit_to_px(2, self.dpi))
+                    .then_some(frame)
+            })
+            .flatten();
+        let owns_repeat_grid_terminal_band =
+            !is_continuation
+                && !is_block_split
+                && !end_cut.is_empty()
+                && start_cut.is_empty()
+                && start_row == 0
+                && end_row == row_count
+                && end_row_height_override.is_some_and(|height| {
+                    paragraphs.get(para_index).and_then(|host| {
+                    crate::renderer::float_placement::native_repeat_grid_terminal_row_height_hu(
+                        self.profile.get().hwp5_stored_pagination_layout()
+                            && !self.profile.get().session_edited(),
+                        host,
+                        table,
+                        paragraphs.get(para_index + 1),
+                    )
+                }).is_some_and(|declared| height < hwpunit_to_px(declared, self.dpi))
+                });
+        let owns_accepted_row_frame = end_row_height_override.is_some()
+            && end_row.checked_sub(1).is_some_and(|row| {
+                self.native_stored_row_has_text_frame_boundary(table, row, styles)
+                    // 같은 첫 물리 상자를 다시 접지 않는다. 셀 정렬 소유와는 별도다.
+                    || accepted_nested_opening_frame.is_some()
+                    || owns_repeat_grid_terminal_band
+                    // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
+                    // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
+                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, styles)
+                        || self.reflow_row_physical_minimum(table, row, resolved_row_heights[row], Some(end_cut), styles).is_some_and(
+                            |minimum| end_row_height_override.is_some_and(|height| height <= minimum + 0.5),
+                        ))
+                        && self.row_has_plain_reflow_line_units(table, row, styles))
+                    // [#7870] scan 이 재조판 행 첫 조각에 예약한 선언 행 높이도 같은 소유다.
+                    || (!(is_continuation && row == start_row)
+                        && self.row_declared_first_frame(table, row, resolved_row_heights[row], end_cut, styles).is_some_and(
+                            |declared| end_row_height_override.is_some_and(|height| height <= declared.height + 0.5),
+                        ))
+                    || (self.profile.get().hwpx_stored_layout()
+                        && self
+                            .stored_full_width_row_declared_height(
+                                table,
+                                row,
+                                styles,
+                                self.current_body_area.get().3,
+                            )
+                            .is_some())
+            });
+        // 예약한 원본 본문 프레임은 빈 띠도 소유한다. 공통 컷이 닫는 물리 행 높이를
+        // paint에서 다시 접으면 예약과 외곽선의 높이가 갈라진다.
+        let accepted_body_closed_frame = is_continuation
+            && !is_block_split
+            && end_row_height_override.is_some()
+            && paragraphs.get(para_index).is_some_and(|host| {
+                self.original_body_closed_table_frame(host, table, col_area.height)
+            })
+            && end_row.checked_sub(1).is_some_and(|row| {
+                self.row_cut_closes_shared_original_frame(table, row, end_cut, styles)
+                    || self.row_cut_closes_original_restart_frame(
+                        table,
+                        row,
+                        end_cut,
+                        &resolved_row_heights,
+                        styles,
+                    )
+            });
+        // 같은 원본 프레임 소유를 줄 구성과 최종 셀 정렬에 넘긴다.
+        // 컷으로 고른 내용만 전달된 물리 상자 안에서 정렬하며 전체 셀 내용은
+        // 다음 조각의 유닛까지 이 조각에 포함하지 않는다.
+        let original_restart_alignment_rows = if is_continuation
+            && enclosing_cell_ctx.is_none()
+            && !is_block_split
+            && !start_cut_is_block
+            && paragraphs.get(para_index).is_some_and(|host| {
+                self.original_body_closed_table_frame(host, table, col_area.height)
+            }) {
+            [
+                start_row_height_override
+                    .filter(|_| {
+                        self.row_cut_closes_original_restart_frame(
+                            table,
+                            start_row,
+                            start_cut,
+                            &resolved_row_heights,
+                            styles,
+                        )
+                    })
+                    .map(|_| start_row),
+                end_row_height_override.and_then(|_| {
+                    let row = end_row.checked_sub(1)?;
+                    (self.row_cut_closes_original_restart_frame(
+                        table,
+                        row,
+                        end_cut,
+                        &resolved_row_heights,
+                        styles,
+                    ) || self
+                        .row_cut_closes_original_nested_object_frame(table, row, end_cut, styles))
+                    .then_some(row)
+                }),
+            ]
+        } else {
+            [None, None]
+        };
+        let fold_last_row = render_rows.last().copied().filter(|&fold_row| {
+            (end_row < table.row_count as usize
+                || end_cut.iter().any(|&unit| unit > 0)
+                || page_cap_fold > 0.5)
+                && enclosing_cell_ctx.is_none()
+                && !align_saved_opening_frame
+                && !(end_row_height_override.is_some() && self.continued_float_row_height(table,fold_row,start_cut,end_cut,row_heights[fold_row],styles).is_some())
+                && !end_row_owns_stored_frame
+                && !(computed_fragment_frame && end_row_height_override.is_some())
+                && !(end_row_height_override.is_some()
+                    && !is_block_split && !start_cut_is_block
+                    && self.reflow_nested_band_at_height(table, fold_row,
+                        if fold_row == start_row { start_cut } else { &[] },
+                        if fold_row + 1 == end_row { end_cut } else { &[] },
+                        row_heights[fold_row], styles).is_some())
+                && !(!is_block_split && !start_cut_is_block
+                    && self.reflow_partial_row_frame_height(
+                        table, fold_row,
+                        if fold_row == start_row { start_cut } else { &[] },
+                        if fold_row + 1 == end_row { end_cut } else { &[] }, styles,
+                    ).is_some_and(|height| (height - row_heights[fold_row]).abs() <= 0.5))
+                // 저장 걸침 칸의 두 조각에 이미 배분한 물리 높이는 옆 칸의
+                // 후행 줄간격이 아니다. 다시 접으면 앞 조각의 공간만 유실된다.
+                && center_saved_spanning_cell.is_none()
+                && !measured_owns_block_row(measured_table, fold_row)
+                // 이어받은 원본 행은 수용한 빈 띠도 소유한다.
+                && !(fold_row == 0 && start_row == 0 && is_continuation
+                    && source_first_row_frame.as_ref().is_some_and(|(cut, _, remaining)| {
+                        cut.as_slice() == start_cut && start_row_height_override == Some(*remaining)
+                    }))
+                && !owns_accepted_row_frame
+                && !accepted_body_closed_frame
+                // 셀 저장 줄의 새 원점 재시작에서 자른 끝 행은 scan 이 공통 상자
+                // (`stored_restart_end_row_box`)를 예약했다. 같은 컷·같은 상자면 끝 줄간격 접기로
+                // 다시 줄이지 않는다(myeonjeok 1쪽 행 29).
+                && !(!is_block_split
+                    && end_row == fold_row + 1
+                    && end_row_height_override.is_some_and(|height| {
+                        self.row_plain_restart_capacity_cut(table, fold_row, styles)
+                            .is_some_and(|cut| {
+                                cut.as_slice() == end_cut
+                                    && (self.stored_restart_end_row_box(
+                                        table, fold_row, &cut, styles,
+                                    ) - height)
+                                        .abs()
+                                        < 0.01
+                            })
+                    }))
+                && !(end_row_height_override.is_some()
+                    && !is_block_split
+                    && self
+                        .stored_ordinary_row_frame_owns_alignment(table, fold_row, end_cut, styles))
+                && budget_row_height_0.is_none()
+                // 내용을 모두 담고 자기 선언 높이 안에 있는 끝 행 상자는 선언이 만든 물리
+                // 상자다. 한/글은 그 상자를 닫는 선까지 그리고 남은 선언을 다음 쪽 띠로 넘긴다
+                // (1342000 58쪽 행 9 98.88px, #8105 합성 사다리 181.5px). 끝 줄간격으로 접지 않는다.
+                && !(!is_block_split
+                    && end_row == fold_row + 1
+                    && end_row_height_override.is_some_and(|height| {
+                        table.get_raw_row_heights().get(fold_row).is_some_and(|&declared| {
+                            declared <= i32::MAX as u32
+                                && height <= hwpunit_to_px(declared as i32, self.dpi) + 0.5
+                        }) && self.row_cut_consumes_all_ordinary_units(
+                            table, fold_row, end_cut, styles,
+                        )
+                    }))
+                && probe.is_none_or(|p| {
+                    table.cells.iter().enumerate().all(|(idx, cell)| {
+                        cell.row as usize + cell.row_span as usize != fold_row + 1
+                            || idx == p.cell_idx
+                    })
+                })
+        });
+        PartialSavedOpeningFrames {
+            align_saved_opening_frame,
+            page_cap_fold,
+            original_restart_alignment_rows,
+            fold_last_row,
+        }
+    }
+
     /// [#2029 추출] 부분 표의 셀 방출 루프 — 셀 geometry/배경/반복 헤더와 셀
     /// 문단 배치를 `table_node.children` 에 방출한다. 셀-간 캐리 없음(실측 muts 0,
     /// 외부 sink = table_node 단일) — 원본 무변경 이동.
@@ -10003,269 +10318,44 @@ impl LayoutEngine {
 
         let source_first_row_frame =
             self.saved_first_row_opening_frame(table, styles, self.current_body_area.get().3);
-        let saved_opening_alignment_height = self
-            .saved_single_cell_full_prefix_frame_height(table, start_cut, end_cut, styles)
-            .or_else(|| {
-                (start_row == 0 && end_row == 1 && start_cut.is_empty())
-                    .then_some(source_first_row_frame.as_ref())
-                    .flatten()
-                    .filter(|(cut, opening, _)| {
-                        cut.as_slice() == end_cut && end_row_height_override == Some(*opening)
-                    })
-                    .map(|(_, opening, _)| *opening)
-            })
-            .or_else(|| {
-                source_row_frames
-                    .as_ref()
-                    .filter(|frame| {
-                        end_cut == frame.opening_cut.as_slice()
-                            && end_row_height_override == Some(frame.opening_height)
-                    })
-                    .map(|frame| frame.opening_height)
-            })
-            .or_else(|| {
-                end_row_height_override.and_then(|_| {
-                    self.saved_multirow_opening_frame_height(
-                        table, start_row, end_row, start_cut, end_cut, styles,
-                    )
-                })
-            });
-        let block_opening_height = (start_row == 0
-            && start_cut.is_empty()
-            && is_block_split
-            && end_row_height_override.is_some()
-            && resolved_table_top.is_some())
-        .then(|| {
-            paragraphs.get(para_index).and_then(|host| {
-                self.stored_block_opening_frame_height(table, host, end_row, end_cut, styles)
-            })
-        })
-        .flatten();
-        // 완결 행 또는 저장 쪽 재시작에서 끝난 블록 컷은 선언된 첫 상자도 소유한다.
-        // 예약과 같은 원본 프레임 소유자를 소비한다. 사용하지 않은 띠는 정렬 공간이며,
-        // 그린 뒤 접어야 할 끝 줄간격이 아니다.
-        let align_saved_opening_frame = !is_continuation
-            && enclosing_cell_ctx.is_none()
-            && block_opening_height
-                .or(saved_opening_alignment_height.filter(|_| !is_block_split))
-                .is_some_and(|frame_height| (partial_table_height - frame_height).abs() <= 0.5);
-
-        // ── 6. 셀 렌더링 (render_rows 범위 내 셀만) ──
-        // [#6976] 쪽을 끝내는 조각의 마지막 행 상자를 **배치 뒤에** 접는다.
-        //
-        // 행 높이에는 조각 마지막 줄 **뒤의 줄간격**이 들어 있는데 한/글은 그 띠를 그리지
-        // 않는다. 그 여분은 행 높이를 정하는 단계에서는 알 수 없다 — 실제로 얼마가 남는지는
-        // 칸 내용을 배치해 봐야 나오고, 배치는 행 높이가 정해진 **뒤**에 일어난다. 그래서
-        // 행 높이(흐름·예약)는 그대로 두고 **그리는 상자만** 배치 뒤에 접는다.
-        //
-        // 조각이 쪽을 끝내므로(뒤 내용은 다음 쪽 소유) 이 축소는 뒤 내용을 밀지 않는다.
-        // 쪽이 상자를 정한 조각(`budget_row_height_0`)은 제외한다 — 그 높이는 내용이 아니라
-        // 쪽이 정한 값이고 정본도 그 자리를 채운다(hwpx_sample2 19쪽 pi=182 · 22~25쪽 pi=201).
-        //
-        // 접는 양은 그 행 **모든 칸**이 내놓는 여분의 최솟값이다. 셀 하나만 방출하는
-        // `probe`(#4149 캐럿 fast path)는 그 행을 통째로 보지 못하므로, 대상 셀이 그 행의
-        // 유일한 칸일 때만 접는다. 그 밖의 형상은 호출자가 legacy 로 폴백한다.
-        // 줄간격 축소는 실제 이어받는 조각만 소유하지만, 완료 조각도 쪽 상한을 넘을 수 있다.
-        let page_cap = crate::renderer::float_placement::rowbreak_fragment_frame_bottom(
+        let PartialSavedOpeningFrames {
+            align_saved_opening_frame,
+            page_cap_fold,
+            original_restart_alignment_rows,
+            fold_last_row,
+        } = self.resolve_partial_saved_opening_frames(
             table,
-            col_area.y + col_area.height,
-            self.dpi,
+            styles,
+            is_continuation,
+            is_block_split,
+            start_cut_is_block,
+            start_cut,
+            end_cut,
+            start_row,
+            end_row,
+            end_row_height_override,
+            start_row_height_override,
+            enclosing_cell_ctx,
+            col_area,
+            paragraphs,
+            para_index,
+            &row_heights,
+            &resolved_row_heights,
+            table_y,
+            partial_table_height,
+            &source_first_row_frame,
+            &source_row_frames,
+            row_count,
+            resolved_table_top,
+            &render_rows,
+            probe,
+            measured_table,
+            end_row_owns_stored_frame,
+            computed_fragment_frame,
+            center_saved_spanning_cell,
+            budget_row_height_0,
             body_filling_source_frame,
         );
-        let page_cap_fold = (table_y + partial_table_height - page_cap).max(0.0);
-        let accepted_nested_opening_frame = (!is_continuation
-            && start_row == 0
-            && start_cut.is_empty()
-            && !is_block_split
-            && !start_cut_is_block)
-            .then(|| {
-                let frame = self.stored_nested_parent_opening_frame(
-                    table,
-                    end_row.checked_sub(1)?,
-                    end_cut,
-                    &resolved_row_heights,
-                    styles,
-                )?;
-                let height = end_row_height_override?;
-                ((height - frame.last_row_height).abs() <= hwpunit_to_px(2, self.dpi))
-                    .then_some(frame)
-            })
-            .flatten();
-        let owns_repeat_grid_terminal_band =
-            !is_continuation
-                && !is_block_split
-                && !end_cut.is_empty()
-                && start_cut.is_empty()
-                && start_row == 0
-                && end_row == row_count
-                && end_row_height_override.is_some_and(|height| {
-                    paragraphs.get(para_index).and_then(|host| {
-                    crate::renderer::float_placement::native_repeat_grid_terminal_row_height_hu(
-                        self.profile.get().hwp5_stored_pagination_layout()
-                            && !self.profile.get().session_edited(),
-                        host,
-                        table,
-                        paragraphs.get(para_index + 1),
-                    )
-                }).is_some_and(|declared| height < hwpunit_to_px(declared, self.dpi))
-                });
-        let owns_accepted_row_frame = end_row_height_override.is_some()
-            && end_row.checked_sub(1).is_some_and(|row| {
-                self.native_stored_row_has_text_frame_boundary(table, row, styles)
-                    // 같은 첫 물리 상자를 다시 접지 않는다. 셀 정렬 소유와는 별도다.
-                    || accepted_nested_opening_frame.is_some()
-                    || owns_repeat_grid_terminal_band
-                    // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
-                    // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
-                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, styles)
-                        || self.reflow_row_physical_minimum(table, row, resolved_row_heights[row], Some(end_cut), styles).is_some_and(
-                            |minimum| end_row_height_override.is_some_and(|height| height <= minimum + 0.5),
-                        ))
-                        && self.row_has_plain_reflow_line_units(table, row, styles))
-                    // [#7870] scan 이 재조판 행 첫 조각에 예약한 선언 행 높이도 같은 소유다.
-                    || (!(is_continuation && row == start_row)
-                        && self.row_declared_first_frame(table, row, resolved_row_heights[row], end_cut, styles).is_some_and(
-                            |declared| end_row_height_override.is_some_and(|height| height <= declared.height + 0.5),
-                        ))
-                    || (self.profile.get().hwpx_stored_layout()
-                        && self
-                            .stored_full_width_row_declared_height(
-                                table,
-                                row,
-                                styles,
-                                self.current_body_area.get().3,
-                            )
-                            .is_some())
-            });
-        // 예약한 원본 본문 프레임은 빈 띠도 소유한다. 공통 컷이 닫는 물리 행 높이를
-        // paint에서 다시 접으면 예약과 외곽선의 높이가 갈라진다.
-        let accepted_body_closed_frame = is_continuation
-            && !is_block_split
-            && end_row_height_override.is_some()
-            && paragraphs.get(para_index).is_some_and(|host| {
-                self.original_body_closed_table_frame(host, table, col_area.height)
-            })
-            && end_row.checked_sub(1).is_some_and(|row| {
-                self.row_cut_closes_shared_original_frame(table, row, end_cut, styles)
-                    || self.row_cut_closes_original_restart_frame(
-                        table,
-                        row,
-                        end_cut,
-                        &resolved_row_heights,
-                        styles,
-                    )
-            });
-        // 같은 원본 프레임 소유를 줄 구성과 최종 셀 정렬에 넘긴다.
-        // 컷으로 고른 내용만 전달된 물리 상자 안에서 정렬하며 전체 셀 내용은
-        // 다음 조각의 유닛까지 이 조각에 포함하지 않는다.
-        let original_restart_alignment_rows = if is_continuation
-            && enclosing_cell_ctx.is_none()
-            && !is_block_split
-            && !start_cut_is_block
-            && paragraphs.get(para_index).is_some_and(|host| {
-                self.original_body_closed_table_frame(host, table, col_area.height)
-            }) {
-            [
-                start_row_height_override
-                    .filter(|_| {
-                        self.row_cut_closes_original_restart_frame(
-                            table,
-                            start_row,
-                            start_cut,
-                            &resolved_row_heights,
-                            styles,
-                        )
-                    })
-                    .map(|_| start_row),
-                end_row_height_override.and_then(|_| {
-                    let row = end_row.checked_sub(1)?;
-                    (self.row_cut_closes_original_restart_frame(
-                        table,
-                        row,
-                        end_cut,
-                        &resolved_row_heights,
-                        styles,
-                    ) || self
-                        .row_cut_closes_original_nested_object_frame(table, row, end_cut, styles))
-                    .then_some(row)
-                }),
-            ]
-        } else {
-            [None, None]
-        };
-        let fold_last_row = render_rows.last().copied().filter(|&fold_row| {
-            (end_row < table.row_count as usize
-                || end_cut.iter().any(|&unit| unit > 0)
-                || page_cap_fold > 0.5)
-                && enclosing_cell_ctx.is_none()
-                && !align_saved_opening_frame
-                && !(end_row_height_override.is_some() && self.continued_float_row_height(table,fold_row,start_cut,end_cut,row_heights[fold_row],styles).is_some())
-                && !end_row_owns_stored_frame
-                && !(computed_fragment_frame && end_row_height_override.is_some())
-                && !(end_row_height_override.is_some()
-                    && !is_block_split && !start_cut_is_block
-                    && self.reflow_nested_band_at_height(table, fold_row,
-                        if fold_row == start_row { start_cut } else { &[] },
-                        if fold_row + 1 == end_row { end_cut } else { &[] },
-                        row_heights[fold_row], styles).is_some())
-                && !(!is_block_split && !start_cut_is_block
-                    && self.reflow_partial_row_frame_height(
-                        table, fold_row,
-                        if fold_row == start_row { start_cut } else { &[] },
-                        if fold_row + 1 == end_row { end_cut } else { &[] }, styles,
-                    ).is_some_and(|height| (height - row_heights[fold_row]).abs() <= 0.5))
-                // 저장 걸침 칸의 두 조각에 이미 배분한 물리 높이는 옆 칸의
-                // 후행 줄간격이 아니다. 다시 접으면 앞 조각의 공간만 유실된다.
-                && center_saved_spanning_cell.is_none()
-                && !measured_owns_block_row(measured_table, fold_row)
-                // 이어받은 원본 행은 수용한 빈 띠도 소유한다.
-                && !(fold_row == 0 && start_row == 0 && is_continuation
-                    && source_first_row_frame.as_ref().is_some_and(|(cut, _, remaining)| {
-                        cut.as_slice() == start_cut && start_row_height_override == Some(*remaining)
-                    }))
-                && !owns_accepted_row_frame
-                && !accepted_body_closed_frame
-                // 셀 저장 줄의 새 원점 재시작에서 자른 끝 행은 scan 이 공통 상자
-                // (`stored_restart_end_row_box`)를 예약했다. 같은 컷·같은 상자면 끝 줄간격 접기로
-                // 다시 줄이지 않는다(myeonjeok 1쪽 행 29).
-                && !(!is_block_split
-                    && end_row == fold_row + 1
-                    && end_row_height_override.is_some_and(|height| {
-                        self.row_plain_restart_capacity_cut(table, fold_row, styles)
-                            .is_some_and(|cut| {
-                                cut.as_slice() == end_cut
-                                    && (self.stored_restart_end_row_box(
-                                        table, fold_row, &cut, styles,
-                                    ) - height)
-                                        .abs()
-                                        < 0.01
-                            })
-                    }))
-                && !(end_row_height_override.is_some()
-                    && !is_block_split
-                    && self
-                        .stored_ordinary_row_frame_owns_alignment(table, fold_row, end_cut, styles))
-                && budget_row_height_0.is_none()
-                // 내용을 모두 담고 자기 선언 높이 안에 있는 끝 행 상자는 선언이 만든 물리
-                // 상자다. 한/글은 그 상자를 닫는 선까지 그리고 남은 선언을 다음 쪽 띠로 넘긴다
-                // (1342000 58쪽 행 9 98.88px, #8105 합성 사다리 181.5px). 끝 줄간격으로 접지 않는다.
-                && !(!is_block_split
-                    && end_row == fold_row + 1
-                    && end_row_height_override.is_some_and(|height| {
-                        table.get_raw_row_heights().get(fold_row).is_some_and(|&declared| {
-                            declared <= i32::MAX as u32
-                                && height <= hwpunit_to_px(declared as i32, self.dpi) + 0.5
-                        }) && self.row_cut_consumes_all_ordinary_units(
-                            table, fold_row, end_cut, styles,
-                        )
-                    }))
-                && probe.is_none_or(|p| {
-                    table.cells.iter().enumerate().all(|(idx, cell)| {
-                        cell.row as usize + cell.row_span as usize != fold_row + 1
-                            || idx == p.cell_idx
-                    })
-                })
-        });
         let mut fold_slack = f64::INFINITY;
         // 펼친 투명 래퍼도 셀 내용 주소의 한 단계다. 배치 분기는 계속 래퍼 문맥을 쓴다.
         let unwrapped_cell_ctx = if std::ptr::eq(table, outer_table) {
