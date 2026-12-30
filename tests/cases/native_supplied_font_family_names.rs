@@ -1,3 +1,7 @@
+//! 관계형. 명시한 두 경로의 순서를 바꿔도 같은 스타일에서 각 문자를 지원하는 글꼴을 찾는다.
+//! 주석 갱신 2026-12-30T11:55:04+09:00. 직전 파일 커밋 2026-12-30T11:40:06+09:00 (d180b2e0bc878c8e33f7f966ff6fd28a1a1106db).
+//! 문자·자원 또는 선택 결과를 검사하며 쪽 일치율을 판정하지 않는다. 근거는 mydocs/tech/investigations/oldest4_20261230/9732.md에 있다.
+//!
 //! Native font identity contract, not a Hancom layout or pixel oracle.
 //! The small renamed OFL font retains only A and declares independent SFNT
 //! family, typographic, WWS and full-face naming records. The document below
