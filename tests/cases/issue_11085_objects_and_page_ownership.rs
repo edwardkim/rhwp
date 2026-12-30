@@ -1,5 +1,5 @@
 //! 관계형·고정형(전체 쪽수). 글상자·그림·OLE가 저장 줄에 놓이는 자리와 글줄·표의 쪽 소속(#11085~#11093).
-//! 주석 갱신: 2026-12-30 04:23 KST (새 파일)
+//! 주석 갱신: 2026-12-30 16:36 KST (새 파일)
 //! 측정: 2026-12-30, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. `Native / fresh WASM` 순서다.
 //! - `scaled-box-and-unrotated-group.hwp`(#11085, 전체 4쪽) 전쪽 최저 99.75 / 99.60,
@@ -279,26 +279,46 @@ fn textbox_paragraphs_draw_bullets_and_borders() {
     }
 }
 
-/// #11088. 묶음 안의 OLE는 미리보기를 그리고 다시 저장해도 OLE로 남는다.
+/// #11088. 묶음 안의 OLE는 미리보기를 그리고, 편집해 다시 저장해도 저마다의 원본을 가리킨다.
 #[test]
 fn grouped_ole_is_drawn_and_saved() {
-    let count = |doc: &HwpDocument| {
+    let records = |doc: &HwpDocument| {
         shapes(doc)
             .into_iter()
-            .filter(|shape| matches!(shape, ShapeObject::Ole(_)))
-            .count()
+            .filter_map(|shape| match shape {
+                ShapeObject::Ole(ole) => Some((ole.bin_data_id, ole.raw_tag_data.clone())),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
     };
-    let doc = open("ole-in-group.hwp", 4);
-    let tree = page(&doc, 3);
-    let mut hosts = Vec::new();
-    parents(&tree, "RawSvg", &mut hosts);
-    let drawn: usize = hosts
-        .iter()
-        .map(|host| child_tops(host, "RawSvg").len())
-        .sum();
-    assert_eq!(drawn, 2, "나란히 놓인 OLE 두 개");
-    assert_eq!(count(&doc), 2);
-    assert_eq!(count(&saved_again(&doc)), 2, "다시 저장한 OLE");
+    let assert_drawn = |doc: &HwpDocument| {
+        let tree = page(doc, 3);
+        let mut hosts = Vec::new();
+        parents(&tree, "RawSvg", &mut hosts);
+        let drawn: usize = hosts
+            .iter()
+            .map(|host| child_tops(host, "RawSvg").len())
+            .sum();
+        assert_eq!(drawn, 2, "나란히 놓인 OLE 두 개");
+    };
+    let mut doc = open("ole-in-group.hwp", 4);
+    let original = records(&doc);
+    assert_eq!(
+        original
+            .iter()
+            .map(|(id, bytes)| (*id, bytes.len()))
+            .collect::<Vec<_>>(),
+        [(2, 26), (3, 26)],
+        "서로 다른 원본을 가리키는 OLE 두 개"
+    );
+    assert_drawn(&doc);
+    for _ in 0..2 {
+        doc.insert_text(0, 0, 0, "가").expect("본문 편집");
+        doc = saved_again(&doc);
+        assert_eq!(doc.page_count(), 4);
+        assert_eq!(records(&doc), original, "다시 저장한 OLE");
+        assert_drawn(&doc);
+    }
 }
 
 /// #11089. 앞 글 문단 뒤에서 나뉘는 표는 그 글줄 아래에서 시작한다.
