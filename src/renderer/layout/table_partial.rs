@@ -7965,18 +7965,8 @@ impl LayoutEngine {
                 cell.paragraphs.len().saturating_sub(1)
             };
 
-            let collapse_stored_wrap_spacers = self.profile.get().hwp5_stored_pagination_layout()
-                && !table.common.treat_as_char
-                && matches!(
-                    table.layout_page_break(),
-                    crate::model::table::TablePageBreak::RowBreak
-                )
-                && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
-                    p.controls
-                        .iter()
-                        .enumerate()
-                        .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-                });
+            let collapse_stored_wrap_spacers =
+                self.should_collapse_stored_wrap_spacers(table, cell);
             let single_column_flow = self.stored_single_column_cell_flow(&cell.paragraphs);
             // 같은 저장 밴드 원점을 전체 셀과 현재 컷이 소유한 줄에 사용한다.
             // 첫 조각은 원래 leading band를 보존하고, 이어받기는 첫 소유 줄을

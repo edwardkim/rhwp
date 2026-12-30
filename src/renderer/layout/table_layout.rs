@@ -9588,6 +9588,26 @@ impl LayoutEngine {
     /// [Task #2089] 가로쓰기 셀 본문 배치 — 셀 문단/TAC/수식/중첩표 방출.
     /// 원본 무변경 통이동 (탈출은 전부 내부 루프 소속).
     #[allow(clippy::too_many_arguments)]
+    /// 저장 wrap spacer 접기 판정(#11046 4단계 공통화) — 두 경로 토큰 동일 사본.
+    pub(super) fn should_collapse_stored_wrap_spacers(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+    ) -> bool {
+        self.profile.get().hwp5_stored_pagination_layout()
+            && !table.common.treat_as_char
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+            )
+            && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
+                p.controls
+                    .iter()
+                    .enumerate()
+                    .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
+            })
+    }
+
     /// 저장 줄 없는 TAC 개체 스택의 슬롯과 줄 시작 y 수집(#11046 4단계 공통화).
     /// 줄별 폭 합산은 두 경로의 소유 판별 출처가 달라 호출부에 남긴다.
     pub(super) fn collect_unstored_tac_rows(
@@ -12934,18 +12954,7 @@ impl LayoutEngine {
             })
         });
         self.cell_has_square_float.set(cell_square_float);
-        let collapse_stored_wrap_spacers = self.profile.get().hwp5_stored_pagination_layout()
-            && !table.common.treat_as_char
-            && matches!(
-                table.layout_page_break(),
-                crate::model::table::TablePageBreak::RowBreak
-            )
-            && cell.paragraphs.iter().enumerate().any(|(pi, p)| {
-                p.controls
-                    .iter()
-                    .enumerate()
-                    .any(|(ci, _)| stored_square_picture_has_adjacent_text(cell, pi, ci))
-            });
+        let collapse_stored_wrap_spacers = self.should_collapse_stored_wrap_spacers(table, cell);
         // 셀 내 문단 + 컨트롤 통합 레이아웃
         // 같은 내용 컷에서 닫은 경계 줄의 전진으로 원본 viewport의
         // 좌표를 유지한다. 이 줄은 앞 조각에 속하므로 여기서는 다시 배치하지 않는다.
