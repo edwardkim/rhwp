@@ -1075,21 +1075,35 @@ fn stored_terminal_tac_reset_prefix(
     column_anchor: f64,
     dpi: f64,
 ) -> bool {
-    let [Control::Table(table)] = para.controls.as_slice() else {
+    let Some((Control::Table(table), leading)) = para.controls.split_last() else {
         return false;
     };
     let [text, object] = para.line_segs.as_slice() else {
         return false;
     };
-    profile.hwp5_stored_pagination_layout()
+    // 문서 #727 3쪽: 앞줄이 공백뿐이어도 꼬리말과 새 쪽 번호를 소유하면 그 줄이 남은
+    // 쪽부터 적용된다. 앞줄까지 표를 따라 넘기면 문서 끝까지 쪽 번호가 1 작아진다.
+    let page_controls = leading.iter().all(|control| {
+        matches!(
+            control,
+            Control::Header(_)
+                | Control::Footer(_)
+                | Control::NewNumber(_)
+                | Control::PageNumberPos(_)
+                | Control::PageHide(_)
+        )
+    });
+    page_controls
+        && profile.hwp5_stored_pagination_layout()
         && !profile.session_edited()
         && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && owner == 1
         && table.common.treat_as_char
         && table.caption.is_none()
-        && para_has_visible_text(para)
-        && para.line_seg_text_start(1) as usize == para.text.encode_utf16().count()
+        && (para_has_visible_text(para) || !leading.is_empty())
+        && para.control_utf16_positions().last() == Some(&para.line_seg_text_start(1))
+        && para.control_text_positions().last() == Some(&para.text.chars().count())
         && text.vertical_pos > 0
         && text.line_height == text.text_height
         && text.line_height > 0

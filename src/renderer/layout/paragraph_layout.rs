@@ -4417,6 +4417,13 @@ impl LayoutEngine {
             area.width - style.margin_left - style.margin_right,
             self.dpi,
         );
+        // 이어지는 줄의 개체도 같은 줄의 글처럼 목록 마커 영역 뒤에서 시작한다. 문서 #727 7쪽
+        // 한컴 2020 Print: 글머리표 문단의 둘째 줄 표가 첫 줄 본문과 같은 x(30px 안쪽)에 선다.
+        let indent = indent
+            + (owner > 0)
+                .then(|| list_marker_geometry(para, styles))
+                .flatten()
+                .map_or(0.0, |geometry| geometry.rest_line_px);
         let styled_left = style.margin_left + indent;
         // [#11057] 조합된 줄에 속한 표는 저장 영역이 없어도 앞 글자 폭과
         // 문단 스타일의 유효 폭을 쓴다. 일부 저장 줄만 누락된 경우는 제외한다.

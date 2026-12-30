@@ -359,6 +359,17 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
             order_pos,
             st.table_control_page().has_items,
             dpi,
+        ) && !super::stored_terminal_tac_reset_prefix(
+            // 문서 #727 3쪽: 앞줄이 이 쪽 저장 위치에 그대로 놓이면 표 배치가 앞줄을 먼저
+            // 소비한 뒤 넘긴다. 여기서 먼저 넘기면 앞줄이 소유한 꼬리말과 새 쪽 번호까지
+            // 다음 쪽부터 적용된다.
+            para,
+            1,
+            st.profile,
+            st.current_height,
+            st.vpos_page_base.or(st.vpos_lazy_base),
+            st.vpos_col_anchor,
+            dpi,
         )
     };
     if needs_advance {

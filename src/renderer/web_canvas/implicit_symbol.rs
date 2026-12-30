@@ -54,6 +54,18 @@ pub(super) fn paint(
             rect(rx * inner, ry * inner);
             CanvasWindingRule::Evenodd
         }
+        InkShape::ShadowedFrame => {
+            let (outer, hole) =
+                crate::renderer::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry);
+            for polygon in [&outer[..], &hole[..]] {
+                ctx.move_to(polygon[0].0, polygon[0].1);
+                for &(px, py) in &polygon[1..] {
+                    ctx.line_to(px, py);
+                }
+                ctx.close_path();
+            }
+            CanvasWindingRule::Evenodd
+        }
     };
     ctx.fill_with_canvas_winding_rule(rule);
     if stroke {

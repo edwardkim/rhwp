@@ -1,0 +1,95 @@
+//! 관계형. 문서 #727의 쪽 번호 시작 쪽, 글머리표 문단 둘째 줄 표의 가로 자리, 그림자 붙은 네모 글머리표를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
+//! 주석 갱신 @@STAMP@@ (새 파일).
+//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! @@MEASURE@@
+//! 증거: mydocs/pr/assets/issue_727_page_number/
+#![cfg(not(target_arch = "wasm32"))]
+
+use std::path::Path;
+
+use rhwp::document_core::DocumentCore;
+use rhwp::renderer::render_tree::{PageRenderTree, RenderNode, RenderNodeType};
+
+const REPORT: &str = "samples/docs727/upgrade-agency-interim-report.hwp";
+
+fn open() -> DocumentCore {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(REPORT);
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let core = DocumentCore::from_bytes(&bytes).expect("open");
+    assert_eq!(core.page_count(), 81);
+    core
+}
+
+fn page(core: &DocumentCore, number: u32) -> PageRenderTree {
+    core.build_page_render_tree(number - 1)
+        .expect("render tree")
+}
+
+/// `keep` 이 고른 노드를 그리는 순서로 모은다.
+fn pick<'a, T>(root: &'a RenderNode, keep: impl Fn(&'a RenderNode) -> Option<T>) -> Vec<T> {
+    let (mut found, mut stack) = (Vec::new(), vec![root]);
+    while let Some(node) = stack.pop() {
+        found.extend(keep(node));
+        stack.extend(node.children.iter().rev());
+    }
+    found
+}
+
+fn shown(node: &RenderNode) -> String {
+    pick(node, |child| match &child.node_type {
+        RenderNodeType::TextRun(run) => {
+            Some(run.display_text.as_deref().unwrap_or(run.text.as_str()))
+        }
+        _ => None,
+    })
+    .concat()
+}
+
+/// 새 쪽 번호와 꼬리말을 가진 공백 줄은 표가 다음 쪽으로 넘어가도 3쪽에 남는다. 그래서 번호는 3쪽이 1이다.
+#[test]
+fn docs_727_the_new_page_number_starts_where_its_line_stays() {
+    let core = open();
+    for (number, label) in [(3, "79-1"), (4, "79-2"), (81, "79-79")] {
+        let text: String = shown(&page(&core, number).root)
+            .split_whitespace()
+            .collect();
+        assert!(text.ends_with(label), "{number}쪽 {text}");
+    }
+    let text = shown(&page(&core, 2).root);
+    assert!(!text.contains("79-"), "{text}");
+}
+
+/// 글머리표 문단의 둘째 줄 표는 첫 줄 본문과 같은 자리에서 시작한다. 다른 문단을 편집해도 그대로다.
+#[test]
+fn docs_727_a_table_on_the_second_list_line_starts_under_the_text() {
+    let mut core = open();
+    let gap = |core: &DocumentCore| {
+        let tree = page(core, 7);
+        let table = pick(&tree.root, |node| match &node.node_type {
+            RenderNodeType::Table(table) if table.para_index == Some(54) => Some(node.bbox.x),
+            _ => None,
+        })[0];
+        let text = pick(&tree.root, |node| match &node.node_type {
+            RenderNodeType::TextRun(run)
+                if run.para_index == Some(54) && run.text.contains("연구수행방법") =>
+            {
+                Some(node.bbox.x)
+            }
+            _ => None,
+        })[0];
+        table - text
+    };
+    let saved = gap(&core);
+    assert!(saved.abs() < 0.5, "{saved}");
+    core.insert_text_native(0, 50, 0, "가").expect("insert");
+    let edited = gap(&core);
+    assert!((edited - saved).abs() < 0.5, "{saved} {edited}");
+}
+
+/// 글머리표 U+F071 은 가는 전각 네모가 아니라 오른쪽·아래에 그림자가 붙은 네모 틀이다.
+#[test]
+fn docs_727_the_shadowed_square_bullet_keeps_its_shape() {
+    let svg = open().render_page_svg_native(3).expect("svg");
+    assert_eq!(svg.matches("fill-rule=\"evenodd\"").count(), 2);
+    assert!(!svg.contains('□') && !svg.contains('\u{f071}'));
+}

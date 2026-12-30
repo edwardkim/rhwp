@@ -15828,6 +15828,20 @@ impl LayoutEngine {
                 // 바깥 여백이 이미 들어 있다고 간주하지 않고 개체 여백을 별도로 더한다.
                 let om_l = hwpunit_to_px(t.outer_margin_left as i32, self.dpi);
                 let om_r = hwpunit_to_px(t.outer_margin_right as i32, self.dpi);
+                // 이어지는 줄의 표는 `stored_inline_control_pen`과 같은 목록 마커 영역 뒤에서
+                // 시작한다. 편집 뒤에는 그 펜 대신 이 분기가 표를 놓는다.
+                let marker_rest = composed
+                    .get(para_index)
+                    .zip(para.control_text_positions().get(control_index).copied())
+                    .and_then(|(comp, position)| {
+                        comp.lines
+                            .iter()
+                            .rposition(|line| line.char_start <= position)
+                    })
+                    .filter(|&line| line > 0)
+                    .and_then(|_| list_marker_geometry(para, styles))
+                    .map_or(0.0, |geometry| geometry.rest_line_px);
+                let effective_margin = effective_margin + marker_rest;
                 let base_x = col_area.x + effective_margin + leading + om_l;
                 // [Issue #291] ParaShape align 반영:
                 // TAC 표가 inline_shape_position 미설정 상태에서 단/문단 좌측에
