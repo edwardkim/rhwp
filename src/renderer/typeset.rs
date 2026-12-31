@@ -5153,7 +5153,9 @@ impl TypesetEngine {
                         fmt,
                         tac_count,
                         &ft.cells,
-                        ft.total_height,
+                        // 줄 높이를 줄일 때 바깥 여백은 헬퍼가 더한다.
+                        // 문단 간격과 여백을 포함한 total_height를 넘기면 두 번 센다.
+                        ft.effective_height,
                         hwpunit_to_px(height, self.dpi),
                     )
                 });

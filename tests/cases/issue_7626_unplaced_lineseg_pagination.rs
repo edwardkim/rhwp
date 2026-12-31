@@ -1,6 +1,9 @@
 //! #7626: 폭·원점이 없는 HWPX 줄 캐시는 실제 본문/표의 쪽 예산이 아니다.
 //! 기대 쪽 소속과 줄 진행은 동일 원본의 한컴 Print PDF와 한컴 재저장 HWP에서 온다.
 //! Native/fresh WASM 전체 2쪽 Sweep 최저 98.71% 확인 후 추가했다.
+//! 주석 갱신 2026-12-31T20:25:12+09:00 · 직전 변경 6e079f39b5 2026-12-28T08:26:39+09:00.
+//! 추가 관계형 검사 근거는 mydocs/pr/assets/open_20261231/7626-analysis.md에 기록했다.
+//! 두 HWPX의 한컴 2020 인쇄본과 96 DPI Native·fresh WASM 전쪽 raw 실루엣 최저 100.00%.
 #![cfg(not(target_arch = "wasm32"))]
 
 use serde_json::Value;
@@ -164,6 +167,22 @@ fn issue_7626_reserves_the_empty_end_run_before_the_table() {
     ] {
         let pages = pages(sample);
         assert_eq!(pages.len(), 2, "{sample}");
+        // 첫 표의 바깥 여백은 첫 줄에서만 소모한다. 날짜 뒤 빈 문단은
+        // 1000HU 글자 크기와 165% 줄 간격만큼만 다음 요약 표를 내린다.
+        let first = lines(&pages[0]);
+        let empty = first
+            .iter()
+            .find(|node| node["type"] == "TextLine" && node["pi"] == 2)
+            .expect("날짜 다음 빈 문단");
+        let summary = first
+            .iter()
+            .find(|node| node["type"] == "Table" && node["pi"] == 3)
+            .expect("요약 표");
+        let advance = coordinate(summary, "y") - coordinate(empty, "y");
+        assert!(
+            (advance - 1650.0 * 96.0 / 7200.0).abs() <= 0.1,
+            "{sample}: 빈 문단부터 요약 표까지 {advance}px, 첫 표의 여백 중복 여부 확인"
+        );
         let nodes = lines(&pages[1]);
         let find = |pi| *nodes.iter().find(|node| node["pi"] == pi).unwrap();
         let units = nodes
