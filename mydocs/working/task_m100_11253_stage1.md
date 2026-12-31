@@ -57,3 +57,39 @@ rhwp-shared 패키지(별도 소유 범위).
 - 소스 스캔 테스트 추가: `src/**`의 `console.` 직접 호출 검출 시 실패(재유입 방지).
 - 검증: tsc·npm test 전체(스파이 호환 확인)·CDP e2e 스모크(레벨 전환·stopwatch
   출력·토스트 무영향)·사용자 문구 무변경(i18n 카탈로그 비접촉).
+
+## 5. 결과 (2026-12-31)
+
+| 단계 | 결과 | 커밋 |
+| --- | --- | --- |
+| C1a | input-handler 외 미사용 심볼 66건 정리 + 죽은 코드 소스 정규식 테스트 1건 보정 | e8834f9791 |
+| C2a | '영역 영역' 자동 치환 오염 문구 26곳 복원(동작 무변경) | c852c1e95c |
+| C2b | 로깅 프레임워크(src/core/log.ts): 전역 레벨·채널 구분 계약·stopwatch. console.* 335곳(62파일) 전면 이행, 소스 스캔 테스트 신설 | 3044d3a1a0 |
+| C3 | insert.ts의 /* TODO */를 의도 설명 주석으로 교체 — src TODO/FIXME 0건 | ef0676cd89 |
+| C4 | tsc 0 · npm test 3,144/3,144 · CDP e2e: 레벨/stopwatch 스모크 PASS, edit-pipeline 49/49, hwpx-direct-save 재오픈 일치 | — |
+
+### 범위 조정
+
+- **input-handler군 미사용 멤버 111건은 이번 라운드에서 제외**: 자동 수술 2회
+  실패(쓰기 전용 상태 기계가 sibling 파일과 얽혀 텍스트 절단이 코어 멤버를 침범).
+  별도 캠페인(심볼별 선언 삭제→고아 대입처 정리 반복)으로 이관한다.
+- 이에 따라 `noUnusedLocals/Parameters` 상시화도 그 캠페인 완료 후로 보류
+  (현재 켜면 input-handler 111건으로 빌드가 붉어진다).
+- C2는 2026-12-31 작업지시 3건으로 "분류·정리"에서 §4의 프레임워크 구축으로 확대.
+
+### C2b 이행에서 확정한 계약
+
+- log import는 상대 경로 `.ts` 확장자(node ESM strip 모드 요건). 컴파일 CJS
+  경로(load-compiled-engine·memo 인라인 tsc)는 `--rewriteRelativeImportExtensions`로
+  `.ts` specifier를 `.js`로 재작성.
+- 빌드 모드 감지는 `import.meta` 금지(CJS 구문 오류) — Vite가 정적 치환하는
+  `process.env.NODE_ENV`를 try/catch로 읽는다.
+- 기본 레벨: Vite dev=info, 프로덕션=warn, Vite 밖(node 테스트)=debug
+  (이행 전과 같은 전량 출력 — console.debug 캡처 테스트 호환).
+- 사용자 문구 무변경: i18n 카탈로그 비접촉(커밋 범위 86파일 중 locales 0).
+
+### 남은 후속
+
+- input-handler 미사용 멤버 111건 캠페인 이슈 등록(승인 대기).
+- "사용자에게 보였어야 할 console.warn"의 toast 승격 분류는 후속 라운드
+  (이번 이행에서는 발견 즉시 기록 대상 없음 — 전부 개발자 진단으로 판정).
