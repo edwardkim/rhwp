@@ -88,3 +88,9 @@
 원 PR의 글꼴 조건에 맞춰 저장소의 NanumGothic과 NanumMyeongjo 각 세 굵기를 공급한다. 기준판 WASM 1쪽은 나눔고딕을 누락하면 97.50%, 공급하면 98.70%다. 이 차이는 18쪽 이후의 행 경계와 독립적이다.
 
 #11224 작성자도 [통합 시 필요한 다섯 가지 조건](https://github.com/edwardkim/rhwp/pull/11224#issuecomment-8244561485)을 남겼다. 위의 충돌 해결 순서와 일치한다.
+
+## #11204 꺾은선 차트의 Studio 렌더러 전환 재현 (#11191)
+
+`samples/issue11188/moved-log-line-chart.hwp`를 연 뒤 2쪽을 확인했다. 기존 화면 검사에서 기본·호환 모드가 모두 Canvas2D로 전환됐다. 통합 후보의 문서 사전 검사도 두 모드 각각 2쪽에서 두 번씩 `rawSvg / unsupportedDirectReplay`를 반환했다. 두 개체는 BinData 9·10으로, 축과 범례를 저장 위치에 맞춰 그린 Rust의 `legacy-line` SVG 그룹이다. 단일 이미지로 감싼 차트만 허용하는 기존 재생 조건을 만족하지 못한다.
+
+Canvas2D와 동일한 쪽 좌표의 viewBox로 감싸고 기존 정적 SVG 검사와 크기 제한을 통과하는 꺾은선 차트만 재생하도록 한다. 일반 SVG 조각, 능동 콘텐츠, 외부 자원은 허용하지 않는다. 두 모드의 실제 렌더러와 2쪽 두 차트의 선·눈금·한글 범례를 함께 확인한다.
