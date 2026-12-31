@@ -9,6 +9,11 @@
  * 표시: ① 진단(1초 폴링 — 렌더 backend·decisionKey·표면 LRU 통계)
  *       ② stopwatch 최근 측정 ③ 로그 테일(전역 레벨과 무관한 전체 스트림,
  *       레이어 자체 필터) ④ 전역 로그 레벨 전환 버튼.
+ *
+ * 레벨 버튼은 **세션 한정**이다(localStorage 고정 금지 — 고정하면 레이어 없는
+ * 기본 로딩까지 영구 적용되는 함정). 영구 고정이 필요하면 콘솔에서
+ * `rhwpLog.setLevel('debug', true)`를 명시 호출하고, 고정이 감지되면 헤더에
+ * '고정 해제' 버튼이 나타난다.
  */
 
 import { getLogLevel, onLogEntry, setLogLevel, type LogEntry, type LogLevel } from '../core/log.ts';
@@ -73,11 +78,21 @@ export function installDebugLayer(deps: DebugLayerDeps): DebugLayerHandle {
       font: 'inherit', padding: '1px 5px', borderRadius: '4px', cursor: 'pointer',
       border: '1px solid #3a3f46', background: 'transparent', color: '#9da5b0',
     }, level);
-    button.addEventListener('click', () => { setLogLevel(level, true); refreshLevelButtons(); });
+    button.addEventListener('click', () => { setLogLevel(level); refreshLevelButtons(); });
     levelButtons.set(level, button);
     levelBox.appendChild(button);
   }
   header.appendChild(levelBox);
+  const unpinButton = el('button', {
+    font: 'inherit', padding: '1px 5px', borderRadius: '4px', cursor: 'pointer',
+    border: '1px solid #7a5230', background: 'transparent', color: '#e3b341',
+  }, '고정 해제');
+  unpinButton.title = 'localStorage의 레벨 고정(rhwp:log-level)을 지운다 — 다음 로딩부터 기본값';
+  unpinButton.addEventListener('click', () => {
+    try { localStorage.removeItem('rhwp:log-level'); } catch { /* 무시 */ }
+    refreshLevelButtons();
+  });
+  header.appendChild(unpinButton);
   const spacer = el('span', { flex: '1' });
   header.appendChild(spacer);
   const collapseButton = el('button', {
@@ -97,6 +112,10 @@ export function installDebugLayer(deps: DebugLayerDeps): DebugLayerHandle {
       button.style.background = active ? '#2d4f7c' : 'transparent';
       button.style.color = active ? '#e6edf3' : '#9da5b0';
     }
+    let pinned: string | null = null;
+    try { pinned = localStorage.getItem('rhwp:log-level'); } catch { /* 무시 */ }
+    unpinButton.style.display = pinned ? '' : 'none';
+    unpinButton.textContent = `고정 해제(${pinned ?? ''})`;
   }
 
   // ── 본문: 진단 · stopwatch · 로그 테일 ────────────────────────────────
