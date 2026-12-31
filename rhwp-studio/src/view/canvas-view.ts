@@ -131,6 +131,10 @@ interface PreparedRevision {
 }
 
 export class CanvasView {
+  /** 동시 유예 분리 상한 — 스쳐 가는 쪽의 유예 범람을 막는다(#11238). */
+  private static readonly GRACE_DETACH_LIMIT = 2;
+  /** 유예 마감 — 그림 재렌더 fallback(1,500ms)보다 약간 길게 잡는다. */
+  private static readonly GRACE_DETACH_DEADLINE_MS = 1600;
   private virtualScroll: VirtualScroll;
   private canvasPool: CanvasPool;
   private pageRenderer: PageRenderer;
@@ -150,6 +154,9 @@ export class CanvasView {
   private renderSurfacePlan: RenderSurfaceBudgetPlan | null = null;
   private renderSurfaceDecisions = new Map<number, RenderSurfaceDecision>();
   private pageSurfaceLru: PageSurfaceLru<PageSurfaceBundle>;
+  /** 그림 재렌더 완성 대기용 유예 분리 마감(pageIdx → performance.now() 마감).
+   * 테스트 fixture가 prototype 기반으로 뷰를 구성하므로 지연 초기화한다. */
+  private graceDetaches?: Map<number, number>;
   private pageRenderScheduler: PageRenderScheduler;
   private nextSurfaceLeaseId = 0;
   private renderWorkGeneration = 0;
@@ -844,13 +851,24 @@ export class CanvasView {
     const prefetchSet = new Set(prefetchPages);
     const detachedBundles: PageSurfaceBundle[] = [];
     for (const pageIdx of this.canvasPool.activePages) {
-      if (!prefetchSet.has(pageIdx)) {
-        this.cancelPendingTextEditRefresh(pageIdx);
-        this.cancelTextEditStaticLayerVerification(pageIdx);
-        const bundle = this.detachCompletedPageSurface(pageIdx);
-        if (bundle) detachedBundles.push(bundle);
-        else this.discardActivePageSurface(pageIdx);
+      if (prefetchSet.has(pageIdx)) {
+        this.graceDetaches?.delete(pageIdx);
+        continue;
       }
+      this.cancelPendingTextEditRefresh(pageIdx);
+      this.cancelTextEditStaticLayerVerification(pageIdx);
+      const bundle = this.detachCompletedPageSurface(pageIdx);
+      if (bundle) {
+        this.graceDetaches?.delete(pageIdx);
+        detachedBundles.push(bundle);
+        continue;
+      }
+      // 그림 decode 재렌더만 남은 완성 직전 쪽은 분리를 한 fallback 창만큼 유예해,
+      // 완성되면 다음 패스에서 정상 put되게 한다(#11238 2라운드). 연속 스크롤
+      // 패스는 유예를 만들지 않아 스쳐 가는 쪽은 종전대로 즉시 취소·폐기된다.
+      if (!isScroll && this.canGraceDetach(pageIdx)) continue;
+      this.graceDetaches?.delete(pageIdx);
+      this.discardActivePageSurface(pageIdx);
     }
 
     // 새 가시·보존 집합을 먼저 확정해야 새로 그리는 쪽도 현재 예산으로 판정된다.
@@ -1633,6 +1651,24 @@ export class CanvasView {
     return elements.reduce((sum, element) => (
       element instanceof HTMLCanvasElement ? sum + element.width * element.height : sum
     ), 0);
+  }
+
+  /** 유예 분리 자격(#11238): 비스크롤 이탈 + 보류 재렌더 단독 사유 + 상한·마감 이내.
+   * 세대·배율 변화는 기존 전역 폐기 경로가 유예와 무관하게 표면을 거둔다. */
+  private canGraceDetach(pageIdx: number): boolean {
+    const now = performance.now();
+    const graces = (this.graceDetaches ??= new Map());
+    const deadline = graces.get(pageIdx);
+    if (deadline !== undefined) return now <= deadline;
+    if (graces.size >= CanvasView.GRACE_DETACH_LIMIT) return false;
+    if (!this.pageRenderer.hasPendingReRender(pageIdx)) return false;
+    const canvas = this.canvasPool.getCanvas(pageIdx);
+    if (!canvas?.dataset.rhwpSurfaceCacheLookupKey) return false;
+    if (!this.pageRenderer.isPageSurfaceCompleteExceptPendingReRender(this.scrollContent, pageIdx)) {
+      return false;
+    }
+    graces.set(pageIdx, now + CanvasView.GRACE_DETACH_DEADLINE_MS);
+    return true;
   }
 
   private detachCompletedPageSurface(pageIdx: number): PageSurfaceBundle | null {
