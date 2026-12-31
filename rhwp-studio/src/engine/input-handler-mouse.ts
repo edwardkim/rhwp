@@ -20,6 +20,7 @@ import { isNestedCellDescendantOfControl } from './picture-hit-policy';
 import { MIN_SIZE_HWP } from './picture-resize';
 import { shouldStartPersistentTableResize } from './table-resize-updates';
 import type { PictureObjectRef } from './input-handler-picture.ts';
+import type { InputHandler } from './input-handler.ts';
 import {
   isDropInsideView,
   isTableHandleDragStarted,
@@ -98,7 +99,7 @@ function hideProtectedCellHover(self: any): void {
 }
 
 function selectTableObject(
-  this: any,
+  this: InputHandler,
   tableRef: { sec: number; ppi: number; ci: number; cellPath?: CellPathEntry[] },
 ): void {
   hideProtectedCellHover(this);
@@ -123,7 +124,7 @@ function selectTableObject(
  * (안내선만 그림), 놓으면 엔진 `scaleTableByPath` 한 번. 규칙은 table-handle-resize.ts 머리말(한/글 2022 실측).
  * 표 크기를 못 읽으면 false(호출부가 예전처럼 처리).
  */
-function startTableHandlePress(this: any, e: MouseEvent, handle: TableSizeHandle, ref: any): boolean {
+function startTableHandlePress(this: InputHandler, e: MouseEvent, handle: TableSizeHandle, ref: any): boolean {
   try {
     const nested = (ref.cellPath?.length ?? 0) > 1;
     const tp: any = nested
@@ -163,7 +164,7 @@ function startTableHandlePress(this: any, e: MouseEvent, handle: TableSizeHandle
 }
 
 /** 손잡이 끌기 중 마우스 이동 — 3px 넘으면 끌기 시작, 그 뒤로 마우스 자리에 점선 안내선. 표는 다시 그리지 않는다. */
-function updateTableHandleDrag(this: any, e: MouseEvent): void {
+function updateTableHandleDrag(this: InputHandler, e: MouseEvent): void {
   const st = this.tableHandleDragState;
   if (!st) return;
   if (!st.started) {
@@ -179,7 +180,7 @@ function updateTableHandleDrag(this: any, e: MouseEvent): void {
 }
 
 /** 손잡이 끌기 상태·안내선·문서 이동 듣기를 거둔다(표 개체 선택은 그대로). */
-export function cancelTableHandleDrag(this: any): void {
+export function cancelTableHandleDrag(this: InputHandler): void {
   if (!this.tableHandleDragState) return;
   this.tableHandleDragState = null;
   this.tableObjectRenderer?.clearDragPreview();
@@ -191,7 +192,7 @@ export function cancelTableHandleDrag(this: any): void {
  * 손잡이 끌기 놓기 — 끌지 않았거나 편집 화면 밖에서 놓으면 아무것도 안 바꾼다(취소).
  * 화면 이동량 ÷ 확대 비율 → HWPUNIT 로 새 표 크기를 정해 엔진 연산 한 번 + 스냅샷 되돌리기 한 번. 표 개체 선택은 유지.
  */
-function finishTableHandleDrag(this: any, e: MouseEvent): void {
+function finishTableHandleDrag(this: InputHandler, e: MouseEvent): void {
   const st = this.tableHandleDragState;
   cancelTableHandleDrag.call(this);
   const ref = this.cursor.getSelectedTableRef();
@@ -221,7 +222,7 @@ function finishTableHandleDrag(this: any, e: MouseEvent): void {
   selectTableObject.call(this, { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, cellPath: ref.cellPath });
 }
 
-function selectOleObjectFromHit(this: any, oleHit: any): void {
+function selectOleObjectFromHit(this: InputHandler, oleHit: any): void {
   hideProtectedCellHover(this);
   this.cursor.clearSelection();
   this.cursor.exitCellSelectionMode();
@@ -253,7 +254,7 @@ function selectOleObjectFromHit(this: any, oleHit: any): void {
  * 연결선은 표 셀·글상자 위에 그려질 수 있다. 본문 hit-test를 먼저 처리하면 그
  * 컨테이너가 선택을 소비하므로, 선 자체의 적중을 먼저 객체 선택으로 확정한다.
  */
-function selectLineObjectFromHit(this: any, lineHit: any): void {
+function selectLineObjectFromHit(this: InputHandler, lineHit: any): void {
   this.cursor.clearSelection();
   this.exitPictureObjectSelectionIfNeeded();
   this.cursor.enterPictureObjectSelectionDirect(
@@ -279,7 +280,7 @@ function selectLineObjectFromHit(this: any, lineHit: any): void {
 }
 
 
-function selectPointerObjectFromHit(this: any, objectHit: any, toggle = false): void {
+function selectPointerObjectFromHit(this: InputHandler, objectHit: any, toggle = false): void {
   if (toggle && this.cursor.isInPictureObjectSelection()) {
     this.cursor.togglePictureObjectSelection(objectHit);
   } else {
@@ -308,7 +309,7 @@ function selectPointerObjectFromHit(this: any, objectHit: any, toggle = false): 
   this.textarea.focus();
 }
 
-function selectProtectedCell(this: any, hit: any): void {
+function selectProtectedCell(this: InputHandler, hit: any): void {
   hideProtectedCellHover(this);
   this.cursor.clearSelection();
   this.exitPictureObjectSelectionIfNeeded();
@@ -329,7 +330,7 @@ function selectProtectedCell(this: any, hit: any): void {
   this.textarea.focus();
 }
 
-function startCellSelectionDrag(this: any, e: MouseEvent, cellRC: { row: number; col: number }): void {
+function startCellSelectionDrag(this: InputHandler, e: MouseEvent, cellRC: { row: number; col: number }): void {
   hideProtectedCellHover(this);
   this.active = true;
   this.cursor.setCellSelectionAnchor?.(cellRC.row, cellRC.col);
@@ -350,7 +351,7 @@ function startCellSelectionDrag(this: any, e: MouseEvent, cellRC: { row: number;
   this.textarea.focus();
 }
 
-function startCellSelectionDragCandidate(this: any, e: MouseEvent, cellRC: { row: number; col: number }): void {
+function startCellSelectionDragCandidate(this: InputHandler, e: MouseEvent, cellRC: { row: number; col: number }): void {
   this.cellSelectionDragCandidate = {
     startClientX: e.clientX,
     startClientY: e.clientY,
@@ -377,7 +378,7 @@ function resolveTableResizeHit(
   return null;
 }
 
-function updateCellSelectionDrag(this: any, e: MouseEvent): void {
+function updateCellSelectionDrag(this: InputHandler, e: MouseEvent): void {
   const state = this.cellSelectionDragState;
   if (!state) return;
   state.lastClientX = e.clientX;
@@ -398,7 +399,7 @@ function updateCellSelectionDrag(this: any, e: MouseEvent): void {
   this.updateCellSelection();
 }
 
-function finishCellSelectionDrag(this: any, e: MouseEvent): void {
+function finishCellSelectionDrag(this: InputHandler, e: MouseEvent): void {
   const state = this.cellSelectionDragState;
   if (!state) return;
   this.cellSelectionDragState = null;
@@ -432,7 +433,7 @@ function finishCellSelectionDrag(this: any, e: MouseEvent): void {
   this.textarea.focus();
 }
 
-function promoteCellSelectionDragCandidate(this: any, e: MouseEvent): boolean {
+function promoteCellSelectionDragCandidate(this: InputHandler, e: MouseEvent): boolean {
   const candidate = this.cellSelectionDragCandidate;
   if (!candidate) return false;
 
@@ -463,7 +464,7 @@ function promoteCellSelectionDragCandidate(this: any, e: MouseEvent): boolean {
   return true;
 }
 
-export function onClick(this: any, e: MouseEvent): void {
+export function onClick(this: InputHandler, e: MouseEvent): void {
   // 경계를 누르면 현재 표식과 커서를 그대로 크기 조절 드래그에 넘긴다.
   this.pointerHover?.cancelPending();
   rememberHyperlinkClick(this, e);
@@ -611,7 +612,7 @@ export function onClick(this: any, e: MouseEvent): void {
                 hit.parentParaIndex === ref.ppi &&
                 hit.controlIndex === ref.ci &&
                 !(nested
-                  ? this.isNestedTableBorderClick(pi, px, py, ref.sec, ref.ppi, ref.cellPath)
+                  ? this.isNestedTableBorderClick(pi, px, py, ref.sec, ref.ppi, ref.cellPath!)
                   : this.isTableBorderClick(pi, px, py, hit.sectionIndex, hit.parentParaIndex, hit.controlIndex))) {
               enterCellHit = hit;
             }
@@ -622,7 +623,7 @@ export function onClick(this: any, e: MouseEvent): void {
                 py >= bbox.y && py <= bbox.y + bbox.height)) {
             clickedInsideSelectedTable = true;
             const props = nested
-              ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath)
+              ? this.wasm.getTablePropertiesByPath(ref.sec, ref.ppi, ref.cellPath!)
               : this.wasm.getTableProperties?.(ref.sec, ref.ppi, ref.ci);
             if (props?.treatAsChar && !enterCellHit) {
               startInlineDrag.call(this, e, ref, true);
@@ -1324,8 +1325,9 @@ export function onClick(this: any, e: MouseEvent): void {
     // 경계를 다시 확인하므로 번호가 같은 형제·본문 개체에는 선택이 가지 않는다.
     // 경계가 아닌 글상자 내부는 아래의 기존 텍스트 편집 분기를 그대로 사용한다.
     if (e.button === 0 && earlyObjectHit?.type === 'shape'
-        && earlyObjectHit.cellPath?.length > 1
-        && this.isShapeBorderClick(pageX, pageY, earlyObjectHit)) {
+        && (earlyObjectHit.cellPath?.length ?? 0) > 1
+        // 바로 위 가드로 type==='shape'가 확정이다(국소 단언으로 동작 보존).
+        && this.isShapeBorderClick(pageX, pageY, earlyObjectHit as { sec: number; ppi: number; ci: number; type: 'shape' })) {
       selectPointerObjectFromHit.call(this, earlyObjectHit, e.shiftKey);
       return;
     }
@@ -1441,7 +1443,7 @@ export function onClick(this: any, e: MouseEvent): void {
         if (e.shiftKey && this.cursor.isInPictureObjectSelection()) {
           bringShapeToFront.call(this, picHit);
           const selType = picHit.type === 'shape' ? 'shape' as const : picHit.type as any;
-          this.cursor.togglePictureObjectSelection({ ...picHit, type: selType });
+          this.cursor.togglePictureObjectSelection({ ...picHit, type: selType, cellPath: picHit.cellPath as CellPathEntry[] | undefined });
           this.caret.hide();
           this.selectionRenderer.clear();
           this.renderPictureObjectSelection();
@@ -1583,7 +1585,7 @@ export function onClick(this: any, e: MouseEvent): void {
   }
 }
 
-export function onDblClick(this: any, e: MouseEvent): void {
+export function onDblClick(this: InputHandler, e: MouseEvent): void {
   if (!this.active) return;
   if (this.imagePlacementMode || this.textboxPlacementMode) return;
 
@@ -1703,7 +1705,7 @@ export function onDblClick(this: any, e: MouseEvent): void {
   }
 }
 
-export function onContextMenu(this: any, e: MouseEvent): void {
+export function onContextMenu(this: InputHandler, e: MouseEvent): void {
   e.preventDefault();
   if (!this.active || !this.contextMenu) return;
 
@@ -1818,7 +1820,7 @@ export function onContextMenu(this: any, e: MouseEvent): void {
   this.contextMenu.show(e.clientX, e.clientY, items);
 }
 
-function updateConnectorMidpointDrag(this: any, event: MouseEvent): void {
+function updateConnectorMidpointDrag(this: InputHandler, event: MouseEvent): void {
   const drag = this.connectorMidpointDrag;
   const rect = this.container.querySelector('#scroll-content')?.getBoundingClientRect();
   if (!drag || !rect) return;
@@ -1896,7 +1898,7 @@ export function watchPointerHover(self: any) {
   return { schedule, cancelPending, reset, dispose };
 }
 
-function startInlineDrag(this: any, e: MouseEvent, ref: any, table: boolean): void {
+function startInlineDrag(this: InputHandler, e: MouseEvent, ref: any, table: boolean): void {
   e.preventDefault();
   this.active = true;
   this.inlineDrag = { source: inlineSource(ref, table), startX: e.clientX, startY: e.clientY, moved: false, table };
@@ -1905,8 +1907,9 @@ function startInlineDrag(this: any, e: MouseEvent, ref: any, table: boolean): vo
   this.textarea.focus();
 }
 
-function updateInlineDrag(this: any, e: MouseEvent) {
-  const state = this.inlineDrag;
+function updateInlineDrag(this: InputHandler, e: MouseEvent) {
+  // any 시절 의미 보존: inlineDrag 미존재 호출이면 즉시 TypeError였다.
+  const state = this.inlineDrag!;
   if (!state.moved && Math.hypot(e.clientX - state.startX, e.clientY - state.startY) < 3) return null;
   state.moved = true;
   const sc = this.container.querySelector('#scroll-content');
@@ -1932,15 +1935,16 @@ function updateInlineDrag(this: any, e: MouseEvent) {
   }
 }
 
-export function cancelInlineDrag(this: any): void {
+export function cancelInlineDrag(this: InputHandler): void {
   this.inlineDrag = null;
   this.caret.hide();
   this.container.style.cursor = '';
   document.removeEventListener('mouseup', this.onMouseUpBound);
 }
 
-function finishInlineDrag(this: any, e: MouseEvent): void {
-  const state = this.inlineDrag;
+function finishInlineDrag(this: InputHandler, e: MouseEvent): void {
+  // any 시절 의미 보존: inlineDrag 미존재 호출이면 즉시 TypeError였다.
+  const state = this.inlineDrag!;
   const target = updateInlineDrag.call(this, e);
   cancelInlineDrag.call(this);
   const copy = e.ctrlKey || e.metaKey;
@@ -1981,7 +1985,7 @@ function finishInlineDrag(this: any, e: MouseEvent): void {
   }
 }
 
-export function onMouseMove(this: any, e: MouseEvent): void {
+export function onMouseMove(this: InputHandler, e: MouseEvent): void {
   if (this.inlineDrag) {
     updateInlineDrag.call(this, e);
     return;
@@ -2079,10 +2083,10 @@ export function onMouseMove(this: any, e: MouseEvent): void {
       if (e.shiftKey) {
         const bbox = this.findPictureBbox(st.ref);
         if (bbox) {
-          const gx1 = Math.round(bbox.x1 * PX2HWP);
-          const gy1 = Math.round(bbox.y1 * PX2HWP);
-          const gx2 = Math.round(bbox.x2 * PX2HWP);
-          const gy2 = Math.round(bbox.y2 * PX2HWP);
+          const gx1 = Math.round(bbox.x1! * PX2HWP);
+          const gy1 = Math.round(bbox.y1! * PX2HWP);
+          const gx2 = Math.round(bbox.x2! * PX2HWP);
+          const gy2 = Math.round(bbox.y2! * PX2HWP);
           const [fx, fy] = st.endpoint === 'start' ? [gx2, gy2] : [gx1, gy1];
           const ddx = newX - fx, ddy = newY - fy;
           const angle = Math.atan2(ddy, ddx);
@@ -2097,10 +2101,10 @@ export function onMouseMove(this: any, e: MouseEvent): void {
         const bbox = this.findPictureBbox(st.ref);
         if (!bbox) return;
         // 현재 시작/끝 글로벌 좌표
-        const gx1 = Math.round(bbox.x1 * PX2HWP);
-        const gy1 = Math.round(bbox.y1 * PX2HWP);
-        const gx2 = Math.round(bbox.x2 * PX2HWP);
-        const gy2 = Math.round(bbox.y2 * PX2HWP);
+        const gx1 = Math.round(bbox.x1! * PX2HWP);
+        const gy1 = Math.round(bbox.y1! * PX2HWP);
+        const gx2 = Math.round(bbox.x2! * PX2HWP);
+        const gy2 = Math.round(bbox.y2! * PX2HWP);
         const [sx, sy, ex, ey] = st.endpoint === 'start'
           ? [newX, newY, gx2, gy2]
           : [gx1, gy1, newX, newY];
@@ -2314,7 +2318,7 @@ export function onMouseMove(this: any, e: MouseEvent): void {
   this.pointerHover.schedule(e);
 }
 
-export function handleResizeHover(this: any, e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
+export function handleResizeHover(this: InputHandler, e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
   hideProtectedCellHover(this);
   const point = hoverHyperlink(this, e);
   if (!point || !this.tableResizeRenderer) {
@@ -2404,12 +2408,12 @@ export function handleResizeHover(this: any, e: Pick<MouseEvent, 'clientX' | 'cl
   }
 }
 
-export function onMouseUp(this: any, e: MouseEvent): void {
+export function onMouseUp(this: InputHandler, e: MouseEvent): void {
   try { finishMouseUp.call(this, e); }
   finally { followHyperlinkClick(this, e); }
 }
 
-function finishMouseUp(this: any, _e: MouseEvent): void {
+function finishMouseUp(this: InputHandler, _e: MouseEvent): void {
   if (this.inlineDrag) {
     finishInlineDrag.call(this, _e);
     return;
@@ -2542,7 +2546,7 @@ function finishMouseUp(this: any, _e: MouseEvent): void {
  * @param dir 기본 방향 ('nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w')
  * @param angleDeg 회전각 (도)
  */
-function bringShapeToFront(this: any, picHit: any): void {
+function bringShapeToFront(this: InputHandler, picHit: any): void {
   if (picHit.type === 'shape' || picHit.type === 'line' || picHit.type === 'group' || picHit.type === 'ole') {
     try {
       // [Task #2759 → #5769 후속] 선택 시 z순서 변경도 문서 뮤테이션 — 메뉴 정렬과 같은
@@ -2566,7 +2570,7 @@ function bringShapeToFront(this: any, picHit: any): void {
  * 히스토리에 기록한다. 다른 드래그 종료(finishPictureMoveDrag/finishPictureResizeDrag)와
  * 동형으로 kind:'record' 를 쓴다(after 는 종료 시점 문서에서 읽어 실제 반영값과 정합).
  */
-export function finishLineEndpointDrag(this: any): void {
+export function finishLineEndpointDrag(this: InputHandler): void {
   const st = this.lineEndpointState;
   if (st && st.orig) {
     try {
@@ -2574,10 +2578,10 @@ export function finishLineEndpointDrag(this: any): void {
       const bbox = this.findPictureBbox(st.ref);
       if (bbox) {
         const after = {
-          sx: Math.round((bbox.x1 ?? 0) * PX2HWP),
-          sy: Math.round((bbox.y1 ?? 0) * PX2HWP),
-          ex: Math.round((bbox.x2 ?? 0) * PX2HWP),
-          ey: Math.round((bbox.y2 ?? 0) * PX2HWP),
+          sx: Math.round((bbox.x1! ?? 0) * PX2HWP),
+          sy: Math.round((bbox.y1! ?? 0) * PX2HWP),
+          ex: Math.round((bbox.x2! ?? 0) * PX2HWP),
+          ey: Math.round((bbox.y2! ?? 0) * PX2HWP),
         };
         const record = computeLineEndpointRecord(st.orig, after);
         if (record) {
