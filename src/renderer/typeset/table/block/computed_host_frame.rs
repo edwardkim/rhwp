@@ -58,14 +58,14 @@ pub(super) fn resolve(
             .para_styles
             .get(para.para_shape_id as usize)
             .is_some_and(|style| style.indent > 0.0);
-    // 병렬인 글줄의 문단 아래 간격은 줄 끝에만 붙는다. 표 아래로 내려간
-    // 줄은 표 뒤 여백에 포함되므로 그 줄에 붙은 문단 간격까지 유지한다.
-    let after = if line_below_table {
-        ft.host_spacing.after
+    // 문단 아래 간격은 글줄 아래에 붙는다(`fmt.total_height`). 표의 바깥 상자에 다시 더하지 않는다. 줄이 표 아래로
+    // 내려가 문단을 닫을 때는 그 줄 뒤의 간격이므로 남긴다.
+    let line_spacing_after = if line_below_table {
+        0.0
     } else {
-        ft.host_spacing.after - ft.host_spacing.spacing_after_only
+        ft.host_spacing.spacing_after_only
     };
-    let table_end = table_top + ft.effective_height + after;
+    let table_end = table_top + ft.effective_height + ft.host_spacing.after - line_spacing_after;
     let outer_box_top = table_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let line_end = origin + fmt.total_height;
     if ![origin, table_top, outer_box_top, table_end, line_end]
