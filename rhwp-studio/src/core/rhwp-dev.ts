@@ -23,7 +23,13 @@ function containerKey(run: TextRunInfo): string {
 }
 
 
+let rhwpDevInstalled = false;
+
 export function initRhwpDev(wasm: WasmBridge): void {
+  // main.ts가 부트 전역 노출과 wasm.initialize() 뒤 두 곳에서 호출한다 —
+  // 두 번째 호출은 최신 wasm 참조로 도구를 재설치하되 로드 배너는 한 번만 낸다.
+  const alreadyInstalled = rhwpDevInstalled;
+  rhwpDevInstalled = true;
   const dev = {
     showAllIds(pageNum?: number): void {
       const totalPages = wasm.pageCount;
@@ -241,6 +247,7 @@ DEV 모드(vite dev server)에서 자동 로드되는 디버깅 헬퍼.
   };
 
   (window as any).rhwpDev = dev;
+  if (alreadyInstalled) return;
   log.info(
     '%c[rhwpDev]%c 개발자 도구 로드 — 사용 방법은 %crhwpDev.help()%c 참고',
     'color:#2563eb;font-weight:bold',

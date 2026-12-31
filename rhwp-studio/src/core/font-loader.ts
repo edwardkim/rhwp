@@ -362,6 +362,7 @@ function isSystemFontAvailable(name: string): boolean {
 /** OS 폰트 감지 실행 (@font-face 등록 전에 호출) */
 function detectOSFonts(fontNames: readonly string[]): void {
   const candidates = new Set([...OS_FONT_CANDIDATES, ...fontNames]);
+  let newlyDetected = 0;
   for (const name of candidates) {
     const normalized = normalizeFontFamily(name);
     if (!normalized || detectedOSFontFamilies.has(normalized) || isRegisteredFontFamily(name)) continue;
@@ -369,10 +370,13 @@ function detectOSFonts(fontNames: readonly string[]): void {
       if (isSystemFontAvailable(name)) {
         detectedOSFonts.add(name);
         detectedOSFontFamilies.add(normalized);
+        newlyDetected += 1;
       }
     } catch { /* 무시 */ }
   }
-  if (detectedOSFonts.size > 0) {
+  // 호출(부트·문서 열기)마다 누적 목록을 반복 출력하지 않는다 — 이번 호출에서
+  // 새로 감지된 것이 있을 때만 전체 목록을 낸다.
+  if (newlyDetected > 0 && detectedOSFonts.size > 0) {
     log.info(`[FontLoader] OS 폰트 감지: ${Array.from(detectedOSFonts).join(', ')}`);
   }
 }
