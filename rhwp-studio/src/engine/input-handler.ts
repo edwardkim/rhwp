@@ -873,6 +873,12 @@ export class InputHandler {
     this.eventBus.emit('highlight-pen-changed', color);
   }
 
+  /** 연속 형광펜 모드에서 드래그로 잡은 블록에 형광펜을 칠하고 블록을 해제한다 */
+  private applyHighlightPenToSelection(): void {
+    if (!this.highlightPenColor || !this.cursor.hasSelection()) return;
+    this.applyHighlight(this.highlightPenColor);
+    this.cursor.clearSelection();
+  }
 
   /**
    * 한컴 형광펜 동작: 선택 범위 전체가 이미 같은 색으로 칠해져 있으면 형광펜을 지우고,
@@ -973,7 +979,15 @@ export class InputHandler {
     _table.startResizeDrag.call(this, edge, pageX, pageY, pageBboxes);
   }
 
+  /** 리사이즈 드래그 중 마커 위치를 갱신한다 */
+  private updateResizeDrag(e: MouseEvent): void {
+    _table.updateResizeDrag.call(this, e);
+  }
 
+  /** 리사이즈 드래그를 완료하고 셀 크기를 적용한다 */
+  private finishResizeDrag(e: MouseEvent): void {
+    _table.finishResizeDrag.call(this, e);
+  }
 
   /** 리사이즈 드래그 상태를 초기화한다 */
   private cleanupResizeDrag(): void {
@@ -1121,9 +1135,25 @@ export class InputHandler {
     }
   }
 
+  /** 그림 배치 모드 취소 */
+  private cancelImagePlacement(): void {
+    _table.cancelImagePlacement.call(this);
+  }
 
+  /** 그림 배치 사각형 오버레이 표시/갱신 */
+  private showImagePlacementOverlay(x1: number, y1: number, x2: number, y2: number): void {
+    _table.showImagePlacementOverlay.call(this, x1, y1, x2, y2);
+  }
 
+  /** 그림 배치 오버레이 제거 */
+  private hideImagePlacementOverlay(): void {
+    _table.hideImagePlacementOverlay.call(this);
+  }
 
+  /** 그림 배치 완료: 마우스업 시 호출 */
+  private finishImagePlacement(e: MouseEvent): void {
+    _table.finishImagePlacement.call(this, e);
+  }
 
   // ─── 글상자 삽입 배치 모드 ───────────────────────────────
 
@@ -1159,6 +1189,11 @@ export class InputHandler {
     }
   }
 
+  /** 다각형 그리기: 꼭짓점 추가 (클릭) */
+  private polygonAddPoint(clientX: number, clientY: number): void {
+    this.polygonPoints.push({ x: clientX, y: clientY });
+    this.updatePolygonOverlay(clientX, clientY);
+  }
 
   /** 다각형 그리기: 마우스 이동 시 프리뷰 갱신 */
   private updatePolygonOverlay(mx: number, my: number): void {
@@ -1209,6 +1244,78 @@ export class InputHandler {
     this.polygonOverlay.replaceChildren(svg, sizeLabel);
   }
 
+  /** 다각형 그리기: 완료 (더블클릭 또는 시작점 근접) */
+  private finishPolygonDrawing(): void {
+    const pts = this.polygonPoints;
+    if (pts.length < 2) { this.cancelPolygonDrawing(); return; }
+
+    // 화면 좌표 → 종이 좌표 (HWPUNIT)
+    const zoom = this.viewportManager.getZoom();
+    const scrollContent = this.container.querySelector('#scroll-content');
+    const contentRect = scrollContent?.getBoundingClientRect();
+    if (!contentRect) { this.cancelPolygonDrawing(); return; }
+
+    // bbox 계산
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    const maxX = Math.max(...xs), maxY = Math.max(...ys);
+    const wPx = (maxX - minX) / zoom;
+    const hPx = (maxY - minY) / zoom;
+    const wHwp = Math.round(wPx * 75);
+    const hHwp = Math.round(hPx * 75);
+
+    // 종이 좌표로 오프셋 계산
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    const cX = centerX - contentRect.left;
+    const cY = centerY - contentRect.top;
+    const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
+    const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
+    const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
+    const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, (scrollContent as HTMLElement).clientWidth);
+    const paperX = ((cX - pageLeft) / zoom) * 75;
+    const paperY = ((cY - pageOffset) / zoom) * 75;
+    const horzOffset = Math.max(0, Math.round(paperX - wHwp / 2));
+    const vertOffset = Math.max(0, Math.round(paperY - hHwp / 2));
+
+    // 꼭짓점을 HWPUNIT 로컬 좌표로 변환 (bbox 기준)
+    const pointsHwp = pts.map(p => ({
+      x: Math.round(((p.x - minX) / zoom) * 75),
+      y: Math.round(((p.y - minY) / zoom) * 75),
+    }));
+
+    // 커서 위치
+    const cursorPos = this.cursor.getPosition();
+    const sec = cursorPos.sectionIndex;
+    const paraIdx = cursorPos.paragraphIndex;
+    const charOffset = cursorPos.charOffset;
+
+    try {
+      const result = this.wasm.createShapeControl({
+        sectionIdx: sec,
+        paraIdx,
+        charOffset,
+        width: wHwp || 2250,
+        height: hHwp || 2250,
+        horzOffset,
+        vertOffset,
+        shapeType: 'polygon',
+        polygonPoints: pointsHwp,
+      });
+      if (result.ok) {
+        this.eventBus.emit('document-changed');
+        this.cursor.enterPictureObjectSelectionDirect(sec, result.paraIdx, result.controlIdx, 'shape');
+        this.caret.hide();
+        this.selectionRenderer.clear();
+        this.renderPictureObjectSelection();
+        this.eventBus.emit('picture-object-selection-changed', true);
+      }
+    } catch (err) {
+      log.warn('[InputHandler] 다각형 삽입 실패:', err);
+    }
+
+    this.cancelPolygonDrawing();
+  }
 
   /** 다각형 그리기: 취소 */
   private cancelPolygonDrawing(): void {
@@ -1230,6 +1337,123 @@ export class InputHandler {
     this.container.style.cursor = '';
   }
 
+  /** 도형 배치 오버레이 표시/갱신 (도형 타입별 SVG) */
+  private showTextboxPlacementOverlay(x1: number, y1: number, x2: number, y2: number, shiftKey = false): void {
+    if (!this.textboxPlacementOverlay) {
+      this.textboxPlacementOverlay = document.createElement('div');
+      this.textboxPlacementOverlay.style.cssText =
+        'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
+      document.body.appendChild(this.textboxPlacementOverlay);
+    }
+    const type = this.shapePlacementType;
+
+    const zoom = this.viewportManager.getZoom();
+    const left = Math.min(x1, x2);
+    const top = Math.min(y1, y2);
+    const w = Math.abs(x2 - x1);
+    const h = Math.abs(y2 - y1);
+    // mm 크기 계산 (96dpi 기준: 1px = 25.4/96 mm)
+    const wMm = (w / zoom * 25.4 / 96).toFixed(1);
+    const hMm = (h / zoom * 25.4 / 96).toFixed(1);
+    const sizeLabel = createOverlayLabel(left + w + 4, top + h + 4, `${wMm} × ${hMm} mm`);
+
+    const svg = createOverlaySvg();
+    let customLabel: HTMLDivElement | null = null;
+    if (type === 'line') {
+      let ex = x2, ey = y2;
+      if (shiftKey) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const angle = Math.atan2(dy, dx);
+        const snapAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        ex = x1 + dist * Math.cos(snapAngle);
+        ey = y1 + dist * Math.sin(snapAngle);
+      }
+      if (this.textboxPlacementDrag && shiftKey) {
+        this.textboxPlacementDrag.currentClientX = ex;
+        this.textboxPlacementDrag.currentClientY = ey;
+      }
+      appendOverlayLine(svg, x1, y1, ex, ey, true);
+      // 직선: 길이 표시
+      const lenPx = Math.hypot(ex - x1, ey - y1);
+      const lenMm = (lenPx / zoom * 25.4 / 96).toFixed(1);
+      const mx = (x1 + ex) / 2, my = (y1 + ey) / 2;
+      customLabel = createOverlayLabel(mx + 8, my + 8, `${lenMm} mm`);
+    } else if (type === 'ellipse') {
+      const cx = left + w / 2, cy = top + h / 2;
+      const ellipse = document.createElementNS(SVG_NS, 'ellipse');
+      setSvgAttrs(ellipse, {
+        cx,
+        cy,
+        rx: w / 2,
+        ry: h / 2,
+        fill: 'rgba(0,0,0,0.05)',
+        stroke: '#333',
+        'stroke-width': 2,
+        'stroke-dasharray': '6,3',
+      });
+      svg.appendChild(ellipse);
+    } else if (type === 'arc') {
+      // 호: 사각형에 내접하는 타원의 1/4 호
+      // 우상 사분면: 상단 중앙 → 우측 중앙
+      const rx = w / 2, ry = h / 2;
+      if (rx > 1 && ry > 1) {
+        const cx = left + w / 2, cy = top + h / 2;
+        // 시작: 상단 중앙 (cx, top), 끝: 우측 중앙 (left+w, cy)
+        const path = document.createElementNS(SVG_NS, 'path');
+        setSvgAttrs(path, {
+          d: `M ${cx} ${top} A ${rx} ${ry} 0 0 1 ${left + w} ${cy}`,
+          fill: 'none',
+          stroke: '#333',
+          'stroke-width': 2,
+          'stroke-dasharray': '6,3',
+        });
+        svg.appendChild(path);
+        // 보조선: 내접 사각형
+        const guide = document.createElementNS(SVG_NS, 'rect');
+        setSvgAttrs(guide, {
+          x: left,
+          y: top,
+          width: w,
+          height: h,
+          fill: 'none',
+          stroke: '#ccc',
+          'stroke-width': 1,
+          'stroke-dasharray': '3,3',
+        });
+        svg.appendChild(guide);
+      }
+    } else if (type === 'polygon') {
+      // 다각형: 삼각형 프리뷰
+      const tx = left + w / 2, ty = top;
+      const polygon = document.createElementNS(SVG_NS, 'polygon');
+      setSvgAttrs(polygon, {
+        points: `${tx},${ty} ${left + w},${top + h} ${left},${top + h}`,
+        fill: 'rgba(0,0,0,0.05)',
+        stroke: '#333',
+        'stroke-width': 2,
+        'stroke-dasharray': '6,3',
+      });
+      svg.appendChild(polygon);
+    } else {
+      // rectangle / textbox
+      const rect = document.createElementNS(SVG_NS, 'rect');
+      setSvgAttrs(rect, {
+        x: left,
+        y: top,
+        width: w,
+        height: h,
+        fill: 'rgba(0,0,0,0.05)',
+        stroke: '#333',
+        'stroke-width': 2,
+        'stroke-dasharray': '6,3',
+      });
+      svg.appendChild(rect);
+    }
+
+    const label = customLabel || (w > 5 || h > 5 ? sizeLabel : null);
+    this.textboxPlacementOverlay.replaceChildren(...(label ? [svg, label] : [svg]));
+  }
 
   /** 도형 배치 오버레이 제거 */
   private hideTextboxPlacementOverlay(): void {
@@ -1238,14 +1462,6 @@ export class InputHandler {
       this.textboxPlacementOverlay = null;
     }
   }
-
-
-
-
-
-
-
-
 
   /** 글상자 배치 완료: 마우스업 시 호출 */
   private finishTextboxPlacement(e: MouseEvent): void {
@@ -1389,11 +1605,49 @@ export class InputHandler {
     this.container.style.cursor = '';
   }
 
+  /** 표 객체 선택 모드에서 방향키로 표 위치 이동 */
+  private moveSelectedTable(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+    _table.moveSelectedTable.call(this, key);
+  }
+
+  /** 그림 객체 선택 모드에서 방향키로 그림 위치 이동 */
+  private moveSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+    _table.moveSelectedPicture.call(this, key);
+  }
+
+  /** 그림 객체 선택 모드에서 Shift+방향키로 개체 크기 조절 (#1231) */
+  private resizeSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+    _picture.resizeSelectedPicture.call(this, key);
+  }
+
+  /** 마우스 드래그로 표 이동 — 드래그 중 갱신 */
+  private updateMoveDrag(e: MouseEvent): void {
+    _table.updateMoveDrag.call(this, e);
+  }
+
+  /** 마우스 드래그로 표 이동 — 드래그 종료 */
+  private finishMoveDrag(): void {
+    _table.finishMoveDrag.call(this);
+  }
+
+  /** 셀 선택 모드에서 Ctrl+방향키로 셀 크기 조절 */
+  private resizeCellByKeyboard(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+    _table.resizeCellByKeyboard.call(this, key);
+  }
+
+  private resizeTableProportional(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+    _table.resizeTableProportional.call(this, key);
+  }
+
   /** 마우스 버튼 놓기: 드래그 선택 종료 */
   private onMouseUp(_e: MouseEvent): void {
     _mouse.onMouseUp.call(this, _e);
   }
 
+  /** [Task #2759] 직선 끝점 드래그 종료 — 끝점 이동을 Undo 히스토리에 기록 */
+  private finishLineEndpointDrag(): void {
+    _mouse.finishLineEndpointDrag.call(this);
+  }
 
   /** [#10403] 표 손잡이 크기 끌기 취소(Esc) — 문서는 그대로, 표 개체 선택은 유지. */
   private cancelTableHandleDrag(): void {
