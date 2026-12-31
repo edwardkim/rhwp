@@ -92,9 +92,12 @@ pub(super) fn draw_text_with_family(
                 .unwrap_or_default();
             face.set_size(font_size as f32);
             face.set_edging(font::Edging::AntiAlias);
-            // 전진과 윤곽을 화소에 맞추지 않는다. 수식의 자리는 힌팅하지 않은 전진으로 정해진다.
-            face.set_hinting(skia_safe::FontHinting::None);
-            face.set_subpixel(true);
+            // 수식용 글리프는 힌팅하지 않은 전진을 쓴다. 한글 설명은 본문 명조의
+            // 표본화를 유지한다. 한컴 인쇄에서도 분수의 한글과 연산자는 별도 글꼴이다.
+            if !crate::renderer::equation::text_has_cjk(&text) {
+                face.set_hinting(skia_safe::FontHinting::None);
+                face.set_subpixel(true);
+            }
             face.set_skew_x(skew);
             let (width, _) = face.measure_str(&text, Some(&paint));
             (face, text, f64::from(width))

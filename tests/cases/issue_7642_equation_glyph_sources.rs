@@ -1,9 +1,9 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신: 2026-12-24T15:40:00+09:00; 직전 파일 커밋: 2026-12-24T04:46:05+00:00 (3588c1974ee0490c844f04b817ac4288716f3bce).
+//! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-31T23:25:43+09:00 (301893d21e1987b6f3f00d9362937a8082022d17).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
-//!   ② 빼기 기호는 현대·구형 수식 모두 U+2212로 그리고, 원 face가 있으면 원 글리프 그대로다.
+//!   ② 글리프 런의 빼기는 U+2212, 구형 낱글자 상자는 한컴 인쇄 획이다. 공급한 글리프가 있으면 그대로 쓴다.
 //!   ③ SVG 경유와 직접 PDF가 모두 그린 문자 U+2212를 추출하고 수식 원문은 '-'로 남는다.
 //!   ④ SVG 경유 PDF와 글꼴을 임베드한 인쇄 SVG도 공급한 구형 face의 '-'를 그대로 쓴다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
@@ -82,24 +82,77 @@ fn svg_minus_without_the_source_glyph_is_a_minus_sign() {
 fn svg_legacy_minus_without_the_source_glyph_is_a_minus_sign() {
     const OTHER: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
     let minuses = |core: &rhwp::DocumentCore| (svg_texts(core, "−"), svg_texts(core, "-"));
-    // 글리프 런과, 괄호가 감싼 분수의 낱 글리프 상자.
-    for script in ["x-1", "LEFT ( {12-3} over {4} RIGHT )"] {
-        let mut core = equation_document(script, true);
-        assert_eq!(minuses(&core), (1, 0), "{script}: 원 face 없음");
-        core.register_text_font_glyph_coverage_native(LEGACY, OTHER, 0)
-            .unwrap();
-        assert_eq!(minuses(&core), (1, 0), "{script}: 원 face에 '-' 없음");
-        core.clear_text_font_family_native(LEGACY);
-        core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
-            .unwrap();
-        assert_eq!(minuses(&core), (0, 1), "{script}: 원 face의 '-'");
-    }
+    let mut run = equation_document("x-1", true);
+    assert_eq!(minuses(&run), (1, 0));
+    run.register_text_font_glyph_coverage_native(LEGACY, OTHER, 0)
+        .unwrap();
+    assert_eq!(minuses(&run), (1, 0));
+    run.clear_text_font_family_native(LEGACY);
+    run.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
+        .unwrap();
+    assert_eq!(minuses(&run), (0, 1));
     // 굵은 기호는 원 face가 있어도 공개 글꼴로 그린다.
     let mut core = equation_document("bold {x-1}", true);
     assert_eq!(minuses(&core), (1, 0));
     core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
         .unwrap();
     assert_eq!(minuses(&core), (1, 0));
+}
+
+/// #11193 한컴 2024 인쇄의 Type3 빼기 획은 가로 149..861, 기준선 위 329..377(천분율)이다.
+/// 이 분수의 낱글자 상자와 글리프 런은 대체 경로가 다르다. 글꼴이 없을 때 획 자체가 빠져도 실패시킨다.
+#[test]
+fn legacy_fraction_minus_uses_print_ink_only_when_unsupplied() {
+    const OTHER: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
+    for family in [LEGACY, "HyhwpEQ"] {
+        let mut core = equation_document("LEFT ( {12-3} over {4} RIGHT )", true);
+        for font in [None, Some(OTHER), Some(ASCII)] {
+            if let Some(bytes) = font {
+                core.clear_text_font_family_native(family);
+                core.register_text_font_glyph_coverage_native(family, bytes, 0)
+                    .unwrap();
+            }
+            let svg = core
+                .render_page_svg_layer_with_profile_native(0, rhwp::paint::RenderProfile::Print)
+                .unwrap();
+            let xml = roxmltree::Document::parse(&svg).unwrap();
+            let mut paths = xml.descendants().filter(|node| node.has_tag_name("path"));
+            let supplied = font == Some(ASCII);
+            assert_eq!(
+                svg.matches(">-</text>").count(),
+                usize::from(supplied),
+                "{family}"
+            );
+            assert!(!svg.contains(">−</text>"));
+            if !supplied {
+                let path = paths.next().expect("분자에 빼기 획이 없음");
+                let ink = path.attribute("d").unwrap();
+                // 11pt, 96dpi인 분자에서 숫자 2의 기준선과 같은 높이를 사용한다.
+                let two = xml
+                    .descendants()
+                    .find(|n| n.has_tag_name("text") && n.text() == Some("2"))
+                    .unwrap();
+                let baseline: f64 = two.attribute("y").unwrap().parse().unwrap();
+                let em = 11.0 * 96.0 / 72.0;
+                let coords = ink
+                    .split(['M', 'L', 'Z', ','])
+                    .filter(|v| !v.is_empty())
+                    .map(|v| v.parse::<f64>().unwrap())
+                    .collect::<Vec<_>>();
+                let (l, r, t, b) = (
+                    0.149 * em,
+                    0.861 * em,
+                    baseline - 0.377 * em,
+                    baseline - 0.329 * em,
+                );
+                assert!(ink.ends_with('Z') && coords.len() == 8);
+                for (actual, expected) in coords.into_iter().zip([l, t, r, t, r, b, l, b]) {
+                    assert!((actual - expected).abs() < 0.01, "{ink}");
+                }
+            }
+            assert!(paths.next().is_none(), "빼기 획 중복");
+        }
+    }
 }
 
 /// 글꼴의 `name` 표만 바꿔 `family`라는 이름의 합성 글꼴을 만든다. 윤곽과 문자 표는 원래 글꼴 그대로다.
@@ -588,7 +641,25 @@ mod native {
             for profile in [RenderProfile::Screen, RenderProfile::Print] {
                 let paint = |renderer, kind| paint(renderer, kind, profile);
                 assert!(paint(&missing, run_in(LEGACY, "-")) == minus, "{profile:?}");
-                assert!(paint(&missing, boxed("-", LIST)) == minus, "{profile:?}");
+                // 원 글꼴이 없는 낱글자 상자는 한컴 Type3의 잉크 사각형을 보존한다.
+                use rhwp::renderer::equation::GlyphOutlineCommand::{Close, Line, Move};
+                let (l, r) = (0.149 * SIZE, 0.861 * SIZE);
+                let (t, b) = (40.0 - 0.377 * SIZE, 40.0 - 0.329 * SIZE);
+                let ink = LayoutKind::FontGlyph {
+                    text: "-".into(),
+                    font_family: LIST,
+                    outline: Some(vec![
+                        Move((l, t)),
+                        Line((r, t)),
+                        Line((r, b)),
+                        Line((l, b)),
+                        Close,
+                    ]),
+                    paint: None,
+                };
+                let expected = paint(&missing, ink);
+                assert!(expected.pixels().any(|p| p[3] > 0));
+                assert_eq!(paint(&missing, boxed("-", LIST)), expected, "{profile:?}");
                 assert!(
                     paint(&supplied, run_in(LEGACY, "-")) == source,
                     "{profile:?}"

@@ -357,16 +357,20 @@ pub(crate) fn font_glyph_source_fallback(
         return None;
     };
     // 대체할 것이 있는 글자만 원 face 포함 여부를 묻는다. Native는 이 조회마다 원 face 후보를 만든다.
+    // 구형 빼기도 공개 문자다. 낱글자 상자에 명시된 다음 글꼴이 해당 글자를
+    // 공급하면 그 글꼴에 맡기고, 전부 없을 때만 인쇄본의 획을 그린다.
+    let mut supplied = || {
+        let public = !(0xe000..=0xf8ff).contains(&u32::from(glyph));
+        source_covers(family, glyph)
+            || public && names.any(|name| name != "serif" && source_covers(name, glyph))
+    };
     if family == LEGACY_FAMILY && glyph == '-' {
-        return (!source_covers(family, glyph)).then(|| {
+        return (!supplied()).then(|| {
             FontGlyphFallback::Outline(super::legacy_symbol_ink::minus(font_size, baseline))
         });
     }
     if let Some((semantic, intrinsic_italic)) = semantic_fallback_glyph(family, glyph) {
-        let public = !(0xe000..=0xf8ff).contains(&u32::from(glyph));
-        let supplied = source_covers(family, glyph)
-            || public && names.any(|name| name != "serif" && source_covers(name, glyph));
-        return (!supplied).then_some(FontGlyphFallback::Semantic(SourceGlyphFallback {
+        return (!supplied()).then_some(FontGlyphFallback::Semantic(SourceGlyphFallback {
             family,
             semantic,
             intrinsic_italic,
