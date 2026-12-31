@@ -2003,6 +2003,7 @@ impl DocumentCore {
                 .with_hancom2024_print_bitmap(self.hangul2024_compat)
                 .with_print_png_rgb555(self.print_png_rgb555)
                 .with_print_bmp_full_color(self.print_bmp_full_color)
+                .with_print_jpeg_full_color(self.print_jpeg_full_color)
                 .with_fill_only_hairline_picture_borders(
                     self.print_job_context
                         .as_ref()
@@ -6075,7 +6076,9 @@ impl DocumentCore {
             vec![std::collections::HashSet::new(); self.document.sections.len().max(1)];
         self.settle_body_page_fields(&field_breaks);
         // 높이가 바뀐 글자처럼 취급 표의 저장 줄을 맞췄으면 그 줄로 다시 나눈다.
-        if self.sync_tac_host_rows(&tac_host_rows) {
+        if self.sync_tac_host_rows(&tac_host_rows)
+            || self.join_displaced_page_origins(&mut Default::default())
+        {
             self.paginate();
         }
         let completed_page_count = self.pagination[section_index].pages.len() as u32;
@@ -6247,6 +6250,36 @@ impl DocumentCore {
         clean_prefix: usize,
         storage: &S,
     ) -> Result<(), S::Error> {
+        // 쪽을 넘겨 온 자리는 앞 쪽부터 차례로 드러나므로 긴 문서에서는 여러 번 되풀이한다.
+        // 스스로를 다시 부르면 WASM 스택이 넘친다.
+        let mut clean_prefix = clean_prefix;
+        let mut opened = Default::default();
+        while self.paginate_viewport_once(
+            force_breaks,
+            viewport
+                .as_mut()
+                .map(|(state, budget)| (&mut **state, *budget)),
+            clean_prefix,
+            &mut opened,
+            storage,
+        )? {
+            clean_prefix = 0;
+        }
+        Ok(())
+    }
+
+    /// 쪽을 한 번 나눈다. 저장 줄을 맞춰 다시 나눠야 하면 `true`다.
+    fn paginate_viewport_once<S: crate::storage::Storage>(
+        &mut self,
+        force_breaks: &[std::collections::HashSet<usize>],
+        mut viewport: Option<(
+            &mut crate::document_core::ViewportLayout,
+            std::num::NonZeroUsize,
+        )>,
+        clean_prefix: usize,
+        opened: &mut crate::document_core::tac_host_rows::OpenedPages,
+        storage: &S,
+    ) -> Result<bool, S::Error> {
         // [#4968 R4C-3] 이번 pass의 모든 fresh-layout 경로가 동일한 exact-source
         // generation을 읽는다. 등록 source가 없으면 None으로 K0 fast path를 고정한다.
         self.ensure_exact_font_measurement_contexts();
@@ -6398,7 +6431,7 @@ impl DocumentCore {
                 crate::storage::try_clone(&measured.tables, storage)?,
             )?;
             storage.push(&mut self.measured_sections, measured)?;
-            return Ok(());
+            return Ok(false);
         }
 
         // 벡터 크기 동기화
@@ -6828,7 +6861,7 @@ impl DocumentCore {
                         // the new measurements without rebuilding earlier page trees.
                         state.active = Some((engine, cursor));
                         self.measured_sections[idx] = measured;
-                        return Ok(());
+                        return Ok(false);
                     }
                     if section_done {
                         engine.finish_section_layout(cursor, &input, endnote_deferral, storage)?
@@ -7290,8 +7323,8 @@ impl DocumentCore {
         }
 
         // 편집으로 높이가 바뀐 글자처럼 취급 표의 저장 줄을 맞췄으면 그 줄로 다시 나눈다.
-        // 다시 나눌 때는 측정 높이가 그대로라 한 번만 반복한다.
-        if self.sync_tac_host_rows(&tac_host_rows) {
+        // 표 높이는 다시 재도 그대로라 한 번이면 되고, 옛 쪽 원점은 남지 않을 때까지 되풀이한다.
+        if self.sync_tac_host_rows(&tac_host_rows) || self.join_displaced_page_origins(opened) {
             if let Some((state, _)) = viewport.as_mut() {
                 let first = tac_host_rows.iter().map(|c| c.0).min().unwrap_or(0);
                 state.section = state.section.min(first);
@@ -7305,10 +7338,10 @@ impl DocumentCore {
                 self.dirty_sections[state.section..].fill(true);
                 self.measured_sections.truncate(state.section);
             } else {
-                return self.paginate_pass_with_storage(force_breaks, storage);
+                return Ok(true);
             }
         }
-        Ok(())
+        Ok(false)
     }
 
     /// 글로벌 페이지 번호로 해당 페이지와 문단/구성 목록을 찾는다.

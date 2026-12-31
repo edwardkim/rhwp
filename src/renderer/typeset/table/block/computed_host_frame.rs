@@ -64,7 +64,15 @@ pub(super) fn resolve(
     if stored_lines_above && table_end > flow_bottom + 0.5 {
         return None;
     }
-    let flow = if inline_line_host {
+    // 첫 줄 들여쓰기가 있는 빈 줄은 표 옆에 서지 못하고 표 아래로 내려간다. 표 뒤 간격에 이미 든 그 줄의 끝에서
+    // 문단이 닫히므로, 다음 문단은 글 뒤에 이어질 때처럼 자기 위 간격을 둔다.
+    let line_below_table = empty_host
+        && ft.host_spacing.host_line_tail > 0.0
+        && styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| style.indent > 0.0);
+    let flow = if inline_line_host || line_below_table {
         ParagraphFloatFlow::EmptyHost
     } else {
         ParagraphFloatFlow::ComputedEmptyHost {

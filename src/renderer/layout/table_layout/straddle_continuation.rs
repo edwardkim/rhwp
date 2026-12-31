@@ -72,6 +72,63 @@ impl LayoutEngine {
                 .any(|para| !para.text.trim().is_empty())
     }
 
+    /// 쪽 끝에 남은 띠가 바로 앞 행에서 시작한 병합 칸들의 안 여백보다 좁으면 그 행들은
+    /// 아직 열리지 않은 것이다. 한/글은 병합 칸이 시작한 행부터 다음 쪽에 통째로 놓는다
+    /// (문서 이슈 #347 46·47쪽 행 384~386: 남은 띠 1.8px, 안 여백 3.68px).
+    pub(crate) fn unopened_spanning_rows_start(
+        &self,
+        table: &crate::model::table::Table,
+        rows: (usize, usize),
+        row_heights: &[f64],
+        rest: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<usize> {
+        let (cursor_row, row) = rows;
+        let mut first = None;
+        let mut room = rest;
+        for candidate in (cursor_row + 1..row).rev() {
+            room += *row_heights.get(candidate)?;
+            let mut opens = false;
+            let mut fits = false;
+            for cell in table
+                .cells
+                .iter()
+                .filter(|cell| usize::from(cell.row) == candidate)
+            {
+                let (_, _, top, bottom) =
+                    self.resolve_stored_nested_cell_padding(cell, table, styles);
+                opens = true;
+                fits |= candidate + usize::from(cell.row_span) <= row || room >= top + bottom;
+            }
+            if !opens || fits {
+                break;
+            }
+            first = Some(candidate);
+        }
+        first
+    }
+
+    /// 앞 쪽에서 글을 다 쓴 병합 칸이 병합 칸만 시작하는 행에서 끝나면, 이어진 조각도 칸의
+    /// 위아래 안 여백은 갖는다(문서 이슈 #347 47쪽 행 384: 선언 잔여 1HU, 안 여백 282HU).
+    fn exhausted_span_padding_floor(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        row: usize,
+        styles: &ResolvedStyleSet,
+    ) -> f64 {
+        let mut owners = table
+            .cells
+            .iter()
+            .filter(|cell| usize::from(cell.row) == row)
+            .peekable();
+        if owners.peek().is_none() || owners.any(|owner| owner.row_span == 1) {
+            return 0.0;
+        }
+        let (_, _, top, bottom) = self.resolve_stored_nested_cell_padding(cell, table, styles);
+        top + bottom
+    }
+
     /// 시작 경계를 걸친 셀의 마지막 행을 온전히 배치할 때 필요한 조각 높이.
     /// 끝 컷이 있으면 남은 유닛 전부를 받지 않으므로 그 셀의 증분 예약은 제외한다.
     #[allow(clippy::too_many_arguments)]
@@ -191,6 +248,11 @@ impl LayoutEngine {
                     let whole = self.cell_cut_visible_height(cell, table, styles, 0, unit_count);
                     (declared.max(whole) - before).max(0.0)
                 });
+                let physical = if content == 0.0 && row == start_row && start_cut.is_empty() {
+                    physical.max(self.exhausted_span_padding_floor(table, cell, row, styles))
+                } else {
+                    physical
+                };
                 super::unit_diagnostics::trace_continuation_demand(
                     cell,
                     (content, physical),

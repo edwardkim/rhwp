@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import { t as uiText } from '../i18n/index.ts';
 /** Studio 편집 오류 계약. 문자열·번들 위치로 복구 여부를 추측하지 않는다. */
 export const COMMAND_ERROR_CAPABILITY = 'command-error-v1' as const;
@@ -117,7 +118,7 @@ export class CommandErrorBoundary {
       Object.freeze(checks);
       Object.freeze(payload);
       // 실패한 observer가 보고 Promise를 reject시켜 두 번째 unhandled rejection을 만들지 않는다.
-      try { this.options.publish(payload); } catch (error) { console.error('[command-error] notification failed', error); }
+      try { this.options.publish(payload); } catch (error) { log.error('[command-error] notification failed', error); }
       return payload;
     });
     this.lastError = new StudioCommandError(cause, report);

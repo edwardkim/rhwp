@@ -486,7 +486,7 @@ test('같은 family/style 분할 프로그램은 단일 선택을 강제하지 �
   } finally { await setHostFontProvider(null); }
 });
 
-test('옛 수식 숫자만 설치된 HyhwpEQ로 준비하고 원본 우선순위와 전용 문자를 보존한다', async () => {
+test('옛 수식의 숫자·대괄호·등호만 설치된 HyhwpEQ로 준비하고 원본 우선순위와 전용 문자를 보존한다', async () => {
   const f = fixture();
   const legacy = 'RHWP Hancom Legacy Equation';
   const bounds = { x: 0, y: 0, width: 200, height: 100 };
@@ -507,7 +507,11 @@ test('옛 수식 숫자만 설치된 HyhwpEQ로 준비하고 원본 우선순위
     await setHostFontProvider(f.provider);
     assert.deepEqual(resolveDocumentCanvasKitFontUsage([legacy], usage), ['HyhwpEQ']);
     assert.deepEqual(collectHostFontRequests(digits).map(r => r.family), ['HyhwpEQ']);
-    for (const other of ['-', '\ue007', 'A']) {
+    for (const glyphs of ['[', ']', '=', '100', '[100]=']) {
+      assert.deepEqual(resolveDocumentCanvasKitFontFamilies([legacy], [tree(glyphs)]), ['HyhwpEQ']);
+      assert.deepEqual(collectHostFontRequests(tree(glyphs)).map(r => r.family), ['HyhwpEQ']);
+    }
+    for (const other of ['-', '\ue007', 'A', '[1-2]', '=A', '']) {
       assert.deepEqual(resolveDocumentCanvasKitFontFamilies([legacy], [tree(other)]), [legacy]);
       assert.deepEqual(new Set(resolveDocumentCanvasKitFontFamilies([legacy], [digits, tree(other)])),
         new Set(['HyhwpEQ', legacy]));
@@ -516,5 +520,6 @@ test('옛 수식 숫자만 설치된 HyhwpEQ로 준비하고 원본 우선순위
     f.replace({ ...f.snapshot(), faces: [face(legacy), face('HyhwpEQ')] });
     await setHostFontProvider(f.provider);
     assert.deepEqual(resolveDocumentCanvasKitFontUsage([legacy], usage), [legacy]);
+    assert.deepEqual(resolveDocumentCanvasKitFontFamilies([legacy], [tree('[100]=')]), [legacy]);
   } finally { await setHostFontProvider(null); }
 });

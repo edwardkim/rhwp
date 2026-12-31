@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { formatDiffTitle, formatDiffInlineSummary } from '@/compare/diff-display-label';
 /**
  * 원본 오픈소스 대비 이력관리 UI 확장 (상세)
@@ -272,7 +273,7 @@ export class HistoryDialog {
         }
         session = await compareDocuments(payload.bytes, leftName, cur, rightName, HISTORY_COMPARE_OPTS);
       }
-      console.log('[rhwp:history] 최종 Diff 배열', session.diffItems);
+      log.info('[rhwp:history] 최종 Diff 배열', session.diffItems);
       this.compareSessionStore.set(session);
       const modeKey = session.textCompareStrategyUsed === 'identity' ? 'dialog.history.onCompareWithCurrent.text.x9cae02' : 'dialog.history.onCompareWithCurrent.text.x09d3e7';
       bindLocaleText(this.resultMetaEl, () => t('dialog.history.resultMetaEl.text.x13744b', { p1: session.diffItems.length, p2: t(modeKey), p3: leftName, p4: rightName }));

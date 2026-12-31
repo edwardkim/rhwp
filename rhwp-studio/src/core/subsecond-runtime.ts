@@ -5,6 +5,7 @@
  * 코드가 바뀌었나, 그러면 파생본을 다시 만들어도 되나"이지 "Subsecond 가 뭘 했나"가 아니다.
  * 벤더를 아는 곳은 아래 구현이 부르는 wasm export 이름 세 개뿐이다.
  */
+import { log } from './log.ts';
 export interface RenderCodeReload {
   /** 이 wasm 이 렌더 코드 교체를 지원하는 빌드인가. */
   isAvailable(): boolean;
@@ -155,7 +156,7 @@ export class SubsecondPatchAccumulation {
   private readonly measureHeapBytes: () => number | null;
 
   constructor(options: SubsecondPatchAccumulationOptions = {}) {
-    this.warn = options.warn ?? (message => console.warn(message));
+    this.warn = options.warn ?? (message => log.warn(message));
     this.warnEveryPatches = Math.max(1, options.warnEveryPatches ?? PATCH_WARNING_INTERVAL);
     this.measureHeapBytes = options.measureHeapBytes ?? (() => null);
   }

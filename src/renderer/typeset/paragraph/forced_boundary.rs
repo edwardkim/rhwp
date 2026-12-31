@@ -38,6 +38,10 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         && st.col_count == 1
         && para.controls.is_empty()
         && st.current_height + fmt.height_for_fit <= available;
+    // 앞줄이 줄어 넘침이 사라진 되감김은 쪽 경계가 아니다. 남은 줄은 예산대로 나눈다.
+    let vanished_reset_line = super::stored_lines::vanished_reset_line(
+        st, para_idx, para, fmt, paragraphs, 0, available, dpi,
+    );
     let anchored_stored_body_reset_line = (!reflowed_text_fits
         && !st.profile.session_edited()
         && stored_frame_valid
@@ -53,6 +57,15 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
                     break_line,
                     current_page_vpos_base.unwrap_or(0),
                     fmt.spacing_before,
+                    dpi,
+                )
+                && !stored_reset_belongs_to_shifted_page_end(
+                    st,
+                    para,
+                    fmt,
+                    break_line,
+                    current_page_vpos_base.unwrap_or(0),
+                    available,
                     dpi,
                 )
         })
@@ -131,7 +144,7 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         // full-fit early return보다 앞의 같은 chain에 넣어야 reset tail을 통째로
         // 배치해 separator와 겹치는 우회가 없다.
         .or(native_hwp5_existing_footnote_boundary.map(|boundary| boundary.break_line))
-        .filter(|_| !reflowed_text_fits);
+        .filter(|line| !reflowed_text_fits && vanished_reset_line != Some(*line));
     if std::env::var("RHWP_DIAG_SPLIT_BUDGET").is_ok() && forced_page_break_line.is_some() {
         // 물리 예산 부족과 저장 경계 강제를 구분한다. 내용·동작은 바꾸지 않는다.
         eprintln!(
@@ -140,10 +153,48 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
             fmt.line_count(), st.vpos_ladder_dirty,
         );
     }
+    let anchored_stored_body_reset_line =
+        anchored_stored_body_reset_line.filter(|line| vanished_reset_line != Some(*line));
     ForcedPageBoundary {
         native_hwp5_existing_footnote_boundary,
         current_page_vpos_base,
         forced_page_break_line,
         anchored_stored_body_reset_line,
     }
+}
+
+/// 문단 안 저장 되감김이 저장할 때의 쪽 끝 기록이고, 지금 흐름은 그 쪽 끝에 닿지 않았는가.
+/// 다음 줄까지 들어가면 쪽 끝이 아니므로 줄 예산으로 다시 가른다(한/글 2020: 국제공동연구
+/// 가이드라인 18쪽 — 표 뒤 글이 저장 때보다 103px 위에 있고, 첫 줄 뒤에서 되감긴 5줄
+/// 문단을 모두 둔다).
+fn stored_reset_belongs_to_shifted_page_end(
+    st: &TypesetState,
+    para: &Paragraph,
+    fmt: &FormattedParagraph,
+    break_line: usize,
+    vpos_base: i32,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    let (true, Some(last), Some(&next)) = (
+        st.flow_shifted_from_stored_pages.get(),
+        para.line_segs.get(break_line - 1),
+        fmt.line_heights.get(break_line),
+    ) else {
+        return false;
+    };
+    let flow_bottom = st.current_height
+        + fmt.spacing_before
+        + (0..break_line)
+            .map(|line| fmt.line_advance(line))
+            .sum::<f64>();
+    crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
+        vpos_base,
+        last.vertical_pos
+            .saturating_add(last.line_height)
+            .saturating_add(last.line_spacing),
+        next,
+        st.layout.body_area.height,
+        dpi,
+    ) && flow_bottom + next <= available
 }

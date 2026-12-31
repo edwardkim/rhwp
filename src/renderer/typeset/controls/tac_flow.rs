@@ -77,6 +77,48 @@ impl<'a> TacFlowQuery<'a> {
                     .all(crate::renderer::para_has_no_stored_line_segs)
     }
 
+    /// 재조판한 단일 표 줄이 현재 쪽 나누기에서 실제로 차지하는 높이.
+    ///
+    /// 저장 줄이 없는 host의 줄 높이는 문서를 열 때의 기본 글꼴로 한 번 정한다. 이후 지정한
+    /// 글꼴 환경에서 칸 글의 줄 수가 줄면 배치는 줄어든 표를 그리므로, 쪽 예산도 같은 표
+    /// 실측과 바깥 여백을 센다. 커진 표는 실측 하한이 따로 센다(docs#369 11쪽).
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::renderer::typeset) fn current_single_tac_line_height(
+        &self,
+        para: &Paragraph,
+        table: &crate::model::table::Table,
+        fmt: &FormattedParagraph,
+        tac_count: usize,
+        measured_cells: &[crate::renderer::height_measurer::MeasuredCell],
+        measured_height: f64,
+        line_height: f64,
+    ) -> f64 {
+        let frame = measured_height
+            + hwpunit_to_px(
+                i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+                self.dpi,
+            );
+        let shrank = crate::renderer::para_has_no_stored_line_segs(para)
+            && measured_height > 0.0
+            && frame + 0.5 < line_height
+            && fmt
+                .line_heights
+                .first()
+                .is_some_and(|current| current + 0.5 < line_height)
+            && self.single_tac_line_has_current_cell_rows(
+                para,
+                table,
+                fmt,
+                tac_count,
+                measured_cells,
+            );
+        if shrank {
+            frame
+        } else {
+            line_height
+        }
+    }
+
     pub(in crate::renderer::typeset) fn tac_table_line_index(
         &self,
         para: &Paragraph,

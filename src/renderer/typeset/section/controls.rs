@@ -1000,27 +1000,45 @@ impl TypesetEngine {
                             // pushdown 가산은 이중 계상. gap 이 그림 높이 미만(파일 vpos
                             // 미반영, Task #409 계열)일 때만 가산. gap 이 개체의 오프셋 + 높이를
                             // 담는지는 배치와 같은 공용 판정을 쓴다.
-                            let already_accounted = match ctrl {
-                                Control::Picture(pic) => {
-                                    crate::renderer::stored_gap_holds_own_topbottom_object(
-                                        paragraphs,
-                                        para_idx,
-                                        &pic.common,
-                                        obj_h,
-                                        self.dpi,
+                            // 편집으로 밀린 문단이 이 쪽을 열었으면 저장 gap 은 앞 쪽에 있던 자리라
+                            // 이 쪽 흐름에는 그림 높이가 들어 있지 않다.
+                            let opens_page = para.stored_flow_shifted
+                                && st
+                                    .current_items
+                                    .first()
+                                    .and_then(crate::renderer::typeset::page_item_para_index)
+                                    == Some(para_idx);
+                            // 그때 글줄은 그림 상자 끝에서 시작하고, 상자는 문단 위 간격을 품는다.
+                            let extra = opens_page
+                                .then(|| {
+                                    crate::renderer::composer::page_opening_table_lead(
+                                        paragraphs, para_idx, styles, self.dpi,
                                     )
-                                }
-                                Control::Shape(s) => {
-                                    crate::renderer::stored_gap_holds_own_topbottom_object(
-                                        paragraphs,
-                                        para_idx,
-                                        s.common(),
-                                        obj_h,
-                                        self.dpi,
-                                    )
-                                }
-                                _ => false,
-                            };
+                                })
+                                .flatten()
+                                .map_or(extra, |lead| hwpunit_to_px(lead, self.dpi));
+                            let already_accounted = !opens_page
+                                && match ctrl {
+                                    Control::Picture(pic) => {
+                                        crate::renderer::stored_gap_holds_own_topbottom_object(
+                                            paragraphs,
+                                            para_idx,
+                                            &pic.common,
+                                            obj_h,
+                                            self.dpi,
+                                        )
+                                    }
+                                    Control::Shape(s) => {
+                                        crate::renderer::stored_gap_holds_own_topbottom_object(
+                                            paragraphs,
+                                            para_idx,
+                                            s.common(),
+                                            obj_h,
+                                            self.dpi,
+                                        )
+                                    }
+                                    _ => false,
+                                };
                             // [#6888] 자기 앵커보다 아래로 떨어진 개체는 뒤따르는
                             // 문단을 밀지 않는다 — 판별은 공용 헬퍼에 둔다(배치와
                             // 같은 답을 써야 `#409` 가 막으려던 desync 가 안 생긴다).

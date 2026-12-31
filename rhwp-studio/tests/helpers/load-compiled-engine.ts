@@ -26,6 +26,7 @@ export function loadCompiledEngine(prefix: string, label: string, modules: strin
       ...modules.map(name => `src/engine/${name}.ts`),
       '--target', 'ES2022',
       '--module', 'commonjs',
+      '--rewriteRelativeImportExtensions',
       '--rootDir', '..',
       '--outDir', runtimeRoot,
       '--listEmittedFiles',

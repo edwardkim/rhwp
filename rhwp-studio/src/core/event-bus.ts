@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 type Handler = (...args: unknown[]) => void;
 
 /**
@@ -47,7 +48,7 @@ export class EventBus {
         handler(...args);
       } catch (error) {
         // 어느 이벤트에서 났는지는 여기서만 알 수 있다. 되풀리는 예외는 그 사실을 잃는다.
-        console.error(`[EventBus] '${event}' 구독자가 던졌다 — 남은 구독자는 계속 배달한다:`, error);
+        log.error(`[EventBus] '${event}' 구독자가 던졌다 — 남은 구독자는 계속 배달한다:`, error);
         firstFailure ??= { error };
       }
     }

@@ -1394,6 +1394,13 @@ impl WebCanvasRenderer {
         rect: &RectangleNode,
         restore_transform: bool,
     ) {
+        if self.print_stroke_adjustment
+            && rect.picture_border
+            && !rect.transform.has_transform()
+            && rectangle_fill::paint_border_band(&self.ctx, *bbox, rect)
+        {
+            return;
+        }
         self.open_shape_transform(&rect.transform, bbox);
         let previous_join = self.ctx.line_join();
         if rect.round_stroke_join {

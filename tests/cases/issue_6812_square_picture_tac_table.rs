@@ -513,9 +513,13 @@ fn issue_6812_clearance_participates_in_page_fit_and_expires_at_page_boundary() 
     table_box_for_control(&second.root, 4, &mut moved);
     assert!(old.is_empty(), "표가 첫 쪽에 중복/넘침 배치되면 안 된다");
     assert_eq!(moved.len(), 1);
+    // 한글 2024는 새 쪽 맨 위에서도 문단의 위 간격을 남긴다. 이 문단의 간격을 0, 4px, 26.7px로
+    // 바꿔 인쇄하면 새 쪽의 표도 그만큼 내려간다. 원본 값은 600(HWP5 단위로 4px)이다.
+    let spacing_before = 600.0 / 2.0 / 75.0;
     assert!(
         (moved[0].y
             - layout.body_area.y
+            - spacing_before
             - match &core.document().sections[0].paragraphs[0].controls[4] {
                 Control::Table(table) => f64::from(table.outer_margin_top) / 75.0,
                 _ => panic!("새 쪽을 소유한 원본 표"),

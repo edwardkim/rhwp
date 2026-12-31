@@ -103,6 +103,11 @@ pub enum Record {
         bounds: RectL,
         points: Vec<(i16, i16)>,
     },
+    /// `EMR_POLYPOLYLINE16` — 서로 잇지 않는 꺾은선 여러 개. 채우지 않는다.
+    PolyPolyline16 {
+        bounds: RectL,
+        polylines: Vec<Vec<(i16, i16)>>,
+    },
     PolyPolygon16 {
         bounds: RectL,
         polygons: Vec<Vec<(i16, i16)>>,

@@ -64,6 +64,32 @@ pub(super) fn closed_inline_object_line(para: &Paragraph) -> bool {
     maximum > 0 && i64::from(line.line_height) == maximum
 }
 
+/// 편집한 문서에서 쪽을 새로 여는 문단의 위 간격. 문단이 옮겨져 저장 위치가 쪽 원점과 어긋나도 줄 원점은
+/// 그 문단의 첫 줄에서 위 간격만큼 위다.
+pub(crate) fn edited_column_top_spacing_before(
+    para: &Paragraph,
+    spacing_before: f64,
+    dpi: f64,
+) -> Option<StoredColumnTopSpacing> {
+    if !spacing_before.is_finite()
+        || spacing_before <= 0.0
+        || !para
+            .controls
+            .iter()
+            .all(crate::renderer::control_is_body_flow_neutral_marker)
+    {
+        return None;
+    }
+    Some(StoredColumnTopSpacing {
+        before: spacing_before,
+        source_origin_hu: para
+            .line_segs
+            .first()?
+            .vertical_pos
+            .checked_sub(crate::renderer::px_to_hwpunit(spacing_before, dpi))?,
+    })
+}
+
 /// Resolve a saved first-line before-space without confusing a continuous
 /// section coordinate with a page coordinate. The caller already reserved
 /// `spacing_before`; a closed source boundary proves that paint must keep it.

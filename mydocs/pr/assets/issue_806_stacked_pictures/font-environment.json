@@ -1,0 +1,63 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 7,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 8,
+   "languageSlot": 2,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 8,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-806",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Courier New": "한컴바탕",
+  "HCI Poppy": "Gulim",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "명조": "NotoSerifKRExtraLight-Bold",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Dotum",
+  "Gulim",
+  "GulimChe",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "휴먼명조"
+ ],
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 8,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ]
+}

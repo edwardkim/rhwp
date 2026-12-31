@@ -1,3 +1,4 @@
+import { log } from '../../core/log.ts';
 import type { CommandDef, CommandServices, EditorContext } from '../types';
 import { TableCellPropsDialog } from '@/ui/table-cell-props-dialog';
 import { TableCreateDialog } from '@/ui/table-create-dialog';
@@ -25,7 +26,6 @@ import { isSameNestedTablePath } from '@/engine/table-bbox-cache';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { CellPathEntry, DocumentPosition } from '@/core/types';
 const inTable = (ctx: EditorContext) => ctx.inTable;
-const inTableOrCellSelection = (ctx: EditorContext) => ctx.inTable || ctx.inCellSelectionMode;
 const hasMultiCellSelection = (ctx: EditorContext) => ctx.hasMultiCellSelection;
 
 type CellRange = { startRow: number; startCol: number; endRow: number; endCol: number };
@@ -41,7 +41,7 @@ function safeTableOp(fn: () => void, label: string): boolean {
     fn();
     return true;
   } catch (error) {
-    console.error(`[table] ${label} 실패:`, error);
+    log.error(`[table] ${label} 실패:`, error);
     return false;
   }
 }
@@ -130,16 +130,6 @@ function isCellInRange(cell: { row: number; col: number }, range: CellRange): bo
     cell.col >= range.startCol && cell.col <= range.endCol;
 }
 
-function stub(id: string, label: string, icon?: string, shortcut?: string): CommandDef {
-  return {
-    id,
-    label,
-    icon,
-    shortcutLabel: shortcut,
-    canExecute: inTable,
-    execute() { /* TODO: 후속 타스크에서 구현 */ },
-  };
-}
 
 function blockCalcCommand(
   id: string,
@@ -214,7 +204,7 @@ function blockCalcCommand(
           },
         }), '블록 계산');
       } catch (err) {
-        console.warn(`[${id}] 블록 계산 실패:`, err);
+        log.warn(`[${id}] 블록 계산 실패:`, err);
       }
     },
   };
@@ -922,7 +912,7 @@ export const tableCommands: CommandDef[] = [
         // 항목이 남으므로 확정 실패는 executeOperation 전에 걸러낸다.
         const info = cellInfoForPosition(services.wasm, pos);
         if (info.row === 0) {
-          console.warn('[table:split] 첫 번째 줄에서는 표 나누기를 할 수 없습니다.');
+          log.warn('[table:split] 첫 번째 줄에서는 표 나누기를 할 수 없습니다.');
           return;
         }
         ih.executeOperation({
@@ -1177,7 +1167,7 @@ export const tableCommands: CommandDef[] = [
           },
         });
       } catch (err) {
-        console.warn('[table:thousand-sep] 구분 쉼표 변환 실패:', err);
+        log.warn('[table:thousand-sep] 구분 쉼표 변환 실패:', err);
       }
     },
   },
@@ -1223,7 +1213,7 @@ export const tableCommands: CommandDef[] = [
           },
         });
       } catch (err) {
-        console.warn('[table:decimal-add] 자릿점 넣기 실패:', err);
+        log.warn('[table:decimal-add] 자릿점 넣기 실패:', err);
       }
     },
   },
@@ -1269,7 +1259,7 @@ export const tableCommands: CommandDef[] = [
           },
         });
       } catch (err) {
-        console.warn('[table:decimal-remove] 자릿점 빼기 실패:', err);
+        log.warn('[table:decimal-remove] 자릿점 빼기 실패:', err);
       }
     },
   },

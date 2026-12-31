@@ -1,0 +1,42 @@
+{
+ "id": "hwp2020-print-369",
+ "preserveSourceMetrics": true,
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Gulim"
+   ],
+   "fontId": 10,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "휴먼명조": "휴먼명조",
+  "휴먼고딕": "휴먼고딕",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "한컴바탕": "Haansoft Batang"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ],
+ "documentSubstitutions": [
+  {
+   "fontId": 12,
+   "languageSlot": 1,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-05a38ff214ee932c6147a4e697b494040fd68ce654795f10f723c01d7bb8ee12",
+   "source": "한양신명조",
+   "target": "Gulim",
+   "query": "Gulim"
+  }
+ ]
+}

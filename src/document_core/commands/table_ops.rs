@@ -541,6 +541,9 @@ impl DocumentCore {
             .then(|| SectionReflowStart {
                 stored_end: paragraph_flow_end(parent),
                 retained_origin: Some(line.vertical_pos),
+                edited: true,
+                successor_lead: None,
+                previous_shape: None,
             })
         });
         // [#9803] 줄 넣기와 같게, 지운 줄의 내용 높이만큼만 표 높이를 줄인다.
@@ -675,6 +678,7 @@ impl DocumentCore {
         let (between_para, back_para) =
             table_split_paragraphs(host_para_shape_id, host_char_shape_id, back_table);
 
+        let successor_lead = self.successor_object_lead(section_idx, parent_para_idx + 1);
         let paragraphs = &mut self.document.sections[section_idx].paragraphs;
         paragraphs.insert(parent_para_idx + 1, between_para);
         paragraphs.insert(parent_para_idx + 2, back_para);
@@ -692,11 +696,11 @@ impl DocumentCore {
             self.reflow_paragraph(section_idx, i);
         }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             parent_para_idx,
             Some(parent_para_idx + 1..fresh_end),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,

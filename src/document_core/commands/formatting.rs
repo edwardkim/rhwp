@@ -1861,11 +1861,11 @@ impl DocumentCore {
         {
             let styles = self.resolve_render_styles();
             let hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_after_shape_change(
                 &mut self.document.sections[sec_idx].paragraphs,
                 para_idx,
-                None,
                 stored_end_for_reset,
+                base_id,
                 &styles,
                 self.dpi,
                 hwp3_layout,
@@ -1946,11 +1946,11 @@ impl DocumentCore {
         self.fit_cell_grid(sec_idx, para_idx, &styles);
         // 되돌린 문단 간격도 이 문단과 뒤 문단의 저장 세로 위치에 반영한다.
         let hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_after_shape_change(
             &mut self.document.sections[sec_idx].paragraphs,
             para_idx,
-            None,
             stored_end_for_reset,
+            old_id,
             &styles,
             self.dpi,
             hwp3_layout,
@@ -2337,8 +2337,14 @@ impl DocumentCore {
         base_psid
     }
 
-    /// 본문 문단의 LineSeg를 현재 CharShape/ParaShape 기준으로 다시 계산한다.
-    pub(crate) fn reflow_body_paragraph(&mut self, sec_idx: usize, para_idx: usize) {
+    /// 본문 문단의 LineSeg를 현재 CharShape/ParaShape 기준으로 다시 계산한다. `previous_shape`는 이 편집
+    /// 전의 문단 모양이다.
+    pub(crate) fn reflow_body_paragraph(
+        &mut self,
+        sec_idx: usize,
+        para_idx: usize,
+        previous_shape: u16,
+    ) {
         let para_shape_id = match self
             .document
             .sections
@@ -2394,11 +2400,11 @@ impl DocumentCore {
         }
         self.fit_cell_grid(sec_idx, para_idx, &styles);
         let hwp3 = self.document.layout_profile().hwp3_layout();
-        recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_after_shape_change(
             &mut self.document.sections[sec_idx].paragraphs,
             para_idx,
-            None,
             stored_end,
+            previous_shape,
             &styles,
             self.dpi,
             hwp3,
@@ -2513,7 +2519,7 @@ impl DocumentCore {
                 para.text.chars().count()
             };
 
-            self.reflow_body_paragraph(sec_idx, para_idx);
+            self.reflow_body_paragraph(sec_idx, para_idx, current_psid);
             self.document.sections[sec_idx].raw_stream = None;
             self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
             self.event_log.push(DocumentEvent::CharFormatChanged {
@@ -2552,7 +2558,7 @@ impl DocumentCore {
             para.set_single_char_shape(new_char_shape_id);
         }
 
-        self.reflow_body_paragraph(sec_idx, para_idx);
+        self.reflow_body_paragraph(sec_idx, para_idx, current_psid);
         self.document.sections[sec_idx].raw_stream = None;
         self.rebuild_paragraph_flow_deferred_in_batch(sec_idx, para_idx);
         self.event_log.push(DocumentEvent::ParaFormatChanged {

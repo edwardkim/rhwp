@@ -27,6 +27,8 @@ hwpx/issue2019_floating_form_74312.hwpx	1
 hwpx/opengov/36385226_결재문서본문_제2처리장 슬러지인발용 에어리프트 브로워 2호기 소모품 교체 보고.hwpx	1
 hwpx/opengov/36392900_결재문서본문_일일굴착복구공사현황보고.hwpx	8
 issue-986-receipt.hwp	2
+# #11191: 1쪽 표는 원본 선언 너비가 용지 오른쪽을 넘고 한글 2020 인쇄본도 같다. 수정 전후 같은 1건이며 1쪽은 Native 100.00%, fresh WASM 99.98%다. 근거: mydocs/pr/assets/issue_11188.
+issue11188/moved-log-line-chart.hwp	1
 issue1858_paper_anchor_float_stack.hwpx	2
 issue1891_external_bindata_link.hwpx	7
 issue2217/20200830.hwp	1

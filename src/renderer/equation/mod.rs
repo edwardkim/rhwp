@@ -179,6 +179,28 @@ fn declared_flow_metrics(equation: &crate::model::control::Equation) -> (u32, u3
     )
 }
 
+/// 다줄 수식의 저장 프레임은 줄마다 다른 자연 폭의 합성 결과가 아니다. 한글 2020 은 저장
+/// 폭·높이·기준선으로 글줄을 놓고, 저장 폭을 넘는 줄은 상자 밖으로 그대로 그린다
+/// (문서 #644 15쪽: 저장 363.7×107.1px, 가장 긴 줄은 376px).
+fn retains_multiline_declared_frame(equation: &crate::model::control::Equation) -> bool {
+    if equation.common.size_protect
+        || equation.common.width == 0
+        || equation.common.height <= equation.font_size
+        || !(1..=100).contains(&equation.baseline)
+        || !equation.uses_hyhwpeq_font() && !equation.uses_implicit_legacy_font()
+        || !equation.script.contains('#')
+        || !equation
+            .script
+            .chars()
+            .any(|ch| matches!(ch, '\u{AC00}'..='\u{D7A3}'))
+    {
+        return false;
+    }
+    // 배치 결과에서는 줄바꿈이 정렬 행으로 바뀌므로 구문에서 확인한다.
+    matches!(document_script::parse(equation).ungrouped(), ast::EqNode::Row(items)
+        if items.iter().any(|item| matches!(item, ast::EqNode::Newline)))
+}
+
 fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32, u32, i32) {
     if !equation.common.size_protect && equation.uses_implicit_legacy_font() {
         let ast = document_script::parse(equation);
@@ -197,6 +219,9 @@ fn compute_flow_metrics_hwp(equation: &crate::model::control::Equation) -> (u32,
     if declared_frame::retains_unpositioned_host_frame(equation)
         || equation.retains_legacy_source_frame()
     {
+        return declared_flow_metrics(equation);
+    }
+    if retains_multiline_declared_frame(equation) {
         return declared_flow_metrics(equation);
     }
     if let Some(intrinsic) = layout::EqLayout::legacy_flow_layout(equation, super::DEFAULT_DPI) {
@@ -563,6 +588,10 @@ pub(crate) fn layout_for_paint(
         legacy_coordinate_plane::project_implicit_rows(
             &mut result,
             super::hwpunit_to_px(equation.common.width as i32, dpi),
+        );
+        legacy_coordinate_plane::project_implicit_fraction_heights(
+            &mut result,
+            super::hwpunit_to_px(equation.common.height as i32, dpi),
         );
         return result;
     }

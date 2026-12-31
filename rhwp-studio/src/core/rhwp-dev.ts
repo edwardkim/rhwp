@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import type { WasmBridge } from './wasm-bridge';
 import type { SearchHit, DocumentPosition } from './types';
 
@@ -22,7 +23,13 @@ function containerKey(run: TextRunInfo): string {
 }
 
 
+let rhwpDevInstalled = false;
+
 export function initRhwpDev(wasm: WasmBridge): void {
+  // main.ts가 부트 전역 노출과 wasm.initialize() 뒤 두 곳에서 호출한다 —
+  // 두 번째 호출은 최신 wasm 참조로 도구를 재설치하되 로드 배너는 한 번만 낸다.
+  const alreadyInstalled = rhwpDevInstalled;
+  rhwpDevInstalled = true;
   const dev = {
     showAllIds(pageNum?: number): void {
       const totalPages = wasm.pageCount;
@@ -65,17 +72,17 @@ export function initRhwpDev(wasm: WasmBridge): void {
         return true;
       });
 
-      console.table(unique);
-      console.log(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
+      log.printTable(unique);
+      log.print(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
     },
 
     search(text: string, includeCells: boolean = false): SearchHit[] {
       const results = wasm.searchAllText(text, false, includeCells);
       if (results.length === 0) {
-        console.warn(`[rhwpDev] search("${text}"): not found`);
+        log.warn(`[rhwpDev] search("${text}"): not found`);
       } else {
-        console.log(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
-        console.table(results);
+        log.print(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
+        log.printTable(results);
       }
       return results;
     },
@@ -102,7 +109,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
         }
       }
       if (nearest) {
-        console.log(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
+        log.print(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
       }
       return nearest;
     },
@@ -111,7 +118,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const select = options?.select ?? true;
       const ih = (window as any).__inputHandler;
       if (!ih || !ih.cursor) {
-        console.warn('[rhwpDev] inputHandler 미초기화 — 문서 로드 후 호출하세요. rhwpDev.help() 영역 영역 사용 예시 점검.');
+        log.warn('[rhwpDev] inputHandler 미초기화 — 문서 로드 후 호출하세요. 사용 예시는 rhwpDev.help()로 확인.');
         return false;
       }
 
@@ -144,7 +151,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const containerLabel = hit.cellContext
         ? `cell[p${hit.cellContext.parentPara},c${hit.cellContext.ctrlIdx},i${hit.cellContext.cellIdx},cp${hit.cellContext.cellPara}]`
         : 'body';
-      console.log(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
+      log.print(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
       return true;
     },
 
@@ -153,26 +160,26 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const titleStyle = 'color:#2563eb;font-weight:bold;font-size:1.1em';
       const reset = 'color:inherit';
 
-      console.log(title +
+      log.print(title +
 `
 %c개요%c
-DEV 모드 (vite dev server) 영역 영역 자동 로드되는 디버깅 헬퍼.
-브라우저 콘솔 영역 영역 \`rhwpDev.<메서드>()\` 영역 영역 호출.
+DEV 모드(vite dev server)에서 자동 로드되는 디버깅 헬퍼.
+브라우저 콘솔에서 \`rhwpDev.<메서드>()\`로 호출.
 
 %c메서드%c
 
   rhwpDev.search(text, includeCells?)
-    문서 영역 영역 모든 매치 일괄 검색. 반환: SearchHit[]
+    문서 전체에서 모든 매치 일괄 검색. 반환: SearchHit[]
     - text: 검색 문자열
     - includeCells: 표 셀/글상자 포함 여부 (기본 false)
 
   rhwpDev.goto(hit, options?)
-    SearchHit 영역 영역 캐럿 이동 + 화면 스크롤. 반환: boolean
+    SearchHit 위치로 캐럿 이동 + 화면 스크롤. 반환: boolean
     - hit: rhwpDev.search() 결과 항목
     - options.select: length 만큼 선택 (기본 true), false 시 캐럿만 이동
 
   rhwpDev.showAllIds(pageNum?)
-    페이지 영역 영역 모든 문단 ID 영역 영역 console.table 표시
+    페이지 범위의 모든 문단 ID를 console.table로 표시
     - pageNum 생략 시 전체 페이지
 
   rhwpDev.findNearest(targetId, pageNum?)
@@ -187,7 +194,7 @@ DEV 모드 (vite dev server) 영역 영역 자동 로드되는 디버깅 헬퍼.
   const hits = rhwpDev.search("사업계획");
   // → 9 match(es), console.table 자동 표시
 
-  %c// 2) 3번째 매치 영역 영역 이동 + 선택%c
+  %c// 2) 3번째 매치로 이동 + 선택%c
   rhwpDev.goto(hits[2]);
   //   인덱스 0=첫 매치, 1=두번째, 2=세번째...
 
@@ -196,9 +203,9 @@ DEV 모드 (vite dev server) 영역 영역 자동 로드되는 디버깅 헬퍼.
 
   %c// 4) 표 셀 포함 검색%c
   const cellHits = rhwpDev.search("text", true);
-  // SearchHit.cellContext 영역 영역 표 셀 매치 식별
+  // SearchHit.cellContext로 표 셀 매치 식별
 
-  %c// 5) 셀 매치 영역 영역 이동%c
+  %c// 5) 셀 매치로 이동%c
   const cellHit = cellHits.find(h => h.cellContext);
   if (cellHit) rhwpDev.goto(cellHit);
 
@@ -221,8 +228,8 @@ DEV 모드 (vite dev server) 영역 영역 자동 로드되는 디버깅 헬퍼.
   }
 
 %c주의%c
-- rhwpDev.goto() 영역 영역 inputHandler 초기화 후 (문서 로드 후) 영역 영역만 동작
-- DEV 모드 (vite dev server) 영역 영역만 등록 — 프로덕션 빌드 영역 영역 부재`,
+- rhwpDev.goto()는 inputHandler 초기화 후(문서 로드 후)에만 동작
+- DEV 모드(vite dev server)에서만 등록 — 프로덕션 빌드에는 없음`,
         titleStyle, reset,
         'color:#059669;font-weight:bold', reset,    // 개요
         'color:#059669;font-weight:bold', reset,    // 메서드
@@ -240,8 +247,9 @@ DEV 모드 (vite dev server) 영역 영역 자동 로드되는 디버깅 헬퍼.
   };
 
   (window as any).rhwpDev = dev;
-  console.log(
-    '%c[rhwpDev]%c 개발자 도구 로드 — %crhwpDev.help()%c 영역 영역 사용 방법 점검',
+  if (alreadyInstalled) return;
+  log.info(
+    '%c[rhwpDev]%c 개발자 도구 로드 — 사용 방법은 %crhwpDev.help()%c 참고',
     'color:#2563eb;font-weight:bold',
     'color:inherit',
     'color:#059669;font-weight:bold;background:#f0fdf4;padding:1px 4px',

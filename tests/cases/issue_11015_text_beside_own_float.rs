@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형. 자리차지 표가 든 문단에 글자를 넣어도 그 문단과 다음 문단이 열었을 때의 자리에 있는지 본다.
-//! 주석 갱신 2026-12-28T00:00:00+09:00. 새 파일.
+//! 주석 갱신 2026-12-31T06:00:00+09:00. 넘어간 표 아래의 글 자리를 한글 인쇄 값으로 고정했다.
 //! 기대값은 한글이 저장한 줄 위치다. 글자 하나로 줄 수가 바뀌지 않으면 다음 문단은 움직이지 않아야 한다.
 //! 견본은 저장소에 있는 `samples/docs1273/3121597.hwpx`(표가 글줄 아래)와
 //! `samples/issue8156/titled-host-hancom2020-saved.hwp`(글줄이 표 아래)다.
@@ -94,7 +94,12 @@ fn a_float_pushed_to_the_next_page_keeps_its_text_on_the_saved_page() {
         .unwrap();
     let edited = positions(&doc, 14);
     assert_eq!((opened[0].0, opened[0].1), (14, 0), "{opened:?}");
-    assert_eq!((edited[0].0, edited[0].1), (14, 0), "{edited:?}");
+    // 한/글 2024 인쇄: 넘어간 표 아래에 빈 줄을 하나 두고 다음 글줄이 온다.
+    assert_eq!(
+        edited,
+        [(14, 0, 1040), (16, 1, 367), (18, 1, 712), (20, 1, 1029)],
+        "편집 화면"
+    );
     for (form, bytes) in [
         ("HWP", doc.export_hwp_native().unwrap()),
         ("HWPX", doc.export_hwpx_native().unwrap()),

@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import { CanvasSupplementalMetricProvider } from './supplemental-text-metrics.ts';
 import type { SupplementalMetricGeneration, SupplementalMetricRequest } from './supplemental-text-metrics.ts';
 
@@ -67,7 +68,7 @@ export class CanvasMetricSession {
       if (stale()) return false;
       this.lastError = String(error);
       const changed = doc.selectCanvasMetrics(false);
-      console.warn('[Canvas metrics] portable fallback:', error);
+      log.warn('[Canvas metrics] portable fallback:', error);
       return changed;
     }
   }

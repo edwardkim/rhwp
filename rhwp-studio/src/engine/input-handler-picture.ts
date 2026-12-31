@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 /** input-handler picture/shape methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -79,7 +80,7 @@ function syncOleObjectCaret(this: any, ref: PictureObjectRef, zoom: number): voi
     if (rect) this.caret.show(rect, zoom);
     scheduleOleSelectionLayerStabilize.call(this, ref);
   } catch (err) {
-    console.warn('[InputHandler] OLE 캐럿 표시 실패:', err);
+    log.warn('[InputHandler] OLE 캐럿 표시 실패:', err);
   }
 }
 
@@ -198,7 +199,7 @@ export function promptAssignPictureImage(this: any, ref: PictureObjectRef): void
       this.textarea.focus();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn('[promptAssignPictureImage] 그림 지정 실패:', err);
+      log.warn('[promptAssignPictureImage] 그림 지정 실패:', err);
       showToast({
         message: t('message.assignPictureFailed', { detail: msg }),
         durationMs: 6000,
@@ -484,7 +485,7 @@ export function renderPictureObjectSelection(this: any): void {
     }
     clearPictureSelectionRender.call(this);
   } catch (e) {
-    console.warn('[InputHandler] renderPictureObjectSelection 실패:', e);
+    log.warn('[InputHandler] renderPictureObjectSelection 실패:', e);
     clearPictureSelectionRender.call(this);
   }
 }
@@ -648,7 +649,7 @@ export function resizeSelectedPicture(this: any, key: ArrowKey): void {
     this.eventBus.emit('document-changed');
     this.renderPictureObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 개체 크기 조절 실패:', err);
+    log.warn('[InputHandler] 개체 크기 조절 실패:', err);
   }
 }
 
@@ -832,7 +833,7 @@ export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
       this.wasm, state.multiRefs ?? [state.ref],
     );
   } catch (error) {
-    console.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
+    log.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
     this.cleanupPictureResizeDrag();
     return;
   }
@@ -916,7 +917,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       this.wasm, state.multiRefs ?? [state.ref],
     );
   } catch (error) {
-    console.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
+    log.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
     this.cleanupPictureResizeDrag();
     return;
   }
@@ -938,7 +939,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       }
       this.eventBus.emit('document-changed');
     } catch (err) {
-      console.warn('[InputHandler] 다중 개체 리사이즈 실패:', err);
+      log.warn('[InputHandler] 다중 개체 리사이즈 실패:', err);
     }
     this.cleanupPictureResizeDrag();
     this.renderPictureObjectSelection();
@@ -994,7 +995,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       this.eventBus.emit('document-changed');
     }
   } catch (err) {
-    console.warn('[InputHandler] 개체 리사이즈 실패:', err);
+    log.warn('[InputHandler] 개체 리사이즈 실패:', err);
   }
   this.cleanupPictureResizeDrag();
   this.renderPictureObjectSelection();
@@ -1043,7 +1044,7 @@ export function cleanupPictureResizeDrag(this: any): void {
   if (journal) {
     this.pictureResizeState.resizeTransformJournal = null;
     try { journal.cancel(this.wasm); }
-    catch (error) { console.warn('[InputHandler] 그림 리사이즈 취소 복원 실패:', error); }
+    catch (error) { log.warn('[InputHandler] 그림 리사이즈 취소 복원 실패:', error); }
   }
   this.isPictureResizeDragging = false;
   this.pictureResizeState = null;
@@ -1183,7 +1184,7 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
       return this.cursor.getPosition();
     }});
   } catch (err) {
-    console.warn('[InputHandler] 다른 쪽으로 그림 옮겨 붙이기 실패:', err);
+    log.warn('[InputHandler] 다른 쪽으로 그림 옮겨 붙이기 실패:', err);
     return false;
   }
   if (!completed) return false;
@@ -1234,7 +1235,7 @@ export function updatePictureRotateDrag(this: any, e: MouseEvent): void {
     this.eventBus.emit('document-changed');
     // 드래그 중에는 핸들 고정 — renderPictureObjectSelection 호출 안 함
   } catch (err) {
-    console.warn('[InputHandler] 개체 회전 드래그 실패:', err);
+    log.warn('[InputHandler] 개체 회전 드래그 실패:', err);
   }
 }
 
@@ -1260,7 +1261,7 @@ export function finishPictureRotateDrag(this: any, _e: MouseEvent): void {
         });
       }
     } catch (err) {
-      console.warn('[InputHandler] 개체 회전 기록 실패:', err);
+      log.warn('[InputHandler] 개체 회전 기록 실패:', err);
     }
   }
   this.isPictureRotateDragging = false;

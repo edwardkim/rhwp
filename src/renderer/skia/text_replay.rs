@@ -601,6 +601,20 @@ impl SkiaTextReplay<'_> {
                                     outline.add_polygon(&points, true);
                                     canvas.draw_path(&outline.detach(), &text_paint);
                                 }
+                                crate::renderer::implicit_symbol::InkShape::ShadowedFrame => {
+                                    let (outer, hole) =
+                                        crate::renderer::implicit_symbol::shadowed_frame_vertices(
+                                            cx, cy, rx, ry,
+                                        );
+                                    let point = |(x, y): (f64, f64)| {
+                                        skia_safe::Point::new(x as f32, y as f32)
+                                    };
+                                    let mut outline = skia_safe::PathBuilder::new();
+                                    outline.add_polygon(&outer.map(point), true);
+                                    outline.add_polygon(&hole.map(point), true);
+                                    outline.set_fill_type(skia_safe::PathFillType::EvenOdd);
+                                    canvas.draw_path(&outline.detach(), &text_paint);
+                                }
                                 crate::renderer::implicit_symbol::InkShape::Ring { inner }
                                 | crate::renderer::implicit_symbol::InkShape::Frame {
                                     inner, ..

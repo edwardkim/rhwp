@@ -1207,6 +1207,7 @@ impl DocumentCore {
         }
 
         // 다중 문단 또는 컨트롤 포함 붙여넣기
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         // 1. 현재 문단을 캐럿 위치에서 분할
         let right_half =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -1237,11 +1238,11 @@ impl DocumentCore {
         // 원본 좌표/placeholder 를 방치하면 이후 편집의 vpos 재계산이 이를 저장
         // 단/쪽 리셋으로 오인해 영구 고착시킨다 — 신규 구간은 리셋 보존에서 제외.
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(para_idx + 1..last_para_idx + 1),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -1651,6 +1652,7 @@ impl DocumentCore {
             (pd.width as i32 - pd.margin_left as i32 - pd.margin_right as i32).max(7200) as u32;
 
         // 삽입 위치 결정 (create_shape_control_native 패턴)
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         let para = &self.document.sections[section_idx].paragraphs[para_idx];
         let is_empty_para = para.text.is_empty() && para.controls.is_empty();
 
@@ -1760,11 +1762,11 @@ impl DocumentCore {
             self.reflow_paragraph(section_idx, para_idx);
         }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(insert_para_idx..fresh_end),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,

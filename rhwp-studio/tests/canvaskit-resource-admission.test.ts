@@ -1,3 +1,5 @@
+import { decodeOverlapNumber } from '../src/view/canvaskit/overlap-number.ts';
+// 2026-12-31 15:13 KST, 직전 6a98b8638d. #11191 꺾은선 차트의 위치·범례와 차단 조건을 확인한다.
 import { oleChartImage } from '../src/view/canvaskit/ole-chart.ts';
 // 2026-12-30 21:55 KST, 직전 29f7ee0197. WMF 변환 PNG의 크기, 형식과 수량 경계를 추가로 검사한다.
 // 관계형·고정형 검사. 그림 자원 승인과 소수 길이 SVG의 래스터 크기를 검사한다.
@@ -159,4 +161,39 @@ test('WMF clipped chart requires a matching bounded RGBA PNG and local clip', ()
     bitmap.replace('id=', 'onload="x" id='), bitmap.replace('elem32', 'elem32&amp;')]) {
     assert.equal(header(invalid), null);
   }
+});
+
+test('legacy line chart preserves page coordinates and Korean labels in a bounded static image', () => {
+  const bbox = { x: 398.16, y: 244.827, width: 491.067, height: 176.027 };
+  const fragment = '<g class="hwp-ole-chart hwp-ole-chart-rust-svg" data-rhwp-ole-chart-renderer="rust-svg" '
+    + 'data-rhwp-ole-chart-schema="rhwp.oleChartIr" data-rhwp-ole-chart-version="1" data-rhwp-bin-data-id="9" '
+    + 'transform="translate(398.16 244.83)"><g data-ole-chart-presentation="legacy-line">'
+    + '<rect width="490" height="175"/><path d="M0 1L1 0"/><text>주당 근로시간</text></g></g>';
+  const chart = (svg: string, bounds = bbox) => oleChartImage({ type: 'rawSvg', bbox: bounds, svg });
+  const image = chart(fragment);
+  assert.ok(image);
+  assert.deepEqual(image.bbox, bbox);
+  assert.equal(image.mime, 'image/svg+xml');
+  const decoded = Buffer.from(image.base64!, 'base64').toString('utf8');
+  assert.ok(decoded.includes('viewBox="398.160 244.827 491.067 176.027"'));
+  assert.ok(decoded.includes(fragment));
+  for (const tag of ['<script/>', '<image href="file:///test"/>', '<path onload="alert(1)"/>',
+    '<path fill="url(https://example.invalid/a)"/>', '<use href="#x"/>']) {
+    assert.equal(chart(fragment.replace('<text>', tag + '<text>')), null);
+  }
+  assert.equal(chart(fragment.replace('legacy-line', 'other')), null);
+  assert.equal(chart(fragment + '<path/>'), null);
+  for (const width of [0, -1, Infinity, NaN, 1e6]) assert.equal(chart(fragment, { ...bbox, width }), null);
+});
+
+// 2026-12-31 15:58 KST, 직전 262a326864. #11191의 표에는 글자 겹치기로 만든 네모 숫자 1~4가 있다.
+test('overlap decodes single boxed digits without reinterpreting multi-position sequences', () => {
+  for (let n = 0; n <= 9; ++n) {
+    assert.deepEqual(decodeOverlapNumber([String.fromCodePoint(0xf02b0 + n)]), { text: String(n), border: 3 });
+  }
+  assert.deepEqual(decodeOverlapNumber(['\u{F02BA}', '\u{F02C3}']), { text: '10', border: 3 });
+  assert.deepEqual(decodeOverlapNumber(['\u{F02BA}']), { text: '1', border: 3 });
+  assert.equal(decodeOverlapNumber(['\u{F02B1}', '\u{F02B2}']), null);
+  assert.equal(decodeOverlapNumber(['\u{F012B}']), null);
+  assert.equal(decodeOverlapNumber(['A']), null);
 });

@@ -129,7 +129,7 @@ export class Ruler {
     private hCanvas: HTMLCanvasElement,
     private vCanvas: HTMLCanvasElement,
     private container: HTMLElement,
-    private eventBus: EventBus,
+    eventBus: EventBus,
     private wasm: WasmBridge,
     private virtualScroll: VirtualScroll,
     private viewportManager: ViewportManager,

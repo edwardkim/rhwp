@@ -293,7 +293,6 @@ pub(super) fn resolve(
     // 열지 않는다. layout `table_partial` 의 문단 원점 하한과 같은 판정이다.
     let closed_onto_by_previous = (profile().hwp5_stored_pagination_layout()
         || profile().hwpx_stored_layout())
-        && !profile().session_edited()
         && prev_para.is_some_and(|previous| {
             previous.controls.iter().any(|control| {
                 matches!(control, crate::model::control::Control::Table(previous_table)
@@ -408,7 +407,6 @@ pub(super) fn resolve(
     // layout 의 같은 판정(`stored_empty_anchor_stack_closes_at_outer_box`)과 대칭이다.
     let stack_closes_at_outer_box = (profile().hwp5_stored_pagination_layout()
         || profile().hwpx_stored_layout())
-        && !profile().session_edited()
         && next_para.is_some_and(|next| {
             crate::renderer::stored_float_anchor::stored_empty_anchor_stack_closes_at_outer_box(
                 para,

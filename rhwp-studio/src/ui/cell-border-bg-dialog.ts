@@ -11,15 +11,8 @@ import type { CommandServices } from '@/command/types';
 
 import { t as i18nText } from '../i18n/index.ts';
 import { t } from '@/i18n/index.ts';
-const HWPUNIT_PER_MM = 7200 / 25.4;
 
-function hwp16ToMm(hu: number): number {
-  return Math.round(hu * 25.4 / 7200 * 10) / 10;
-}
 
-function mmToHwp16(mm: number): number {
-  return Math.round(mm * HWPUNIT_PER_MM);
-}
 
 const DOC_PAPER_COLOR = 'var(--doc-paper)';
 const PREVIEW_GUIDE_STROKE = 'var(--ui-border-light)';

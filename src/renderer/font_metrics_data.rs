@@ -29,6 +29,9 @@ mod hci_poppy;
 #[path = "font_metric_hci_tulip.rs"]
 mod hci_tulip;
 
+#[path = "font_metric_human_moeum_t.rs"]
+mod human_moeum_t;
+
 #[path = "font_metric_math_alphabet.rs"]
 mod math_alphabet;
 
@@ -169,6 +172,11 @@ pub(crate) use legacy_faces::{
     centered_bar_advance_em as original_hft_centered_bar_advance_em,
     is_metric_face as is_legacy_hft_metric_face, metric_face_name as legacy_hft_metric_face,
 };
+
+/// 인쇄본에서 「글꼴에 어울리는 빈칸」의 폭을 확인한 HFT 프로그램의 공백(em)이다.
+pub(crate) fn legacy_hft_space_advance_em(metric_face: &str) -> Option<f64> {
+    legacy_faces::sinmyeong::space_advance_em(metric_face)
+}
 
 /// 독립 Print와 원본 HFT에서 확인한 전진 표인지 구분한다.
 /// 표시용 글꼴 프로그램의 hmtx는 이 표의 원본 정밀도를 대신하지 않는다.
@@ -1047,11 +1055,13 @@ impl FontMetrics {
             .chain(CORE14_FONT_METRICS.iter())
             .chain(han_santteut::METRICS.iter())
             .chain(legacy_faces::METRICS.iter())
+            .chain(legacy_faces::sinmyeong::METRICS.iter())
             .chain(hci_poppy::METRICS.iter())
             .chain(seoul_hangang_08::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())
+            .chain(human_moeum_t::METRICS.iter())
     }
 }
 

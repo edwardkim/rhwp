@@ -4,6 +4,7 @@
  * 한 번에 한 질문만 처리한다. 문서가 바뀌면 진행 중인 질문을 끊고 대화를 새로 시작한다 —
  * 이전 문서의 내용이 새 문서의 대화에 섞이지 않게 하기 위해서다.
  */
+import { log } from '../../core/log.ts';
 import type { PluginHost } from '@/plugin/types';
 import { StudioCommandError } from '../../core/command-error.ts';
 import type { AiContext } from '../ai-context.ts';
@@ -182,7 +183,7 @@ export class ChatController {
     } catch (error) {
       if (error instanceof WriteRefused) return { id: call.id, content: error.message, isError: true };
       if (isDocumentReleased(error)) return { id: call.id, content: 'No document is open.', isError: true };
-      console.error('[AI] 명령 도구 실패', call.name, error);
+      log.error('[AI] 명령 도구 실패', call.name, error);
       return { id: call.id, content: 'The command tool failed.', isError: true };
     }
   }
@@ -213,7 +214,7 @@ export class ChatController {
     } catch (error) {
       if (error instanceof WriteRefused) return fail(error.message);
       if (isDocumentReleased(error)) return fail('No document is open.');
-      console.error('[AI] 변경 제안 실패', call.name, error);
+      log.error('[AI] 변경 제안 실패', call.name, error);
       return fail('Failed to prepare the change.');
     }
     if (!this.presenter) return fail('Editing is not available here.');
@@ -249,7 +250,7 @@ export class ChatController {
       const message = error instanceof WriteRefused ? error.message
         : isDocumentReleased(error) ? 'Editing is not allowed right now (the document may be closed or in a mode that blocks editing).'
           : engineReason ? `Failed to apply the change: ${engineReason.slice(0, 300)}` : 'Failed to apply the change.';
-      if (!(error instanceof WriteRefused)) console.error('[AI] 변경 적용 실패', call.name, error);
+      if (!(error instanceof WriteRefused)) log.error('[AI] 변경 적용 실패', call.name, error);
       card.settle('failed', message);
       return fail(message);
     }

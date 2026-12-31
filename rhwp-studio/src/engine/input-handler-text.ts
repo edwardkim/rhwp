@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 /** input-handler text methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -855,7 +856,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
       if (committed !== undefined) return false;
       if (this.compositionBodyLogical) {
         // 이 경로는 조각을 복구했으므로 같은 앵커에서 다음 조합 갱신을 받는다.
-        console.warn('[InputHandler] 개체 뒤 조합 갱신 실패 — 이전 입력 유지:', err);
+        log.warn('[InputHandler] 개체 뒤 조합 갱신 실패 — 이전 입력 유지:', err);
         this.textarea.value = this._lastCompositionText || '';
         this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
         this.afterEdit();
@@ -865,7 +866,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
       // 경합) 여기서 던진 채 두면 onInput 전체가 죽어 조합 추적이 낡은 값으로
       // wedge 된다. 조합을 현재 캐럿에 재정박하고 이번 조합 텍스트를 새로 삽입해
       // 입력 스트림을 잇는다 — 실패분은 다음 캐럿 이동에서 자연 동기화된다.
-      console.warn('[InputHandler] 조합 replace 거부 — 현재 캐럿에 재정박:', err);
+      log.warn('[InputHandler] 조합 replace 거부 — 현재 캐럿에 재정박:', err);
       // 머리말/꼬리말·각주 모드에서는 cursor.getPosition()이 진입 전 본문 위치로
       // 고정돼 있고 실제 오프셋은 hfCharOffset/fnCharOffset에 있다(onCompositionStart와
       // 동일 규약). 이 override 없이 그대로 쓰면 insertTextAtRaw/deleteTextAt이 정확한
@@ -887,7 +888,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
       try {
         this.replaceTextAtRaw(anchor, 0, text);
       } catch (err2) {
-        console.warn('[InputHandler] 조합 재정박 삽입 실패 — 이번 업데이트 무시:', err2);
+        log.warn('[InputHandler] 조합 재정박 삽입 실패 — 이번 업데이트 무시:', err2);
         this.textarea.value = '';
         return false;
       }
@@ -1055,7 +1056,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
       this.afterEdit();
       return true;
     } catch (err) {
-      console.error('[HF-input] insertTextInHeaderFooter 실패:', err);
+      log.error('[HF-input] insertTextInHeaderFooter 실패:', err);
       return false;
     }
   }
@@ -1204,7 +1205,7 @@ export function insertFootnoteText(this: any, text: string): boolean {
     this.afterEdit();
     return true;
   } catch (err) {
-    console.error('[FN-input] insertTextInFootnote 실패:', err);
+    log.error('[FN-input] insertTextInFootnote 실패:', err);
     return false;
   }
 }

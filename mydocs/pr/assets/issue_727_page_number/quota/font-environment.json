@@ -1,0 +1,18 @@
+{
+ "id": "hwp2020-print-727-quota",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "한컴바탕": "Haansoft Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic"
+ ]
+}

@@ -154,8 +154,8 @@ export class ParaShapeDialog {
   onClose: (() => void) | null = null;
 
   constructor(
-    private wasm: WasmBridge,
-    private eventBus: EventBus,
+    _wasm: WasmBridge,
+    _eventBus: EventBus,
   ) {}
 
   show(paraProps: ParaProperties): void {

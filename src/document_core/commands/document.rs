@@ -570,6 +570,7 @@ impl DocumentCore {
             hangul2024_compat: false,
             print_png_rgb555: None,
             print_bmp_full_color: false,
+            print_jpeg_full_color: false,
             print_job_context: None,
             measured_tables: Vec::new(),
             dirty_sections: storage
@@ -1371,7 +1372,12 @@ impl DocumentCore {
                                     && !cell_diagonal
                                     && cell.text_direction == 0
                                     && Self::stored_cell_picture_line_is_too_short(cell_para);
+                                let stale_equation_split = !profile.session_edited()
+                                    && !profile.hwp3_layout()
+                                    && cell.text_direction == 0
+                                    && Self::stored_equation_split_is_stale(cell_para);
                                 if short_picture_row
+                                    || stale_equation_split
                                     || Self::needs_line_seg_reflow_in_scope(
                                         cell_para,
                                         inc,
@@ -1542,7 +1548,28 @@ impl DocumentCore {
                         {
                             return None;
                         }
-                        if !has_only_text_controls(para) {
+                        // 표 하나가 저장 줄을 차지하고, 남은 자리에 다음 문단의 첫 줄이 들어가지
+                        // 않는 경우다. 그 뒤의 0은 다음 쪽의 원점이다. 자리가 남으면 0만으로
+                        // 쪽을 나누지 않는다.
+                        let next_line = section
+                            .paragraphs
+                            .get(i + 1)
+                            .and_then(|next| next.line_segs.first())
+                            .filter(|line| line.vertical_pos == 0)
+                            .map_or(0, |line| line.line_height.max(0));
+                        let table_fills_page = stored_body_frames::owns_saved_object_line(para)
+                            && para
+                                .controls
+                                .iter()
+                                .any(|control| matches!(control, Control::Table(_)))
+                            && para.line_segs.last().is_some_and(|line| {
+                                line.vertical_pos
+                                    .saturating_add(line.line_height)
+                                    .saturating_add(line.line_spacing.max(0))
+                                    .saturating_add(next_line)
+                                    > body_height_hu
+                            });
+                        if !has_only_text_controls(para) && !table_fills_page {
                             return source_table_frames
                                 .then(|| stored_table_tail::source_frame_tail(para))
                                 .flatten();
@@ -2293,6 +2320,27 @@ impl DocumentCore {
                 > line.line_height
     }
 
+    /// 문서 #1230. 글 뒤의 글자처럼 취급한 수식 하나가 다음 줄로 넘어간 저장 줄 가운데, 앞줄이
+    /// 이미 수식 높이를 담고 있으면서 다음 줄은 글자 높이만큼만 내려간 것은 수식 크기를 고치기
+    /// 전의 줄 나눔이다. 정상 저장 줄은 다음 줄이 앞줄의 높이와 간격을 모두 지난 자리에 있다.
+    /// 42쪽 칸 문단 9: 앞줄 높이 2295·간격 604, 다음 줄은 1704 만 아래. 한/글은 줄을 다시
+    /// 나누어 `- ` 와 수식을 한 줄에 놓는다.
+    fn stored_equation_split_is_stale(para: &Paragraph) -> bool {
+        let ([Control::Equation(equation)], [first, second]) =
+            (para.controls.as_slice(), para.line_segs.as_slice())
+        else {
+            return false;
+        };
+        let pitch = second.vertical_pos - first.vertical_pos;
+        equation.common.treat_as_char
+            && !para.stored_text_partition_is_dirty()
+            && first.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && second.text_start == para.control_utf16_positions()[0]
+            && i64::from(first.line_height) >= i64::from(equation.common.height)
+            && pitch > 0
+            && pitch < first.line_height + first.line_spacing
+    }
+
     /// #10789. 맨 끝의 그림은 앞줄과의 경계부터 다시 채운다. 이미 같은 상자로
     /// 조판된 앞부분까지 다시 나누면 그림과 무관한 글자의 줄 소속도 달라진다.
     fn reflow_terminal_cell_picture(
@@ -2829,11 +2877,17 @@ impl DocumentCore {
                         paragraph.publish_float_band_rows(line_segs, space_metrics);
                     }
                     if host_has_block_picture || column_picture {
-                        crate::renderer::composer::recalculate_section_vpos(
+                        crate::renderer::composer::recalculate_section_vpos_with_start(
                             &mut section.paragraphs,
                             range.start,
                             Some(range.clone()),
-                            None,
+                            crate::renderer::composer::SectionReflowStart {
+                                stored_end: None,
+                                retained_origin: None,
+                                edited: false,
+                                successor_lead: None,
+                                previous_shape: None,
+                            },
                             styles,
                             dpi,
                             hwp3_layout,
@@ -3744,18 +3798,22 @@ impl DocumentCore {
             generated_block_host_lines_with_storage, mark_generated_host_lines,
             write_reflowed_nested_source_frames, CellFrameWriteback,
         };
+        use crate::document_core::tac_host_rows::SplitAt;
         use crate::model::control::Control;
         use crate::renderer::layout::{table_layout::CellUnitLineAnchor, LayoutEngine};
         use crate::renderer::pagination::PageItem;
         use std::collections::{BTreeMap, BTreeSet};
 
-        if self.render_normalization.text_reflowed_tables.is_empty() {
+        // 줄 구성은 그대로인데 편집으로 밀려 나뉘는 자리가 바뀐 표도 새 자리를 적는다.
+        let moved_tables = self.moved_split_tables();
+        if self.render_normalization.text_reflowed_tables.is_empty() && moved_tables.is_empty() {
             return Ok(());
         }
 
         // 1단계 — 고칠 자리를 live IR 에서 정한다. 유닛 캐시가 live 셀 포인터로 메모이즈
         // 돼 있으므로 스냅숏 포인터를 캐시에 넣지 않는다.
         let mut plans: Vec<CellFrameWriteback> = Vec::new();
+        let mut first_pieces: Vec<((usize, usize, usize), i32)> = Vec::new();
         for (section_idx, section) in self.document.sections.iter().enumerate() {
             let Some(pagination) = self.pagination.get(section_idx) else {
                 continue;
@@ -3768,13 +3826,33 @@ impl DocumentCore {
                     let Control::Table(table) = control else {
                         continue;
                     };
-                    if !self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx) {
+                    let split_at = moved_tables
+                        .get(&(section_idx, para_idx, control_idx))
+                        .copied();
+                    let moved = split_at.is_some();
+                    let reflowed =
+                        self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx);
+                    if !reflowed && !moved {
                         continue;
                     }
+                    let writes_height_only = !reflowed && split_at == Some(SplitAt::RowEnd);
+                    let mut first_piece = None;
                     let mut per_cell: BTreeMap<usize, BTreeSet<usize>> = BTreeMap::new();
                     let mut unmappable = false;
                     let mut opening_layout = None;
                     let mut cut_engine = None;
+                    let open_engine = |layout| {
+                        let engine = LayoutEngine::new(self.dpi);
+                        engine.set_layout_profile(self.effective_layout_profile());
+                        engine.set_section_column_spacing_hu(i32::from(
+                            section.section_def.column_spacing,
+                        ));
+                        engine.prime_column_layout_env(layout);
+                        engine.set_render_normalization_overlay(std::sync::Arc::clone(
+                            &self.render_normalization.overlay,
+                        ));
+                        engine
+                    };
                     for page in &pagination.pages {
                         for column in &page.column_contents {
                             for item in &column.items {
@@ -3782,9 +3860,13 @@ impl DocumentCore {
                                     para_index,
                                     control_index,
                                     start_row,
+                                    end_row,
+                                    is_continuation,
                                     start_cut,
+                                    end_cut,
                                     start_cut_is_block,
                                     row_cursor_is_nested,
+                                    end_row_height_override,
                                     ..
                                 } = item
                                 else {
@@ -3793,10 +3875,17 @@ impl DocumentCore {
                                 if *para_index != para_idx || *control_index != control_idx {
                                     continue;
                                 }
+                                if moved && !*is_continuation {
+                                    first_piece = Some((
+                                        *end_row,
+                                        end_cut.as_slice(),
+                                        *end_row_height_override,
+                                    ));
+                                }
                                 let layout = *opening_layout.get_or_insert(
                                     column.zone_layout.as_ref().unwrap_or(&page.layout),
                                 );
-                                if start_cut.is_empty() {
+                                if start_cut.is_empty() || writes_height_only {
                                     continue;
                                 }
                                 if *start_cut_is_block || *row_cursor_is_nested {
@@ -3816,18 +3905,7 @@ impl DocumentCore {
                                 // opening layout used by the table scanner. The paint
                                 // engine may have never rendered a page, or may hold a
                                 // different section's geometry and cached units.
-                                let engine = cut_engine.get_or_insert_with(|| {
-                                    let engine = LayoutEngine::new(self.dpi);
-                                    engine.set_layout_profile(self.effective_layout_profile());
-                                    engine.set_section_column_spacing_hu(i32::from(
-                                        section.section_def.column_spacing,
-                                    ));
-                                    engine.prime_column_layout_env(layout);
-                                    engine.set_render_normalization_overlay(std::sync::Arc::clone(
-                                        &self.render_normalization.overlay,
-                                    ));
-                                    engine
-                                });
+                                let engine = cut_engine.get_or_insert_with(|| open_engine(layout));
                                 let physical_start_cut = engine
                                     .skip_leading_free_spacers_in_row_cut_with_storage(
                                         table,
@@ -3854,9 +3932,46 @@ impl DocumentCore {
                     if unmappable {
                         continue;
                     }
-                    let Some(cut_engine) = cut_engine else {
+                    let Some(cut_engine) = cut_engine.or_else(|| {
+                        opening_layout
+                            .filter(|_| writes_height_only)
+                            .map(open_engine)
+                    }) else {
                         continue;
                     };
+                    let first_piece_height = first_piece.map(|(end_row, end_cut, last_height)| {
+                        let last = end_row.saturating_sub(1);
+                        // 행 끝에서 나뉜 조각은 조판이 잰 행 높이로 적는다. 내용만 센 높이는 그보다
+                        // 작을 수 있어 다시 열 때 마지막 행이 다음 쪽으로 넘어간다.
+                        let measured_rows = self
+                            .measured_tables
+                            .get(section_idx)
+                            .and_then(|tables| {
+                                tables.iter().find(|measured| {
+                                    measured.para_index == para_idx
+                                        && measured.control_index == control_idx
+                                })
+                            })
+                            .filter(|_| split_at == Some(SplitAt::RowEnd))
+                            .map(|measured| measured.row_heights.as_slice());
+                        let row_height = |row: usize, end_cut: &[usize]| {
+                            let content = cut_engine.row_cut_content_height(
+                                table,
+                                row,
+                                &[],
+                                end_cut,
+                                &self.styles,
+                            );
+                            measured_rows
+                                .and_then(|rows| rows.get(row))
+                                .map_or(content, |measured| measured.max(content))
+                        };
+                        let rows: f64 = (0..last).map(|row| row_height(row, &[])).sum();
+                        let last_height = last_height.unwrap_or_else(|| row_height(last, end_cut));
+                        crate::renderer::px_to_hwpunit(rows + last_height, self.dpi)
+                            + i32::from(table.cell_spacing) * last as i32
+                    });
+                    let mut cells_show_the_cut = false;
                     for (cell_idx, units) in per_cell {
                         let Some(cell) = table.cells.get(cell_idx) else {
                             continue;
@@ -3982,6 +4097,9 @@ impl DocumentCore {
                         });
                         resets.sort_unstable();
                         resets.dedup();
+                        cells_show_the_cut |= !nested_frames.is_empty()
+                            || !preserved_frames.is_empty()
+                            || resets.iter().any(|&line| line != (0, 0));
                         if resets.is_empty() && nested_frames.is_empty() {
                             continue;
                         }
@@ -4009,6 +4127,65 @@ impl DocumentCore {
                             },
                         )?;
                     }
+                    // 행 중간에서 나뉜 표는 다음 쪽으로 넘어간 칸 줄이 나뉜 자리를 알려 준다. 줄이 없는 그림만 넘어가
+                    // 그 자리를 적을 수 없으면 높이도 그대로 둔다. 첫 조각 높이만 적으면 다시 열 때 그 높이의
+                    // 나뉘지 않은 표로 읽는다.
+                    if let Some(height) = first_piece_height
+                        .filter(|_| split_at == Some(SplitAt::RowEnd) || cells_show_the_cut)
+                    {
+                        storage.push(
+                            &mut first_pieces,
+                            ((section_idx, para_idx, control_idx), height),
+                        )?;
+                    }
+                }
+            }
+        }
+
+        // 한컴은 나뉜 표의 높이에 첫 쪽에 놓인 조각의 높이를 적는다. 옛 높이가 남으면 다시 열 때 새 첫
+        // 조각이 그 쪽에 들지 않는다고 읽는다.
+        for ((section_idx, para_idx, control_idx), height) in first_pieces {
+            let Some(section) = snapshot.sections.get_mut(section_idx) else {
+                continue;
+            };
+            let line = |index: usize| section.paragraphs.get(index)?.line_segs.first();
+            let follower_rewinds = line(para_idx)
+                .zip(line(para_idx + 1))
+                .is_none_or(|(host, next)| next.vertical_pos < host.vertical_pos);
+            if let Some(Control::Table(table)) = section
+                .paragraphs
+                .get_mut(para_idx)
+                .and_then(|paragraph| paragraph.controls.get_mut(control_idx))
+            {
+                // 계산의 끝자리만 다르면 파일의 높이가 맞다. 1HU만 작아져도 다시 열 때 다른 행에서 나뉜다.
+                let height = height.max(0) as u32;
+                if table.common.height.abs_diff(height) <= 1 {
+                    continue;
+                }
+                let file_height = table.common.height;
+                table.sync_ctrl_height(height);
+                // 뒤 문단의 위치가 표가 달린 줄보다 위로 돌아가면 표가 나뉜 것을 안다. 돌아가지 않는데 다시 열 때
+                // 행을 이 높이에 맞춰 줄이면 나뉘지 않은 표가 되므로 높이를 그대로 둔다.
+                let shrinks = |measured: &crate::renderer::height_measurer::MeasuredTable| {
+                    let fitted =
+                        crate::renderer::height_measurer::fit_measured_table_to_declared_height(
+                            measured, table, self.dpi,
+                        );
+                    fitted.total_height + 1.0 < measured.total_height
+                };
+                if !follower_rewinds
+                    && self
+                        .measured_tables
+                        .get(section_idx)
+                        .and_then(|tables| {
+                            tables.iter().find(|measured| {
+                                measured.para_index == para_idx
+                                    && measured.control_index == control_idx
+                            })
+                        })
+                        .is_some_and(shrinks)
+                {
+                    table.sync_ctrl_height(file_height);
                 }
             }
         }
@@ -4053,7 +4230,9 @@ impl DocumentCore {
                         .text_reflowed_tables
                         .owns_body_shift(&super::super::TableTextReflowKey::from_table(table)),
                     _ => false,
-                });
+                })
+                || moved_tables.get(&(section_idx, para_idx, control_idx))
+                    == Some(&SplitAt::InsideRow);
             if (!write_parent_frames && !body_shift) || resets.is_empty() {
                 continue;
             }
@@ -4152,7 +4331,8 @@ impl DocumentCore {
         let cache_updates = self.managed_line_cache_updates_with_storage(storage)?;
         Self::apply_managed_line_cache_updates(&mut snapshot, cache_updates);
         grown_table_heights::apply_grown_table_heights(&mut snapshot, &grown_tables);
-        self.write_page_starts(&mut snapshot, &self.shifted_page_starts());
+        let page_starts = self.shifted_page_starts();
+        self.write_page_starts(&mut snapshot, &page_starts);
         Self::write_nested_row_page_starts(
             &mut snapshot,
             &self.nested_row_page_starts_with_storage(storage)?,

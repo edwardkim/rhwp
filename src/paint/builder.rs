@@ -54,6 +54,7 @@ pub struct LayerBuilder {
     hancom2024_print_bitmap: bool,
     print_png_rgb555: Option<bool>,
     print_bmp_full_color: bool,
+    print_jpeg_full_color: bool,
     fill_only_hairline_picture_borders: bool,
     metafile_fonts: super::metafile_fonts::MetafileFonts,
     prior_print_solid_fill: bool,
@@ -81,6 +82,7 @@ impl LayerBuilder {
             hancom2024_print_bitmap: false,
             print_png_rgb555: None,
             print_bmp_full_color: false,
+            print_jpeg_full_color: false,
             fill_only_hairline_picture_borders: false,
             metafile_fonts: Default::default(),
             prior_print_solid_fill: false,
@@ -126,6 +128,11 @@ impl LayerBuilder {
 
     pub(crate) fn with_print_bmp_full_color(mut self, enabled: bool) -> Self {
         self.print_bmp_full_color = enabled;
+        self
+    }
+
+    pub(crate) fn with_print_jpeg_full_color(mut self, enabled: bool) -> Self {
+        self.print_jpeg_full_color = enabled;
         self
     }
 
@@ -696,10 +703,10 @@ impl LayerBuilder {
                         })
                     }
                 };
-                if let Some(ring) = image_owner
+                if let Some(bands) = image_owner
                     .and_then(|owner| super::picture_border::cosmetic_ring(owner.paint, &rect))
                 {
-                    Some(vec![ring])
+                    Some(bands)
                 } else if let Some(fill_frame) = fill_frame {
                     let fill = super::rectangle_fill::take_fill(&mut rect);
                     Some(vec![
@@ -769,7 +776,14 @@ impl LayerBuilder {
                 {
                     vec![PaintOp::path(frame, path)]
                 } else {
-                    let print_bitmap = self.hancom2024_print_bitmap && !pdf_samples;
+                    // 인쇄 장치의 색 깊이가 충분하면 2024 Print도 JPEG 원본 RGB를 유지한다.
+                    let full_color_jpeg = self.print_jpeg_full_color
+                        && image
+                            .data
+                            .as_deref()
+                            .is_some_and(|data| data.starts_with(&[0xff, 0xd8]));
+                    let print_bitmap =
+                        self.hancom2024_print_bitmap && !pdf_samples && !full_color_jpeg;
                     let mut soft_edge_payload =
                         crate::renderer::image_resolver::prepare_picture_soft_edge(
                             image,
@@ -809,15 +823,15 @@ impl LayerBuilder {
                         )
                     })
                     .flatten();
-                    // #8480 2020·2022 한컴 PDF의 기본 매체는 작은 문서에서도 A4다.
-                    // 메타파일의 a4_pen_frame과 같이 장치 표본의 축만 매체에서 구한다.
-                    // 논리 페이지·그림의 위치와 클립, 2024 사용자 용지는 보존한다.
+                    // #8480 한글 2020·2022에서 두 축이 모두 A4보다 작은 문서는
+                    // A4 매체에 인쇄된다. A4 폭을 그대로 쓰는 짧은 용지(#727)는
+                    // 자체 높이로 표본을 잡아야 한다. 논리 위치와 클립은 바꾸지 않는다.
                     use crate::renderer::print_raster::PrintRasterFrame;
                     let bitmap_sheet = if !self.hancom2024_print_bitmap
                         && self.image_page_size.0
-                            <= crate::renderer::hwpunit_to_px(59_528, self.layout_dpi)
+                            < crate::renderer::hwpunit_to_px(59_528, self.layout_dpi)
                         && self.image_page_size.1
-                            <= crate::renderer::hwpunit_to_px(84_189, self.layout_dpi)
+                            < crate::renderer::hwpunit_to_px(84_189, self.layout_dpi)
                     {
                         (
                             crate::renderer::hwpunit_to_px(59_528, self.layout_dpi),
@@ -1047,7 +1061,8 @@ impl LayerBuilder {
                                 self.image_reference_origin,
                                 // 원본 꼭짓점이 정한 내부 그림 창에 맞춘 장치 표본이다.
                                 // 개체의 흐름 프레임을 쓰면 작은 그림의 가운데 내용이 clip 밖으로 밀린다.
-                                if image.source_rect.is_some() {
+                                // 안쪽 여백이 있는 그림도 여백을 뺀 자리에 놓는다(문서 이슈 #644 13쪽).
+                                if image.source_rect.is_some() || image.content_inset.is_some() {
                                     image.transformed_paint_bbox(&frame)
                                 } else {
                                     node.bbox

@@ -4,6 +4,7 @@
  * 한컴 웹기안기의 HwpCtrl ActiveX/JavaScript 객체와 동일한 인터페이스.
  * 내부적으로 rhwp WASM API를 호출한다.
  */
+import { log } from '../core/log.ts';
 import { Action } from './action';
 import type { ActionSupport } from './action';
 import { ParameterSet } from './parameter-set';
@@ -64,7 +65,7 @@ export class HwpCtrl {
       callback?.(true);
       return true;
     } catch (e) {
-      console.error('[hwpctl] Open 실패:', e);
+      log.error('[hwpctl] Open 실패:', e);
       callback?.(false);
       return false;
     }
@@ -78,18 +79,18 @@ export class HwpCtrl {
       this.cursorPara = 0;
       this.cursorPos = 0;
     } catch (e) {
-      console.error('[hwpctl] Clear 실패:', e);
+      log.error('[hwpctl] Clear 실패:', e);
     }
   }
 
   /** 원본 파일 형식에 맞게 HWP, HWPX 또는 HML로 내보내기 */
-  SaveAs(filename: string, format?: string, arg?: string): boolean {
+  SaveAs(filename: string, format?: string, _arg?: string): boolean {
     try {
       const sourceFormat = this.wasmDoc.getSourceFormat();
       // format 지정 우선, 없으면 출처 따름. HWPX/HML 직접 저장 활성화.
       const isHwpx = format === 'hwpx' || (!format && sourceFormat === 'hwpx');
       const isHml = format === 'hml' || (!format && !isHwpx && sourceFormat === 'hml');
-      console.log(`[hwpctl] SaveAs: filename=${filename}, sourceFormat=${sourceFormat}, isHwpx=${isHwpx}, isHml=${isHml}`);
+      log.info(`[hwpctl] SaveAs: filename=${filename}, sourceFormat=${sourceFormat}, isHwpx=${isHwpx}, isHml=${isHml}`);
 
       let bytes: Uint8Array;
       let mimeType: string;
@@ -115,7 +116,7 @@ export class HwpCtrl {
       }
 
       const formatLabel = isHml ? 'HML' : isHwpx ? 'HWPX' : 'HWP';
-      console.log(`[hwpctl] SaveAs: ${formatLabel}, ${bytes.length} bytes, ext=${ext}`);
+      log.info(`[hwpctl] SaveAs: ${formatLabel}, ${bytes.length} bytes, ext=${ext}`);
       const blob = new Blob([bytes as BlobPart], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -126,7 +127,7 @@ export class HwpCtrl {
       this.onSave?.();
       return true;
     } catch (e) {
-      console.error('[hwpctl] SaveAs 실패:', e);
+      log.error('[hwpctl] SaveAs 실패:', e);
       return false;
     }
   }
@@ -135,7 +136,7 @@ export class HwpCtrl {
   CreateAction(actionId: string): Action {
     const def = getActionDef(actionId);
     if (!def) {
-      console.warn(`[hwpctl] Action "${actionId}" 미등록`);
+      log.warn(`[hwpctl] Action "${actionId}" 미등록`);
       return new Action(this, {
         id: actionId, parameterSetId: null,
         description: '미등록', executor: null,
@@ -190,7 +191,7 @@ export class HwpCtrl {
       this.cursorPos += text.length;
       return true;
     } catch (e) {
-      console.error('[hwpctl] InsertText 실패:', e);
+      log.error('[hwpctl] InsertText 실패:', e);
       return false;
     }
   }
@@ -219,7 +220,7 @@ export class HwpCtrl {
     try {
       return this.wasmDoc.pageCount();
     } catch (e) {
-      console.error('[hwpctl] PageCount 실패:', e);
+      log.error('[hwpctl] PageCount 실패:', e);
       return 0;
     }
   }
@@ -253,7 +254,7 @@ export class HwpCtrl {
       const parsed = JSON.parse(result);
       return parsed.ok === true;
     } catch (e) {
-      console.error(`[hwpctl] SetCellText(pi=${tableParaIdx}, r=${row}, c=${col}) 실패:`, e);
+      log.error(`[hwpctl] SetCellText(pi=${tableParaIdx}, r=${row}, c=${col}) 실패:`, e);
       return false;
     }
   }
@@ -275,7 +276,7 @@ export class HwpCtrl {
       );
       return result || '';
     } catch (e) {
-      console.error(`[hwpctl] GetCellText(pi=${tableParaIdx}, r=${row}, c=${col}) 실패:`, e);
+      log.error(`[hwpctl] GetCellText(pi=${tableParaIdx}, r=${row}, c=${col}) 실패:`, e);
       return '';
     }
   }
@@ -288,7 +289,7 @@ export class HwpCtrl {
       );
       return JSON.parse(result);
     } catch (e) {
-      console.error(`[hwpctl] EvaluateFormula 실패:`, e);
+      log.error(`[hwpctl] EvaluateFormula 실패:`, e);
       return { ok: false, error: String(e) };
     }
   }
@@ -309,18 +310,18 @@ export class HwpCtrl {
       const json = this.wasmDoc.getFieldList();
       return JSON.parse(json);
     } catch (e) {
-      console.error('[hwpctl] GetFieldList 실패:', e);
+      log.error('[hwpctl] GetFieldList 실패:', e);
       return [];
     }
   }
 
   /** 필드로 커서 이동 */
-  MoveToField(field: string, getText?: boolean, moveStart?: boolean, select?: boolean): boolean {
+  MoveToField(field: string, _getText?: boolean, _moveStart?: boolean, _select?: boolean): boolean {
     try {
       const fields = this.GetFieldList();
       const found = fields.find((f: any) => f.name === field);
       if (!found) {
-        console.warn(`[hwpctl] 필드 "${field}" 없음`);
+        log.warn(`[hwpctl] 필드 "${field}" 없음`);
         return false;
       }
       const loc = found.location;
@@ -329,7 +330,7 @@ export class HwpCtrl {
       this.cursorPos = 0;
       return true;
     } catch (e) {
-      console.error('[hwpctl] MoveToField 실패:', e);
+      log.error('[hwpctl] MoveToField 실패:', e);
       return false;
     }
   }
@@ -341,7 +342,7 @@ export class HwpCtrl {
       const parsed = JSON.parse(result);
       return parsed.ok === true;
     } catch (e) {
-      console.error(`[hwpctl] PutFieldText("${field}") 실패:`, e);
+      log.error(`[hwpctl] PutFieldText("${field}") 실패:`, e);
       return false;
     }
   }
@@ -353,7 +354,7 @@ export class HwpCtrl {
       const parsed = JSON.parse(result);
       return parsed.ok ? parsed.value : '';
     } catch (e) {
-      console.error(`[hwpctl] GetFieldText("${field}") 실패:`, e);
+      log.error(`[hwpctl] GetFieldText("${field}") 실패:`, e);
       return '';
     }
   }
@@ -363,7 +364,6 @@ export class HwpCtrl {
     try {
       switch (pos) {
         case 2: // 문서 끝
-          const pageCount = this.wasmDoc.pageCount();
           // 마지막 구역, 마지막 문단으로 이동
           this.cursorSection = 0;
           this.cursorPara = 0;
@@ -375,24 +375,24 @@ export class HwpCtrl {
           this.cursorPos = 0;
           break;
         default:
-          console.warn(`[hwpctl] MovePos(${pos}) 미지원`);
+          log.warn(`[hwpctl] MovePos(${pos}) 미지원`);
       }
       return true;
     } catch (e) {
-      console.error('[hwpctl] MovePos 실패:', e);
+      log.error('[hwpctl] MovePos 실패:', e);
       return false;
     }
   }
 
   /** 현재 필드 이름 설정 */
   SetCurFieldName(name: string): boolean {
-    console.info(`[hwpctl] SetCurFieldName("${name}") — stub`);
+    log.info(`[hwpctl] SetCurFieldName("${name}") — stub`);
     return true;
   }
 
   /** 필드 이름 변경 */
   RenameField(oldName: string, newName: string): boolean {
-    console.info(`[hwpctl] RenameField("${oldName}" → "${newName}") — stub`);
+    log.info(`[hwpctl] RenameField("${oldName}" → "${newName}") — stub`);
     return true;
   }
 

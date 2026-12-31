@@ -959,7 +959,11 @@ impl TypesetEngine {
                         table, self.dpi,
                     )
                     .filter(|_| st.current_items.is_empty() && st.current_height < 0.5)
-                    .unwrap_or(0.0)
+                    .unwrap_or_else(|| {
+                        crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                            table, st.current_height, self.dpi,
+                        )
+                    })
                 }
             };
             // [#8149] 첫 조각 행 예산과 같은 빈 host 바닥 예약으로 첫 행 수용을 판정한다.
@@ -1708,8 +1712,16 @@ impl TypesetEngine {
                                 .map_or(0.0, |style| style.spacing_before.max(0.0))
                                 + 0.5
                 });
-                let restart_unemitted_host = host_starts_new_stored_page
-                    && host_stored_at_page_top
+                // 편집으로 밀린 호스트의 첫 줄이 이 쪽에 들어가지 않으면 저장 위치와 상관없이 글과 표가
+                // 함께 새 쪽에서 시작한다.
+                let moved_host_leaves_page = para.stored_flow_shifted
+                    && para.line_segs.first().is_some_and(|line| {
+                        st.current_height + hwpunit_to_px(line.line_height, self.dpi)
+                            > st.available_height()
+                    });
+                let restart_unemitted_host = ((host_starts_new_stored_page
+                    && host_stored_at_page_top)
+                    || moved_host_leaves_page)
                     && host_pre_emit_restore.is_none()
                     && para_has_visible_text(para)
                     && !st.current_items.is_empty()
@@ -1996,10 +2008,11 @@ impl TypesetEngine {
         // 분할되면, layout 단계의 fragment host 후처리보다 먼저 문서 흐름의 host 텍스트
         // 줄을 소비한다. 기준은 샘플명이 아니라 같은 문단의 visible text 와 RowBreak
         // 자리차지 표 속성이다.
+        // 편집으로 옮긴 문단의 저장 위치는 앞 쪽에 이어 적은 값이라 문서의 누적 좌표가 아니다.
         let host_vpos_is_cumulative = para
             .line_segs
             .iter()
-            .find(|ls| !is_synthetic_line_seg(ls))
+            .find(|ls| !para.stored_flow_shifted && !is_synthetic_line_seg(ls))
             .is_some_and(|seg| {
                 seg.vertical_pos
                     > crate::renderer::px_to_hwpunit(st.layout.body_area.height, self.dpi)
@@ -2366,7 +2379,16 @@ impl TypesetEngine {
                     .or_else(|| {
                         source_text_frame_top
                             .or(legacy_source_frame.map(|frame| frame.top))
-                            .map(|top| top - column.y)
+                            .map(|top| {
+                                top - column.y
+                                    - hwpunit_to_px(
+                                        crate::renderer::pagination::continued_opening_line_origin_hu(
+                                            &st.current_items,
+                                            paragraphs_all,
+                                        ),
+                                        self.dpi,
+                                    )
+                            })
                     })
                     .or_else(|| {
                         // HWPX의 한 줄 캡션 다음에 오는 빈 호스트의 Square RowBreak 표는
@@ -2431,7 +2453,11 @@ impl TypesetEngine {
                             .then_some(saved_top)
                     })
             },
+            // 편집으로 옮긴 문단의 줄 위치는 한/글이 끝 조각 뒤에 놓은 자리가 아니다.
             next_para_stored_top: paragraphs_all.get(para_idx + 1).and_then(|next| {
+                if next.stored_flow_shifted {
+                    return None;
+                }
                 let seg = next
                     .line_segs
                     .first()

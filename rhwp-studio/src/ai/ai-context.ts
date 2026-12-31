@@ -3,6 +3,7 @@
  *
  * 패널과 대화상자가 같은 인스턴스를 본다. 키 원문은 `KeyStore` 밖으로 꺼내 보관하지 않는다.
  */
+import { log } from '../core/log.ts';
 import {
   hasConsent,
   loadAiSettings,
@@ -49,7 +50,7 @@ export class AiContext {
   /** 키를 바꾸거나 지운 뒤 화면을 다시 그리게 한다. */
   emit(): void {
     for (const listener of [...this.listeners]) {
-      try { listener(); } catch (error) { console.error('[AiContext] 변경 알림 실패', error); }
+      try { listener(); } catch (error) { log.error('[AiContext] 변경 알림 실패', error); }
     }
   }
 

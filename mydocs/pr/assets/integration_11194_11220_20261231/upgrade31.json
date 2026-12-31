@@ -1,0 +1,48 @@
+[
+  {
+    "renderer": "native",
+    "page": 31,
+    "changed_pixels": 27237,
+    "changed_pixels_equal_reference": 27237,
+    "difference_bounds": [
+      77,
+      257,
+      715,
+      497
+    ],
+    "unmatched_bounds": [
+      93,
+      107,
+      108,
+      189
+    ],
+    "unmatched_pixels": 33,
+    "same_unmatched_mask": true,
+    "mask_sha256": "48a44159cb515f00ce052e43414599b83677e1676837775364ec357a39d25db2",
+    "source_union": 39575,
+    "candidate_union": 37462
+  },
+  {
+    "renderer": "wasm",
+    "page": 31,
+    "changed_pixels": 27237,
+    "changed_pixels_equal_reference": 27237,
+    "difference_bounds": [
+      77,
+      257,
+      715,
+      497
+    ],
+    "unmatched_bounds": [
+      90,
+      107,
+      106,
+      189
+    ],
+    "unmatched_pixels": 94,
+    "same_unmatched_mask": true,
+    "mask_sha256": "b9b9d1c54aa43b2133c8172db6d2f2f8d428a2a77028c082e15ea5142b1912f8",
+    "source_union": 39480,
+    "candidate_union": 37367
+  }
+]

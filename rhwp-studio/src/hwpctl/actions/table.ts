@@ -11,6 +11,7 @@
  *
  * 미지정 시 기본값: 편집 영역 균등 분배 + Absolute 모드
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import { ParameterArray } from '../parameter-array';
 import type { HwpCtrl } from '../index';
@@ -34,19 +35,19 @@ function executeTableCreate(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
     // 2. ColWidth/RowHeight — 향후 지원 예정 (현재 로그만 출력)
     const colWidthArr = set?.GetItem('ColWidth');
     if (colWidthArr instanceof ParameterArray && colWidthArr.Count > 0) {
-      console.info('[hwpctl] ColWidth 지정됨 (향후 지원 예정, 현재 균등 분배)');
+      log.info('[hwpctl] ColWidth 지정됨 (향후 지원 예정, 현재 균등 분배)');
     }
 
     const rowHeightArr = set?.GetItem('RowHeight');
     if (rowHeightArr instanceof ParameterArray && rowHeightArr.Count > 0) {
-      console.info('[hwpctl] RowHeight 지정됨 (향후 지원 예정, 현재 기본값)');
+      log.info('[hwpctl] RowHeight 지정됨 (향후 지원 예정, 현재 기본값)');
     }
 
     // 커서를 표 다음 문단으로 이동
     ctrl.SetPos(cursor.section, tableParaIdx + 1, 0);
     return true;
   } catch (e) {
-    console.error('[hwpctl] TableCreate 실패:', e);
+    log.error('[hwpctl] TableCreate 실패:', e);
     return false;
   }
 }

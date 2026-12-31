@@ -368,6 +368,19 @@ struct DeferredStoredFrameControl {
 }
 crate::storage::clone_fields!(DeferredStoredFrameControl, {target_page, kind, para_index, control_index, placement, following_body_para_index});
 
+impl DeferredStoredFrameControl {
+    /// 뒤 글을 아래로 미는 그림이며, 뒤 본문의 시작 자리를 따로 정하지 않았다.
+    fn yields_to_continued_table(&self) -> bool {
+        matches!(self.kind, DeferredStoredFrameKind::Picture)
+            && self.following_body_para_index.is_none()
+            && matches!(
+                self.placement.flow,
+                crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture { next_flow_y }
+                    if next_flow_y > 0.0
+            )
+    }
+}
+
 /// 호스트 문단의 spacing (표 전/후)
 #[derive(Debug, Clone, Copy)]
 struct HostSpacing {
@@ -1075,21 +1088,35 @@ fn stored_terminal_tac_reset_prefix(
     column_anchor: f64,
     dpi: f64,
 ) -> bool {
-    let [Control::Table(table)] = para.controls.as_slice() else {
+    let Some((Control::Table(table), leading)) = para.controls.split_last() else {
         return false;
     };
     let [text, object] = para.line_segs.as_slice() else {
         return false;
     };
-    profile.hwp5_stored_pagination_layout()
+    // 문서 #727 3쪽: 앞줄이 공백뿐이어도 꼬리말과 새 쪽 번호를 소유하면 그 줄이 남은
+    // 쪽부터 적용된다. 앞줄까지 표를 따라 넘기면 문서 끝까지 쪽 번호가 1 작아진다.
+    let page_controls = leading.iter().all(|control| {
+        matches!(
+            control,
+            Control::Header(_)
+                | Control::Footer(_)
+                | Control::NewNumber(_)
+                | Control::PageNumberPos(_)
+                | Control::PageHide(_)
+        )
+    });
+    page_controls
+        && profile.hwp5_stored_pagination_layout()
         && !profile.session_edited()
         && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
         && owner == 1
         && table.common.treat_as_char
         && table.caption.is_none()
-        && para_has_visible_text(para)
-        && para.line_seg_text_start(1) as usize == para.text.encode_utf16().count()
+        && (para_has_visible_text(para) || !leading.is_empty())
+        && para.control_utf16_positions().last() == Some(&para.line_seg_text_start(1))
+        && para.control_text_positions().last() == Some(&para.text.chars().count())
         && text.vertical_pos > 0
         && text.line_height == text.text_height
         && text.line_height > 0
@@ -1213,10 +1240,14 @@ fn para_is_pre_paper_page_square_table_scaffold(para_idx: usize, paragraphs: &[P
     else {
         return false;
     };
-    // 원본 저장 사다리가 이 빈 문단을 지나며 앞으로 나아갔다면 한/글은 이 문단에 줄을
-    // 줬다(표 앞 빈 줄도 본문 흐름을 차지한다). 그 경우는 스캐폴드로 감추지 않는다.
-    // 합성 줄은 이 증거로 쓰지 않는다.
-    !matches!(
+    // 표 앞 빈 줄도 저장 사다리가 지나갔으면 본문 흐름을 차지한다.
+    !stored_ladder_advances_past(para, next)
+}
+
+/// 원본 저장 사다리가 빈 문단을 지나며 앞으로 나아갔다면 한/글은 이 문단에 줄을 줬다.
+/// 그 문단은 쪽 기준 어울림 표의 스캐폴드로 감추지 않는다. 합성 줄은 이 증거로 쓰지 않는다.
+fn stored_ladder_advances_past(para: &Paragraph, next: &Paragraph) -> bool {
+    matches!(
         (para.line_segs.last(), next.line_segs.first()),
         (Some(own), Some(following))
             if own.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
@@ -1246,9 +1277,11 @@ fn para_is_post_paper_page_square_table_scaffold(
     paragraphs
         .get(para_idx.saturating_sub(1))
         .is_some_and(para_is_paper_page_square_empty_table_anchor)
-        && paragraphs
-            .get(para_idx + 1)
-            .is_some_and(para_has_visible_text)
+        && paragraphs.get(para_idx + 1).is_some_and(|next| {
+            // 표가 다음 쪽까지 이어진 뒤의 빈 줄은 캡션 아래에서 한 줄을 차지한다
+            // (문서 #850 6쪽: 빈 줄 62066 + 1920 = 다음 글 63986).
+            para_has_visible_text(next) && !stored_ladder_advances_past(para, next)
+        })
 }
 
 fn columndef_separator_between_floating_overlays(
@@ -2444,18 +2477,22 @@ pub(crate) fn stored_control_only_reset_host(
     para: &Paragraph,
     profile: crate::model::provenance::LayoutCompatibilityProfile,
 ) -> bool {
+    // 편집으로 문단이 통째로 밀리면 되감긴 줄이 0 대신 앞 줄보다 아래가 아닌 자리에 남는다.
+    let moved = para.stored_flow_shifted;
     profile.hwp5_stored_pagination_layout()
-        && !profile.session_edited()
+        && (moved || !profile.session_edited())
         && para.text.is_empty()
         && !para.stored_text_partition_is_dirty()
         && para
             .line_segs
             .iter()
             .all(|line| !is_synthetic_line_seg(line))
-        && para
-            .line_segs
-            .windows(2)
-            .any(|pair| stored_line_restarts_page(&pair[0], &pair[1]))
+        && para.line_segs.windows(2).any(|pair| {
+            stored_line_restarts_page(&pair[0], &pair[1])
+                || moved
+                    && pair[0].line_height > 5000
+                    && pair[1].vertical_pos <= pair[0].vertical_pos
+        })
 }
 
 /// [#6409] HWPX 가 글자처럼 취급 표를 쪽높이급 **한 줄**로 저장했으면, leftover
@@ -2924,6 +2961,11 @@ fn paragraph_saved_vpos_reset_starts_new_page_after(
     if para_is_page_bottom_fixed_table_anchor(next_para) {
         return false;
     }
+    // 앞에서 편집해 밀린 문단은 저장 당시의 쪽 끝에 있지 않다. 그때 그 쪽에 들었다는 기록으로 넘친
+    // 줄을 허용하면 한글보다 한 줄을 더 담는다.
+    if current_para.stored_flow_shifted {
+        return false;
+    }
 
     let next_first_vpos = next_para.line_segs.first().map(|s| s.vertical_pos);
     // [#8904] 되감김은 앞 문단 끝과 다음 문단 시작 사이의 **저장** 사실이다. 저장 줄이 없어
@@ -2990,6 +3032,54 @@ pub(in crate::renderer::typeset) fn stored_vpos_overflow_defers_paragraph(
     let overflows_body_narrowly =
         own > 0 && own_px > body_bottom_px && own_px - body_bottom_px <= MIN_TOP_KEEP_PX;
     hosts_table && overflows_body_narrowly && next < own
+}
+
+/// 편집으로 밀린 문단의 자리차지 표 아래 첫 글줄이 쪽 아래로 넘치는가. 한글은 이때 표와 글줄을 함께
+/// 다음 쪽에 둔다. 표 자체가 넘치면 나눌 수 있는 표는 행에서 나뉘므로 빼고, 나눌 수 없는 표만 넘긴다.
+///
+/// 글줄의 자리는 앞 문단 끝에서 잰 저장 거리다. 그 거리에 표 높이가 들어 있다. 앞 문단 아래 간격은
+/// 이미 흐름 위치에 들어 있어 두 번 더하지 않는다.
+fn shifted_table_line_overflows_page(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    styles: &ResolvedStyleSet,
+    flow_px: f64,
+    page_bottom_px: f64,
+    dpi: f64,
+) -> bool {
+    let Some(para) = paragraphs
+        .get(para_idx)
+        .filter(|para| para.stored_flow_shifted)
+    else {
+        return false;
+    };
+    let table = para.controls.iter().find_map(|control| match control {
+        Control::Table(table) if is_para_topbottom_float(&table.common) => Some(table),
+        _ => None,
+    });
+    let (Some(table), Some(line)) = (table, para.line_segs.first()) else {
+        return false;
+    };
+    let Some(lead) = crate::renderer::composer::own_object_lead(paragraphs, para_idx, styles, dpi)
+        .filter(|&lead| lead >= table.common.height as i32)
+    else {
+        return false;
+    };
+    // 앞 문단의 글줄 아래에 그림이 있으면 그 높이도 거리에 들어 있다. 흐름은 그림을 이미 지났으므로 자기 표가
+    // 차지하는 만큼만 센다.
+    let own_box = i64::from(table.common.vertical_offset as i32)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let lead = i32::try_from(own_box).map_or(lead, |own_box| lead.min(own_box));
+    let spacing_before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before);
+    let line_top = flow_px + spacing_before + hwpunit_to_px(lead, dpi);
+    let line_bottom = line_top + hwpunit_to_px(line.line_height, dpi);
+    let splittable = table.layout_page_break() != crate::model::table::TablePageBreak::None;
+    line_bottom >= page_bottom_px && (line_top <= page_bottom_px || !splittable)
 }
 
 /// 저장 `vpos` 가 되돌아가는 자리 — 한글이 거기서 쪽을 끊었다는 신호다 [#3837].
@@ -4911,7 +5001,17 @@ impl TypesetEngine {
             (st.profile.hwpx_stored_layout() && tac_count == 1 && fmt.line_heights.len() == 1)
                 .then(|| crate::renderer::composer::owned_rowbreak_tac_height(para, ctrl_idx))
                 .flatten()
-                .map(|height| hwpunit_to_px(height, self.dpi));
+                .map(|height| {
+                    self.tac_flow_query().current_single_tac_line_height(
+                        para,
+                        table,
+                        fmt,
+                        tac_count,
+                        &ft.cells,
+                        ft.total_height,
+                        hwpunit_to_px(height, self.dpi),
+                    )
+                });
         // HWPX RowBreak TAC 표는 대개 host LINE_SEG가 표의 물리 줄을 보존한다.
         // 다만 단일 빈 host에 큰 다행 표가 있는데 저장 줄이 선언 높이를 전혀
         // 담지 못하면, 그 줄은 표 band의 소유 증거가 아니다. 이 형상을 짧은
@@ -5044,12 +5144,21 @@ impl TypesetEngine {
                         == i64::from(after.vertical_pos)
             });
         // 다중 TAC 표: LINE_SEG 기반 개별 높이 계산
-        // 새 쪽으로 넘어가거나 2024 호환에서 앞 앵커 줄을 회수해도 마지막 표 줄의
-        // 간격은 place_table_with_text가 복원한다. 음수 간격도 한 번만 소비한다.
+        // 새 쪽으로 넘어가도 마지막 표 줄의 간격은 place_table_with_text가 복원한다.
+        // 음수 간격도 한 번만 소비한다.
+        // 편집으로 밀린 문단의 앞 줄 개체는 앞 쪽에 남고 표 줄만 새 쪽을 연 자리다. 0 으로 되감긴
+        // 저장 줄과 같으므로 앞 쪽 줄의 높이를 다시 세지 않는다.
+        let leads_moved_page = para.stored_flow_shifted
+            && stored_tac_line.is_some_and(|line| line > 0)
+            && st.current_items.is_empty()
+            && (0..ctrl_idx).any(|index| {
+                crate::renderer::layout::control_line_seg_index(para, index)
+                    .is_some_and(|line| line < tac_seg_idx)
+            });
         let session_edited = st.profile.session_edited();
         let remaining_table_height = |split_float_reset: bool| {
             let rows = tac_seg_idx..fmt.line_count();
-            let owns_last_stored_line = !session_edited
+            let owns_last_stored_line = (!session_edited || leads_moved_page)
                 && fmt.line_heights.len() == para.line_segs.len()
                 && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
                     |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
@@ -5060,7 +5169,6 @@ impl TypesetEngine {
                 fmt.line_advances_sum(rows)
             }
         };
-        let mut reclaimed_frame = None;
         let table_height = if tac_count > 1 {
             // [#2322] 마지막 TAC 판정은 개수 기반(prior_tac) — tac_seg_idx 는
             // 선행 텍스트 줄 오프셋을 포함하므로 count 비교에 쓰지 않는다.
@@ -5139,7 +5247,7 @@ impl TypesetEngine {
             // 그 자리에 표를 둔다. 단일 TAC 의 `height_for_fit` 처럼 앞 간격을 함께 소비해야
             // 뒤 줄 개체의 쪽 판정이 실제 위치를 본다.
             fmt.spacing_before + fmt.line_heights[0]
-        } else if intra_para_reset && tac_seg_idx < fmt.line_heights.len() {
+        } else if (intra_para_reset || leads_moved_page) && tac_seg_idx < fmt.line_heights.len() {
             // [#2311] intra-para reset(저장 vpos==0)으로 새 쪽에 온 표는 자신의
             // 줄(매핑 lineseg)부터만 계상한다. 문단 전체 height_for_fit 을
             // 쓰면 이전 쪽에 남은 선행 줄(전면 tac 그림 등)의 높이가 새 쪽에
@@ -5150,76 +5258,11 @@ impl TypesetEngine {
             remaining_table_height(
                 crate::renderer::composer::stored_split_float_before_tac_reset(para),
             )
-        } else if st.profile.hangul2024_layout()
-            && tac_seg_idx > 0
-            && tac_seg_idx < fmt.line_heights.len()
-            // [#8507] 필드 시작 뒤로 넘긴 표의 빈 필드 줄은 한/글 2024 도 쌓는다(합성
-            // field_over19·field_over1414 의 2020·2024 Print 래스터 동일). 줄 재조판이 정한
-            // 개체 줄은 저장 재저장본의 앞 앵커 줄 회수 대상이 아니다.
-            && !crate::renderer::para_has_composed_object_rows(para)
-            && !preserves_stored_prefix
-            // 표 배치가 소비하는 앞줄을 회수하면 다음 쪽 첫 문단까지 끌어온다.
-            && !has_owned_tac_prefix(para, ctrl_idx, tac_seg_idx)
-            // [#8543] 앞 저장 줄이 TAC 도형·그림의 실제 줄이면 빈 앵커로 회수할 수 없다.
-            // 한컴 2024 Print도 이 줄을 남긴다. #5524의 빈 앵커 회수는 유지한다.
-            && !(st.profile.hwp5_stored_pagination_layout()
-                && hwp5_tac_prefix_has_owned_object_line(para, tac_seg_idx))
-            // [#8481] 앞 저장 줄에 보이는 글자가 있으면 빈 앵커가 아니다. 한컴 2024 Print 도
-            // 그 줄을 그린 뒤 표를 둔다(mode4 356쪽 〈부록 5〉 제목 줄 1400 + 1120HU).
-            && !stored_prefix_lines_have_visible_text(para, tac_seg_idx)
-        {
-            // [compat 2024] 한글 2024 는 자리차지 표 앵커 문단의 선행 앵커 줄
-            // 세그먼트를 흐름에 계상하지 않는다 — 2022 재저장본은 앵커 문단
-            // lineseg 2개(선행 줄 + 표 밴드), 2024 재저장본은 밴드 1개
-            // (output/poc/hangul_version_compat_phase0_20260818 Phase 1, Δ1).
-            // 표 밴드 세그부터만 계상해 표와 후속 흐름을 그만큼 당기고, 회수량은
-            // 저장 vpos 되감김 경계의 재적합 자격으로 적립한다.
-            let reclaimed = (0..tac_seg_idx).map(|li| fmt.line_advance(li)).sum::<f64>();
-            st.record_reclaimed_host_spacing(reclaimed);
-            // 단 첫 원본 줄에서 빈 앵커를 회수하면 독립 표 줄의 원점은
-            // 저장 vpos가 아니라 단 시작점이다. 앞 개체가 소유한 줄이나
-            // 중간 문단의 제어 줄에는 이 단 원점을 적용하지 않는다.
-            if st.current_items.is_empty()
-                && st.current_height == 0.0
-                && para.text.is_empty()
-                && para
-                    .line_segs
-                    .first()
-                    .is_some_and(|line| line.vertical_pos == 0)
-            {
-                // 실제 표 줄의 저장 원점을 단 시작점에 대응시킨다. 후속 표도
-                // 같은 축에서 저장 줄의 전진과 음수 간격을 한 번만 소비한다.
-                let lines = crate::renderer::composer::stored_tac_lines(para);
-                reclaimed_frame = match lines.as_deref() {
-                    Some([line]) if line.control == ctrl_idx && line.top > 0 => {
-                        Some(super::float_placement::StoredColumnFrame {
-                            source_origin_hu: line.top,
-                            column_anchor_y: st.current_height,
-                        })
-                    }
-                    _ => None,
-                };
-            }
-            if std::env::var("RHWP_DIAG_COMPAT24").is_ok() {
-                eprintln!(
-                    "DIAG_COMPAT24 pi={para_idx} ci={ctrl_idx} anchor_reclaim={reclaimed:.1} \
-                     tac_seg_idx={tac_seg_idx} total_reclaimed={:.1}",
-                    st.hangul2024_reclaimed
-                );
-            }
-            remaining_table_height(false)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
         } else {
             ft.total_height
-        };
-        // 단 첫 독립 표의 배치에는 줄 끝에서 복원할 간격을 제외한
-        // 내용 높이를 전달한다. 앵커 회수량과 줄 뒤 간격을 섞지 않는다.
-        let table_height = if reclaimed_frame.is_some() {
-            fmt.line_content_height(tac_seg_idx..fmt.line_heights.len(), 0.0)
-        } else {
-            table_height
         };
         // [#2319] 저장 lineseg 없는(기계생성) 문단은 fresh 컴포즈가 tac 표 높이를
         // 줄에 반영하지 못해, 위 fmt 기반 분기가 텍스트 줄높이(예: 17.3px)를
@@ -5387,14 +5430,13 @@ impl TypesetEngine {
             hwpunit_to_px(frame.object_advance_hu, self.dpi)
         });
         // 앞선 TAC 소유 줄은 이미 각자의 표 경로에서 소비됐다.
-        let before_text: f64 =
-            if reclaimed_frame.is_some() || owned_row.is_some() || numbered_stack.is_some() {
-                0.0
-            } else {
-                (0..tac_table_line_idx.unwrap_or(0))
-                    .map(|line| fmt.line_advance(line))
-                    .sum()
-            };
+        let before_text: f64 = if owned_row.is_some() || numbered_stack.is_some() {
+            0.0
+        } else {
+            (0..tac_table_line_idx.unwrap_or(0))
+                .map(|line| fmt.line_advance(line))
+                .sum()
+        };
         let advance = hwpunit_to_px(
             (table.common.width as i32)
                 .saturating_add(i32::from(table.outer_margin_left))
@@ -5456,12 +5498,8 @@ impl TypesetEngine {
                         stored_horizontal_pen: None,
                         advance_end: None,
                     });
-                let leading = if origin < 1.0 {
-                    0.0
-                } else {
-                    fmt.spacing_before
-                };
-                placement.y = placement.y.max(column.y + origin + leading);
+                // 문단의 위 간격은 쪽 맨 위에서도 남는다.
+                placement.y = placement.y.max(column.y + origin + fmt.spacing_before);
                 placement.clearance = placement.y - column.y - origin;
                 placement.advance_end = Some(placement.y - column.y + occupied + trailing);
                 placement
@@ -5692,11 +5730,10 @@ impl TypesetEngine {
         // [#8474] 단 맨 위에서는 저장 첫 줄이 증언하는 쪽 위 간격을 원점에 둔다.
         // paint 는 이 계획의 원점을 그대로 쓴다(`layout_table_control_block`).
         let leading_spacing = if st.current_height < 1.0 {
-            crate::renderer::stored_line_ladder::stored_column_top_spacing(
+            crate::renderer::stored_line_ladder::column_top_spacing(
                 para,
                 fmt.spacing_before,
-                (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                    && !st.profile.session_edited(),
+                st.profile,
                 self.dpi,
             )
         } else {
@@ -5711,9 +5748,8 @@ impl TypesetEngine {
         if let Some(leading) = unstored_prefix {
             st.advance_flow_by(leading);
         }
-        let owns_flow_origin = unstored_prefix.is_some()
-            || reclaimed_frame.is_some()
-            || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
+        let owns_flow_origin =
+            unstored_prefix.is_some() || marker_prefix.is_some_and(|prefix| prefix.numbering_line);
         if let Some(mut placement) = side_wrap_placement {
             st.advance_flow_by(placement.clearance);
             let placement_column = st.inline_flow_column();
@@ -5763,16 +5799,33 @@ impl TypesetEngine {
                 || stored_vertical_pen.is_some()
                 || owns_numbered_row
                 || owns_flow_origin;
+            // 편집한 문서의 표 줄도 문단의 위 간격 아래에서 시작한다. 쪽 중간에서는 표 높이가 문단
+            // 전체 높이일 때만 그 간격이 아직 흐름에 실리지 않았다.
+            let owns_leading = st.current_height < 1.0
+                || tac_count == 1
+                    && fmt.line_heights.len() == 1
+                    && (table_height - fmt.height_for_fit).abs() <= self.dpi / 7200.0;
+            let row_top = if st.profile.session_edited() && owns_leading {
+                st.current_height + leading_spacing
+            } else {
+                st.current_height
+            };
+            // 표가 하나면 `table_height`(문단의 `height_for_fit`)에 위 간격이 들어 있다.
+            let row_end = if tac_count > 1 {
+                row_top + table_height
+            } else {
+                st.current_height + table_height
+            };
             st.record_inline_placement(
                 (para_idx, ctrl_idx),
                 super::float_placement::InlineBoxPlacement {
                     x: row.horizontal_pen,
                     resolved_x: false,
-                    y: st.current_height,
+                    y: row_top,
                     clearance: 0.0,
-                    advance_end: owns_vertical_frame.then_some(st.current_height + table_height),
+                    advance_end: owns_vertical_frame.then_some(row_end),
                     stored_horizontal_pen: Some(row.horizontal_pen),
-                    stored_column_frame: reclaimed_frame,
+                    stored_column_frame: None,
                 },
             );
         }
@@ -5787,7 +5840,7 @@ impl TypesetEngine {
                     resolved_x: false,
                     advance_end: Some(st.current_height + table_height),
                     stored_horizontal_pen: None,
-                    stored_column_frame: reclaimed_frame,
+                    stored_column_frame: None,
                 },
             );
         }
@@ -6100,11 +6153,10 @@ impl TypesetEngine {
         // 단 원점 앵커와 host 간격 가산이 같은 값을 소비한다.
         let stored_column_top_spacing =
             if st.current_items.is_empty() && para_start_height < 1.0 && pre_height <= 0.5 {
-                crate::renderer::stored_line_ladder::stored_column_top_spacing(
+                crate::renderer::stored_line_ladder::column_top_spacing(
                     para,
                     fmt.spacing_before,
-                    (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-                        && !st.profile.session_edited(),
+                    st.profile,
                     self.dpi,
                 )
             } else {
@@ -7159,15 +7211,16 @@ impl TypesetEngine {
                 // [#8480] step은 표 줄 원점부터 잰 거리다. 단 맨 위의
                 // 저장 첫 줄이 문단 앞 간격 아래에서 시작하면 그 원점까지
                 // 포함해야 뒤 글줄의 수용과 다음 표의 pen이 같은 축에 남는다.
-                let opening = crate::renderer::stored_line_ladder::stored_column_top_spacing(
-                    para,
-                    fmt.spacing_before,
-                    para_start_height == 0.0
-                        && post_table_start == 1
-                        && (st.profile.hwp5_stored_pagination_layout()
-                            || st.profile.hwpx_stored_layout()),
-                    self.dpi,
-                );
+                let opening = if para_start_height == 0.0 && post_table_start == 1 {
+                    crate::renderer::stored_line_ladder::column_top_spacing(
+                        para,
+                        fmt.spacing_before,
+                        st.profile,
+                        self.dpi,
+                    )
+                } else {
+                    0.0
+                };
                 let extra = opening + step - table_total_height;
                 if extra > 0.5 {
                     st.advance_flow_by(extra);
@@ -7304,6 +7357,17 @@ impl TypesetEngine {
                 .then(|| {
                     let mut fitted = post_table_start;
                     for line in post_table_start..total_lines {
+                        // 저장 줄이 새 쪽에서 다시 시작하면 들어갈 자리가 남아도 그 줄부터 넘긴다.
+                        let restarts_page = line > post_table_start
+                            && !self.profile.get().session_edited()
+                            && para
+                                .line_segs
+                                .get(line - 1)
+                                .zip(para.line_segs.get(line))
+                                .is_some_and(|(prev, next)| stored_line_restarts_page(prev, next));
+                        if restarts_page {
+                            break;
+                        }
                         let content = fmt
                             .host_text_bounds(para, post_table_start..line + 1, self.dpi)
                             .0;
@@ -7532,13 +7596,14 @@ impl TypesetEngine {
             let occupied = i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom);
-            // 2024 조판에서 실제로 앵커를 회수한 단만 옮겨진 원점을 쓴다.
-            // 회수하지 않은 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
-            let follows_reclaimed_frame = line.line_spacing < 0
-                && st.hangul2024_reclaimed > 0.0
+            // 음수 줄간격 표는 단의 첫 표가 앞 제어 줄 아래에서 저장 원점을 확정한 단에서만
+            // 그 축을 잇는다. 흐름이 이미 간격을 뺐으므로 그리기에서 다시 나누지 않는다.
+            // 그 밖의 단은 음수 간격이 있는 표의 기존 배치를 유지한다.
+            let follows_control_line_frame = line.line_spacing < 0
+                && st.column_opens_below_control_line()
                 && i64::from(line.line_height) + i64::from(line.line_spacing) > 0
                 && st.stored_tac_line_frame(para, None, styles).is_some();
-            ((line.line_spacing >= 0 || follows_reclaimed_frame)
+            ((line.line_spacing >= 0 || follows_control_line_frame)
                 && i64::from(line.line_height) == occupied
                 && (fmt.line_heights[owner] - hwpunit_to_px(line.line_height, self.dpi)).abs()
                     <= self.dpi / 7200.0

@@ -1,0 +1,200 @@
+[
+  {
+    "mode": "base",
+    "file": "hwp-multi-001.hwp",
+    "sha256": "cb810b94394d8116de0aff1be70d5c63f381090a55050c77f02d4ba67e89523e",
+    "para": 5,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 11,
+    "savedBytes": 407040
+  },
+  {
+    "mode": "base",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 6,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 11,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "base",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 9,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "base",
+    "file": "hwpx/hancom-hwp/hwpx-02.hwp",
+    "sha256": "b43765b99a64be4a198482cb454e4c79a5f94eb96a54bf7fdc5b26da0e5140ea",
+    "para": 5,
+    "expected": 9,
+    "before": 9,
+    "edited": 9,
+    "reopened": 10,
+    "savedBytes": 406528
+  },
+  {
+    "mode": "base",
+    "file": "kps-ai.hwp",
+    "sha256": "9b0fceb3d96956f27c893e15a72a1ad94f7ee005bd581381a1aadfcb1f57a7b9",
+    "para": 16,
+    "expected": 78,
+    "before": 77,
+    "edited": 78,
+    "reopened": 77,
+    "savedBytes": 379904
+  },
+  {
+    "mode": "base",
+    "file": "76076_regulatory_analysis.hwp",
+    "sha256": "3308ba8505391bae2d0d62963e9399f4e48cdae574304cc0f89a311c6efbb6b5",
+    "para": 7,
+    "expected": 83,
+    "before": 82,
+    "edited": 83,
+    "reopened": 82,
+    "savedBytes": 134144
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "hwp-multi-001.hwp",
+    "sha256": "cb810b94394d8116de0aff1be70d5c63f381090a55050c77f02d4ba67e89523e",
+    "para": 5,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 407040
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 6,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 9,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "hwpx/hancom-hwp/hwpx-02.hwp",
+    "sha256": "b43765b99a64be4a198482cb454e4c79a5f94eb96a54bf7fdc5b26da0e5140ea",
+    "para": 5,
+    "expected": 9,
+    "before": 9,
+    "edited": 9,
+    "reopened": 9,
+    "savedBytes": 406528
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "kps-ai.hwp",
+    "sha256": "9b0fceb3d96956f27c893e15a72a1ad94f7ee005bd581381a1aadfcb1f57a7b9",
+    "para": 16,
+    "expected": 78,
+    "before": 77,
+    "edited": 78,
+    "reopened": 78,
+    "savedBytes": 379904
+  },
+  {
+    "mode": "source11224fresh",
+    "file": "76076_regulatory_analysis.hwp",
+    "sha256": "3308ba8505391bae2d0d62963e9399f4e48cdae574304cc0f89a311c6efbb6b5",
+    "para": 7,
+    "expected": 83,
+    "before": 82,
+    "edited": 83,
+    "reopened": 83,
+    "savedBytes": 134144
+  },
+  {
+    "mode": "final",
+    "file": "hwp-multi-001.hwp",
+    "sha256": "cb810b94394d8116de0aff1be70d5c63f381090a55050c77f02d4ba67e89523e",
+    "para": 5,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 407040
+  },
+  {
+    "mode": "final",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 6,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "final",
+    "file": "hwpx/hancom-hwp/hwpx-01.hwp",
+    "sha256": "767eaff699e8063cade49eda7f9384bc99d085e9083a717d7ae43d9dd95c7cc9",
+    "para": 9,
+    "expected": 10,
+    "before": 9,
+    "edited": 10,
+    "reopened": 10,
+    "savedBytes": 404480
+  },
+  {
+    "mode": "final",
+    "file": "hwpx/hancom-hwp/hwpx-02.hwp",
+    "sha256": "b43765b99a64be4a198482cb454e4c79a5f94eb96a54bf7fdc5b26da0e5140ea",
+    "para": 5,
+    "expected": 9,
+    "before": 9,
+    "edited": 9,
+    "reopened": 9,
+    "savedBytes": 406528
+  },
+  {
+    "mode": "final",
+    "file": "kps-ai.hwp",
+    "sha256": "9b0fceb3d96956f27c893e15a72a1ad94f7ee005bd581381a1aadfcb1f57a7b9",
+    "para": 16,
+    "expected": 78,
+    "before": 77,
+    "edited": 78,
+    "reopened": 78,
+    "savedBytes": 379904
+  },
+  {
+    "mode": "final",
+    "file": "76076_regulatory_analysis.hwp",
+    "sha256": "3308ba8505391bae2d0d62963e9399f4e48cdae574304cc0f89a311c6efbb6b5",
+    "para": 7,
+    "expected": 83,
+    "before": 82,
+    "edited": 83,
+    "reopened": 83,
+    "savedBytes": 134144
+  }
+]

@@ -2,6 +2,7 @@
  * Wave 5: 클립보드 + 실행취소 Action executors
  * Copy, Cut, Paste, Undo, Redo
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -13,7 +14,7 @@ function executeCopy(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     doc.copySelection(cursor.section, cursor.para, 0, cursor.para, 65535);
     return true;
   } catch (e) {
-    console.error('[hwpctl] Copy 실패:', e);
+    log.error('[hwpctl] Copy 실패:', e);
     return false;
   }
 }
@@ -26,7 +27,7 @@ function executeCut(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     doc.deleteText(cursor.section, cursor.para, 0, 65535);
     return true;
   } catch (e) {
-    console.error('[hwpctl] Cut 실패:', e);
+    log.error('[hwpctl] Cut 실패:', e);
     return false;
   }
 }
@@ -42,7 +43,7 @@ function executePaste(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     }
     return parsed.ok === true;
   } catch (e) {
-    console.error('[hwpctl] Paste 실패:', e);
+    log.error('[hwpctl] Paste 실패:', e);
     return false;
   }
 }
@@ -54,7 +55,7 @@ function executePaste(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
  * "N 개 작업 후 되돌리기"는 호출자가 문서 사본으로 관리할 문제로 판정됐다. 히스토리 경유는
  * 자동화 레이어를 studio 앱 레이어에 종속시켜 의존 방향을 뒤집는다.
  *
- * 종전에는 `console.warn('미구현 (향후 Phase 4에서 구현)')` + `false` 였다. 그 메시지는 두 번
+ * 종전에는 콘솔 경고 '미구현 (향후 Phase 4에서 구현)' + `false` 였다. 그 메시지는 두 번
  * 틀렸다 — 구현 대기가 아니라 미지원이고, iframe 안 콘솔은 통합자에게 보이지 않는다.
  */
 const UNDO_UNSUPPORTED = {

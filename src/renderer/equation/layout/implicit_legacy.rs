@@ -3,7 +3,7 @@
 
 use super::{EqLayout, EqNode, LayoutBox, LayoutKind};
 
-fn atom(node: &EqNode) -> bool {
+pub(super) fn atom(node: &EqNode) -> bool {
     match node.ungrouped() {
         EqNode::Text(_) | EqNode::Number(_) | EqNode::Space(_) | EqNode::Function(_) => true,
         EqNode::Symbol(text) | EqNode::MathSymbol(text) => text.chars().all(|ch| {
@@ -41,6 +41,9 @@ fn atom(node: &EqNode) -> bool {
 }
 
 pub(super) fn supports(node: &EqNode, allow_newline: bool) -> bool {
+    if super::implicit_nested_fraction::supports(node) {
+        return true;
+    }
     match node.ungrouped() {
         EqNode::Newline => allow_newline,
         EqNode::Row(items) => {
@@ -74,7 +77,10 @@ pub(super) fn line_frame(mut body: LayoutBox, fs: f64) -> LayoutBox {
     }
 }
 
-pub(super) fn cjk_text(text: &str, fs: f64) -> LayoutBox {
+/// 원본 HFT 표시의 한글 논리 전진은 1024/1000em이다.
+pub(super) const CJK_ADVANCE: f64 = 1024.0 / 1000.0;
+
+pub(super) fn cjk_text(text: &str, fs: f64, advance: f64) -> LayoutBox {
     let mut width = 0.0;
     let positions = text
         .chars()
@@ -82,7 +88,7 @@ pub(super) fn cjk_text(text: &str, fs: f64) -> LayoutBox {
             let x = width;
             // 원본 HFT 표시의 1024 논리 전진과 1000 UPM 출력 프로그램을 구분한다.
             width += if super::super::text_has_cjk(&ch.to_string()) {
-                fs * 1024.0 / 1000.0
+                fs * advance
             } else {
                 super::estimate_text_width(&ch.to_string(), fs, false)
             };

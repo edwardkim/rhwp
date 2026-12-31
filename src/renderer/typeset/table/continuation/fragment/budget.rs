@@ -741,7 +741,16 @@ impl TypesetEngine {
                 .filter(|_| {
                     start_cut.is_empty() && st.current_items.is_empty() && st.current_height < 0.5
                 })
-                .unwrap_or(0.0)
+                .unwrap_or_else(|| {
+                    // 쪽 중간에서 나뉘는 쪽 기준 어울림 표는 저장 오프셋 자리까지 내려간다.
+                    if start_cut.is_empty() {
+                        crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                            table, st.current_height, self.dpi,
+                        )
+                    } else {
+                        0.0
+                    }
+                })
             }
         };
         // [Task #1860] 빈 host out-of-flow para float(비-TAC, TopAndBottom,
@@ -1602,6 +1611,19 @@ impl TypesetEngine {
             page_avail
         };
 
+        // 나뉜 표의 저장 높이는 첫 조각의 높이다. 그 높이가 1pt 여유 안에서 끝나면 한/글도 그 행까지 담은
+        // 조각이므로 여유를 다시 빼지 않는다. 빼면 편집 화면과 한/글이 담은 마지막 행이 다시 열 때만 넘어간다.
+        let page_avail = if !is_continuation && cursor_row == 0 && start_cut.is_empty() {
+            let saved = hwpunit_to_px(table.common.height.min(i32::MAX as u32) as i32, self.dpi);
+            if saved > page_avail && saved <= page_avail + cellbreak_fragment_bottom_reserve {
+                saved
+            } else {
+                page_avail
+            }
+        } else {
+            page_avail
+        };
+
         // RowBreak 표의 common.height가 전체 표가 아니라 첫 physical fragment를
         // 저장할 수 있다. 저장 anchor가 현재 flow와 같고 declared bottom이 이
         // fragment bound 안에 있을 때만 source frame을 행 경계 후보로 쓴다.
@@ -1730,6 +1752,45 @@ impl TypesetEngine {
                             Some(*height)
                         })
                         .any(|height| (height - frame_height).abs() <= 1.0);
+                    // 저장 첫 조각의 끝이 밀리기 전 쪽의 바닥이고 지금 쪽에는 그 아래로 자리가
+                    // 남으면, 이 상자는 옛 쪽 끝의 기록이라 지금 조각을 닫지 않는다(한/글 2020:
+                    // 국제공동연구 가이드라인 19쪽 17×2 표 — 쪽 첫머리가 저장 좌표 7680HU 라
+                    // 표가 저장 때보다 102px 위에 있고, 행 5 를 두 줄이 아니라 일곱 줄 담는다).
+                    // 앞 표가 저장된 조각 경계를 지나쳐 흐름이 실제로 달라진 때만 본다. 쪽 첫머리의
+                    // 저장 좌표가 0 이 아닌 것만으로는 옛 기록이라 할 수 없다(대외원조 여론조사
+                    // 14쪽 — 앞 쪽에 제목 한 줄이 더 담겼을 뿐 표는 저장 상자에서 나뉜다).
+                    // 이어진 문단으로 열린 쪽에는 독립된 원점이 없을 수 있다.
+                    // 저장 상자가 지난 쪽의 끝인지 판정할 때만 첫 줄의 원점을 보충한다.
+                    let frame_closed_unshifted_page = st.flow_shifted_from_stored_pages.get()
+                        && crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
+                            if base == 0 {
+                                crate::renderer::pagination::continued_opening_line_origin_hu(
+                                    &st.current_items,
+                                    input.source.paragraphs_all,
+                                )
+                            } else {
+                                base
+                            },
+                            seg.vertical_pos
+                                .saturating_add(
+                                    crate::renderer::float_placement::signed_hwpunit(
+                                        table.common.vertical_offset,
+                                    )
+                                    .max(0),
+                                )
+                                .saturating_add(table.common.height.min(i32::MAX as u32) as i32),
+                            crate::renderer::typeset::MIN_TOP_KEEP_PX,
+                            st.layout.body_area.height,
+                            self.dpi,
+                        ) && fragment_placement.is_some_and(|placement| {
+                            placement.table_top
+                                + frame_height
+                                + crate::renderer::typeset::MIN_TOP_KEEP_PX
+                                <= source_first_fragment_flow_bottom
+                        });
+                    prepared
+                        .layout_engine
+                        .record_superseded_opening_frame(table, frame_closed_unshifted_page);
                     (((anchor_px - actual_anchor).abs() <= 0.5
                         || ((anchor_px - host_line_anchor).abs() <= 0.5
                             && (st.profile.hwp5_stored_pagination_layout()
@@ -1737,6 +1798,7 @@ impl TypesetEngine {
                         && flow_bottom_px <= source_first_fragment_flow_bottom + 0.5
                         && placed_frame_fits
                         && source_offset_honored
+                        && !frame_closed_unshifted_page
                         // 뒤쪽 셀의 변경은 첫 상자의 빈 물리 띠를 지우지 않는다.
                         // 실제 첫 조각 소유 행의 변경만 이 생산 결과를 무효화한다.
                         && !self.render_normalization.frame_prefix_reflowed(

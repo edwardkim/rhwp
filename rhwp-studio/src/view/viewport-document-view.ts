@@ -1,6 +1,6 @@
 import {
   ViewportDocumentClient,
-  type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportProgress,
+  type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportPaintAck, type ViewportProgress,
 } from '../core/viewport-document-client';
 import { t } from '../i18n/index';
 import './viewport-document-view.css';
@@ -157,7 +157,7 @@ export class ViewportDocumentView {
     this.flushPendingEdits();
     this.viewRequest = index;
     const id = ++this.requestNumber;
-    void this.session.view(index).then(async frame => {
+    void this.session.view(index, this.retainedAck(index)).then(async frame => {
       if (this.closed || this.requestNumber !== id) {
         for (const page of frame.pages) page.bitmap?.close();
         return;
@@ -200,12 +200,24 @@ export class ViewportDocumentView {
     return page.top < viewport.bottom && page.bottom > viewport.top;
   }
 
+  /** 같은 revision 쌍의 화면을 실제로 들고 있는 쪽 번호들 — 쪽 단위 재사용 ack(#11232).
+   * 기준 쌍은 anchor 쪽(없으면 현재 가시 쪽)의 frame에서 취하고, 축출된 표면은
+   * frame이 비어 자연히 제외된다. 낡은 쌍이면 워커가 무시하므로 안전하다. */
+  private retainedAck(anchorIndex: number): ViewportPaintAck | undefined {
+    const anchor = this.pages.get(anchorIndex)?.frame ?? this.pages.get(this.firstVisible)?.frame;
+    if (!anchor) return undefined;
+    const pageIndexes: number[] = [];
+    for (const [index, surface] of this.pages) {
+      if (surface.image && surface.frame
+        && surface.frame.revision === anchor.revision
+        && surface.frame.layoutRevision === anchor.layoutRevision) pageIndexes.push(index);
+    }
+    if (!pageIndexes.length) return undefined;
+    return { revision: anchor.revision, layoutRevision: anchor.layoutRevision, pageIndexes };
+  }
+
   private sendEdits(pageIndex: number, edits: ViewportEdit[]): void {
-    const previous = this.pages.get(pageIndex)?.frame;
-    const retained = previous?.pages.every(({info}) => {
-      const surface = this.pages.get(info.pageIndex);
-      return surface?.image && surface.frame === previous;
-    }) ? previous : undefined;
+    const retained = this.retainedAck(pageIndex);
     const nextVisible = this.isPageVisible(this.pages.get(pageIndex + 1));
     const response = this.session.edit(pageIndex, edits, retained, nextVisible);
     this.inFlightEdits++;

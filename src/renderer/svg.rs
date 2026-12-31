@@ -94,6 +94,22 @@ fn implicit_symbol_svg(
                 rect(rx * inner, ry * inner),
             )
         }
+        super::implicit_symbol::InkShape::ShadowedFrame => {
+            let polygon = |points: &[(f64, f64)]| {
+                let mut path = String::new();
+                for (index, (x, y)) in points.iter().enumerate() {
+                    let command = if index == 0 { 'M' } else { 'L' };
+                    path.push_str(&format!("{command}{x:.4} {y:.4}"));
+                }
+                path + "Z"
+            };
+            let (outer, hole) = super::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry);
+            format!(
+                "<path d=\"{}{}\" fill-rule=\"evenodd\" {attrs}/>\n",
+                polygon(&outer),
+                polygon(&hole),
+            )
+        }
     }
 }
 
@@ -4807,7 +4823,8 @@ pub(crate) fn compute_image_crop_src(
     img_w_px: f64,
     img_h_px: f64,
 ) -> (f64, f64, f64, f64) {
-    let (cl, ct, cr, cb) = crop_hu;
+    let (cl, ct, cr, cb) =
+        super::metafile_geometry::crop_within_normalized_frame(crop_hu, crop_reference_size);
     // 원본 좌표가 전체 영역과 같다면 실수 환산 오차로 잘림으로 판정하지 않는다.
     // 실제 가장자리 자르기는 원본 단위에서 구별해 그대로 환산한다.
     if let Some((width, height)) = crop_reference_size {

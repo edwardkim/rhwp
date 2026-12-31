@@ -860,12 +860,11 @@ pub(crate) fn stored_single_row_first_frame(
 /// 경찰대학 발전방안 67~68쪽 pi=267: 10행 칸 "관서실습Ⅰ 2 / (생활안전)" 의 두 문단이 모두
 /// vpos 0, 행 높이 3016, 개체 높이 51325 = 0~9행 49322 + 10행의 앞 2003. 한/글 2020 Print 는
 /// "(생활안전)" 줄을 68쪽 맨 위 조각에 둔다(다음 문단 pi=268 의 저장 vpos 1356).
+/// 한 행 표도 그 행이 마지막 행이다. 소방시설공사 표준도급계약서 1쪽 표는 칸 끝 서명 표의 줄이
+/// 55440 에서 0 으로 되감기고, 한/글 2020 Print 는 서명 표를 2쪽 맨 위 조각에 둔다(#11062).
 pub(crate) fn stored_last_row_split_inside_cell(table: &Table) -> bool {
     use crate::model::table::TablePageBreak;
-    if table.common.treat_as_char
-        || table.row_count < 2
-        || matches!(table.layout_page_break(), TablePageBreak::None)
-    {
+    if table.common.treat_as_char || matches!(table.layout_page_break(), TablePageBreak::None) {
         return false;
     }
     table
