@@ -1,12 +1,22 @@
 # PR #11120 검토 — 워드 대상 문서의 빈 앵커 줄과 줄 높이
 
-## 로컬 검토 결과
+## 최종 판정
 
-5건 통합 후보에 포함했다. 원격 승인·병합 판정은 통합 CI 이후에 기록한다.
+**메인터너 보정 후 수용 가능**. [#11120](https://github.com/edwardkim/rhwp/pull/11120)의 최종 확인 head는 [7cb32967320b](https://github.com/edwardkim/rhwp/commit/7cb32967320be85f897b5504bc14b445661d9566)이다. [통합 검토](pr_11163_review.md) 및 [구현 계획](pr_11163_review_impl.md)에 따라 [#11163](https://github.com/edwardkim/rhwp/pull/11163)에서 반영한다. 검토 당시 GitHub에서 병합 가능했다. 기록 커밋의 필수 검사와 병합 가능 여부를 병합 직전에 다시 확인한다.
+
+워드 호환 대상과 줄 높이 플래그를 구분해 표 뒤에 생기던 빈 줄을 없앴습니다. 두 표를 넣은 직후와 HWP·HWPX 두 차례씩 저장 후 재열기에서 인쇄본과 같은 1쪽을 유지했습니다. 네 대조군은 그대로입니다. 다른 붙여넣기와 쪽 나눔은 별도 검토 대상입니다. 레이아웃 플래그 판정과 새 기준판의 독립된 글줄 높이 판정을 함께 유지했습니다. [7991a2a824e3](https://github.com/edwardkim/rhwp/commit/7991a2a824e37493b5dcf8176ffe33f8e20a5d05)
+
+[e040ff4f0e07](https://github.com/edwardkim/rhwp/commit/e040ff4f0e0785b202c2e361adaa1d9c24764d2f)에서 성공 34건, 건너뜀 8건, 실패 0건. [Build & Test](https://github.com/edwardkim/rhwp/actions/runs/52889693395/job/163751069237) · [Render Diff](https://github.com/edwardkim/rhwp/actions/runs/52889693408) · [CodeQL](https://github.com/edwardkim/rhwp/actions/runs/52889693389) · [CI Impact Policy](https://github.com/edwardkim/rhwp/actions/runs/52894467101)
+
+[전쪽 결과](../assets/layout5-20261229/recheck/pages.tsv) · [원 PR 재대조](../assets/layout5-20261229/recheck/source-pages.tsv) · [판정 근거](../assets/layout5-20261229/recheck/README.md) · [두 형식의 반복 저장](../assets/layout5-20261229/recheck/word-round.tsv)
+
+## 최초 검토 이력
+
+아래 수치는 최초 검토 당시의 결과다. 최종 판정에는 위 재검증 결과를 적용했다.
 
 [turbobit의 원 PR](https://github.com/edwardkim/rhwp/pull/11120) · 체리픽한 head 7cb32967320be85f897b5504bc14b445661d9566 · 대상 devel · 검토자 postmelee
 
-최종 확인 head 7cb32967320be85f897b5504bc14b445661d9566 · MERGEABLE · devel 대상 · 원 PR 검사 성공. 갱신이 없었다.
+당시 확인 head 7cb32967320be85f897b5504bc14b445661d9566 · MERGEABLE · devel 대상 · 원 PR 검사 성공. 갱신이 없었다.
 
 관련 이슈 #11105
 
@@ -35,6 +45,11 @@
 
 기여자의 제출값보다 낮은 쪽은 두 출력 경로를 합쳐 0건이다. 원 PR 제출값 99.53 / 99.61% 이상이다. 기준판은 2쪽으로 늘어나 공통 1쪽만 수치화했다. 후보는 1쪽 인쇄본과 쪽수가 같다. [쪽별 대조](../assets/layout5-20261229/pages.tsv)와 [삽입과 반복 저장](../assets/layout5-20261229/word-round.tsv)에 근거를 남겼다.
 
-## 병합 후 기여자 안내 계획
+## Merge 후 contributor PR comment 계획
 
-원 PR에서 워드 대상 문서의 빈 앵커 줄과 줄 높이에 관한 검증 결과와 보정 내역을 병합 SHA에 고정한 증적 링크로 안내한다. 통합 병합을 확인한 뒤 원 PR 종료 상태를 점검한다.
+통합 병합을 확인한 뒤 [#11120](https://github.com/edwardkim/rhwp/pull/11120)의 [7cb32967320b](https://github.com/edwardkim/rhwp/commit/7cb32967320be85f897b5504bc14b445661d9566)에 감사와 위의 결과, 보정 이유를 남긴다. 병합 SHA로 고정한 아래 각 쪽의 대조·겹침 그림과 실측값을 함께 게시한다. 자동 진단은 0/2건이다. 실루엣은 색상 경계 보정 전 2px 일치율입니다. 픽셀 일치율과 내용 잉크 일치율은 잉크 위치와 획 차이를 찾는 자동 보조값입니다. 값이 낮은 곳은 인쇄본과 확대 대조했습니다.
+
+| 문서와 쪽 | 경로 | 실루엣 / 픽셀 / 내용 잉크 (%) | 자동 후보 | 대조 | 겹침 |
+|---|---|---|---|---|---|
+| 워드 호환 문서 1쪽 | native | 99.65 / 96.96655 / 20.12532 | - | [review](../assets/layout5-20261229/panels/word/native-review_001.png) | [overlay](../assets/layout5-20261229/panels/word/native-overlay_001.png) |
+| 워드 호환 문서 1쪽 | wasm | 99.72 / 97.15962 / 22.56327 | - | [review](../assets/layout5-20261229/panels/word/wasm-review_001.png) | [overlay](../assets/layout5-20261229/panels/word/wasm-overlay_001.png) |
