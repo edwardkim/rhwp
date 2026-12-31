@@ -1,22 +1,14 @@
-//! 관계형. 문서 #626·#554·#680·#610·#649의 나누지 않는 표와 각주, 걸침 칸의 겹친 숫자, 칸 속 나란한 그림, 묶음 그림자, 쪽 맨 위 빈 앵커 표, 차트 미리보기 펜, 가로 중괄호 수식, 각주 줄 상자를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 2026-12-31T15:09:36+09:00 (새 파일).
-//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! #626 research-progress-checklist.hwp: 전체 2쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 1쪽 100.00 / 100.00, 2쪽 100.00 / 100.00.
-//!   전쪽 최저: Native 100.00(1쪽), fresh WASM 100.00(1쪽).
-//! #554 policy-research-committee-minutes.hwp: 전체 18쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 16쪽 100.00 / 99.98, 17쪽 99.99 / 99.96.
-//!   전쪽 최저: Native 99.75(1쪽), fresh WASM 99.74(1쪽).
-//! #680 pigeon-management-guide.hwp: 전체 33쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 7쪽 100.00 / 100.00, 32쪽 99.91 / 99.91.
-//!   전쪽 최저: Native 98.49(27쪽), fresh WASM 98.47(27쪽).
-//! #610 hanja-education-survey-report.hwp: 전체 65쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 1쪽 99.60 / 98.92.
-//!   전쪽 최저: Native 99.46(48쪽), fresh WASM 98.92(1쪽).
-//! #649 derivatives-supervision-midterm-report.hwp: 전체 113쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 46쪽 99.89 / 99.83, 92쪽 99.70 / 99.75, 107쪽 99.33 / 99.33.
-//!   전쪽 최저: Native 99.02(91쪽), fresh WASM 99.02(91쪽).
-//! 증거: mydocs/pr/assets/issue_626_whole_floats/{checklist,minutes,pigeon,hanja,derivatives}/
+//! 관계형·고정형. 표·그림·각주·수식의 배치 관계와 인쇄본의 쪽수를 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:27:30+09:00 (c895d76894ab1eed2d4484097872bf677f3ab6ec).
+//! 보정 전 진단용. WASM에 구형 차트 라이브러리가 혼입됐다. 두 수식 회귀 파일의 일곱 대조 입력에는 해당 OOXML 차트가 없다. 실측을 갱신하기 전에는 최종 증거로 사용하지 않는다.
+//! 2027-01-01 b12004b3cbbeb83d65af6c0225e48e3c6b4c4131 96 DPI, PDFium, 2px 이웃 색 경계 보정 전 raw 실루엣, Native Skia / WASM Canvas2D 순서.
+//! 한글 2020 인쇄본. 문서 #649의 106쪽 단행식과 107쪽 식 (5)의 들여쓰기·등호 간격은 절대 좌표를 고정하지 않는다.
+//! research-progress-checklist 전 2쪽 최저 100.00%(1쪽) / 99.99%(2쪽). 1쪽 100.00% / 100.00%, 2쪽 100.00% / 99.99%.
+//! policy-research-committee-minutes 전 18쪽 최저 99.46%(2쪽) / 99.46%(2쪽). 16쪽 99.99% / 99.99%, 17쪽 99.99% / 99.98%.
+//! pigeon-management-guide 전 33쪽 최저 98.42%(27쪽) / 98.39%(27쪽). 7쪽 100.00% / 100.00%, 32쪽 99.87% / 99.87%, 33쪽 99.99% / 99.98%.
+//! hanja-education-survey-report 전 65쪽 최저 99.60%(1쪽) / 99.06%(1쪽). 1쪽 99.60% / 99.06%, 59쪽 99.99% / 100.00%.
+//! derivatives-supervision-midterm-report 전 113쪽 최저 99.02%(91쪽) / 99.05%(91쪽). 46쪽 99.85% / 99.89%, 92쪽 99.68% / 99.68%, 106쪽 99.54% / 99.53%, 107쪽 99.14% / 99.19%, 108쪽 99.97% / 99.97%.
+//! 원본·PDF와 전쪽 수치 mydocs/pr/assets/open_20261231/measurements21.md, mydocs/pr/archives/pr_11239_review.md.
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
@@ -394,6 +386,86 @@ fn collect_leaves<'a>(node: &'a LayoutBox, origin: f64, out: &mut Vec<(&'a Layou
         LayoutKind::Paren { body, .. } => collect_leaves(body, x, out),
         _ => out.push((node, x)),
     }
+}
+
+/// #649 식 (5) 둘째 줄의 얇은 공백과 등호 간격은 별개다. 106쪽 단행형의 괄호 폭도 지킨다.
+#[test]
+fn docs_649_indented_equals_keeps_its_gap_without_widening_plain_brackets() {
+    let core = open(DERIVATIVES, 113);
+    let plain = page(&core, 106);
+    let brackets = pick(&plain.root, |node| match &node.node_type {
+        RenderNodeType::Equation(eq) if eq.script.contains("LEFT [") => {
+            Some(eq.layout_box.as_ref())
+        }
+        _ => None,
+    });
+    fn bracket(node: &LayoutBox) -> Option<&LayoutBox> {
+        match &node.kind {
+            LayoutKind::Paren { left, right, .. } if left == "[" && right == "]" => Some(node),
+            LayoutKind::Row(items) => items.iter().find_map(bracket),
+            _ => None,
+        }
+    }
+    let frame = brackets
+        .into_iter()
+        .find_map(bracket)
+        .expect("106쪽 대괄호");
+    let LayoutKind::Paren {
+        body,
+        left_width,
+        right_width,
+        ..
+    } = &frame.kind
+    else {
+        unreachable!()
+    };
+    assert!((body.x - left_width).abs() < 0.01);
+    assert!((frame.width - body.width - left_width - right_width).abs() < 0.01);
+    assert!((left_width / frame.font_size - 0.5).abs() < 0.04);
+    assert!((left_width - right_width).abs() < 0.01);
+
+    let tree = page(&core, 107);
+    let equations = pick(&tree.root, |node| match &node.node_type {
+        RenderNodeType::Equation(eq)
+            if eq.script.contains("UNDERBRACE") && eq.script.contains('#') =>
+        {
+            Some(eq)
+        }
+        _ => None,
+    });
+    let [equation] = equations.as_slice() else {
+        panic!("두 줄의 가로 중괄호 수식이 하나여야 한다");
+    };
+    let mut layout = equation.layout_box.as_ref();
+    while let LayoutKind::Row(items) = &layout.kind {
+        assert_eq!(items.len(), 1);
+        layout = &items[0];
+    }
+    let LayoutKind::EqAlign { rows } = &layout.kind else {
+        panic!("107쪽 식 (5)의 두 행이 없다");
+    };
+    let mut leaves = Vec::new();
+    collect_leaves(&rows[1].1, 0.0, &mut leaves);
+    let indent = leaves
+        .iter()
+        .take_while(|(item, _)| matches!(item.kind, LayoutKind::Space(_)))
+        .count();
+    assert_eq!(indent, 55, "식 (5)의 명시 공백");
+    let advance: f64 = leaves[..indent].iter().map(|(item, _)| item.width).sum();
+    let (sign, x) = leaves[indent];
+    let origin = match &sign.kind {
+        LayoutKind::HancomGlyphs(run) if run.glyphs.starts_with('\u{e047}') => x + run.positions[0],
+        LayoutKind::Symbol(s)
+        | LayoutKind::MathSymbol(s)
+        | LayoutKind::FontGlyph { text: s, .. }
+            if s == "=" =>
+        {
+            x
+        }
+        _ => panic!("식 (5) 둘째 줄의 등호가 없다"),
+    };
+    let gap_em = (origin - advance) / sign.font_size;
+    assert!((gap_em - 0.21).abs() < 0.01, "등호 왼쪽 여백 {gap_em}em");
 }
 
 /// HY그래픽에 없는 한점 리더는 한컴바탕의 좁은 점으로 전진한다.

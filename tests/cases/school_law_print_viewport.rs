@@ -1,3 +1,15 @@
+//! 관계형·고정형. HWP 재열기 전후의 인쇄 좌표와 채운 표 전후의 인쇄 프레임 선택을 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:45:30+09:00 (67ff6bb114a29d2416b3668f4c766391bd94ee87).
+//! 같은 맑은 고딕 TrueType을 영문 이름으로 골라도 hwpx_sample2의 2024 호환에서 단색 채움 뒤의 처리만 달라진다.
+//! 한컴 2020의 학교 발췌본과 한컴 2024의 hwpx_sample2를 구분한다.
+//! 2027-01-01 측정. 코드 b12004b3cbbeb83d65af6c0225e48e3c6b4c4131.
+//! 보정 전 진단용. WASM에 구형 차트 라이브러리가 혼입됐다. 두 수식 회귀 파일의 일곱 대조 입력에는 해당 OOXML 차트가 없다. 실측을 갱신하기 전에는 최종 증거로 사용하지 않는다.
+//! 한컴 Print, PDFium 96 dpi, 2px 이웃 raw 실루엣. Native / WASM 순이다.
+//! school-software-law 전 1쪽 최저 100.00%(1쪽) / 99.74%(1쪽). 1쪽 100.00% / 99.74%.
+//! hwpx_sample2-hwpx 전 29쪽 최저 99.19%(3쪽) / 99.19%(3쪽). 1쪽 99.84% / 99.84%, 14쪽 100.00% / 100.00%, 27쪽 100.00% / 100.00%.
+//! 원본과 인쇄본, 측정 근거는 mydocs/pr/assets/open_20261231/measurements21.md에 기록했다.
+//!
+//! 이전 검사와 측정 기록
 //! 관계형 검사. HWP로 저장해 다시 연 문서의 인쇄 좌표를 원본 HWPX와 비교한다.
 //! 주석 갱신 2026-12-31T23:44:33+09:00. 직전 파일 커밋 2026-12-31T23:26:03+09:00 (da4d91f9b3a1b1d40493e1d904c3ae3b67a489c9).
 //! 재검증 2026-12-28T12:10:42+09:00. 직전 파일 커밋 ffa5314aaf (2026-12-23T15:58:04+00:00).
@@ -146,14 +158,35 @@ fn malgun_print_follows_rounded_device_coordinates_after_fill_in_2024() {
         .unwrap(),
     )
     .unwrap();
-    for modern in [false, true] {
-        core.set_hangul2024_compat(modern);
-        for (page, needle) in [(0, "건설위치"), (26, "상시근로소득")] {
-            let print = core
-                .build_page_layer_tree_with_profile(page, RenderProfile::Print)
-                .unwrap();
-            let (_, _, _, frame) = sample(&print.root, needle).unwrap();
-            assert_eq!(frame.is_some(), !modern || page == 0);
+    // Native와 WASM 자동 공급은 문서의 한글 이름을 같은 프로그램의
+    // 영문 family로 정규화한다. 별도 공급이 없는 경우와 함께 검사한다.
+    let supplied = FontEnvironment::from_json(
+        r#"{
+            "id": "declared-program-malgun",
+            "preserveSourceMetrics": true,
+            "substitutions": {"맑은 고딕": "Malgun Gothic"},
+            "trueTypeFaces": ["Malgun Gothic"],
+            "selectedPrograms": {
+                "맑은 고딕": {
+                    "query": "맑은 고딕", "family": "Malgun Gothic",
+                    "programId": "sweep-0086c19e81d293a542e7d75564c645fb58070cc850aefebf8fa1c397858e510c",
+                    "trueType": true, "openTypeCff": false
+                }
+            }
+        }"#,
+    )
+    .unwrap();
+    for env in [None, Some(supplied)] {
+        core.set_font_environment(env).unwrap();
+        for modern in [false, true] {
+            core.set_hangul2024_compat(modern);
+            for (page, needle) in [(0, "건설위치"), (26, "상시근로소득")] {
+                let print = core
+                    .build_page_layer_tree_with_profile(page, RenderProfile::Print)
+                    .unwrap();
+                let (_, _, _, frame) = sample(&print.root, needle).unwrap();
+                assert_eq!(frame.is_some(), !modern || page == 0, "{modern} {needle}");
+            }
         }
     }
 }

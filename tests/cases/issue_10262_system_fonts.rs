@@ -1,5 +1,19 @@
-//! [#10262] 시스템 글꼴은 이미 연 파일 매핑으로 다시 열고, 매핑을 주지 않는 플랫폼의 사본 경로와 같은 화소를 그린다.
-//! 검사만의 Fontconfig 목록을 쓰는 자식 프로세스에서 실행하므로 호스트에 설치된 글꼴에 기대지 않는다.
+//! 관계형·고정형. #10262 글꼴 매핑과 사본의 화소를 대조하고 격리한 글꼴의 이름 수를 확인한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:25:49+09:00 (f5c4c0b0ad46c3de0e7c95e3b2fb445cbefee18b).
+//! 합성 글자 A를 Native Skia로 그려 파일 매핑·사본·직접 공급이 같은 화소를 내는지 본다.
+//! 호스트 검사는 Arial, Helvetica, DejaVu Sans, Liberation Sans 중 설치된 계열만 비교한다.
+//! Linux 자식 프로세스는 별도 Fontconfig 목록과 다음 글꼴로 이름 탐색·중복 복사·메모리 한도를 검사한다.
+//! - tests/fixtures/native_font_family_names/family-contract.ttf
+//! - tests/fixtures/fonts/RHWPNativeContainer.ttc
+//! - tests/fixtures/fonts/RHWPHostFixture-Regular.ttf
+//! - tests/fixtures/fonts/RHWPHostFixture-Italic.ttf
+//! - tests/fixtures/fonts/RHWPExactKerningSmoke.ttf
+//! - ttfs/redistributable/happiness-sans/HappinessSansVF.ttf
+//! 세 파일을 등록한 탐색 검사에서 PostScript 이름 4개를 고정한다. 문서 쪽수나 인쇄 좌표는 고정하지 않는다.
+//! HWP·HWPX를 열지 않으므로 한컴 인쇄본과의 Native·fresh WASM 실루엣 비교는 비해당이다.
+//! Linux의 가변 글꼴은 축을 붙인 이름과 fvar가 선언한 인스턴스 이름을 모두 검사 대상으로 삼는다.
+//! HappinessSansVF의 ID 25와 명시적 이름 260·261을 함께 바꿔 기본 face와 다른 출력을 요구한다.
+//! 통합 검토 기록 mydocs/pr/archives/pr_10962_review.md.
 #![cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 
 use rhwp::diagnostics::perf_counters::{
@@ -385,11 +399,17 @@ mod fontconfig {
                         "{name}"
                     );
                 }
-                // 파일의 name ID 6은 HappinessSansVF 하나다. 글꼴 관리자는 fvar의 인스턴스에 축 값을
-                // 붙인 이름을 준다. 없는 이름은 기본 글꼴로 그리므로 찾은 결과와 구별된다.
+                // name ID 6은 HappinessSansVF 하나다. FreeType에 따라 축 값을 붙이거나
+                // fvar에 명시한 인스턴스 이름을 쓴다. 기본 face는 대조에서 제외한다.
                 let instance = names
                     .keys()
-                    .find(|name| name.starts_with("HappinessSansVF_"))
+                    .find(|name| {
+                        name.starts_with("HappinessSansVF_")
+                            || matches!(
+                                name.as_str(),
+                                "HappinessSansVF-Bold" | "HappinessSansVF-Title"
+                            )
+                    })
                     .expect("글꼴 관리자가 열거한 가변 인스턴스");
                 assert_finds_another_face(&renderer, instance, "RHWPNoSuchFace_900wght");
             },
@@ -409,8 +429,17 @@ mod fontconfig {
         // fontdb는 앞에 있는 Macintosh 이름만 남기고 FreeType은 Windows 이름을 쓴다.
         let two_names = with_name(KERNING, (1, 0, 0), 6, b"RHWPOther-Regular");
         // family와 다른 이름을 인스턴스의 접두사로 선언한 가변 글꼴이다.
-        let prefix: Vec<u8> = "Prefixed".bytes().flat_map(|byte| [0, byte]).collect();
-        let prefixed = with_name(VARIABLE, (3, 1, 0x409), 25, &prefix);
+        // 이름을 합성할 때 쓰는 ID 25와 이 표본의 fvar가 직접 지정한 굵은 인스턴스
+        // 두 개의 PostScript 이름을 함께 바꾼다. family와 ID 6은 바꾸지 않는다.
+        let mut prefixed = VARIABLE.to_vec();
+        for (id, name) in [
+            (25, "Prefixed"),
+            (260, "Prefixed-Bold"),
+            (261, "Prefixed-Title"),
+        ] {
+            let value: Vec<_> = name.encode_utf16().flat_map(u16::to_be_bytes).collect();
+            prefixed = with_name(&prefixed, (3, 1, 0x409), id, &value);
+        }
         isolated(
             &[
                 ("data/fonts/listed/two-names.ttf", &two_names, 0),
@@ -424,7 +453,10 @@ mod fontconfig {
                 assert_finds_another_face(&renderer, "RHWP-Kerning-Boundary", "RHWP-NoSuchFace");
                 let instance = names
                     .keys()
-                    .find(|name| name.starts_with("Prefixed_"))
+                    .find(|name| {
+                        name.starts_with("Prefixed_")
+                            || matches!(name.as_str(), "Prefixed-Bold" | "Prefixed-Title")
+                    })
                     .expect("선언한 접두사를 쓰는 가변 인스턴스");
                 assert_finds_another_face(&renderer, instance, "NoSuchFace_900wght");
             },

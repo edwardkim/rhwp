@@ -1,14 +1,18 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-31T23:25:43+09:00 (301893d21e1987b6f3f00d9362937a8082022d17).
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:45:11+09:00 (55dd7d3c1348c9c09e626e890cda27b130b3b167).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
 //!   ② 글리프 런의 빼기는 U+2212, 구형 낱글자 상자는 한컴 인쇄 획이다. 공급한 글리프가 있으면 그대로 쓴다.
 //!   ③ SVG 경유와 직접 PDF가 모두 그린 문자 U+2212를 추출하고 수식 원문은 '-'로 남는다.
 //!   ④ SVG 경유 PDF와 글꼴을 임베드한 인쇄 SVG도 공급한 구형 face의 '-'를 그대로 쓴다.
+//!   ⑤ 일반 수식의 공개 이탤릭 그리스 문자는 Skia 기본 표본화로, 글꼴을 명시한 상자와
+//!      연산자·굵은 이탤릭·라틴 변수는 기존 소수점 위치로 그린 결과와 대조한다.
+//!   ⑥ 구형 등호의 두 평행 획은 원 글꼴에 등호가 없는 경우에만 그린다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
 //! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
 //! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
+//! 근거는 mydocs/pr/archives/pr_10962_review.md의 수식 글꼴 보정을 따른다.
 #![cfg(not(target_arch = "wasm32"))]
 
 /// 원 수식 글꼴의 빼기 기호.
@@ -97,6 +101,53 @@ fn svg_legacy_minus_without_the_source_glyph_is_a_minus_sign() {
     core.register_text_font_glyph_coverage_native(LEGACY, ASCII, 0)
         .unwrap();
     assert_eq!(minuses(&core), (1, 0));
+}
+
+/// 구형 등호의 두 가로획은 같은 글리프 원점을 쓰며 실제 글꼴이 있으면 경로를 만들지 않는다.
+#[test]
+fn legacy_equals_falls_back_to_two_parallel_strokes_only_without_a_source_glyph() {
+    let mut core = equation_document("x=1", true);
+    let source = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
+    for supplied in [false, true] {
+        if supplied {
+            assert!(core
+                .register_text_font_glyph_coverage_native(LEGACY, source, 0)
+                .unwrap());
+        }
+        let svg = core
+            .render_page_svg_layer_with_profile_native(0, rhwp::paint::RenderProfile::Print)
+            .unwrap();
+        let xml = roxmltree::Document::parse(&svg).unwrap();
+        let mut paths = xml.descendants().filter(|n| n.has_tag_name("path"));
+        assert_eq!(svg.matches(">=</text>").count(), usize::from(supplied));
+        if !supplied {
+            let em = xml
+                .descendants()
+                .find(|n| n.has_tag_name("text") && n.text() == Some("1"))
+                .unwrap()
+                .attribute("font-size")
+                .unwrap()
+                .parse::<f64>()
+                .unwrap();
+            let data = paths.next().unwrap().attribute("d").unwrap();
+            assert_eq!(data.matches('Z').count(), 2);
+            let coords = data
+                .split(['M', 'L', 'Z', ','])
+                .filter(|v| !v.is_empty())
+                .map(|v| v.parse::<f64>().unwrap())
+                .collect::<Vec<_>>();
+            assert_eq!(coords.len(), 16);
+            for stroke in coords.chunks_exact(8) {
+                assert!(((stroke[2] - stroke[0]) / em - 0.75).abs() < 0.001);
+                assert!(((stroke[5] - stroke[1]) / em - 0.048).abs() < 0.001);
+                assert_eq!(stroke[0], stroke[6]);
+                assert_eq!(stroke[1], stroke[3]);
+            }
+            assert_eq!(coords[0], coords[8]);
+            assert!(((coords[9] - coords[1]) / em - 0.19).abs() < 0.001);
+        }
+        assert!(paths.next().is_none());
+    }
 }
 
 /// #11193 한컴 2024 인쇄의 Type3 빼기 획은 가로 149..861, 기준선 위 329..377(천분율)이다.
@@ -763,6 +814,37 @@ mod native {
                 assert!(
                     wrong.is_empty(),
                     "앞 글꼴을 쓰지 않는다: {wrong:?} ({profile:?})"
+                );
+            }
+        });
+    }
+
+    #[test]
+    fn public_italic_greek_uses_default_sampling_only_in_ordinary_equation_text() {
+        with_installed(None, || {
+            const FAMILY: &str = "Latin Modern Math";
+            let math = wuff::decompress_woff2(MATH).unwrap();
+            let renderer = renderer(&[(FAMILY, &math)]);
+            let face = face(&math);
+            let mut standard = Font::new(face.clone(), SIZE as f32);
+            standard.set_edging(font::Edging::AntiAlias);
+            let fractional = positioned(&face, false);
+            let render = |kind| paint(&renderer, kind, RenderProfile::Print);
+            // 같은 글꼴과 1/4화소 원점에서 기본 표본화와 소수점 표본화를 구별한다.
+            assert!(reference(&standard, '𝛽') != reference(&fractional, '𝛽'));
+            for ch in ['𝛢', '𝛽', '𝜇', '𝜛'] {
+                let s = ch.to_string();
+                assert!(render(text(&s)) == reference(&standard, ch), "{ch}");
+                assert!(
+                    render(boxed(&s, FAMILY)) == reference(&fractional, ch),
+                    "{ch}"
+                );
+            }
+            // 그리스 범위 안의 ∇·∂와 범위 밖의 굵은 이탤릭 대문자·라틴 변수.
+            for ch in ['𝛻', '𝜕', '𝜜', '𝑥'] {
+                assert!(
+                    render(text(&ch.to_string())) == reference(&fractional, ch),
+                    "{ch}"
                 );
             }
         });

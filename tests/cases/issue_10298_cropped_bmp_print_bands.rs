@@ -1,8 +1,21 @@
+//! 관계형·고정형. 원본 BMP 클립과 인쇄 창의 관계, JPEG 크기와 휘도 양자화 표를 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:45:15+09:00 (91e301d4cb626fb6c6bee7c63f90986d90a72840).
+//! 국가기술 보고서 91·121쪽의 JPEG 전송 범위를 검사하고 115쪽 검정 경계를 별도 판독한다.
+//! 기존 75쪽의 두 띠는 별도 국가역량체계 보고서의 검사다. 아래 측정에 포함하지 않는다.
+//! 2027-01-01 측정. 코드 b12004b3cbbeb83d65af6c0225e48e3c6b4c4131.
+//! 보정 전 진단용. WASM에 구형 차트 라이브러리가 혼입됐다. 두 수식 회귀 파일의 일곱 대조 입력에는 해당 OOXML 차트가 없다. 실측을 갱신하기 전에는 최종 증거로 사용하지 않는다.
+//! 한컴 Print, PDFium 96 dpi, 2px 이웃 raw 실루엣. Native / WASM 순이다.
+//! national-technology-planning-report 전 173쪽 최저 98.57%(2쪽) / 98.55%(2쪽). 91쪽 99.48% / 99.49%, 115쪽 98.74% / 98.82%, 121쪽 99.32% / 99.33%.
+//! 원본과 인쇄본, 측정 근거는 mydocs/pr/assets/open_20261231/measurements21.md에 기록했다.
+//!
+//! 이전 검사와 측정 기록
 //! 고정형: 한컴 2020 Print가 75쪽의 24비트 BMP를 원본 폭 1,920px·높이 455px인 두 JPEG로 보낸다.
 //! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-25T18:31:00+09:00 (e15b5263f4687e2a1008bb820ed6432a7dc5cbf6).
 //! 관계형: 두 띠는 같은 그림 클립 안에서 이어지고 Screen에는 원본 BMP 한 개가 남는다.
 //! Native 실측: 75쪽 raw 99.99792% (표시 100.00%, 96dpi·한컴 2020 Print·2px).
 //! 독립 근거: pdf/issue10298/nqf_framework_study-hancom2020.pdf, 75쪽 Im10·Im11.
+//! 국가기술 보고서의 새 대조점은 91쪽 객체 976과 121쪽 객체 1221이다.
+//! 기존 #10298의 75쪽은 mydocs/pr/archives/pr_10329_review.md에서 별도로 다뤘다.
 
 use std::io::Cursor;
 
@@ -277,4 +290,69 @@ fn whole_bmp_partitions_by_pixel_budget_without_extra_halving() {
     bands.clear();
     collect_jpeg_bands(&screen.root, &mut bands);
     assert!(bands.is_empty());
+}
+
+// #11239. 91쪽 둘째 그림과 121쪽 그림은 별도 imgDim이 없다.
+// 원본의 마지막 열·행을 포함한 JPEG를 전송하고 원래 개체 영역에서 자른다.
+#[test]
+fn inferred_full_width_bmp_keeps_the_last_print_row() {
+    let bytes = std::fs::read("samples/docs593/national-technology-planning-report.hwp").unwrap();
+    let mut doc = DocumentCore::from_bytes(&bytes).unwrap();
+    doc.set_hangul2024_compat(false);
+    doc.set_print_bmp_full_color(true);
+    for (page, size, dqt) in [
+        (91, (906, 387), [17, 12, 13, 15]),
+        (121, (781, 500), [13, 9, 10, 12]),
+    ] {
+        let print = doc
+            .build_page_layer_tree_with_profile(page - 1, RenderProfile::Print)
+            .unwrap();
+        let mut windows = Vec::new();
+        collect_jpeg_bands(&print.root, &mut windows);
+        assert_eq!(windows, [size], "{page}쪽 한컴 2020 JPEG 전송 창");
+        let (clip, ops) = find_print_clip(&print.root).expect("원본 BMP 클립");
+        let [PaintOp::Image {
+            bbox,
+            resolved: Some(payload),
+            ..
+        }] = ops
+        else {
+            panic!("{page}쪽 클립 아래에 JPEG 한 개가 필요하다");
+        };
+        assert_eq!(payload.kind, ResolvedImageKind::OutputDeviceWindow);
+        assert_eq!(payload.mime, "image/jpeg");
+        assert!((bbox.x - clip.x).abs() < 0.001 && (bbox.y - clip.y).abs() < 0.001);
+        assert!(bbox.width > clip.width && bbox.height > clip.height);
+        // 한컴 PDF의 Im18·Im35 cm과 W clip. 전체 JPEG 크기만 맞아도
+        // 다른 원점을 한 번 더 적용하면 121쪽 그림 맨 위 선 전체가 잘린다.
+        let (x, y, w, h) = match page {
+            91 => (85.034, 512.080, 425.771, 214.086),
+            121 => (81.436, 152.233, 456.594, 235.303),
+            _ => unreachable!(),
+        };
+        assert!((clip.x * 0.75 - x).abs() < 0.001, "{page}쪽 클립 왼쪽");
+        assert!((clip.y * 0.75 - y).abs() < 0.001, "{page}쪽 클립 위쪽");
+        assert!((bbox.width * 0.75 - w).abs() < 0.001, "{page}쪽 그리기 폭");
+        assert!(
+            (bbox.height * 0.75 - h).abs() < 0.001,
+            "{page}쪽 그리기 높이"
+        );
+        let bytes = &payload.data;
+        let marker = bytes
+            .windows(2)
+            .position(|win| win == [0xff, 0xdb])
+            .expect("JPEG DQT");
+        assert_eq!(
+            &bytes[marker + 5..marker + 9],
+            dqt,
+            "{page}쪽 휘도 양자화 표"
+        );
+
+        let screen = doc
+            .build_page_layer_tree_with_profile(page - 1, RenderProfile::Screen)
+            .unwrap();
+        windows.clear();
+        collect_jpeg_bands(&screen.root, &mut windows);
+        assert!(windows.is_empty(), "{page}쪽 화면의 인쇄용 JPEG 전송 창");
+    }
 }

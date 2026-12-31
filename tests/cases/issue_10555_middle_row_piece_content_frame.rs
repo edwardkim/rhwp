@@ -1,3 +1,18 @@
+//! 관계형·고정형. 표 조각과 글줄의 소속, 칸 여백, 편집 전후 문서의 쪽수와 저장한 첫 조각의 선언 높이를 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:24:35+09:00 (6bae36083b8a6deb1f074b1ffc2c6e5d513a4a90).
+//! 제목을 1회 늘린 뒤 두 칸의 끝줄 소속을 대조한다. 이전 저장본은 tests/fixtures/pr10958/121-title1.hwpx다.
+//! 52,345 HU는 이전 저장본의 표 높이 입력값이다. 오른쪽 마지막 줄만 2쪽으로 넘어간다.
+//! 아래 law는 글자 한 자를 넣은 편집본이다. 편집 전 원본 수치는 하단의 별도 기록을 따른다.
+//! 2027-01-01 측정. 코드 b12004b3cbbeb83d65af6c0225e48e3c6b4c4131.
+//! 보정 전 진단용. WASM에 구형 차트 라이브러리가 혼입됐다. 두 수식 회귀 파일의 일곱 대조 입력에는 해당 OOXML 차트가 없다. 실측을 갱신하기 전에는 최종 증거로 사용하지 않는다.
+//! 한컴 Print, PDFium 96 dpi, 2px 이웃 raw 실루엣. Native / WASM 순이다.
+//! title1 전 3쪽 최저 99.15%(1쪽) / 99.18%(1쪽). 1쪽 99.15% / 99.18%, 2쪽 99.61% / 99.61%, 3쪽 100.00% / 100.00%.
+//! title1-edited 전 3쪽 최저 99.15%(1쪽) / 99.18%(1쪽). 1쪽 99.15% / 99.18%, 2쪽 99.61% / 99.61%, 3쪽 100.00% / 100.00%.
+//! title3 전 3쪽 최저 99.17%(1쪽) / 99.19%(1쪽). 1쪽 99.17% / 99.19%, 2쪽 99.61% / 99.60%, 3쪽 99.40% / 99.40%.
+//! law 전 30쪽 최저 99.89%(28쪽) / 99.90%(28쪽). 14쪽 100.00% / 100.00%, 15쪽 100.00% / 100.00%, 23쪽 100.00% / 100.00%, 27쪽 100.00% / 100.00%, 28쪽 99.89% / 99.90%.
+//! 원본과 인쇄본, 측정 근거는 mydocs/pr/assets/open_20261231/measurements21.md에 기록했다.
+//!
+//! 이전 검사와 측정 기록
 //! 관계형·고정형: 가운데 조각 상자는 그 조각 글줄 아래끝 + 칸 아래 안 여백에서 닫히고(14·15쪽), 나뉜 표 꼬리 뒤 선방출 앵커 아래로 넘어온 표는 세로 오프셋 없이 본문 위끝 + 바깥 위 여백에 놓이며(23쪽), 중첩 행 6 두 조각의 합은 선언 높이와 같고 28쪽 표 아래 선은 마지막 빈 줄 상자만큼 내려간다(관계형). 전체 쪽수 30쪽은 고정형이다.
 //! 주석 갱신: 2026-12-21T00:50:00+09:00 (새 파일, 직전 파일 커밋 없음).
 //! 측정: 2026-12-21, 96dpi, scripts/visual_sweep.py --silhouette-only 의 silhouette_raw_match_percent(2px 실루엣), 기준 PDF 는 한/글 2020 Print(pdf/issue10555/artist_rights_act_comparison-2020.pdf, 전 30쪽).
@@ -536,12 +551,7 @@ fn row_across_the_opening_frame_stays_whole_after_the_table_moves_down() {
         );
         if repeat == 1 {
             let split = first_row - 1;
-            assert_eq!(
-                row_pages(&core, PARA, split),
-                [0, 1],
-                "앞 행은 두 쪽에 걸친다"
-            );
-            let lines = |page, col| {
+            let lines = |core: &DocumentCore, page, col| {
                 let tree = core.build_page_render_tree(page).unwrap();
                 let table = top_table(&tree.root, PARA).unwrap();
                 let cell = table
@@ -570,16 +580,39 @@ fn row_across_the_opening_frame_stays_whole_after_the_table_moves_down() {
                     })
                     .collect::<Vec<_>>()
             };
-            assert_eq!(lines(0, 2), ["라)시설피해", "응급복구반"]);
-            assert!(lines(1, 2).is_empty(), "왼쪽 칸 글줄은 첫 쪽에서 끝난다");
+            let saved = core
+                .export_hwpx_native()
+                .expect("제목 1회 연장본 HWPX 저장");
+            let reopened = DocumentCore::from_bytes(&saved).expect("제목 1회 연장본 재열기");
+            // 이전 기준판으로 같은 편집을 한 뒤 저장한 HWPX. 인쇄본은 같은 글줄을 이월한다.
+            let previous =
+                DocumentCore::from_bytes(include_bytes!("../fixtures/pr10958/121-title1.hwpx"))
+                    .unwrap();
             assert_eq!(
-                lines(0, 3),
-                [
-                    "·건설과,도로과,해양수산과,",
-                    "산림경영과,축산정책과,농업정책과,"
-                ]
+                model_table(&previous, PARA).common.height,
+                52345,
+                "이전 첫 조각 높이"
             );
-            assert_eq!(lines(1, 3), ["주택과,상수도과,생활하수과"]);
+            for core in [&core, &reopened, &previous] {
+                assert_eq!(
+                    row_pages(core, PARA, split),
+                    [0, 1],
+                    "앞 행은 두 쪽에 걸친다"
+                );
+                assert_eq!(lines(core, 0, 2), ["라)시설피해", "응급복구반"]);
+                assert!(
+                    lines(core, 1, 2).is_empty(),
+                    "왼쪽 칸 글줄은 첫 쪽에서 끝난다"
+                );
+                assert_eq!(
+                    lines(core, 0, 3),
+                    [
+                        "·건설과,도로과,해양수산과,",
+                        "산림경영과,축산정책과,농업정책과,"
+                    ]
+                );
+                assert_eq!(lines(core, 1, 3), ["주택과,상수도과,생활하수과"]);
+            }
         } else {
             assert_eq!(
                 row_pages(&core, PARA, first_row - 1),

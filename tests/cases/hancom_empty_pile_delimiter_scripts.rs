@@ -1,5 +1,14 @@
+//! 관계형. PILE의 행 수·신축 대괄호·첨자와 명시 공백 뒤의 관계 기호 간격을 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:26:02+09:00 (8647db444271a5576e211a7741da1c92f3f8dc4f).
+//! 보정 전 진단용. WASM에 구형 차트 라이브러리가 혼입됐다. 두 수식 회귀 파일의 일곱 대조 입력에는 해당 OOXML 차트가 없다. 실측을 갱신하기 전에는 최종 증거로 사용하지 않는다.
+//! 2027-01-01 b12004b3cbbeb83d65af6c0225e48e3c6b4c4131 96 DPI, PDFium, 2px 이웃 색 경계 보정 전 raw 실루엣, Native Skia / WASM Canvas2D 순서.
+//! 한글 2024 인쇄본의 9·18pt PILE 대조식과 별개로 합성 수식의 관계 기호 여백을 비교한다.
+//! pile-delimiter-controls-9pt 전 1쪽 최저 99.43%(1쪽) / 99.37%(1쪽). 1쪽 99.43% / 99.37%.
+//! pile-delimiter-controls-18pt 전 1쪽 최저 98.18%(1쪽) / 98.28%(1쪽). 1쪽 98.18% / 98.28%.
+//! 원본·PDF와 전쪽 수치 mydocs/pr/assets/open_20261231/measurements21.md, mydocs/pr/archives/pr_10962_review.md.
+//!
+//! 이전 검사와 측정 기록
 //! 관계형 검사. PILE의 빈 행 수와 다중 행 구분자에 붙은 첨자의 기준선 간격을 대조한다.
-//! 주석 갱신 2026-12-28T12:10:08+09:00. 직전 파일 변경 4cd4190e59a6a48fd71aebcd2d7f45d7796557fe 2026-12-26T22:40:48+09:00.
 //! 인쇄 대조에는 `tests/fixtures/issue7642/pile-delimiter-controls-{9,18}pt.hwpx`와 각 한컴 2024 Print PDF를 썼다.
 //! 2026-12-28(KST) PDFium 96 DPI, 색 경계 보정 전 2px 실루엣 일치율(raw). 각 문서는 1쪽이며 1쪽 수치가 전쪽 최저값이다.
 //! 신축 대괄호 보정 전 `2649a20412d`의 Native Skia / fresh WASM은 9pt 99.09615% / 99.04659%,
@@ -122,6 +131,37 @@ fn modern_document_pile_reserves_each_explicit_empty_row() {
             (delimiter_height(&layout) - two_height).abs() < 0.03,
             "{rows}"
         );
+    }
+}
+
+/// 9·18pt PILE의 두 행은 확장 대괄호의 양쪽 획을 그대로 받는다.
+/// 별도 정렬 표식이 없는 줄에서 명시 공백 뒤의 관계 기호만 자동 간격을 한 번 더 쓴다.
+#[test]
+fn explicit_indent_preserves_pile_brackets_and_relation_spacing() {
+    for size in [900, 1800] {
+        let pile = equation_layout("LEFT [ X PILE{#} RIGHT ]", size);
+        let LayoutKind::Paren {
+            body,
+            left_outline: Some(left),
+            right_outline: Some(right),
+            ..
+        } = &pile.kind
+        else {
+            panic!("{size}HU 두 행 PILE 대괄호의 신축 획이 없다");
+        };
+        assert!(!left.is_empty() && !right.is_empty());
+        assert!((pile.width - body.width - pile.font_size).abs() < 0.01);
+
+        let lines = equation_layout("=Y#``=Y#X+Y#``X+Y", size);
+        let LayoutKind::EqAlign { rows } = &lines.kind else {
+            panic!("정렬 표식이 없는 네 줄이 필요하다");
+        };
+        assert_eq!(rows.len(), 4);
+        let end = |i: usize| rows[i].1.x + rows[i].1.width;
+        let indent = end(3) - end(2);
+        assert!((indent / lines.font_size - 0.25).abs() < 0.01);
+        let gap_em = (end(1) - end(0) - indent) / lines.font_size;
+        assert!((gap_em - 0.21).abs() < 0.01, "{size}HU: {gap_em}em");
     }
 }
 

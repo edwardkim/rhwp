@@ -1,4 +1,15 @@
-//! [#10643] 태그 PDF는 화면과 같은 읽기 순서로 모든 글을 한 번씩 담고 꾸밈은 읽지 않게 표시해야 한다.
+//! 관계형·고정형. #10643 읽기용 태그의 소속·중복·누락과 PDF 구조를 검사한다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:23:19+09:00 (ecf61b0dd0fa466667597ce6a1f09f68b2f5ad38).
+//! - samples/form-01.hwp — 모든 쪽을 합친 화면 읽기 결과와 PDF 태그의 문자 구성을 비교한다.
+//! - samples/hwpers_test4_complex_table.hwp — 같은 전쪽 문자 비교와 Native 내보내기 옵션을 검사한다.
+//!   두 표본은 영숫자를 정렬해 빠짐·중복을 본다. 순서는 별도 구조 검사에서 확인한다.
+//! - samples/basic/Textmail.hwp — 링크와 주석, 설명 및 메타데이터를 확인한다.
+//! - samples/issue9216/regulatory-impact-nested-row-restart.hwp — 2행 3열 표의 빈 칸과 열 수를 검사한다.
+//! - samples/hwpx/blank_hwpx.hwpx — PDF/UA 요청의 거부 사유를 확인한다.
+//! 합성 분할 표는 제목 행을 포함한 91행을 한 번씩 읽어야 한다. 첫 쪽을 두 번 선택한 내보내기는 2쪽으로 고정한다.
+//! 검사 대상은 직접 내보낸 PDF의 태그 트리와 쪽 선택이다. 외부 PDF/UA 인증이나 한컴 인쇄본 대조를 대신하지 않는다.
+//! Textmail 링크의 URL은 태그가 가리키는 쪽·MCID의 실제 그린 글을 순서대로 붙여 정확히 대조한다.
+//! 통합 검토 기록 mydocs/pr/archives/pr_10922_review.md.
 #![cfg(all(
     not(target_arch = "wasm32"),
     feature = "native-skia",
@@ -593,11 +604,27 @@ fn issue_10643_a_native_export_can_ask_for_tags() {
 fn issue_10643_a_link_wraps_its_own_text_and_annotation() {
     let bytes = std::fs::read("samples/basic/Textmail.hwp").unwrap();
     let core = DocumentCore::from_bytes(&bytes).unwrap();
-    let root = Pdf::tagged(&core).root();
+    let pdf = Pdf::tagged(&core);
+    let root = pdf.root();
     assert_marks_once(&root);
     let links = root.find("Link");
     assert_eq!(links.len(), 1, "{}", root.shape());
-    assert_eq!(links[0].text.trim(), "www.hancom.co.kr");
+    // 검색용 extract_spans는 글리프 사이 간격을 보고 공백을 합성할 수 있다.
+    // Link가 가리키는 쪽과 MCID 순서로 실제 그린 글을 읽어 URL 전체를 비교한다.
+    let pages = pdf.page_ids();
+    let mut painted = String::new();
+    for &(page, mark) in &links[0].marks {
+        let index = pages.iter().position(|id| *id == page).unwrap();
+        for span in pdf.document.extract_painted_spans(index).unwrap() {
+            // TJ에서 글자 사이 거리만으로 합성한 공백은 URL에 기록된 문자가 아니다.
+            if span.mcid.map(i64::from) == Some(mark) && !(span.offset_semantic && span.text == " ")
+            {
+                painted.push_str(&span.text);
+            }
+        }
+    }
+    assert_eq!(painted.trim(), "www.hancom.co.kr");
+    assert_eq!(links[0].text.trim().replace(' ', ""), painted.trim());
     assert_eq!(links[0].annotations, 1);
     let owners = root.find("P");
     assert!(owners

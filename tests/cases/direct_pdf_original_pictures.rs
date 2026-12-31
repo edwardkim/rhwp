@@ -1,5 +1,5 @@
 //! 관계형. Direct PDF는 배치한 그림의 원본 표본을 그대로 싣고 `raster_dpi`로 다시 표본화하지 않는다.
-//! 주석 갱신: 2026-12-24 22:35 KST (+0900). 새 파일이라 devel에 직전 커밋이 없다.
+//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:25:56+09:00 (cce4ce8c6a423ed20669b72ab47592c94063511c).
 //!
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
 //! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교한다. 색조·효과·
@@ -7,6 +7,7 @@
 //! 큰 그림의 띠와 투명 PNG의 600dpi 마스크는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그것 대신
 //! 그림 한 장과 원본 알파를 싣는지는 저장소 샘플로 확인한다.
 //! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
+//! 그림 검사는 종전 태그 없는 Direct PDF를 사용한다. 접근성 태그는 issue_10643_tagged_pdf가 다룬다.
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
 use std::{
@@ -404,6 +405,7 @@ fn live_export(data: Vec<u8>, page: u32) -> Vec<u8> {
         first_page: page,
         page_count: 1,
         max_output_bytes: MAX_LIVE_PDF_BYTES,
+        tagged: false,
     }) else {
         panic!("PDF");
     };
