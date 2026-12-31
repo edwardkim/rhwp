@@ -69,6 +69,7 @@ import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { CellBlockLetterImeGuard } from '@/command/contextual-shortcut';
 import { ImeNavigationGuard } from './ime-navigation-guard';
 import { atOtherSelectedField, fieldInfoAt, selectedFieldAt, type F11Field } from './control-place';
+import type { PictureObjectRef } from './input-handler-picture.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_SCROLL_EDGE_PX = 48;
@@ -355,7 +356,8 @@ export class InputHandler {
   public tableObjectRenderer: TableObjectRenderer | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public tableResizeRenderer: TableResizeRenderer | null = null;
-  private pictureObjectRenderer: TableObjectRenderer | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureObjectRenderer: TableObjectRenderer | null = null;
   /** 마지막 rhwp-studio 내부 복사의 시스템 클립보드 marker token */
   private rhwpClipboardToken: string | null = null;
   /** 누름틀 시작 경계에서 왼쪽/Home 이동으로 필드 밖에 머문 상태 */
@@ -526,8 +528,10 @@ export class InputHandler {
   private polygonMousePos: { x: number; y: number } | null = null;
 
   // 그림/글상자 핸들 드래그 리사이즈 상태
-  private isPictureResizeDragging = false;
-  private pictureResizeState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureResizeDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureResizeState: {
     dir: string;
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origWidth: number;
@@ -542,12 +546,21 @@ export class InputHandler {
     /** 같은 쪽의 회전 없는 본문 그림을 함께 비례 조절할 때의 배율 하한 */
     imageGroupMinScale?: number;
     /** 다중 선택 리사이즈 시 각 개체의 원래 크기/위치 */
-    multiRefs?: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
+    multiRefs?: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
+    /** 드래그 시작 시 개체 회전각(생산자 input-handler-mouse, 회전 리사이즈 프레임 계산). */
+    rotationAngle?: number;
+    /** 리사이즈 Undo 저널(input-handler-picture가 capture 후 record 시 소진). */
+    resizeTransformJournal?: import('./picture-resize-journal').PictureResizeJournal | null;
   } | null = null;
 
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _oleSelectionLayerStabilizeKey?: string;
+
   // 그림/글상자 이동 드래그 상태
-  private isPictureMoveDragging = false;
-  private pictureMoveState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureMoveDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureMoveState: {
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origHorzOffset: number;
     origVertOffset: number;
@@ -560,12 +573,18 @@ export class InputHandler {
     totalDeltaV: number;
     pageIndex: number;
     /** 다중 선택 이동 시 각 개체의 원래 offset 기록 */
-    multiRefs?: { sec: number; ppi: number; ci: number; type: string; origHorzOffset: number; origVertOffset: number }[];
+    multiRefs?: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origHorzOffset: number; origVertOffset: number }[];
+    /** 페이지 간 이동 드롭 좌표(생산 input-handler-picture.updatePictureMoveDrag). */
+    dropPage?: number;
+    dropX?: number;
+    dropY?: number;
   } | null = null;
 
   // 그림/글상자 회전 드래그 상태
-  private isPictureRotateDragging = false;
-  private pictureRotateState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureRotateDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureRotateState: {
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origAngle: number;      // 드래그 시작 시 원래 회전각 (도)
     centerX: number;        // 도형 중심 (scroll-content 좌표, px)
@@ -4842,7 +4861,8 @@ export class InputHandler {
   }
 
   /** 선택된 그림/글상자의 bbox를 페이지 레이아웃에서 찾는다 */
-  private findPictureBbox(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public findPictureBbox(
     ref: { sec: number; ppi: number; ci: number; type?: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' },
   ): { pageIndex: number; x: number; y: number; w: number; h: number } | null {
     return _picture.findPictureBbox.call(this, ref);
@@ -4902,11 +4922,13 @@ export class InputHandler {
   }
 
   /** 드래그 delta로 새 bbox 계산 (page coords) */
-  private calcResizedBbox(e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public calcResizedBbox(e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
     return _picture.calcResizedBbox.call(this, e, zoom);
   }
 
-  private cleanupPictureResizeDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cleanupPictureResizeDrag(): void {
     _picture.cleanupPictureResizeDrag.call(this);
   }
 

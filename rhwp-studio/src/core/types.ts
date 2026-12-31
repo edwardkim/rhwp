@@ -599,6 +599,13 @@ export interface ControlLayoutItem {
   cellParaIdx?: number;
   /** 각주/미주 내부 컨트롤인 경우 원본 위치 */
   noteRef?: NoteControlRef;
+  /** line 개체의 실제 끝점(page px). Rust rendering.rs type:"line" 방출. */
+  x1?: number;
+  y1?: number;
+  x2?: number;
+  y2?: number;
+  /** 중첩/셀 소속 컨트롤의 셀 경로. Rust rendering.rs 방출. */
+  cellPath?: CellPathEntry[];
   outerTableControlIdx?: number;
   /** Source HF subList; secIdx is its owning section, not the displayed page section. */
   headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number };

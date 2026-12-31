@@ -1,5 +1,5 @@
 import { log } from '../core/log.ts';
-import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
+import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, CellPathLike, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
 // [#2756] 셀 좌표 축 헬퍼는 command.ts 와 단일 정의를 공유한다(축 유도 복제 금지).
 import { cellAxisPath, cellPathForEdit, type FocusedCellCursorGeometry } from './command';

@@ -19,6 +19,7 @@ import { cacheTableCellBboxes, ensureTableCellBboxCache } from './table-bbox-cac
 import { isNestedCellDescendantOfControl } from './picture-hit-policy';
 import { MIN_SIZE_HWP } from './picture-resize';
 import { shouldStartPersistentTableResize } from './table-resize-updates';
+import type { PictureObjectRef } from './input-handler-picture.ts';
 import {
   isDropInsideView,
   isTableHandleDragStarted,
@@ -693,7 +694,7 @@ export function onClick(this: any, e: MouseEvent): void {
               const combinedW = maxX - minX;
               const combinedH = maxY - minY;
               // 각 개체의 원래 크기/위치/bbox 저장
-              const multiResizeRefs: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[] = [];
+              const multiResizeRefs: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[] = [];
               let hasSizeProtected = false;
               // #10851 합산 상자에 들어간 모든 개체를 함께 조절할 수 있어야 한다.
               let imageCorners = refs.length > 1 && ['nw', 'ne', 'sw', 'se'].includes(dir);
@@ -744,7 +745,7 @@ export function onClick(this: any, e: MouseEvent): void {
           // (2) BBOX 내부 클릭 → 이동 드래그
           if (minX < Infinity && pi === bboxPage &&
               px >= minX && px <= maxX && py >= minY && py <= maxY) {
-            const multiMoveRefs: { sec: number; ppi: number; ci: number; type: string; origHorzOffset: number; origVertOffset: number }[] = [];
+            const multiMoveRefs: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origHorzOffset: number; origVertOffset: number }[] = [];
             for (const r of refs) {
               try {
                 const p = this.getObjectProperties(r);
