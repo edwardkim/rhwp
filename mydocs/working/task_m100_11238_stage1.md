@@ -101,3 +101,29 @@
 
 중단 조건: V1에서 delta full(쪽 단위 불성립), V3 반례 실패(변한 쪽 재사용), 기존
 테스트 회귀. 비범위: 그림 경로(이미 쪽 단위), 후속 ⓑ(지연 put), WASM 쪽 세대 변경.
+
+## 7. 후속 ⓐ 진행 기록 — V2′ 선회와 완료 (2026-12-31)
+
+**V1 분기 실측**: 글꼴 도착 전후 `getScreenPageChanges` delta가 **full**(baseline 전진)
+— 원안 V2의 중단 조건 성립. 동시에 더 좋은 사실 발견: 이 흐름에서 WASM의
+`documentGeneration`(2)·`canvasMetricFontGeneration`(0)은 **불변** — 화면이 달라질
+이유가 없는데 TS `rendererSession`의 revision·resources 카운터만 올라 키를 깨뜨렸다.
+→ **V2′(TS 전용, WASM 비접촉) 선회를 승인받음**.
+
+**V2′ 구현** `e2f9c69613`: `canPreserveScreenKeys` — decisionKey 교체가
+revision·resources 성분만의 차이이고 화면 결정 인자(문서·글꼴 세대, 배율, DPR,
+뷰포트, backend·profile·mode·digest)가 전부 불변이며 **모든 활성 표면이 완성 상태**
+(keepScreen과 동일한 물리 가드 — 미완성 그림 decode·CanvasKit 준비 중 제외)일 때만
+screenRevision·LRU를 보존한다.
+
+**검증**:
+- 효과(워밍업 없는 Z1 재실행): 7이동 재그리기 **5→3회** — 인접 왕복 재그리기 0,
+  잔여는 192쪽 첫 방문(정당)과 그림 미완성 보호(§5 판정 유지)뿐.
+- 픽셀 동일성: 재사용 표면 = 강제 재그리기(배율 왕복) 결과와 SHA-256 일치.
+  (첫 시도 FAIL은 그림 재렌더 완료 전 digest를 찍은 측정 결함 — 소화 대기 후
+  `firstEqual: true`까지 확인.)
+- 반례: 배율 변경은 보존 거부·재그리기 발생·픽셀 상이. 문서·글꼴 세대는 가드 구성상
+  + 기존 suite(issue-10356 경계 15종)로 보호.
+- 회귀: 최초 전체 실행에서 issue-10356의 `image` 경계(미완성 표면 → 전체 갱신 계약)
+  1건 실패 — 보존 조건에 표면 완성 가드를 추가해 **계약을 존중**하는 쪽으로 교정,
+  3,141/3,141 통과. 기존 계약이 결함을 잡아 준 사례로 기록한다.
