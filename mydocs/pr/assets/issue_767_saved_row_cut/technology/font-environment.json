@@ -1,0 +1,29 @@
+{
+ "id": "hwp2020-print-767-technology",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "(한)문화방송",
+  "가는각진제목체"
+ ],
+ "substitutions": {
+  "(한)문화방송": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견명조": "HYMyeongJo-Extra",
+  "가는각진제목체": "Haansoft Batang",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYMyeongJo-Extra",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}
