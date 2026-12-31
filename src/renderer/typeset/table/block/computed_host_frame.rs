@@ -50,7 +50,9 @@ pub(super) fn resolve(
     let table_top = origin
         + ft.host_spacing.before
         + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi);
-    let table_end = table_top + ft.effective_height + ft.host_spacing.after;
+    // 문단 아래 간격은 글줄 아래에 붙는다(`fmt.total_height`). 표의 바깥 상자에 다시 더하지 않는다.
+    let table_end = table_top + ft.effective_height + ft.host_spacing.after
+        - ft.host_spacing.spacing_after_only;
     let outer_box_top = table_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let line_end = origin + fmt.total_height;
     if ![origin, table_top, outer_box_top, table_end, line_end]

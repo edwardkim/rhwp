@@ -7364,6 +7364,10 @@ impl TypesetEngine {
                 });
                 st.advance_flow_by(post_height);
             }
+            if is_visible_para_float && is_last_table {
+                // 글줄이 표 아래에서 문단을 닫는다. 그리는 쪽과 같이 문단 아래 간격을 그 뒤에 둔다.
+                st.advance_flow_by(fmt.spacing_after);
+            }
             if computed_table_row_end.is_some() {
                 // 개체 줄과 실제로 방출한 본문 줄의 합은 후행 표의 흐름 하한이다.
                 // 같은 단에서만 갱신하며, 본문이 이월되면 이전 단 끝을 유출하지 않는다.
