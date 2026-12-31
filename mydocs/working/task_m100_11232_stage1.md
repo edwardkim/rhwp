@@ -47,3 +47,19 @@ Native 캐시(#11205), 일반 편집기(canvas-view) 쪽 화면 캐시.
 
 출력 동일성 깨짐, 반례 테스트 실패, ack 완화가 기존 edit 경로 계약을 깨는 경우
 (그때는 view 경로만 추가하고 ack 완화를 보류해 재승인).
+
+## 6. 진행 기록 (2026-12-31)
+
+| 단계 | 결과 |
+| --- | --- |
+| Y1 `1163682f0c` | owner 쪽 단위 재사용(`reusablePages`), `paintUnchanged`는 창 전체 재사용 시만. 옛 전부-아니면-전무를 고정한 기존 검사를 쪽 단위 계약으로 갱신(부분 보유·순서 무관·revision 반례) |
+| Y2 `09312f44ac` | view 명령·client.view에 retained 추가, 워커 전달. ack 구성을 뷰 `retainedAck`로 이동(같은 revision 쌍의 실보유 쪽 필터). client.edit은 ack 직접 수신으로 정리 |
+| Y3 `a501eb4a42` | complete 전이(layoutRevision 증가) 반례 + view ack 전달 계약 테스트. 단위 15/15 |
+| Y4 e2e | 편람 383쪽 HWP·SVG 렌더·실제 WASM·CDP host 모드. 이동 시퀀스 open→view 1→0→1→2→1에서 **base(무 ack≡기존 동작) 페인트 11회 → 후보 4회**, 재방문 창 0회. base/후보의 같은 쪽 SVG 4종 전부 동일(출력 불변). 반례: 편집 직후 낡은 ack는 전 쪽 재그리기(2/2), revision 증가 확인 |
+| Y5 | `tsc --noEmit` 통과, `npm test` 3,141/3,141, e2e 전부 PASS |
+
+base 비교의 타당성: view 경로는 기존 코드가 retained를 전달하지 않았으므로(worker.ts
+`publish(..., undefined)`), 후보 빌드에서 ack를 빼고 돌린 실행이 기존 동작과 의미상
+동일하다 — 같은 빌드 두 모드 실측으로 전후를 정확히 비교했다. e2e 스크립트·보고서는
+`output/pr-review/11232/`에 보존. show()의 무페인트 쪽 수용(기존 표면 유지 + frame 갱신)과
+3쪽 밖 표면 축출이 ack의 실보유 일치를 보장함을 코드로 확인했다(view.ts show 말미).
