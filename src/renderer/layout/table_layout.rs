@@ -36293,7 +36293,6 @@ impl LayoutEngine {
         }
         if start_cut.is_empty()
             && end_cut.is_empty()
-            && !self.profile.get().session_edited()
             && (self.profile.get().hwp5_stored_pagination_layout()
                 || self.profile.get().hwpx_stored_layout())
             && !self
@@ -36315,6 +36314,13 @@ impl LayoutEngine {
                             .get(row)
                             .copied()
                     }
+                })
+                // 다른 곳을 편집했어도 글이 파일 그대로인 표는 저장된 행 높이로 나뉜다. 첫 조각 상자가 지금
+                // 자리와 맞지 않으면 그 상자에서 얻은 높이도 쓰지 않는다.
+                .filter(|_| {
+                    !self.profile.get().session_edited()
+                        || (!self.opening_frame_is_superseded(table)
+                            && table.cells_keep_file_lines())
                 })
             {
                 return hwpunit_to_px(height, self.dpi);

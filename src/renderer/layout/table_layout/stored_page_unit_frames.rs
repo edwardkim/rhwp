@@ -112,6 +112,7 @@ impl LayoutEngine {
         };
         let row = usize::from(cell.row);
         if !self.native_stored_table_has_fragment_frames(table)
+            || self.opening_frame_is_superseded(table)
             || table.common.height >= 0x8000_0000
             || cell.dirty_flag
             || cell.row_span != 1
@@ -126,6 +127,13 @@ impl LayoutEngine {
             || unit.nested_row.is_some()
             || unit.vis_start != 0
             || unit.vis_end != 1
+        {
+            return None;
+        }
+        // 마지막 행의 빈 자리만 줄여 저장한 온전한 표에는 나뉜 첫 조각이 없다.
+        if self
+            .indexed_stored_plain_object_row_frame_heights(table)
+            .is_some()
         {
             return None;
         }
