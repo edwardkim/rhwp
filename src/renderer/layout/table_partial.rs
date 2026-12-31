@@ -2842,20 +2842,7 @@ impl LayoutEngine {
                     Some(&pctx.cell_context),
                 )
                 .is_some();
-            if will_render_inline {
-                self.layout_line_owned_cell_picture_caption(
-                    tree,
-                    cell_node,
-                    pic,
-                    pctx.inner_area,
-                    bin_data_content,
-                    section_index,
-                    cp_idx,
-                    ctrl_idx,
-                    Some(pctx.cell_context),
-                    styles,
-                );
-            } else {
+            if !will_render_inline {
                 // 저장 글줄은 공백과 개체를 함께 소유한다.
                 // 인라인 표와 같은 순서의 펜 위치를 사용하며, 앞 텍스트와
                 // 분리해 그림만 독립적으로 가운데 정렬하지 않는다.
@@ -3101,17 +3088,6 @@ impl LayoutEngine {
                 (*cursors.inline_x) += margin_l + clamped_w + margin_r;
                 return;
             }
-            self.layout_inline_picture_caption(
-                tree,
-                cell_node,
-                pic,
-                (None, ctrl_idx),
-                0,
-                pctx.cell_context,
-                styles,
-                pctx.inner_area,
-                bin_data_content,
-            );
             (*cursors.inline_x) += pic_w;
         } else {
             // 비인라인 이미지: TopAndBottom+Para 는 row height 증가와

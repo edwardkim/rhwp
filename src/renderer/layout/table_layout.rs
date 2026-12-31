@@ -7,7 +7,6 @@ mod declared_first_frame;
 mod declared_frame_empty_restart;
 mod deferred_flow_units;
 mod empty_line_flow;
-mod inline_picture_caption;
 mod inline_row_baseline;
 mod nested_empty_line_flow;
 mod nested_header_frame;
@@ -10387,20 +10386,7 @@ impl LayoutEngine {
                     actx.cell_context.as_ref(),
                 )
                 .is_some();
-            if will_render_inline {
-                self.layout_line_owned_cell_picture_caption(
-                    tree,
-                    cell_node,
-                    pic,
-                    actx.inner_area,
-                    actx.bin_data_content,
-                    actx.section_index,
-                    actx.cp_idx,
-                    ctrl_idx,
-                    actx.cell_context.as_ref(),
-                    actx.styles,
-                );
-            } else {
+            if !will_render_inline {
                 // PARA_LINE_SEG는 글줄의 위치를 정의한다(사양 표 62).
                 // 조판이 문단 앞 간격까지 반영한 원점을 분할 셀과 공유한다.
                 // 조판 전 para_y로 되돌리면 글줄과 그림의 원점이 갈라진다.
@@ -10760,19 +10746,6 @@ impl LayoutEngine {
                 }
                 (*cursors.inline_x) += margin_l + clamped_w + margin_r;
                 return;
-            }
-            if let Some(context) = actx.cell_context.as_ref() {
-                self.layout_inline_picture_caption(
-                    tree,
-                    cell_node,
-                    pic,
-                    (None, ctrl_idx),
-                    0,
-                    context,
-                    actx.styles,
-                    actx.inner_area,
-                    actx.bin_data_content,
-                );
             }
             (*cursors.inline_x) += pic_w;
         } else {
