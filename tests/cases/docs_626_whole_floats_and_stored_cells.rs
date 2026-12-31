@@ -1,7 +1,21 @@
 //! 관계형. 문서 #626·#554·#680·#610·#649의 나누지 않는 표와 각주, 걸침 칸의 겹친 숫자, 칸 속 나란한 그림, 묶음 그림자, 쪽 맨 위 빈 앵커 표, 차트 미리보기 펜, 가로 중괄호 수식, 각주 줄 상자를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:36+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #626 research-progress-checklist.hwp: 전체 2쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 100.00 / 100.00, 2쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 100.00(1쪽), fresh WASM 100.00(1쪽).
+//! #554 policy-research-committee-minutes.hwp: 전체 18쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 16쪽 100.00 / 99.98, 17쪽 99.99 / 99.96.
+//!   전쪽 최저: Native 99.75(1쪽), fresh WASM 99.74(1쪽).
+//! #680 pigeon-management-guide.hwp: 전체 33쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 7쪽 100.00 / 100.00, 32쪽 99.91 / 99.91.
+//!   전쪽 최저: Native 98.49(27쪽), fresh WASM 98.47(27쪽).
+//! #610 hanja-education-survey-report.hwp: 전체 65쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 99.60 / 98.92.
+//!   전쪽 최저: Native 99.46(48쪽), fresh WASM 98.92(1쪽).
+//! #649 derivatives-supervision-midterm-report.hwp: 전체 113쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 46쪽 99.89 / 99.83, 92쪽 99.70 / 99.75, 107쪽 99.33 / 99.33.
+//!   전쪽 최저: Native 99.02(91쪽), fresh WASM 99.02(91쪽).
 //! 증거: mydocs/pr/assets/issue_626_whole_floats/{checklist,minutes,pigeon,hanja,derivatives}/
 #![cfg(not(target_arch = "wasm32"))]
 

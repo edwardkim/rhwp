@@ -1,7 +1,15 @@
 //! 관계형. 문서 #360·#346·#279의 두 칸이 함께 되감긴 행, 표 뒤 빈 문단, 넘치는 오른쪽 탭, 그림만 있는 칸의 높이와 그림 캡션, 머리 도형이 있는 문단의 줄 경계를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:21+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #360 health-insurance-decree-briefing.hwp: 전체 25쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 9쪽 99.89 / 99.88, 10쪽 99.83 / 99.83.
+//!   전쪽 최저: Native 99.63(5쪽), fresh WASM 99.64(5쪽).
+//! #346 weather-act-amendment-briefing.hwp: 전체 43쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 4쪽 99.90 / 99.90, 5쪽 99.74 / 99.74, 8쪽 99.82 / 99.82, 24쪽 99.64 / 99.64.
+//!   전쪽 최저: Native 98.66(11쪽), fresh WASM 98.66(11쪽).
+//! #279 dietary-education-basic-plan.hwp: 전체 26쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 7쪽 99.79 / 99.77, 9쪽 99.90 / 99.90, 16쪽 99.89 / 99.90, 17쪽 99.89 / 99.88, 23쪽 100.00 / 100.00, 25쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.27(1쪽), fresh WASM 99.26(1쪽).
 //! 증거: mydocs/pr/assets/issue_360_paired_rewind/{insurance,weather,dietary}/
 #![cfg(not(target_arch = "wasm32"))]
 

@@ -1,7 +1,12 @@
 //! 관계형. 문서 #779·#634의 어울림 표 이어받기 여백, 걸침 칸이 있는 나뉜 행의 끝, 쪽을 옮긴 표 뒤 흐름, 표 밑줄, 나뉜 칸의 첫 조각을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:36+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #779 women-development-oda-plan.hwp: 전체 71쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 15쪽 100.00 / 99.09, 21쪽 100.00 / 100.00, 23쪽 100.00 / 100.00, 38쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.52(66쪽), fresh WASM 99.09(15쪽).
+//! #634 mine-cleanup-final-report.hwp: 전체 144쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 44쪽 99.99 / 99.99.
+//!   전쪽 최저: Native 99.73(122쪽), fresh WASM 99.75(122쪽).
 //! 증거: mydocs/pr/assets/issue_779_vertical_drift/{women,mine}/
 #![cfg(not(target_arch = "wasm32"))]
 

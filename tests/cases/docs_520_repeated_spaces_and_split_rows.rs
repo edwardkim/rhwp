@@ -1,7 +1,21 @@
 //! 관계형. 문서 #520·#342·#355·#77·#165의 거듭 친 공백 줄 나눔, 나뉜 행의 빈 끝 조각, 통째로 넘긴 한 행 표, 저장된 꺾은선 차트 배치, 잘린 WMF 글자를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:21+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #520 facility-use-permit-form.hwp: 전체 2쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 2쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 100.00(1쪽), fresh WASM 100.00(1쪽).
+//! #165 156767332-broadcast-revenue-attachment.hwp: 전체 8쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 99.99 / 99.99, 4쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.98(7쪽), fresh WASM 99.98(7쪽).
+//! #77 product-recall-press-release.hwp: 전체 12쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 98.40 / 98.39.
+//!   전쪽 최저: Native 98.40(3쪽), fresh WASM 98.39(3쪽).
+//! #342 traffic-safety-regulation-impact-analysis.hwp: 전체 25쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 5쪽 98.71 / 98.74, 10쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 98.71(5쪽), fresh WASM 98.74(5쪽).
+//! #355 sports-facility-regulation-impact-analysis.hwp: 전체 20쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 100.00 / 100.00, 5쪽 100.00 / 100.00, 6쪽 99.99 / 99.99.
+//!   전쪽 최저: Native 99.73(13쪽), fresh WASM 99.73(13쪽).
 //! 증거: mydocs/pr/assets/issue_520_repeated_spaces/{permit,broadcast,recall,traffic,sports}/
 #![cfg(not(target_arch = "wasm32"))]
 

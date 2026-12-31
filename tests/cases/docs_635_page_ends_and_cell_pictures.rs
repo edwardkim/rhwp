@@ -1,7 +1,21 @@
 //! 관계형. 문서 #635·#679·#798·#791·#639의 ⦁ 전진 폭, 되감긴 표 줄 앞의 글줄, 캡션 표 뒤 흐름, 쪽 끝 빈 문단, 칸 안 그림 자리와 자동 번호를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:36+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #635 military-design-research-proposal.hwp: 전체 4쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 99.98 / 99.98.
+//!   전쪽 최저: Native 99.54(2쪽), fresh WASM 99.53(2쪽).
+//! #679 wastewater-toxicity-summary.hwp: 전체 68쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 65쪽 100.00 / 100.00, 66쪽 99.92 / 99.92.
+//!   전쪽 최저: Native 98.27(49쪽), fresh WASM 98.27(49쪽).
+//! #798 personnel-research-task-order.hwp: 전체 10쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 99.94 / 99.96, 4쪽 99.52 / 99.39, 10쪽 100.00 / 99.99.
+//!   전쪽 최저: Native 99.36(5쪽), fresh WASM 99.34(5쪽).
+//! #791 functional-ingredient-policy-plan.hwp: 전체 22쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 4쪽 99.81 / 99.81.
+//!   전쪽 최저: Native 98.44(15쪽), fresh WASM 98.43(15쪽).
+//! #639 railway-police-fitness-standard-study.hwp: 전체 80쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 39쪽 99.87 / 99.87, 40쪽 100.00 / 99.98, 57쪽 100.00 / 100.00, 64쪽 98.89 / 98.82.
+//!   전쪽 최저: Native 98.89(64쪽), fresh WASM 98.82(64쪽).
 //! 증거: mydocs/pr/assets/issue_635_page_ends/{military,wastewater,personnel,ingredient,railway}/
 #![cfg(not(target_arch = "wasm32"))]
 

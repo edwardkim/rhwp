@@ -1,0 +1,81 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 10,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 2,
+   "source": "#신세고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 9,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 3,
+   "source": "#중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 9,
+   "languageSlot": 5,
+   "source": "#그래픽"
+  },
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 6,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "id": "hwp2020-print-746-childcare",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤명조120"
+ ],
+ "substitutions": {
+  "-윤명조120": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "새굴림": "NotoSansKRExtraLight",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HCR Batang",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}
