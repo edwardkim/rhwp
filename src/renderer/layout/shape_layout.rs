@@ -4337,7 +4337,15 @@ impl LayoutEngine {
                         row.segment_width.abs_diff(frame.width_hwp())
                             <= crate::renderer::layout_frame::COLUMN_WIDTH_QUANTUM_HWP as u32
                     });
-                    !already_in_frame
+                    // 폭이 같아도 다음 어절이 넉넉히 들어가는 줄은 다른 글꼴로 나눈 것이다. 한/글은
+                    // 이런 줄을 다시 나눈다(문서 #851 표지 제목).
+                    (!already_in_frame
+                        || textbox_reflow::stored_rows_leave_room(
+                            para,
+                            inner_area.width,
+                            styles,
+                            self.dpi,
+                        ))
                         && (para.line_segs.iter().all(|row| row.column_start == 0)
                             || frame.origin_is_derivable())
                 }
