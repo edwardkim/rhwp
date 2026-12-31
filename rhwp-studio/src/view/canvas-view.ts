@@ -649,10 +649,40 @@ export class CanvasView {
     return { selection, backendChanged, checkScreen };
   }
 
+  /** 화면 결정 인자가 전부 불변인 세대 전진인지 — revision·resources 성분만 다른
+   * decisionKey 교체이고, 쪽 픽셀을 바꾸는 조건(문서·글꼴 세대, 배율, DPR, 뷰포트,
+   * backend·profile·mode·digest)이 하나도 안 움직였을 때만 참이다(#11238).
+   * 글꼴이 실제 화면을 바꾸면 canvasMetricFontGeneration이 올라 자연히 거짓이 된다. */
+  private canPreserveScreenKeys(selection: RendererSessionSelection): boolean {
+    const previous = this.screenRevision;
+    if (!previous
+      || previous.document !== this.wasm.documentGeneration
+      || previous.fonts !== this.wasm.canvasMetricFontGeneration
+      || previous.viewport !== this.layoutViewportSize
+      || previous.zoom !== this.viewportManager.getZoom()
+      || previous.dpr !== (globalThis.devicePixelRatio || 1)
+      || this.zoomRefreshRequired || this.isZoomPreviewActive()
+      || this.rendererRefreshDeferred
+      || this.pendingRendererFallback || this.headerFooterEditState) return false;
+    // keepScreen과 같은 물리 조건: 미완성 표면(그림 decode 등)이나 CanvasKit 리소스
+    // 준비 중에는 기존 전체 갱신 계약(issue-10356)을 그대로 따른다.
+    if (!this.canvasPool.activePages.every(page => {
+      const canvas = this.canvasPool.getCanvas(page);
+      return canvas && !this.canvasKitResourcePreparations.has(canvas)
+        && this.pageRenderer.isPageSurfaceComplete(this.scrollContent, page);
+    })) return false;
+    const current = this.activeRendererDecisionKey?.split('|');
+    const next = selection.diagnostics.decisionKey.split('|');
+    if (!current || current.length !== next.length) return false;
+    return current.every((part, index) => part === next[index]
+      || (part.startsWith('revision:') && next[index].startsWith('revision:'))
+      || (part.startsWith('resources:') && next[index].startsWith('resources:')));
+  }
+
   private applyRendererSelection(selection: RendererSessionSelection, keepScreen = false): boolean {
     this.zoomRefreshRequired = this.viewportManager.cancelPendingZoomRaster() || this.zoomRefreshRequired;
     const decisionChanged = this.activeRendererDecisionKey !== selection.diagnostics.decisionKey;
-    if (decisionChanged && !keepScreen) {
+    if (decisionChanged && !keepScreen && !this.canPreserveScreenKeys(selection)) {
       this.screenRevision = null;
       this.pageSurfaceLru?.clear();
     }
