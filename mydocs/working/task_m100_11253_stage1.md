@@ -174,3 +174,23 @@ stopwatch 출력, 콘솔 오류 0 전부 PASS.
   (`Import #33 ./rhwp_bg.js … requires a callable`)로 실패 — 이번 변경과 무관한
   기존 환경 문제로 기록(수정 내용은 레벨 상향 한 줄이라 CI에서 판정).
 - persist 함정 회귀 e2e(STEP3c: 버튼 세션 한정·기본 로딩 격리)도 스모크에 추가.
+
+### §8 추기 — 죽은 렌더러 래퍼의 처리 역전 (2026-12-31 작업지시)
+
+CI 보정 1차에서는 renderer-contract가 고정한 `glyphRunVariantReplayable`를
+"계약 완화는 범위 밖"으로 보고 복원했으나, 작업지시자가 "사용 안 하는 과거를
+일부러 남기는 것도 문제"로 방향을 지시해 역전했다: **죽은 래퍼를 제거하고
+계약 검사를 살아 있는 선택 경로로 갱신**했다.
+
+- 근거: base(1144e12cca)에서 `git grep`으로 src 내 호출 0건(선언만) 확인.
+  보호 의미(실제 Canvas의 drawGlyphs feature-detect가 재생 판정을 게이트)는
+  실경로 `glyphRunReplayStatus` — `glyphRunFonts.replayStatus` →
+  `canvasKitCanvasSupportsGlyphRunReplay(canvas)` → `status.replayable &&
+  supported` — 가 수행하므로, 계약 정규식을 그 경로로 옮겨 같은 계약명으로
+  고정했다. 환각이 테스트로 제도화되는 사슬(#3363 교훈)의 역방향 해소.
+- PR 전 CI급 검증 누락 지적에 따라 ci.yml Frontend package gates 레인을
+  로컬 소급 실행: wasm-bindings/editor-embed 7, canvas-gates(test) 13,
+  render-build-cache(py), font_decision_trace 14, npm/editor, SW 205,
+  chrome options 7, Studio/chrome/firefox/vscode 빌드, font-assets 8(빌드 후),
+  extension-dist 3, vscode-outline 6 — 전부 통과. sweep 폰트 바인딩 스위트는
+  fetch 해소 후 base 워크트리와 동일한 로컬 chromium 3건만 남음(호스트 환경).

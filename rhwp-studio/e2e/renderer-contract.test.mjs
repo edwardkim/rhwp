@@ -2543,7 +2543,9 @@ requireSnippet(
 );
 requireSnippet(
   canvaskitSource,
-  /glyphRunVariantReplayable\(op: LayerGlyphRunOp, canvas: SkCanvas\)[\s\S]*?canvasKitCanvasSupportsGlyphRunReplay\(canvas\)[\s\S]*?this\.glyphRunFonts\.replayStatus/,
+  // #11253: 미사용 래퍼 glyphRunVariantReplayable 제거 — 같은 계약(실제 Canvas의
+  // drawGlyphs feature-detect가 재생 판정을 게이트한다)을 살아 있는 선택 경로로 고정.
+  /glyphRunReplayStatus\(op: LayerGlyphRunOp, canvas: SkCanvas\)[\s\S]*?this\.glyphRunFonts\.replayStatus\(op, this\.currentFontResources\)[\s\S]*?canvasKitCanvasSupportsGlyphRunReplay\(canvas\)[\s\S]*?status\.replayable && supported/,
   'GlyphRun selection must feature-detect drawGlyphs on the current Canvas',
 );
 requireSnippet(
