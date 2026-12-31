@@ -1413,6 +1413,40 @@ fn carried_picture_column_origin(
     ))
 }
 
+/// 앞 쪽 문단의 표만 넘어온 단에서 첫 문단과 그 글줄의 저장 위치·화면 위치. 자리는 조판이 정했다.
+fn carried_table_column_origin(
+    column: &ColumnContent,
+    paragraphs: &[Paragraph],
+    styles: &ResolvedStyleSet,
+    anchor: f64,
+) -> Option<(usize, i32, f64)> {
+    let [PageItem::Table {
+        para_index: host, ..
+    }, PageItem::FullParagraph { para_index }
+    | PageItem::PartialParagraph {
+        para_index,
+        start_line: 0,
+        ..
+    }
+    | PageItem::Table { para_index, .. }, ..] = column.items.as_slice()
+    else {
+        return None;
+    };
+    let start = *column.page_band_flow_starts.get(para_index)?;
+    let para = paragraphs
+        .get(*para_index)
+        .filter(|para| host != para_index && para.stored_flow_shifted)?;
+    let spacing_before = styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .map_or(0.0, |style| style.spacing_before.max(0.0));
+    Some((
+        *para_index,
+        para.line_segs.first()?.vertical_pos,
+        anchor + start + spacing_before,
+    ))
+}
+
 /// [#6778] 저장 사다리가 이 문단을 **개체 오른쪽 레인**에 두었는가.
 ///
 /// 두 조건을 **모두** 요구한다. 둘 다 개체 상자와 직접 대조하므로, 폭만 우연히 맞는
@@ -10097,7 +10131,10 @@ impl LayoutEngine {
         if !col_content.endnote_flow {
             hcursor.column_continues_table = continues_table(first_flow_item);
             let below_carried =
-                carried_picture_column_origin(col_content, paragraphs, col_anchor_y, self.dpi);
+                carried_picture_column_origin(col_content, paragraphs, col_anchor_y, self.dpi)
+                    .or_else(|| {
+                        carried_table_column_origin(col_content, paragraphs, styles, col_anchor_y)
+                    });
             hcursor.below_carried_picture = below_carried.map(|(para, _, top)| (para, top));
             hcursor.moved_column_origin =
                 moved_column_origin(first_flow_item, paragraphs, styles, col_anchor_y, self.dpi)
@@ -11119,6 +11156,18 @@ impl LayoutEngine {
                     );
                 }
             }
+            // 앞 쪽 문단의 표만 넘어온 단의 첫 문단은 위 간격 없이 표 상자 아래에 붙는다.
+            let below_carried_table = matches!(first_flow_item, Some(PageItem::Table { .. }))
+                && hcursor
+                    .below_carried_picture
+                    .is_some_and(|(para, _)| para == item_para);
+            if let Some(&start) = col_content
+                .page_band_flow_starts
+                .get(&item_para)
+                .filter(|_| below_carried_table)
+            {
+                y_offset = col_area.y + start;
+            }
             // [#7696] 쪽·종이 기준 자리차지 그림·도형의 밴드가 민 문단은 측정이 확정한 시작
             // (밴드 하단)에서 그린다. 배치는 밴드를 따로 판정하지 않는다 — 측정과 배치가 같은
             // 줄 시작을 써야 쪽 넘김과 그리기가 갈라지지 않는다.
@@ -11964,6 +12013,10 @@ impl LayoutEngine {
                     } else {
                         0.0
                     };
+                // 앞 쪽 문단의 그림이나 표만 넘어온 단의 첫 줄도 위 간격 없이 그 아래에 붙는다.
+                let below_carried_object = hcursor
+                    .below_carried_picture
+                    .is_some_and(|(para, _)| para == item_para);
                 let mut jump_line_lead = 0.0;
                 for zone in &visible_float_exclusions {
                     // [Issue #1549] 자기 문단에 앵커된 float 표는 그 문단의 텍스트(제목)를
@@ -12020,7 +12073,7 @@ impl LayoutEngine {
                     if starts_in_zone || overlaps_zone {
                         let absorbed = if zone.fixed_textbox {
                             0.0
-                        } else if stored_line_below_band {
+                        } else if stored_line_below_band || below_carried_object {
                             item_spacing_before
                         } else {
                             band_absorbed_spacing_before

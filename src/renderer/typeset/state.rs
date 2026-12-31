@@ -1014,6 +1014,101 @@ impl TypesetState {
             .filter(|&origin| origin > 0)
     }
 
+    /// `para_index` 문단의 글줄은 앞 쪽에 남고 개체만 이 쪽으로 넘어왔는가.
+    pub(super) fn line_stayed_behind(&self, para_index: usize) -> bool {
+        // 끝의 쪽은 지금 채우는 쪽일 수 있다.
+        self.data.pages.iter().rev().take(2).any(|page| {
+            page.column_contents.iter().any(|column| {
+                column.items.iter().any(|item| {
+                    matches!(item, PageItem::FullParagraph { para_index: index }
+                        | PageItem::PartialParagraph { para_index: index, .. } if *index == para_index)
+                })
+            })
+        })
+    }
+
+    /// 편집으로 밀려 글줄을 앞 쪽에 두고 넘어온 자리차지 표의 자리. 한글은 이 표를 세로 오프셋 없이 쪽 맨 위에
+    /// 두고, 뒤 글은 표 상자 바로 아래에서 시작한다.
+    pub(super) fn carried_table_placement(
+        &self,
+        para_index: usize,
+        para: &crate::model::paragraph::Paragraph,
+        table: &crate::model::table::Table,
+        table_height: f64,
+        dpi: f64,
+    ) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
+        (para.stored_flow_shifted
+            && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            && self.data.current_items.is_empty()
+            && self.data.current_height == 0.0
+            && self.data.current_start_height == 0.0
+            && self.data.col_count == 1
+            && self.line_stayed_behind(para_index))
+        .then(|| {
+            let margin = |margin| crate::renderer::hwpunit_to_px(i32::from(margin), dpi);
+            let table_top = margin(table.outer_margin_top);
+            crate::renderer::float_placement::ParagraphFloatPlacement {
+                flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                anchor_y: 0.0,
+                stored_host_origin: None,
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top,
+                occupied_bottom: table_top + table_height + margin(table.outer_margin_bottom),
+            }
+        })
+    }
+
+    /// 글줄을 앞 쪽에 두고 표 하나만 넘어온 쪽에서 편집으로 옮긴 첫 문단을 그 표 바로 아래에 둔다. 한글은 이
+    /// 문단의 위 간격을 두지 않으므로 그만큼 위에서 시작한다. 표가 든 문단의 저장 위치는 앞 쪽의 것이라
+    /// 이 쪽의 기준이 되지 못하므로, 쪽의 원점도 이 문단에서 거꾸로 잰다.
+    pub(super) fn start_below_carried_table(
+        &mut self,
+        para_index: usize,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        dpi: f64,
+    ) {
+        let [PageItem::Table {
+            para_index: host, ..
+        }] = *self.data.current_items.as_slice()
+        else {
+            return;
+        };
+        let Some(next) = paragraphs.get(para_index) else {
+            return;
+        };
+        let Some(line) = next
+            .line_segs
+            .first()
+            .filter(|line| next.stored_flow_shifted && !super::is_synthetic_line_seg(line))
+        else {
+            return;
+        };
+        if host >= para_index
+            || !self.line_stayed_behind(host)
+            || self.data.col_count != 1
+            || self.data.current_start_height != 0.0
+        {
+            return;
+        }
+        // 표의 자리를 `carried_table_placement`가 정하므로 표 상자 끝이 곧 이 쪽이 채워진 높이다.
+        let bottom = self.data.current_height;
+        let spacing_before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0));
+        let Some(origin) = line
+            .vertical_pos
+            .checked_sub(crate::renderer::px_to_hwpunit(bottom, dpi))
+            .filter(|&origin| origin > 0)
+        else {
+            return;
+        };
+        self.start_paragraph_at_band_pen(para_index, bottom - spacing_before);
+        self.record_vpos_page_origin(Some(origin));
+    }
+
     /// 편집으로 옮긴 문단이 넘쳐서 연 쪽의 저장 원점. 뒤 문단의 저장 위치도 이 값에서 잰다.
     fn shifted_page_origin(
         &self,
