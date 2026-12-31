@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. 문단 위 간격이 있는 글 아래에 자리차지 표가 달린 문서를 열거나 저장해 다시 열었을 때, 그
 //! 글과 표 아래 글이 한글과 같은 자리에 놓이는지 본다. 기대값은 같은 파일을 한글 2024로 인쇄해 잰 글줄 가운데다.
-//! 주석 갱신 2027-01-01T03:43:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-01T06:44:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -103,5 +103,24 @@ fn text_below_the_table_reopens_where_it_was_edited() {
                 );
             }
         }
+    }
+}
+
+/// 쪽 아래로 밀린 자리차지 표는 첫 행이 들어갈 자리가 있으면 통째로 넘어가지 않고 그 행을 앞 쪽에 남긴다.
+#[test]
+fn table_pushed_to_the_page_end_leaves_its_first_row_above() {
+    let mut doc = open(APPROVAL);
+    let end = doc.get_paragraph_length_native(0, 25).unwrap();
+    doc.insert_text_native(0, 25, end, "가").unwrap();
+    for (screen, doc) in screens(doc) {
+        assert_eq!(doc.page_count(), 6, "{screen}");
+        let found = runs_on(&doc, 3)
+            .iter()
+            .find(|(run, _)| run == "교육 이수여부")
+            .map(|&(_, middle)| middle);
+        assert!(
+            found.is_some_and(|middle| (middle - 1000.2).abs() < 1.5),
+            "{screen}: {found:?}, 한글 1000.2"
+        );
     }
 }
