@@ -393,20 +393,6 @@ export class PageRenderer {
   }
 
   /** 비동기 이미지/RawSvg 보정까지 끝난 surface만 완성 cache entry로 승격한다. */
-  /** 보류 중인 그림 재렌더 작업이 있는가(#11238 유예 분리 자격 판별). */
-  hasPendingReRender(pageIdx: number): boolean {
-    return this.reRenderJobs.has(pageIdx);
-  }
-
-  /** 보류 재렌더를 제외하면 완성인가 — 오버레이 이미지 로딩 완료 여부만 본다(#11238). */
-  isPageSurfaceCompleteExceptPendingReRender(parent: HTMLElement, pageIdx: number): boolean {
-    return Array.from(
-      parent.querySelectorAll<HTMLImageElement>(
-        `[data-rhwp-overlay-page="${pageIdx}"] img`,
-      ),
-    ).every(image => image.complete && image.naturalWidth > 0);
-  }
-
   isPageSurfaceComplete(parent: HTMLElement, pageIdx: number): boolean {
     if (this.reRenderJobs.has(pageIdx)) return false;
     return Array.from(
