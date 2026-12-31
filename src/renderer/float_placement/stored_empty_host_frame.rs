@@ -814,36 +814,48 @@ fn from_ladder(
 /// 뒤 문단이 새 쪽에서 `표 바깥 상자(캡션 포함)의 합` 에 다시 시작하면 표들은 세로 오프셋 없이
 /// 새 쪽 맨 위부터 쌓인다(문서 이슈 #890 111쪽: 호스트 줄 62437·64417, 상자 16117 + 19317 =
 /// 다음 문단 35434. 둘째 표의 오프셋 1500 은 어느 자리에도 없다).
+///
+/// 한 호스트가 표를 여럿 가지면 제어 순서대로 쌓인다. 앞 형제가 있는 표의 오프셋은 음수일 수 있고,
+/// 역시 새 쪽 자리에는 쓰이지 않는다(문서 이슈 #594 129쪽: 호스트 줄 38503·40103, 상자
+/// 13501 + 12154 + 12004 = 다음 문단 37659. 셋째 표의 오프셋은 -36353 이다).
 pub(crate) fn stored_relocated_table_stack(
     paragraphs: &[Paragraph],
     index: usize,
 ) -> Option<(usize, usize)> {
     let member = |para: &Paragraph| -> Option<(i64, i64, i64)> {
-        let ([Control::Table(table)], [line]) =
-            (para.controls.as_slice(), para.line_segs.as_slice())
-        else {
+        let [line] = para.line_segs.as_slice() else {
             return None;
         };
-        if !para.text.chars().all(char::is_whitespace)
-            || !is_para_topbottom_float(&table.common)
-            || !table.common.flow_with_text
-            || table.common.allow_overlap
-            || table.common.vert_align != VertAlign::Top
-            || signed_hwpunit(table.common.vertical_offset) < 0
-            || table.common.height == 0
-            || table.common.height > i32::MAX as u32
-            || table.outer_margin_top < 0
-            || table.outer_margin_bottom < 0
+        if para.controls.is_empty()
+            || !para.text.chars().all(char::is_whitespace)
             || line.line_height <= 0
             || line.line_spacing < 0
         {
             return None;
         }
         let top = i64::from(stored_line(para)?);
-        let outer = i64::from(table.outer_margin_top)
-            + stored_vertical_caption_hu(table)?
-            + i64::from(table.common.height)
-            + i64::from(table.outer_margin_bottom);
+        let mut outer = 0;
+        for (order, control) in para.controls.iter().enumerate() {
+            let Control::Table(table) = control else {
+                return None;
+            };
+            if !is_para_topbottom_float(&table.common)
+                || !table.common.flow_with_text
+                || table.common.allow_overlap
+                || table.common.vert_align != VertAlign::Top
+                || (order == 0 && signed_hwpunit(table.common.vertical_offset) < 0)
+                || table.common.height == 0
+                || table.common.height > i32::MAX as u32
+                || table.outer_margin_top < 0
+                || table.outer_margin_bottom < 0
+            {
+                return None;
+            }
+            outer += i64::from(table.outer_margin_top)
+                + stored_vertical_caption_hu(table)?
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom);
+        }
         Some((
             top,
             top + i64::from(line.line_height) + i64::from(line.line_spacing),
@@ -875,7 +887,8 @@ pub(crate) fn stored_relocated_table_stack(
     }
     let successor = paragraphs.get(end)?;
     let restart = i64::from(stored_line(successor)?);
-    (end - start > 1
+    let tables: usize = paragraphs[start..end].iter().map(|p| p.controls.len()).sum();
+    (tables > 1
         && successor.controls.is_empty()
         && successor.column_type == ColumnBreakType::None
         && restart < current.0

@@ -240,7 +240,8 @@ impl TypesetEngine {
             });
         // 저장 줄만 앞 쪽 사다리에 남기고 표들이 새 쪽 위에서 함께 쌓이는 묶음은 첫 표부터
         // 새 쪽에서 시작한다(문서 이슈 #890 111쪽).
-        let relocated_stack_starts_next_page = !st.current_items.is_empty()
+        let relocated_stack_starts_next_page = input.ctrl_idx == 0
+            && !st.current_items.is_empty()
             && self.stored_relocated_stack_start(
                 st,
                 input.paragraphs_all,
@@ -2291,12 +2292,23 @@ impl TypesetEngine {
             .stored_relocated_stack_start(st, paragraphs_all, para_idx, table)
             .and_then(|start| {
                 // 이 단이 묶음의 앞 표들로만 채워졌을 때만 저장 원점과 같은 자리다.
-                let stacked = st.current_items.len() == para_idx - start
-                    && st.current_items.iter().enumerate().all(|(index, item)| {
-                        matches!(item, PageItem::Table { para_index, .. }
-                        if *para_index == start + index)
-                    });
-                if !stacked || (start == para_idx && st.current_height > 0.5) {
+                let above = (start..para_idx)
+                    .flat_map(|host| {
+                        (0..paragraphs_all[host].controls.len()).map(move |control| (host, control))
+                    })
+                    .chain((0..ctrl_idx).map(|control| (para_idx, control)));
+                let stacked = st
+                    .current_items
+                    .iter()
+                    .map(|item| match item {
+                        PageItem::Table {
+                            para_index,
+                            control_index,
+                        } => Some((*para_index, *control_index)),
+                        _ => None,
+                    })
+                    .eq(above.map(Some));
+                if !stacked || (st.current_items.is_empty() && st.current_height > 0.5) {
                     return None;
                 }
                 // 호스트의 공백 줄은 앞 쪽 사다리의 것이다. 새 쪽에서 표 뒤 글줄로 다시 내지 않는다.

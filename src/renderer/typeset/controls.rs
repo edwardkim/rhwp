@@ -648,7 +648,9 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     }
     // 활성 표 조각이 여러 쪽으로 이어져도 같은 호스트의 고정 장식은
     // 원본 문단의 첫 표 조각이 있는 용지에 한 번만 놓는다.
-    if st.profile.hwpx_stored_layout() && !st.profile.session_edited() {
+    if (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+        && !st.profile.session_edited()
+    {
         use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
         let fixed_paper_overlay = matches!(ctrl, Control::Shape(shape)
             if !shape.common().treat_as_char
