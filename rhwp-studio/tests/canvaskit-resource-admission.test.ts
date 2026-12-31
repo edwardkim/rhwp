@@ -1,3 +1,4 @@
+import { decodeOverlapNumber } from '../src/view/canvaskit/overlap-number.ts';
 // 2026-12-31 15:13 KST, 직전 6a98b8638d. #11191 꺾은선 차트의 위치·범례와 차단 조건을 확인한다.
 import { oleChartImage } from '../src/view/canvaskit/ole-chart.ts';
 // 2026-12-30 21:55 KST, 직전 29f7ee0197. WMF 변환 PNG의 크기, 형식과 수량 경계를 추가로 검사한다.
@@ -183,4 +184,16 @@ test('legacy line chart preserves page coordinates and Korean labels in a bounde
   assert.equal(chart(fragment.replace('legacy-line', 'other')), null);
   assert.equal(chart(fragment + '<path/>'), null);
   for (const width of [0, -1, Infinity, NaN, 1e6]) assert.equal(chart(fragment, { ...bbox, width }), null);
+});
+
+// 2026-12-31 15:58 KST, 직전 262a326864. #11191의 표에는 글자 겹치기로 만든 네모 숫자 1~4가 있다.
+test('overlap decodes single boxed digits without reinterpreting multi-position sequences', () => {
+  for (let n = 0; n <= 9; ++n) {
+    assert.deepEqual(decodeOverlapNumber([String.fromCodePoint(0xf02b0 + n)]), { text: String(n), border: 3 });
+  }
+  assert.deepEqual(decodeOverlapNumber(['\u{F02BA}', '\u{F02C3}']), { text: '10', border: 3 });
+  assert.deepEqual(decodeOverlapNumber(['\u{F02BA}']), { text: '1', border: 3 });
+  assert.equal(decodeOverlapNumber(['\u{F02B1}', '\u{F02B2}']), null);
+  assert.equal(decodeOverlapNumber(['\u{F012B}']), null);
+  assert.equal(decodeOverlapNumber(['A']), null);
 });
