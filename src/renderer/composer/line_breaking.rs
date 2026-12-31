@@ -1493,7 +1493,7 @@ fn prepare_paragraph_kerning(
     }
     let measurement = context.paragraph_measurement(
         &para.text,
-        projection.base_positions,
+        projection.base_positions.into(),
         &projection.kerning_scalar_styles,
         &projection.hard_boundaries,
     );
@@ -1559,7 +1559,7 @@ pub(super) fn compose_horizontal_shaping_handoff(
     )?;
     let kerning_measurement = kerning_context.paragraph_measurement(
         &para.text,
-        projection.base_positions.clone(),
+        projection.base_positions.as_slice().into(),
         &projection.kerning_scalar_styles,
         &projection.hard_boundaries,
     );
