@@ -579,6 +579,78 @@ impl LayoutEngine {
         )
     }
 
+    /// 블록의 첫 행 하나만 저장 쪽 경계에서 나뉜 조각의 행 상자.
+    ///
+    /// 나뉜 칸이 모두 저장된 새 쪽에서 이어지고 그 행의 상자를 내용이 아니라 칸 선언 높이가
+    /// 정했으면, 한/글은 앞 조각이 쓴 만큼만 뺀 선언 높이를 다음 쪽에 남긴다. 중첩 표가 든 칸도
+    /// 같다(문서 #668 250·251쪽: 33769 HU 가운데 앞쪽 309.4px, 다음 쪽 140.9px). 뒤 행은 이
+    /// 조각이 건드리지 않았으므로 측정한 높이를 그대로 쓴다.
+    pub(crate) fn stored_block_split_row_rows(
+        &self,
+        table: &Table,
+        range: (usize, usize, usize),
+        end_cut: &[usize],
+        measured: &[f64],
+        styles: &ResolvedStyleSet,
+    ) -> Option<Vec<f64>> {
+        let (first, stop, end) = range;
+        let profile = self.profile.get();
+        if stop != first + 1
+            || end <= stop
+            || table.cell_spacing != 0
+            || table.common.treat_as_char
+            || table.layout_page_break() != TablePageBreak::RowBreak
+            || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+        {
+            return None;
+        }
+        let mut cells = Self::row_block_cells(table, first, end);
+        cells.sort_by_key(|cell| (cell.row, cell.col));
+        if cells.len() != end_cut.len() {
+            return None;
+        }
+        let mut declared = 0_u32;
+        let mut split_span = false;
+        let mut split_row = false;
+        for (cell, &unit) in cells.iter().zip(end_cut) {
+            if usize::from(cell.row) != first {
+                if unit > 0 {
+                    return None;
+                }
+                continue;
+            }
+            if cell.dirty_flag
+                || self
+                    .render_normalization
+                    .borrow()
+                    .cell_frame_reflowed(table, cell)
+            {
+                return None;
+            }
+            if cell.row_span == 1 {
+                declared = declared.max(cell.height);
+            }
+            let units = self.cell_units(cell, table, styles).len();
+            if unit < units {
+                let opens =
+                    |at: usize| self.cell_unit_opens_stored_page_frame(cell, table, styles, at);
+                // 선언 높이로 남은 몫을 셈할 수 있는 것은 저장 쪽 경계가 하나일 때뿐이다. 여러
+                // 쪽을 잇는 칸은 앞쪽에서 글이 끝난 행의 빈 띠가 남지 않는다(#10187 37쪽).
+                if unit == 0 || !opens(unit) || (unit + 1..units).any(opens) {
+                    return None;
+                }
+                split_span |= cell.row_span > 1;
+                split_row |= cell.row_span == 1;
+            }
+        }
+        let height = hwpunit_to_px(i32::try_from(declared).ok()?, self.dpi);
+        (split_span
+            && split_row
+            && (measured.first()? - height).abs() <= hwpunit_to_px(1, self.dpi))
+        .then(|| measured.to_vec())
+    }
+
     /// 저장 줄의 겹침은 실제 유닛의 쪽 재시작에서만 허용한다. 각 프레임의
     /// 내용은 원본 행 선언 안에 들어가야 하며 단순한 로컬0은 경계가 아니다.
     fn stored_block_cell_frames_fit(

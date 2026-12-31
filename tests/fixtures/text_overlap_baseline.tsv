@@ -240,6 +240,8 @@ issue10691/float-table-crosses-band-not-restricted.hwpx	6
 # #10886 새 표본(2쪽, 한/글 2020 Print 기준): 1쪽 제목 칸 첫 두 줄 사이 26.4px 가 글자 상자 높이 29.33px 보다 좁아 생긴 2.93px 겹침 3건.
 # base 55b98d26fb 와 후보의 경로·건수가 같고 1쪽 raw Native 99.98·fresh WASM 99.98 로 한컴 Print 와 일치한다.
 issue10886/goods_inspection_record.hwpx	3
+# 문서 #15(이슈 #11175) 새 표본(290쪽): 표 칸이 음수 줄간격을 저장해 줄 상자가 서로 겹친다. 수정 전 433건. 한컴 2020 Print와 전쪽 Native 98.10·fresh WASM 98.20 이상. mydocs/pr/assets/issue_11175/
+issue11175/frequency_allocation_table.hwpx	436
 docs1095/1057198.hwp	4
 docs1095/10607.hwp	3
 # #10736 신규 공식 원본/한컴 저장 대조본의 기존 글자 겹침 각 1건. 기준 devel과 후보의 전쪽 SVG·진단 좌표 일치.
@@ -254,3 +256,6 @@ docs1252/industrial-activity-201103.hwp	2
 docs862/refugee-adjustment-program-manual.hwp	128
 # 문서 #835 새 표본(113쪽, 한/글 2020 Print 기준) 46쪽: 표 뒤 주석 줄이 표 마지막 행과 겹치게 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 두 개라 2건).
 docs835/mid-sized-enterprise-traits.hwp	2
+# 문서 #644 새 표본(한/글 2020 Print 기준) 11쪽: 그림 3-4 흐름도에 같은 글상자가 두 벌 겹쳐 저장되어 있다.
+# 인쇄본도 흰 바탕의 위 글상자만 보이며, 가려진 아래 글상자의 글자가 14건으로 세어진다.
+docs644/flood-control-plan-chapter3.hwp	14

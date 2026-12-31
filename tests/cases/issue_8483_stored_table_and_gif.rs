@@ -8,6 +8,9 @@
 //! pdf/issue8483/research-{536,613}-2024.pdf, mydocs/pr/assets/issue_8483/remaining/{536,613}/
 //! {native,browser}/silhouette.tsv 및 rhwp_NNN.png. 536/fonts.json은 원본 -윤명조120의 대체 공급.
 //! 613의 31쪽 PDF XObject 238은 638×208이다. 원본 GIF는 677×236이다.
+//! 2026-12-30~31 코드 792070911e에서 613 을 다시 쟀다(글꼴 설정 mydocs/pr/assets/docs1251/research613-font-environment.json).
+//! 1쪽 100.00% / 100.00%, 전체 69쪽 최저 98.21%(55쪽) / 98.24%(55쪽), 53쪽 100.00% / 100.00%.
+//! 증거 mydocs/pr/assets/docs1251/{native,wasm}/research-613_*.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile, ResolvedImageKind};
@@ -133,4 +136,33 @@ fn independently_formatted_prefix_advances_the_cover_table_once() {
     let expected = f64::from(advance) * 96.0 / 7200.0;
     let offset = cover.bbox.y - column.bbox.y;
     assert!((offset - expected).abs() <= 0.1, "{offset} vs {expected}");
+}
+
+#[test]
+fn scaled_box_keeps_rows_stored_at_its_current_width() {
+    fn rows(node: &RenderNode, found: &mut Vec<String>) {
+        if matches!(node.node_type, RenderNodeType::TextLine(_)) {
+            let mut text = String::new();
+            let mut stack = vec![node];
+            while let Some(child) = stack.pop() {
+                if let RenderNodeType::TextRun(run) = &child.node_type {
+                    text.push_str(&run.text);
+                }
+                stack.extend(child.children.iter().rev());
+            }
+            found.push(text.trim().to_owned());
+        }
+        for child in &node.children {
+            rows(child, found);
+        }
+    }
+    // 묶음 글상자의 저장 줄 폭 12460 HU 는 확대된 틀 12742 HU 에서 좌우 여백 141 HU 씩을 뺀 값이다.
+    let tree = open(613).build_page_render_tree(52).unwrap();
+    let mut found = Vec::new();
+    rows(&tree.root, &mut found);
+    let first = found
+        .iter()
+        .position(|row| row == "• 교육위원회 사무국: PT매니저")
+        .unwrap_or_else(|| panic!("{found:?}"));
+    assert_eq!(found[first + 1], "고용");
 }

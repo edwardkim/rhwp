@@ -493,7 +493,6 @@ pub(in crate::renderer::typeset) fn initialize_first_paragraph_origin(
                         let margin_is_page_relative = (st.profile.hwpx_stored_layout()
                             || st.profile.hwp5_stored_pagination_layout()
                             || st.profile.hwp3_native_layout())
-                            && !st.profile.session_edited()
                             && paragraphs.get(para_idx).is_some_and(|first| {
                                 crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
                                     first,
@@ -524,10 +523,24 @@ pub(in crate::renderer::typeset) fn initialize_first_paragraph_origin(
                         if margin_is_page_relative || clears_page_square_table {
                             0
                         } else {
-                            seg.vertical_pos
-                                - crate::renderer::layout::unstored_first_margin_hu(
+                            // 종이·쪽 기준 띠 아래로 내려온 첫 문단은 흐름(기준점)이 문단 위끝이고
+                            // 저장 vpos 는 앞 간격 뒤의 첫 줄이다. 둘을 같은 점으로 두면 뒤 문단이
+                            // 모두 앞 간격만큼 위로 붙는다(문서 이슈 #654 참고문헌 쪽).
+                            let margin = if st.page_band_flow_starts.contains_key(&para_idx) {
+                                paragraphs
+                                    .get(para_idx)
+                                    .and_then(|para| {
+                                        styles.para_styles.get(para.para_shape_id as usize)
+                                    })
+                                    .map_or(0, |style| {
+                                        crate::renderer::px_to_hwpunit(style.spacing_before, dpi)
+                                    })
+                            } else {
+                                crate::renderer::layout::unstored_first_margin_hu(
                                     paragraphs, para_idx, styles, dpi,
                                 )
+                            };
+                            seg.vertical_pos - margin
                         }
                     }),
             );

@@ -7,7 +7,9 @@
 use crate::renderer::render_tree::{BoundingBox, RectangleNode};
 
 pub(crate) fn eligible(rect: &RectangleNode) -> bool {
-    rect.corner_radius == 0.0
+    // 그림 테두리의 채움 띠는 인쇄본에서 사각형이 아닌 다각형이라 화소 비율대로 칠해진다.
+    !rect.picture_border
+        && rect.corner_radius == 0.0
         && rect.gradient.is_none()
         && rect.style.fill_color.is_some()
         && rect.style.stroke_color.is_none()

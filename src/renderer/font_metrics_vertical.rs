@@ -35,6 +35,10 @@ struct VerticalMetric {
 // UPEM 1024, OS/2 Win 879/145, hhea 879/-145. 한/글 2020(11.0.0.9172) `Hancom PDF` Print 의
 // 문서 #862 꼬리말 자동 쪽 번호(11pt)는 128쪽 모두 글자 아래끝이 아래쪽 여백 선에서
 // Win 하강 145/1024em 위에 놓인다. 다른 세로 상자는 확인하지 않았다.
+// HY중고딕(H2GTRM.TTF, SHA-256 0b18f81f9d463f6c498853af3bdad577e9c881a5b59dc7ef4c43287588d696d5):
+// UPEM 1024, OS/2 Win 879/145, hhea 879/-145. 한/글 2020(11.0.0.9172) `Hancom PDF` Print 의
+// 문서 #644 꼬리말 자동 쪽 번호(12pt 굵게)는 글자 아래끝이 아래쪽 여백 선에서 Win 하강
+// 145/1024em 위에 놓인다. 다른 세로 상자는 확인하지 않았다.
 // 문단 세로 정렬 아래쪽(HWP 5.0 표 44)의 저장 정렬점은 글자 높이다. 한/글 2020(11.0.0.9172)
 // `Hancom PDF` Print 는 그 점에서 글꼴 hhea 디센트만큼 올린 자리에 글자 기준선을 둔다.
 // docs#1256 표지 표(80px·34.67px)를 함초롬바탕·함초롬돋움으로 바꾼 변형에서 0.2296·0.2305em,
@@ -171,6 +175,30 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         top_aligned_text: false,
         bottom_aligned_text: false,
     },
+    VerticalMetric {
+        name: "HYGothic-Medium",
+        bold: false,
+        italic: false,
+        units_per_em: 1024,
+        ascent: 879,
+        win_descent: 145,
+        page_number_frame: true,
+        line_box: false,
+        top_aligned_text: false,
+        bottom_aligned_text: false,
+    },
+    VerticalMetric {
+        name: "HYGothic-Medium",
+        bold: true,
+        italic: false,
+        units_per_em: 1024,
+        ascent: 879,
+        win_descent: 145,
+        page_number_frame: true,
+        line_box: false,
+        top_aligned_text: false,
+        bottom_aligned_text: false,
+    },
 ];
 
 fn exact_vertical_metric(name: &str, bold: bool, italic: bool) -> Option<&'static VerticalMetric> {
@@ -181,8 +209,9 @@ fn exact_vertical_metric(name: &str, bold: bool, italic: bool) -> Option<&'stati
         _ => name,
     };
     let decision = find_metric_decision(name, bold, italic)?;
-    // 바탕은 굵은 프로그램이 따로 없어 보통 프로그램의 수직 상자를 그대로 쓴다.
-    let synthetic_bold = bold && !italic && decision.metric.name == "Batang";
+    // 바탕과 HY중고딕은 굵은 프로그램이 따로 없어 보통 프로그램의 수직 상자를 그대로 쓴다.
+    let synthetic_bold =
+        bold && !italic && matches!(decision.metric.name, "Batang" | "HYGothic-Medium");
     if decision.match_kind != MetricMatchKind::Exact && !synthetic_bold {
         return None;
     }

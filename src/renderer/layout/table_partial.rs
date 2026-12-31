@@ -1559,7 +1559,8 @@ impl LayoutEngine {
         }
         let nested_h = self.calc_nested_table_height(nested_table, styles);
         let stored_line_holds_table = !self.profile.get().session_edited()
-            && self.profile.get().hwp5_stored_pagination_layout()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
             && !self
                 .render_normalization
                 .borrow()
@@ -5502,8 +5503,7 @@ impl LayoutEngine {
                 // 위 여백 1.84 = 448.1(Print 447.65).
                 let line_floor_spacing_before = (para_index > 0
                     && (self.profile.get().hwp5_stored_pagination_layout()
-                        || self.profile.get().hwpx_stored_layout())
-                    && !self.profile.get().session_edited())
+                        || self.profile.get().hwpx_stored_layout()))
                 .then(|| {
                     let previous = paragraphs.get(para_index - 1)?;
                     let host = paragraphs.get(para_index)?;
@@ -6211,9 +6211,15 @@ impl LayoutEngine {
                     last
                 }
             });
-            if let Some(last) =
-                last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r))
-            {
+            // 저장 블록 장부가 행 상자를 넘겨도 블록이 끝나는 조각의 마지막 행은 scan이 본문
+            // 바닥에서 닫은 높이를 쓴다. 장부에는 다음 조각에 남길 몫이 없다(문서 #668 251쪽).
+            let closes_continued_block =
+                start_cut_is_block && !start_cut.is_empty() && end_cut.is_empty();
+            if let Some(last) = last_row.filter(|r| {
+                *r < row_count
+                    && (!measured_owns_block_row(measured_table, *r)
+                        || (closes_continued_block && limit < row_heights[*r]))
+            }) {
                 row_heights[last] = limit.max(0.0);
             }
         }
@@ -6758,7 +6764,7 @@ impl LayoutEngine {
                     || owns_repeat_grid_terminal_band
                     // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
                     // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
-                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, styles)
+                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, 0.0, styles)
                         || self.reflow_row_physical_minimum(table, row, resolved_row_heights[row], Some(end_cut), styles).is_some_and(
                             |minimum| end_row_height_override.is_some_and(|height| height <= minimum + 0.5),
                         ))

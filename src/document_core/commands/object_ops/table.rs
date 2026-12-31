@@ -825,6 +825,7 @@ impl DocumentCore {
         };
 
         // --- 5. 커서 위치에 삽입 ---
+        let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
         self.document.sections[section_idx].raw_stream = None;
 
         let para = &self.document.sections[section_idx].paragraphs[para_idx];
@@ -931,11 +932,11 @@ impl DocumentCore {
             self.reflow_paragraph(section_idx, i);
         }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(insert_para_idx..fresh_end),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             doc_hwp3_layout,

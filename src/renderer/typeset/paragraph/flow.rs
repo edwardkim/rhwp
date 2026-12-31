@@ -501,46 +501,36 @@ pub(super) fn collect_own_line_notes(
                 footnote, engine.dpi,
             )
             .filter(|split| !split.force_next_page);
-        if block_content_height.is_some() {
-            // 각주 안의 블록 표는 표 host 줄의 줄 높이·줄간격 밖을 차지한다. 조각 높이를
-            // 줄 합이 아니라 paint 와 같은 조각 측정에서 받아 비용·배치·예약이 같은 상자를 쓴다
-            // (i628 95쪽 각주 56: 줄 합 219.1px, 저장 사다리·paint·한컴 280.1px).
-            let fragment_height = |start_line: usize, end_line: usize| {
-                measure.block_content_height(
-                    st,
-                    footnote,
-                    Some(crate::renderer::pagination::FootnoteFragment {
-                        start_line,
-                        end_line,
-                        draw_separator: true,
-                        draw_number: start_line == 0,
-                        refold: None,
-                    }),
-                )
-            };
-            if let Some(split) = stored_split.as_mut() {
-                if let (Some(prefix), Some(suffix)) = (
-                    fragment_height(split.prefix.start_line, split.prefix.end_line),
-                    fragment_height(split.suffix.start_line, split.suffix.end_line),
-                ) {
-                    split.prefix_height = prefix;
-                    split.suffix_height = suffix;
-                }
-            }
-            // 줄 단위 앞 조각 `0..end` 의 높이가 paint 조각 측정과 같도록 각 줄 높이에
-            // 그 줄까지의 전진을 싣는다(줄간격은 저장값 유지).
-            let prefix_heights: Option<Vec<f64>> = (1..=lines.len())
-                .map(|end| fragment_height(0, end))
-                .collect();
-            if let Some(prefix_heights) = prefix_heights {
-                let mut previous_end = 0.0;
-                let mut previous_spacing = 0.0;
-                for (line, end_height) in lines.iter_mut().zip(prefix_heights) {
-                    line.0 = (end_height - previous_end - previous_spacing).max(0.0);
-                    previous_end = end_height;
-                    previous_spacing = line.1;
-                }
-            }
+        // 문단 위 간격과 각주 안의 블록 표는 줄 높이·줄간격 밖을 차지한다. 조각 높이를
+        // 줄 합이 아니라 paint 와 같은 조각 측정에서 받아 비용·배치·예약이 같은 상자를 쓴다
+        // (i628 95쪽 각주 56: 줄 합 219.1px, 저장 사다리·paint·한컴 280.1px. 문서 #668
+        // 51쪽 각주 34: 첫 줄 1000 HU 위에 문단 간격 300 HU 가 있어 그 줄이 들어가지 않는다).
+        let fragment_height = |start_line: usize, end_line: usize| {
+            measure.fragment_content_height(
+                st,
+                footnote,
+                crate::renderer::pagination::FootnoteFragment {
+                    start_line,
+                    end_line,
+                    draw_separator: true,
+                    draw_number: start_line == 0,
+                    refold: None,
+                },
+            )
+        };
+        if let Some(split) = stored_split.as_mut() {
+            split.prefix_height = fragment_height(split.prefix.start_line, split.prefix.end_line);
+            split.suffix_height = fragment_height(split.suffix.start_line, split.suffix.end_line);
+        }
+        // 줄 단위 앞 조각 `0..end` 의 높이가 paint 조각 측정과 같도록 각 줄 높이에
+        // 그 줄까지의 전진을 싣는다(줄간격은 저장값 유지).
+        let mut previous_end = 0.0;
+        let mut previous_spacing = 0.0;
+        for (index, line) in lines.iter_mut().enumerate() {
+            let end_height = fragment_height(0, index + 1);
+            line.0 = (end_height - previous_end - previous_spacing).max(0.0);
+            previous_end = end_height;
+            previous_spacing = line.1;
         }
         // 각 단 아래 각주가 너비가 다른 단으로 넘치면 한/글처럼 그 단 폭으로 다시 나눈다.
         // 개체가 든 각주는 줄 높이가 개체 측정에 달려 있어 앞 단 줄을 그대로 잇는다.

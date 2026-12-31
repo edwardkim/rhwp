@@ -321,7 +321,13 @@ impl LayoutEngine {
                         j += 1;
                         continue;
                     }
-                    if !self.stored_paragraph_allows_orphan_split(table, cell, &units, j, styles) {
+                    let stored_frame_closes_here = exceeds_budget
+                        && self
+                            .stored_frame_ends_between_paragraphs(table, cell, &units, j, styles);
+                    if !stored_frame_closes_here
+                        && !self
+                            .stored_paragraph_allows_orphan_split(table, cell, &units, j, styles)
+                    {
                         Self::rewind_rowbreak_orphan_before_hard_break(
                             table,
                             &units,

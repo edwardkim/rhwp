@@ -623,6 +623,16 @@ fn keeps_boundary_text_outside(control: Option<&Control>) -> bool {
     ))
 }
 
+/// `from`부터 이어지는 빈 문단 무리가 사용자가 넣은 쪽 나눔 바로 앞에서 끝나는가.
+pub(crate) fn blank_run_ends_at_page_break(paragraphs: &[Paragraph], from: usize) -> bool {
+    let rest = paragraphs.get(from..).unwrap_or_default();
+    let blank = rest
+        .iter()
+        .take_while(|para| para.starts_blank_run_line())
+        .count();
+    blank > 0 && rest.get(blank).is_some_and(Paragraph::starts_user_page)
+}
+
 impl Paragraph {
     /// 단·쪽 나눔이 없는 빈 문단의 저장 줄 상자. 같은 원점과 전진을
     /// 공유하는 연속 빈 문단을 옮길 때 쓴다. 반복되는 쪽 첫 줄은 제외한다.
@@ -639,6 +649,21 @@ impl Paragraph {
             && line.vertical_pos > 0
             && line.line_height > 0)
             .then_some((line.vertical_pos, line.line_height, line.line_spacing))
+    }
+
+    /// 사용자가 넣은 쪽·구역 나눔으로 시작하는가. 파일에 없던 자동 쪽 경계는 아니다.
+    pub(crate) fn starts_user_page(&self) -> bool {
+        matches!(
+            self.column_type,
+            ColumnBreakType::Page | ColumnBreakType::Section
+        ) && !self.page_break_synthesized
+    }
+
+    /// 글과 개체가 없고 나눔도 없는 빈 문단인가.
+    pub(crate) fn starts_blank_run_line(&self) -> bool {
+        self.text.trim().is_empty()
+            && self.controls.is_empty()
+            && self.column_type == ColumnBreakType::None
     }
 
     /// 재구성된 본문 축에서 단일 표가 저장 줄의 물리 상자 전체를 소유한다.

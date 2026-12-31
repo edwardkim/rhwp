@@ -6,6 +6,7 @@ import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-s
 import { TEXT_SYMBOL_FONT_FAMILY } from '../core/text-symbol-font.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
 import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
+import { decodeOverlapNumber } from './canvaskit/overlap-number.ts';
 import { enclosedPua, enclosedPuaInnerFaces, enclosedPuaInnerText } from '../core/enclosed-pua.ts';
 import { enclosedPuaGeometry } from './canvaskit/enclosed-pua-geometry.ts';
 import { imageRectIsReduced, imageRectUsesCubic } from './canvaskit/image-reduction.ts';
@@ -233,34 +234,6 @@ interface CanvasKitLocalTypeface {
 // Braille pattern blank is a deliberately empty symbol.
 function isPrintableSign(ch: string): boolean {
   return ch !== '\u2800' && /^[\p{N}\p{P}\p{S}]$/u.test(ch);
-}
-
-// Rust composer/pua_surface.inc.rs의 pua_overlap_digit, pua_overlap_number_border와 같은 순서.
-// 테두리 번호 1~4는 각각 원, 반전 원, 사각형, 반전 사각형이다.
-const OVERLAP_TENS_BASES = [0xF0288, 0xF029C, 0xF02B9, 0xF02D6] as const;
-
-function decodeOverlapNumber(chars: readonly string[]): { text: string; border: number } | null {
-  const groups = ['', '', ''];
-  let border = 1;
-  for (const [index, ch] of chars.entries()) {
-    const cp = ch.codePointAt(0) ?? 0;
-    const block = OVERLAP_TENS_BASES.findIndex(base => cp > base && cp <= base + 19);
-    if (block >= 0) {
-      if (index === 0) border = block + 1;
-      const offset = cp - OVERLAP_TENS_BASES[block];
-      if (offset <= 9) groups[0] += offset;
-      else groups[1] += offset - 10;
-    } else if (cp >= 0xF0491 && cp <= 0xF0499) {
-      groups[0] += cp - 0xF0490;
-    } else if (cp >= 0xF049A && cp <= 0xF04A3) {
-      groups[1] += cp - 0xF049A;
-    } else if (cp >= 0xF04A4 && cp <= 0xF04AD) {
-      groups[2] += cp - 0xF04A4;
-    } else {
-      return null;
-    }
-  }
-  return chars.length ? { text: groups.join(''), border } : null;
 }
 
 function primaryFontFamily(value: string | null | undefined): string {
@@ -3352,6 +3325,20 @@ export class CanvasKitLayerRenderer {
           builder.addRect(bounds(1));
           if (shape === 'frame') builder.addRect(bounds(detail), true);
           break;
+        case 'shadowedFrame': {
+          // 바깥은 시계 방향, 안쪽은 반시계 방향이라 기본 채움 규칙에서 가운데가 빈다.
+          // 좌표는 엔진의 shadowed_frame_vertices와 같은 글리프 단위(반폭 740)다.
+          const outline = (points: Array<[number, number]>) => {
+            points.forEach(([gx, gy], index) => {
+              const px = cx + rx * (gx - 913) / 740, py = cy - ry * (gy - 740) / 740;
+              if (index === 0) builder.moveTo(px, py); else builder.lineTo(px, py);
+            });
+            builder.close();
+          };
+          outline([[173, 1480], [1456, 1480], [1653, 1283], [1653, 0], [370, 0], [173, 197]]);
+          outline([[272, 296], [1357, 296], [1357, 1382], [272, 1382]]);
+          break;
+        }
         default:
           this.unsupportedOps.add('textRun:invalidSymbolInk');
           return;

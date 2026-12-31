@@ -238,6 +238,7 @@ impl DocumentCore {
             }
             Ok(())
         });
+        let successor_lead = self.successor_object_lead(section_index, insert_before);
         let section = &mut self.document.sections[section_index];
         let displaced = insert_before + staged.len();
         section
@@ -258,11 +259,11 @@ impl DocumentCore {
         // Existing editor flow rule: fresh host vpos joins the surrounding flow.
         // No empty paragraph insertion, style substitution or table frame reset.
         let hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_index].paragraphs,
             insert_before,
             Some(inserted),
-            None,
+            crate::renderer::composer::SectionReflowStart::keeping_lead(None, successor_lead),
             &self.styles,
             self.dpi,
             hwp3_layout,

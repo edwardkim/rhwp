@@ -12,7 +12,9 @@ fn formatting_growth_keeps_current_page_membership_after_save() {
     doc.apply_char_format(0, 2, 0, 56, &props.to_string())
         .unwrap();
     let count = doc.page_count();
-    assert_eq!(count, 3);
+    // 이 편집본을 한글 2024로 인쇄하면 4쪽이다. 앞 쪽 끝 줄이 2쪽으로 넘어오면 2쪽 끝의 빈 문단
+    // 두 개가 3쪽으로 밀리고, 3쪽의 마지막 줄 「서울창업허브 창동 센터장 귀하」가 4쪽으로 간다.
+    assert_eq!(count, 4);
     for hwpx in [false, true] {
         let mut output = if hwpx {
             doc.export_hwpx().unwrap()
@@ -25,6 +27,8 @@ fn formatting_growth_keeps_current_page_membership_after_save() {
             let layout = reopened.get_page_text_layout_native(1).unwrap();
             assert!(layout.contains("서울창업허브 창동 센터장 귀하"));
             assert!(layout.contains("제품 소개서"));
+            let last = reopened.get_page_text_layout_native(3).unwrap();
+            assert!(last.contains("서울창업허브 창동 센터장 귀하"));
             output = if hwpx {
                 reopened.export_hwpx().unwrap()
             } else {

@@ -1,0 +1,2297 @@
+{
+  "status": "complete",
+  "metric": "silhouette_raw_match_percent",
+  "comparison": "displayed_two_decimal_values",
+  "expected_pages": 5264,
+  "expected_datasets": 48,
+  "totals": {
+    "base_pages": 5264,
+    "final_pages": 5264,
+    "base_datasets": 48,
+    "final_datasets": 48,
+    "compared": 5264,
+    "base_below_official": 0,
+    "candidate_below_official": 0,
+    "candidate_below_base": 0,
+    "candidate_above_official": 4,
+    "candidate_below_98": 0,
+    "base_below_98": 0
+  },
+  "minima": {
+    "official": {
+      "score": "98.81",
+      "document": "issue7905",
+      "backend": "native",
+      "page": 2
+    },
+    "base": {
+      "score": "98.81",
+      "document": "issue7905",
+      "backend": "native",
+      "page": 2
+    },
+    "candidate": {
+      "score": "98.81",
+      "document": "issue7905",
+      "backend": "native",
+      "page": 2
+    }
+  },
+  "baseline": {
+    "commit": "548f943d0633969fb9ed91f6a63ae62d26f2eb77",
+    "table": {
+      "path": "mydocs/pr/assets/visual-protected-baseline/final.tsv",
+      "sha256": "545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d"
+    },
+    "manifest": {
+      "path": "mydocs/pr/assets/visual-protected-baseline/manifest.json",
+      "sha256": "dc92c2583f79d82431d5d7f87e3ba56bdd639826d5de270786c35f6621c26697"
+    },
+    "font_supply": {
+      "path": "mydocs/verification/protected-font-supply/manifest.json",
+      "sha256": "d71dcfc998cdfee568b4dc257ece1848497f588ed7ee0f744adc9d4482dc4444"
+    },
+    "font_supply_historical_table_pointer_matches": false
+  },
+  "tools": {
+    "base": {
+      "source": "548f943d0633969fb9ed91f6a63ae62d26f2eb77",
+      "rhwp": "4f06844a7efb928257440665c34930782d387c2d43e92efce0b50ed28dd0153c",
+      "pkg/rhwp.js": "910d568f8a3564a78c82ecb7c87feb037b9c85d9d0a9360a27203635c33ec2cf",
+      "pkg/rhwp_bg.wasm": "63ff6073e42f45705fa11ebfe1f2f3d6bf26ec90d32a3e0618d153447b7ccfd5"
+    },
+    "final": {
+      "source": "2d5bd6fc4127c7e92c62e4734fad8b2637677b1a",
+      "rhwp": "249523e7c92feb9d90e5c8d094bd86901750da78b1238df2b56a58bb28ad3620",
+      "pkg/rhwp.js": "c0aa79a32c365f3467851c7cbb18fa02bfd7b138c8fb72d3805fe3b4a70932de",
+      "pkg/rhwp_bg.wasm": "bd3709f0155ef1f233af3e929484223b4b004f5766974cd0e2d5d4d3ebfdbaf7"
+    }
+  },
+  "linked_image_visual_review": "manual",
+  "pending": [],
+  "errors": [],
+  "documents": {
+    "yeongwol/native": {
+      "document_id": "0b7e7d0538284271",
+      "backend_path": "native-skia",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+        "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09"
+      },
+      "pdf": {
+        "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+        "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123"
+      },
+      "matching_font_sets": [
+        "d1e005ddf5bdb4dd"
+      ],
+      "supplied_fonts": 204,
+      "sorted_hash_list_sha256": "4fe255c152bd9e7fe9c7aa34c2490b4a137a355c8c0d4994aded01d303c1efa1",
+      "ordered_hash_list_sha256": "3d599feb787db9aee2a6dee7f97a351dfaf9298a153e44f7a6fb7e60179ccde4",
+      "font_environment_sha256": "a3a6458dc372877daa22941d7d45ec46c249e1c0cff1465631170b08059abab9",
+      "base": {
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00",
+        "pages": 4,
+        "conditions_sha256": "6c8feb2c10471da04fd55d1bcfcf79a725245666f71512181a7889cdb213a301",
+        "rhwp_png_list_sha256": "77d50ac3fb2a328aafe9ba6a9e01725cf35bd505fa1b3c17998686bf7a456e87",
+        "pdf_png_list_sha256": "6de528316576837a284e961d95ee04c0e0f4a2695a37b5a951f97df68c917406"
+      },
+      "final": {
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00",
+        "pages": 4,
+        "conditions_sha256": "6c8feb2c10471da04fd55d1bcfcf79a725245666f71512181a7889cdb213a301",
+        "rhwp_png_list_sha256": "77d50ac3fb2a328aafe9ba6a9e01725cf35bd505fa1b3c17998686bf7a456e87",
+        "pdf_png_list_sha256": "6de528316576837a284e961d95ee04c0e0f4a2695a37b5a951f97df68c917406"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "yeongwol/wasm": {
+      "document_id": "0b7e7d0538284271",
+      "backend_path": "wasm-canvas2d",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+        "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09"
+      },
+      "pdf": {
+        "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+        "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123"
+      },
+      "matching_font_sets": [
+        "c69177556df257de"
+      ],
+      "supplied_fonts": 203,
+      "sorted_hash_list_sha256": "00c04ae551f13074b03c57e905b7e05a2ad1fec046ae2413b4d68f9bcda92fdc",
+      "ordered_hash_list_sha256": "64b8365628b81c0d4ded722d956008f3111b514ef0b85f2a249e4f97160230c4",
+      "font_environment_sha256": "fa15a5cc106788922437324b4f501e124fc3043eec8756f1e1ba8faaed890a9d",
+      "base": {
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00",
+        "pages": 4,
+        "conditions_sha256": "726bcdd574f00aefb8a927f020db86297d716625c86159edb0573854fd1245a9",
+        "rhwp_png_list_sha256": "ada2fee0179f253ac27fe53b714ab339c3dcdf6a6cbd7cb72d6c9645de6e0ae8",
+        "pdf_png_list_sha256": "6de528316576837a284e961d95ee04c0e0f4a2695a37b5a951f97df68c917406"
+      },
+      "final": {
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00",
+        "pages": 4,
+        "conditions_sha256": "726bcdd574f00aefb8a927f020db86297d716625c86159edb0573854fd1245a9",
+        "rhwp_png_list_sha256": "ada2fee0179f253ac27fe53b714ab339c3dcdf6a6cbd7cb72d6c9645de6e0ae8",
+        "pdf_png_list_sha256": "6de528316576837a284e961d95ee04c0e0f4a2695a37b5a951f97df68c917406"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-body-list-typed/native": {
+      "document_id": "2b43ec3782a748e1",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+        "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687"
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+        "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "6e1be792cab532ec2c478b09d61d46e2255854f2b6990cfd7a0cd952a2a7b973",
+        "rhwp_png_list_sha256": "e1530fc48d89af650015ab43daf7293e08a9f96f2118a58cfe5dada6f438173d",
+        "pdf_png_list_sha256": "738bb4aa71b322c3d951f6e6510c5e79ce0703c22a748774e9c7575d082de2b7"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "6e1be792cab532ec2c478b09d61d46e2255854f2b6990cfd7a0cd952a2a7b973",
+        "rhwp_png_list_sha256": "e1530fc48d89af650015ab43daf7293e08a9f96f2118a58cfe5dada6f438173d",
+        "pdf_png_list_sha256": "738bb4aa71b322c3d951f6e6510c5e79ce0703c22a748774e9c7575d082de2b7"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-body-list-typed/wasm": {
+      "document_id": "2b43ec3782a748e1",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+        "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687"
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+        "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "c90ccfa044ae5c8878fbb76ff0021b73dd497500d776c5dc25a10f16bf747ad0",
+        "rhwp_png_list_sha256": "6184cd0d7a98e9c95874b45b0431d21fb3724e4fcce67566a70da66f18eba5ad",
+        "pdf_png_list_sha256": "738bb4aa71b322c3d951f6e6510c5e79ce0703c22a748774e9c7575d082de2b7"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "c90ccfa044ae5c8878fbb76ff0021b73dd497500d776c5dc25a10f16bf747ad0",
+        "rhwp_png_list_sha256": "6184cd0d7a98e9c95874b45b0431d21fb3724e4fcce67566a70da66f18eba5ad",
+        "pdf_png_list_sha256": "738bb4aa71b322c3d951f6e6510c5e79ce0703c22a748774e9c7575d082de2b7"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "handbook-hwp/native": {
+      "document_id": "2fb2575d58042dcf",
+      "backend_path": "native-skia",
+      "count": 383,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwp",
+        "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf",
+        "sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593"
+      },
+      "matching_font_sets": [
+        "35328d025fff455d"
+      ],
+      "supplied_fonts": 48,
+      "sorted_hash_list_sha256": "e3267a5c4ec63c0308d9b15d6bb3ac9a05c186c2533f982e8293b85d7d04bab5",
+      "ordered_hash_list_sha256": "a6428de28c919519b850be09e76220062d075b36e56b241082aee79952b1f6e0",
+      "font_environment_sha256": "9d1351039b7e802f708c5c1bab199b30c612eaf4ab9a3f9561d2eee1ceb892be",
+      "base": {
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97",
+        "pages": 383,
+        "conditions_sha256": "b0d2a1221b0c7f9d4f2475107b8c6019bdd4e1d6def6e3a21ce1ecfd9999a122",
+        "rhwp_png_list_sha256": "de7170f9c48150206ecaba1bcffaf13e779cd05f14780b1b1d0852aeda1491b0",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "final": {
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97",
+        "pages": 383,
+        "conditions_sha256": "b0d2a1221b0c7f9d4f2475107b8c6019bdd4e1d6def6e3a21ce1ecfd9999a122",
+        "rhwp_png_list_sha256": "de7170f9c48150206ecaba1bcffaf13e779cd05f14780b1b1d0852aeda1491b0",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "handbook-hwp/wasm": {
+      "document_id": "2fb2575d58042dcf",
+      "backend_path": "wasm-canvas2d",
+      "count": 383,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwp",
+        "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f"
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf",
+        "sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593"
+      },
+      "matching_font_sets": [
+        "033011f9baddcd23"
+      ],
+      "supplied_fonts": 50,
+      "sorted_hash_list_sha256": "9b10424ea9e113e7c1adc8c6d6d603274ff650b47f7c99f7b6bd3b14598b63d2",
+      "ordered_hash_list_sha256": "a8572c295833a274273544e9e494c266f74790be589463dfffc4e81332e5c9be",
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "base": {
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96",
+        "pages": 383,
+        "conditions_sha256": "9246f260242626256b49f99eca6d6bdf34e5f804285cc7573c46f3c6aad48cf3",
+        "rhwp_png_list_sha256": "be68bed63584a06155f21a8a05b318923fa78bc6348ec562e26942045bce78f2",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "final": {
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96",
+        "pages": 383,
+        "conditions_sha256": "9246f260242626256b49f99eca6d6bdf34e5f804285cc7573c46f3c6aad48cf3",
+        "rhwp_png_list_sha256": "be68bed63584a06155f21a8a05b318923fa78bc6348ec562e26942045bce78f2",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-helvetica-styles/native": {
+      "document_id": "4314830495cfde87",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+        "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da"
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+        "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba"
+      },
+      "matching_font_sets": [
+        "373fe08fbf3f513a"
+      ],
+      "supplied_fonts": 5,
+      "sorted_hash_list_sha256": "1a1a7c099cf11930a6eead2b1c2e6219d68de953f13b231faf8cf75eafb7e2b6",
+      "ordered_hash_list_sha256": "7e4c6c39c98e587847fc5d9952ead83aba946e2af5505dc5e45ec898688ba8b2",
+      "font_environment_sha256": "1aa4baa41c9959c3f56e39e6e1496210c8bcc3821e76bd5cfeb900bb49ea265c",
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "48cdf7cdfee095830826a506a03b3b1480d82c19eba6f3cc5eed439740ec1a33",
+        "rhwp_png_list_sha256": "a8f5982a624ab2d6992bdce0549eae3df218908d008f1e12e637424b01668117",
+        "pdf_png_list_sha256": "45538b5f54dda453861688d721121816d4e3bc1d2cbe6da01bfdba75d5fafa3d"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "48cdf7cdfee095830826a506a03b3b1480d82c19eba6f3cc5eed439740ec1a33",
+        "rhwp_png_list_sha256": "a8f5982a624ab2d6992bdce0549eae3df218908d008f1e12e637424b01668117",
+        "pdf_png_list_sha256": "45538b5f54dda453861688d721121816d4e3bc1d2cbe6da01bfdba75d5fafa3d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-helvetica-styles/wasm": {
+      "document_id": "4314830495cfde87",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+        "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da"
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+        "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba"
+      },
+      "matching_font_sets": [
+        "373fe08fbf3f513a"
+      ],
+      "supplied_fonts": 5,
+      "sorted_hash_list_sha256": "1a1a7c099cf11930a6eead2b1c2e6219d68de953f13b231faf8cf75eafb7e2b6",
+      "ordered_hash_list_sha256": "7e4c6c39c98e587847fc5d9952ead83aba946e2af5505dc5e45ec898688ba8b2",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "14461cc5db12a55f982ed56749242e9cb528009847ebb135041671d3b1c48d74",
+        "rhwp_png_list_sha256": "3e69b3c5c3e111befadf6070f529975f2bb4b3d76243b6a9f3b40f573612178c",
+        "pdf_png_list_sha256": "45538b5f54dda453861688d721121816d4e3bc1d2cbe6da01bfdba75d5fafa3d"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "14461cc5db12a55f982ed56749242e9cb528009847ebb135041671d3b1c48d74",
+        "rhwp_png_list_sha256": "3e69b3c5c3e111befadf6070f529975f2bb4b3d76243b6a9f3b40f573612178c",
+        "pdf_png_list_sha256": "45538b5f54dda453861688d721121816d4e3bc1d2cbe6da01bfdba75d5fafa3d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwpx/native": {
+      "document_id": "43c0a207f6daa0bb",
+      "backend_path": "native-skia",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5.hwpx",
+        "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+        "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "300d7233a5527172ad4df993214d791fe214a69cf6e36017a637ca7cb928d183",
+      "base": {
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43",
+        "pages": 64,
+        "conditions_sha256": "dc5bb3bfc3cfd5b2a442f26eee934bcb228a5b29677b4ba2dadc7e4da12e351d",
+        "rhwp_png_list_sha256": "c80bec008734d751bdab2ed6673cbcf3214529af561494ca552a09399610c2d8",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "final": {
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43",
+        "pages": 64,
+        "conditions_sha256": "dc5bb3bfc3cfd5b2a442f26eee934bcb228a5b29677b4ba2dadc7e4da12e351d",
+        "rhwp_png_list_sha256": "8c6d611f67de76bc20391000ebeb5130dadd1e2b3e2bd3c67e9ebaeb76578927",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwpx/wasm": {
+      "document_id": "43c0a207f6daa0bb",
+      "backend_path": "wasm-canvas2d",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5.hwpx",
+        "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+        "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "300d7233a5527172ad4df993214d791fe214a69cf6e36017a637ca7cb928d183",
+      "base": {
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "ba4cc02b9168427c149118262af3f6a93cff710e0e95a72e27d149c5cfc69240",
+        "rhwp_png_list_sha256": "b2010a86d24d9cb3e2ebd0797bb68acf1b34d6a9b6ab05765011c29c91bffbe1",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "final": {
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "ba4cc02b9168427c149118262af3f6a93cff710e0e95a72e27d149c5cfc69240",
+        "rhwp_png_list_sha256": "84c6aa26896349a0e916b7737a4abe1e0be2712c3531ddbfb4b62ee805264575",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwp2022/native": {
+      "document_id": "4bac5a5d1702df5f",
+      "backend_path": "native-skia",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+        "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+        "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "e64dc04a55787efcbd55dcddd9f7a9fc8454a1df06a20c4cd9e99c9dd88de36b",
+      "base": {
+        "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc",
+        "minimum": "99.44",
+        "pages": 64,
+        "conditions_sha256": "0634a36b5ce96af37ec0100d793e0709f2cabb56f48955f522a66156be3c0943",
+        "rhwp_png_list_sha256": "0338b380714a7d94fc7fdce73d93f54266e525b3860ecc9da2555a3f9379414b",
+        "pdf_png_list_sha256": "0a89039cc8e8dc3b5dbdf23e93cc5468cb1b24264c9d95b397c23a280b1ec380"
+      },
+      "final": {
+        "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc",
+        "minimum": "99.44",
+        "pages": 64,
+        "conditions_sha256": "0634a36b5ce96af37ec0100d793e0709f2cabb56f48955f522a66156be3c0943",
+        "rhwp_png_list_sha256": "0338b380714a7d94fc7fdce73d93f54266e525b3860ecc9da2555a3f9379414b",
+        "pdf_png_list_sha256": "0a89039cc8e8dc3b5dbdf23e93cc5468cb1b24264c9d95b397c23a280b1ec380"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwp2022/wasm": {
+      "document_id": "4bac5a5d1702df5f",
+      "backend_path": "wasm-canvas2d",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+        "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+        "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "e64dc04a55787efcbd55dcddd9f7a9fc8454a1df06a20c4cd9e99c9dd88de36b",
+      "base": {
+        "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "9d5b46241336b0deaa2d0ef37e49978082abcfcec36eeb2747173346875928dc",
+        "rhwp_png_list_sha256": "4d8400b4204f0f6c79d7a5a716a84acfe80d10c7371a48cbacb23bf35ee83577",
+        "pdf_png_list_sha256": "0a89039cc8e8dc3b5dbdf23e93cc5468cb1b24264c9d95b397c23a280b1ec380"
+      },
+      "final": {
+        "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "9d5b46241336b0deaa2d0ef37e49978082abcfcec36eeb2747173346875928dc",
+        "rhwp_png_list_sha256": "4d8400b4204f0f6c79d7a5a716a84acfe80d10c7371a48cbacb23bf35ee83577",
+        "pdf_png_list_sha256": "0a89039cc8e8dc3b5dbdf23e93cc5468cb1b24264c9d95b397c23a280b1ec380"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-re-03-latin/native": {
+      "document_id": "52ee61fe7201e36b",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/re-03-latin-only-hancom.hwp",
+        "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f"
+      },
+      "pdf": {
+        "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "e3b49c6b87cb79a89b739454f8d42e21a4c67e5d403adde30064f8e743957de0",
+        "rhwp_png_list_sha256": "cf764991b261e0212a0eeb854a8f8bc65ce010c1a5cd54f4c4fa3e1d8e6fc365",
+        "pdf_png_list_sha256": "edd335a2d24b5c75b5356a33a77b3e834479a900ca7e34c0967b15f9afad640d"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "e3b49c6b87cb79a89b739454f8d42e21a4c67e5d403adde30064f8e743957de0",
+        "rhwp_png_list_sha256": "cf764991b261e0212a0eeb854a8f8bc65ce010c1a5cd54f4c4fa3e1d8e6fc365",
+        "pdf_png_list_sha256": "edd335a2d24b5c75b5356a33a77b3e834479a900ca7e34c0967b15f9afad640d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-re-03-latin/wasm": {
+      "document_id": "52ee61fe7201e36b",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/re-03-latin-only-hancom.hwp",
+        "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f"
+      },
+      "pdf": {
+        "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "35988401250783685511c8338db5b4f5710fd1851c5e75f33b2051335f850d93",
+        "rhwp_png_list_sha256": "01f8512fe5fc681be2dcb4cf00fdbb8455b34aa95cf0e5ae9375a72d8c81030e",
+        "pdf_png_list_sha256": "edd335a2d24b5c75b5356a33a77b3e834479a900ca7e34c0967b15f9afad640d"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "35988401250783685511c8338db5b4f5710fd1851c5e75f33b2051335f850d93",
+        "rhwp_png_list_sha256": "01f8512fe5fc681be2dcb4cf00fdbb8455b34aa95cf0e5ae9375a72d8c81030e",
+        "pdf_png_list_sha256": "edd335a2d24b5c75b5356a33a77b3e834479a900ca7e34c0967b15f9afad640d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "angle-narrow/native": {
+      "document_id": "59f6ab1155623bda",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5"
+      },
+      "pdf": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "0859b21ba34fc5e101a172aa60f67fa998fcfcb61d60cd3368164915c9e275b4",
+        "rhwp_png_list_sha256": "9d7b727938008e18e16a1189c603eed95d01f737724011e35a6cb53a7a29cda7",
+        "pdf_png_list_sha256": "35599af6d1bb9441848d9e4987d37b96875e1485b21c9ca9d15822bf69db4b45"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "0859b21ba34fc5e101a172aa60f67fa998fcfcb61d60cd3368164915c9e275b4",
+        "rhwp_png_list_sha256": "9d7b727938008e18e16a1189c603eed95d01f737724011e35a6cb53a7a29cda7",
+        "pdf_png_list_sha256": "35599af6d1bb9441848d9e4987d37b96875e1485b21c9ca9d15822bf69db4b45"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "angle-narrow/wasm": {
+      "document_id": "59f6ab1155623bda",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5"
+      },
+      "pdf": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "79236da332b9c430cf3cccda7c4182ad8b2373c8449a297eb7fd48bb2f64a541",
+        "rhwp_png_list_sha256": "902fa90a748eb417165130540e84b545f779b08f2c86b52920d8f7e639bca048",
+        "pdf_png_list_sha256": "35599af6d1bb9441848d9e4987d37b96875e1485b21c9ca9d15822bf69db4b45"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "79236da332b9c430cf3cccda7c4182ad8b2373c8449a297eb7fd48bb2f64a541",
+        "rhwp_png_list_sha256": "902fa90a748eb417165130540e84b545f779b08f2c86b52920d8f7e639bca048",
+        "pdf_png_list_sha256": "35599af6d1bb9441848d9e4987d37b96875e1485b21c9ca9d15822bf69db4b45"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline/native": {
+      "document_id": "69bcf084e2ae31a5",
+      "backend_path": "native-skia",
+      "count": 9,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/task3307/issue3307_outline_number.hwpx",
+        "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d"
+      },
+      "pdf": {
+        "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+        "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb"
+      },
+      "matching_font_sets": [
+        "b437fb76688a0795"
+      ],
+      "supplied_fonts": 43,
+      "sorted_hash_list_sha256": "ba301ddb35b49ee9c533e226664acdffba4a32906cc9d337cc7e003046d1684a",
+      "ordered_hash_list_sha256": "cfa1550ff1b65bda032df10e802ce6191efad5ccc8669d2354370ddf533a5fa8",
+      "font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+      "base": {
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00",
+        "pages": 9,
+        "conditions_sha256": "710c2f4f928694182a37070b61010225f1346d452db3d8e99f249831d5edcbe1",
+        "rhwp_png_list_sha256": "dae23a3e0e2651cb9bf3aedb992ef6b9ee43ebbfce78241e5d45329ba33ca338",
+        "pdf_png_list_sha256": "188d79734ebaaae52b311c53f6126192bcdc43f9f41fb76de049189aeeea0120"
+      },
+      "final": {
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00",
+        "pages": 9,
+        "conditions_sha256": "710c2f4f928694182a37070b61010225f1346d452db3d8e99f249831d5edcbe1",
+        "rhwp_png_list_sha256": "dae23a3e0e2651cb9bf3aedb992ef6b9ee43ebbfce78241e5d45329ba33ca338",
+        "pdf_png_list_sha256": "188d79734ebaaae52b311c53f6126192bcdc43f9f41fb76de049189aeeea0120"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline/wasm": {
+      "document_id": "69bcf084e2ae31a5",
+      "backend_path": "wasm-canvas2d",
+      "count": 9,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/task3307/issue3307_outline_number.hwpx",
+        "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d"
+      },
+      "pdf": {
+        "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+        "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb"
+      },
+      "matching_font_sets": [
+        "b437fb76688a0795"
+      ],
+      "supplied_fonts": 43,
+      "sorted_hash_list_sha256": "ba301ddb35b49ee9c533e226664acdffba4a32906cc9d337cc7e003046d1684a",
+      "ordered_hash_list_sha256": "cfa1550ff1b65bda032df10e802ce6191efad5ccc8669d2354370ddf533a5fa8",
+      "font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+      "base": {
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00",
+        "pages": 9,
+        "conditions_sha256": "282464b447b8e257fcdcf3b7a793048131a69b8331e34c305118fe38b811354b",
+        "rhwp_png_list_sha256": "2f676d77a7bc17c3af708104ead893e783951e14e6061cb01b6c292727db1652",
+        "pdf_png_list_sha256": "188d79734ebaaae52b311c53f6126192bcdc43f9f41fb76de049189aeeea0120"
+      },
+      "final": {
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00",
+        "pages": 9,
+        "conditions_sha256": "282464b447b8e257fcdcf3b7a793048131a69b8331e34c305118fe38b811354b",
+        "rhwp_png_list_sha256": "2f676d77a7bc17c3af708104ead893e783951e14e6061cb01b6c292727db1652",
+        "pdf_png_list_sha256": "188d79734ebaaae52b311c53f6126192bcdc43f9f41fb76de049189aeeea0120"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue8040-insert/native": {
+      "document_id": "71f98206e45c354a",
+      "backend_path": "native-skia",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert.hwp",
+        "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82"
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+        "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74"
+      },
+      "matching_font_sets": [
+        "7df2a421af52c863"
+      ],
+      "supplied_fonts": 47,
+      "sorted_hash_list_sha256": "2273f2242cace9ecfc9c780f1de449c8986d2c1263f8619b4cd91d201b07d275",
+      "ordered_hash_list_sha256": "47117bfef78e25d0c980686197eadb4fc6c8b567ec8cc9566c71836d1b14bb22",
+      "font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+      "base": {
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99",
+        "pages": 4,
+        "conditions_sha256": "b374b8ec22624dea52c05ccc1defbf06514b9693fc1dd8355fb067b5b134cc27",
+        "rhwp_png_list_sha256": "bea467419621bcf3a3601647ec88e39abed6e91aef680bf090a47a9413139f19",
+        "pdf_png_list_sha256": "bf8c92066866f86dfae373ff510a98db91fb804ea7279ddf245de12a45e2097b"
+      },
+      "final": {
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99",
+        "pages": 4,
+        "conditions_sha256": "b374b8ec22624dea52c05ccc1defbf06514b9693fc1dd8355fb067b5b134cc27",
+        "rhwp_png_list_sha256": "bea467419621bcf3a3601647ec88e39abed6e91aef680bf090a47a9413139f19",
+        "pdf_png_list_sha256": "bf8c92066866f86dfae373ff510a98db91fb804ea7279ddf245de12a45e2097b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue8040-insert/wasm": {
+      "document_id": "71f98206e45c354a",
+      "backend_path": "wasm-canvas2d",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert.hwp",
+        "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82"
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+        "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74"
+      },
+      "matching_font_sets": [
+        "5eb5fcebde7f3ff6"
+      ],
+      "supplied_fonts": 46,
+      "sorted_hash_list_sha256": "9b8a6019d958c74d356fd970012364b832aee4e745217612002c366723e31135",
+      "ordered_hash_list_sha256": "0d19e89e6c9e88ce52200b87f788266d383c6cc4164108e840af4da4e737d019",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79",
+        "pages": 4,
+        "conditions_sha256": "2e2aec2a0f735c5382d58aac3fd139c6d7a0c0347595dd82300b66b357a988e8",
+        "rhwp_png_list_sha256": "8242e866679528eb168734ced63061180ea99a8e189e774eb1abb35a88b71596",
+        "pdf_png_list_sha256": "bf8c92066866f86dfae373ff510a98db91fb804ea7279ddf245de12a45e2097b"
+      },
+      "final": {
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79",
+        "pages": 4,
+        "conditions_sha256": "2e2aec2a0f735c5382d58aac3fd139c6d7a0c0347595dd82300b66b357a988e8",
+        "rhwp_png_list_sha256": "8242e866679528eb168734ced63061180ea99a8e189e774eb1abb35a88b71596",
+        "pdf_png_list_sha256": "bf8c92066866f86dfae373ff510a98db91fb804ea7279ddf245de12a45e2097b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "nested/native": {
+      "document_id": "c0f945d2f6e0e778",
+      "backend_path": "native-skia",
+      "count": 17,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+        "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626"
+      },
+      "pdf": {
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf"
+      },
+      "matching_font_sets": [
+        "12e7a2ce19993a40"
+      ],
+      "supplied_fonts": 22,
+      "sorted_hash_list_sha256": "2452f7af74c2159548d7c233b3a889ec8b7b91d9ec6f347f04f18d6e9db5c644",
+      "ordered_hash_list_sha256": "3419a05324863d549e1a4ce8c4fcadba0e558b09a81989c9ba76e1e22d3f752b",
+      "font_environment_sha256": "fe6117c8b8b3d69a9b47f525ba0ce583e9323b04ac39801a91a4d37ceea78990",
+      "base": {
+        "tsv_sha256": "43b83b1d45dc60bb50878165353f6b1e76d9963ccd09b192a87f96f41f509e23",
+        "minimum": "99.61",
+        "pages": 17,
+        "conditions_sha256": "91fab6fd8c55a3473a8c1be0999e01ecdf7d9f43544931924e6907820dcbbb33",
+        "rhwp_png_list_sha256": "4a8e3793e1c9ebb38b03ff4657ad4509bc13c21c1d269faa0757113b7be4de78",
+        "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+      },
+      "final": {
+        "tsv_sha256": "43b83b1d45dc60bb50878165353f6b1e76d9963ccd09b192a87f96f41f509e23",
+        "minimum": "99.61",
+        "pages": 17,
+        "conditions_sha256": "91fab6fd8c55a3473a8c1be0999e01ecdf7d9f43544931924e6907820dcbbb33",
+        "rhwp_png_list_sha256": "4a8e3793e1c9ebb38b03ff4657ad4509bc13c21c1d269faa0757113b7be4de78",
+        "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "nested/wasm": {
+      "document_id": "c0f945d2f6e0e778",
+      "backend_path": "wasm-canvas2d",
+      "count": 17,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+        "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626"
+      },
+      "pdf": {
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf"
+      },
+      "matching_font_sets": [
+        "12e7a2ce19993a40"
+      ],
+      "supplied_fonts": 22,
+      "sorted_hash_list_sha256": "2452f7af74c2159548d7c233b3a889ec8b7b91d9ec6f347f04f18d6e9db5c644",
+      "ordered_hash_list_sha256": "3419a05324863d549e1a4ce8c4fcadba0e558b09a81989c9ba76e1e22d3f752b",
+      "font_environment_sha256": "1cf9a2adc202e91b2665956096434a414ad9b146e3b4fadfd8fc06f9874dd489",
+      "base": {
+        "tsv_sha256": "3f4962630228c74c9d0f35d3cc8a3ca59e626502d03ef8ad651008375539c7f0",
+        "minimum": "99.83",
+        "pages": 17,
+        "conditions_sha256": "c537ff576119ea9f0b0deb68b5d02e4deb0eb0ace329ef1ac36b17ad61986b92",
+        "rhwp_png_list_sha256": "23d86187ce55baffccd9df9500935bb73c8a51ceaa230e553a3d479d17c114a9",
+        "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+      },
+      "final": {
+        "tsv_sha256": "3f4962630228c74c9d0f35d3cc8a3ca59e626502d03ef8ad651008375539c7f0",
+        "minimum": "99.83",
+        "pages": 17,
+        "conditions_sha256": "c537ff576119ea9f0b0deb68b5d02e4deb0eb0ace329ef1ac36b17ad61986b92",
+        "rhwp_png_list_sha256": "8373b07124f532639dd8bbd0061618b6b3e3830d14fbe978163654658585c292",
+        "pdf_png_list_sha256": "4a534ddc8eb82570aaebe89e5a3a07eb3f4c3b286ba04dc8a2f09e0bfe552265"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwp2024/native": {
+      "document_id": "7df4af8174abd82a",
+      "backend_path": "native-skia",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+        "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf",
+        "sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "4fb70119f4959fb6461ed304d4b166c499b58caab0cc428f9fbab5fb2ef79b8b",
+      "base": {
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43",
+        "pages": 64,
+        "conditions_sha256": "a4a30928287774050929755528eb683f61b76cea53054def058ba6f2bf5b76f1",
+        "rhwp_png_list_sha256": "35e7ed912b7ad81b75e2d9355a03888b66226cab18d32cc3e001ffe5903b5cd5",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "final": {
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43",
+        "pages": 64,
+        "conditions_sha256": "a4a30928287774050929755528eb683f61b76cea53054def058ba6f2bf5b76f1",
+        "rhwp_png_list_sha256": "35e7ed912b7ad81b75e2d9355a03888b66226cab18d32cc3e001ffe5903b5cd5",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample16-hwp2024/wasm": {
+      "document_id": "7df4af8174abd82a",
+      "backend_path": "wasm-canvas2d",
+      "count": 64,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+        "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d"
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf",
+        "sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b"
+      },
+      "matching_font_sets": [
+        "5d15030b54a62528"
+      ],
+      "supplied_fonts": 61,
+      "sorted_hash_list_sha256": "6cfbaf7c295a887b7dde8cd8aaf40f1e657661db0e4210acdd7eda3dd51314bd",
+      "ordered_hash_list_sha256": "316f19a815e1e3bb446bcc00c1c9b284512054de8d7b97515c10ecc4556007a2",
+      "font_environment_sha256": "4fb70119f4959fb6461ed304d4b166c499b58caab0cc428f9fbab5fb2ef79b8b",
+      "base": {
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "383b589344e3d3a6d668b9555a5d3b72bbf495763223f13e7d73f203b0b501cb",
+        "rhwp_png_list_sha256": "1cedca62eb9734e6640644eef9c5171fc825209c975cf93ec2b07652b2e6db9e",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "final": {
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97",
+        "pages": 64,
+        "conditions_sha256": "383b589344e3d3a6d668b9555a5d3b72bbf495763223f13e7d73f203b0b501cb",
+        "rhwp_png_list_sha256": "1cedca62eb9734e6640644eef9c5171fc825209c975cf93ec2b07652b2e6db9e",
+        "pdf_png_list_sha256": "0476e65242dfe9d55df1fbdaf393e29510400b3bb3892ec12c429a609ca18ff1"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "handbook-hwpx/native": {
+      "document_id": "941fe0c3549c0017",
+      "backend_path": "native-skia",
+      "count": 383,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+        "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6"
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+        "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e"
+      },
+      "matching_font_sets": [
+        "35328d025fff455d"
+      ],
+      "supplied_fonts": 48,
+      "sorted_hash_list_sha256": "e3267a5c4ec63c0308d9b15d6bb3ac9a05c186c2533f982e8293b85d7d04bab5",
+      "ordered_hash_list_sha256": "a6428de28c919519b850be09e76220062d075b36e56b241082aee79952b1f6e0",
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "base": {
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97",
+        "pages": 383,
+        "conditions_sha256": "2d1738db2f1bbd4a1fc7f2b7ec8eaa001ab1cc760a66e5193f21af51079cbb0a",
+        "rhwp_png_list_sha256": "c3f7f14a1f872b3ed5425ba9d0c68e6d1e2f805558e7468a3d0d1636a73ccafb",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "final": {
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97",
+        "pages": 383,
+        "conditions_sha256": "2d1738db2f1bbd4a1fc7f2b7ec8eaa001ab1cc760a66e5193f21af51079cbb0a",
+        "rhwp_png_list_sha256": "c3f7f14a1f872b3ed5425ba9d0c68e6d1e2f805558e7468a3d0d1636a73ccafb",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "handbook-hwpx/wasm": {
+      "document_id": "941fe0c3549c0017",
+      "backend_path": "wasm-canvas2d",
+      "count": 383,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+        "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6"
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+        "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e"
+      },
+      "matching_font_sets": [
+        "033011f9baddcd23"
+      ],
+      "supplied_fonts": 50,
+      "sorted_hash_list_sha256": "9b10424ea9e113e7c1adc8c6d6d603274ff650b47f7c99f7b6bd3b14598b63d2",
+      "ordered_hash_list_sha256": "a8572c295833a274273544e9e494c266f74790be589463dfffc4e81332e5c9be",
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "base": {
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96",
+        "pages": 383,
+        "conditions_sha256": "ccd31911d57258f31d604ad6c72f854ae1f2442d38f8bd059f61c42fffb86e8c",
+        "rhwp_png_list_sha256": "a0de44b4db7708322fd4fff05fd62143984816c23083d5931bd23a84714ee5bd",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "final": {
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96",
+        "pages": 383,
+        "conditions_sha256": "ccd31911d57258f31d604ad6c72f854ae1f2442d38f8bd059f61c42fffb86e8c",
+        "rhwp_png_list_sha256": "a0de44b4db7708322fd4fff05fd62143984816c23083d5931bd23a84714ee5bd",
+        "pdf_png_list_sha256": "19fce0bf4a9da0e9d2ffd621b3fbccddfcb02def3caf18a7228b62d2591fc64b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue7905/native": {
+      "document_id": "7b7e89b07699ce2e",
+      "backend_path": "native-skia",
+      "count": 6,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+        "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1"
+      },
+      "pdf": {
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4"
+      },
+      "matching_font_sets": [
+        "4021d3d20c413d5b"
+      ],
+      "supplied_fonts": 27,
+      "sorted_hash_list_sha256": "d949a1f5d97315526dc640e12a07a2ee217db72e85a23b30b704af155059a0a5",
+      "ordered_hash_list_sha256": "14f6a218ca738f2cd2febfc975cbbeac61db5a588e4979accc33df3cbc501520",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0",
+        "minimum": "98.81",
+        "pages": 6,
+        "conditions_sha256": "d4ff06aa1552e67d91f75b39c35221b0f7eb29b1236f2a77ff39471a6ceef7ce",
+        "rhwp_png_list_sha256": "2e324af8f7af9aec97a9e222560396f329297a97ee2a349372edc9ba519ec340",
+        "pdf_png_list_sha256": "9b23fdfad6e6fabe579ba5439138a8a4a886e1025877923aa18da667f155d7b4"
+      },
+      "final": {
+        "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0",
+        "minimum": "98.81",
+        "pages": 6,
+        "conditions_sha256": "d4ff06aa1552e67d91f75b39c35221b0f7eb29b1236f2a77ff39471a6ceef7ce",
+        "rhwp_png_list_sha256": "2e324af8f7af9aec97a9e222560396f329297a97ee2a349372edc9ba519ec340",
+        "pdf_png_list_sha256": "9b23fdfad6e6fabe579ba5439138a8a4a886e1025877923aa18da667f155d7b4"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue7905/wasm": {
+      "document_id": "7b7e89b07699ce2e",
+      "backend_path": "wasm-canvas2d",
+      "count": 6,
+      "dpi": 96,
+      "compat": "2024",
+      "input": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+        "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1"
+      },
+      "pdf": {
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4"
+      },
+      "matching_font_sets": [
+        "4021d3d20c413d5b"
+      ],
+      "supplied_fonts": 27,
+      "sorted_hash_list_sha256": "d949a1f5d97315526dc640e12a07a2ee217db72e85a23b30b704af155059a0a5",
+      "ordered_hash_list_sha256": "14f6a218ca738f2cd2febfc975cbbeac61db5a588e4979accc33df3cbc501520",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7",
+        "minimum": "98.82",
+        "pages": 6,
+        "conditions_sha256": "95f331630aa4a2a334b732f82645bbb11dab45e606f648da48173e9f4b7e0355",
+        "rhwp_png_list_sha256": "2d9ab62fc19bee6f05fd0e1451a28f1fb2efd0ef816286df72139a5681c56bbf",
+        "pdf_png_list_sha256": "9b23fdfad6e6fabe579ba5439138a8a4a886e1025877923aa18da667f155d7b4"
+      },
+      "final": {
+        "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7",
+        "minimum": "98.82",
+        "pages": 6,
+        "conditions_sha256": "95f331630aa4a2a334b732f82645bbb11dab45e606f648da48173e9f4b7e0355",
+        "rhwp_png_list_sha256": "2d9ab62fc19bee6f05fd0e1451a28f1fb2efd0ef816286df72139a5681c56bbf",
+        "pdf_png_list_sha256": "9b23fdfad6e6fabe579ba5439138a8a4a886e1025877923aa18da667f155d7b4"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample10/native": {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend_path": "native-skia",
+      "count": 763,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/hwp3-sample10.hwp",
+        "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48"
+      },
+      "pdf": {
+        "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+        "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918"
+      },
+      "matching_font_sets": [
+        "a117fa4e30f2b636"
+      ],
+      "supplied_fonts": 80,
+      "sorted_hash_list_sha256": "708dc89bce66ca36d7d97fc0fd47ef36d5764dc43e5371153529cadea454e0a6",
+      "ordered_hash_list_sha256": "fa89e34288a79ea1872a1b65107112583833c95280207324c64ca86306e4da95",
+      "font_environment_sha256": "90643398dedda2c21a45fe64973a2474ee4746da13ef89e0cef32555d136bda0",
+      "base": {
+        "tsv_sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f",
+        "minimum": "99.57",
+        "pages": 763,
+        "conditions_sha256": "8fe287f730a395d21b9b5bca44c62f91e0909f099e60cfbf3857de05361a2cff",
+        "rhwp_png_list_sha256": "074bf014c97c4caf5d171bfa3754d616406e4a9afb6564d9ad6d9bea2b9761d1",
+        "pdf_png_list_sha256": "0415d2524fce52dcde3be4daea658d63c2671a1f21c14d42df82963b46d86e63"
+      },
+      "final": {
+        "tsv_sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f",
+        "minimum": "99.57",
+        "pages": 763,
+        "conditions_sha256": "8fe287f730a395d21b9b5bca44c62f91e0909f099e60cfbf3857de05361a2cff",
+        "rhwp_png_list_sha256": "074bf014c97c4caf5d171bfa3754d616406e4a9afb6564d9ad6d9bea2b9761d1",
+        "pdf_png_list_sha256": "0415d2524fce52dcde3be4daea658d63c2671a1f21c14d42df82963b46d86e63"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "sample10/wasm": {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend_path": "wasm-canvas2d",
+      "count": 763,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/hwp3-sample10.hwp",
+        "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48"
+      },
+      "pdf": {
+        "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+        "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918"
+      },
+      "linked_images": [
+        {
+          "path": "samples/oracle.gif",
+          "sha256": "464e863dd2c1650fc6997b03a5d96c9413e61bbabaf7337c783db27203cc2761"
+        },
+        {
+          "path": "samples/rdb02.gif",
+          "sha256": "bfadf4cdbbeeb5f3d8632cb54c8c3696977f405204b651f99a7a24c8f39532cf"
+        },
+        {
+          "path": "samples/s1.jpg",
+          "sha256": "77dea18ce7f8f93b0931e133dec222aec642eef0ed87b8f2031b94dcbea5c514"
+        }
+      ],
+      "matching_font_sets": [
+        "e8bfc056b3dff66d"
+      ],
+      "supplied_fonts": 66,
+      "sorted_hash_list_sha256": "b7c4f85031de27248198c00e47522010abeca94d4f7ad109e9cc08e6ae080497",
+      "ordered_hash_list_sha256": "66337161dba19bc1f733edb2df56e95456f55d10473973bd48edd2a76f4d6752",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081",
+        "minimum": "99.57",
+        "pages": 763,
+        "conditions_sha256": "31f299aa3f0e135149c1b8021f284647e29bf23e4a421ad96f06df3622d6ab86",
+        "rhwp_png_list_sha256": "e91231f736ec16a2f52ebed7fe9bc7d7b55a3d27b51a108da1218ed497df9933",
+        "pdf_png_list_sha256": "0415d2524fce52dcde3be4daea658d63c2671a1f21c14d42df82963b46d86e63"
+      },
+      "final": {
+        "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081",
+        "minimum": "99.57",
+        "pages": 763,
+        "conditions_sha256": "31f299aa3f0e135149c1b8021f284647e29bf23e4a421ad96f06df3622d6ab86",
+        "rhwp_png_list_sha256": "e91231f736ec16a2f52ebed7fe9bc7d7b55a3d27b51a108da1218ed497df9933",
+        "pdf_png_list_sha256": "0415d2524fce52dcde3be4daea658d63c2671a1f21c14d42df82963b46d86e63"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue8040-insert-delete/native": {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend_path": "native-skia",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert-delete.hwp",
+        "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee"
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-delete-2020.pdf",
+        "sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d"
+      },
+      "matching_font_sets": [
+        "7df2a421af52c863"
+      ],
+      "supplied_fonts": 47,
+      "sorted_hash_list_sha256": "2273f2242cace9ecfc9c780f1de449c8986d2c1263f8619b4cd91d201b07d275",
+      "ordered_hash_list_sha256": "47117bfef78e25d0c980686197eadb4fc6c8b567ec8cc9566c71836d1b14bb22",
+      "font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+      "base": {
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99",
+        "pages": 4,
+        "conditions_sha256": "188d0cdc39368c5c5fe56c374cd993a0199d6bce2b877b095bb200f5b69f3da5",
+        "rhwp_png_list_sha256": "d0d1b4f5d02252ee4b505ede6d01023628fe0f1b754bf56272908db6ee448304",
+        "pdf_png_list_sha256": "ca68c820ad5d8db61a4c7c218985b84c7d05b4b8de04736b19212d9b798d6d3d"
+      },
+      "final": {
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99",
+        "pages": 4,
+        "conditions_sha256": "188d0cdc39368c5c5fe56c374cd993a0199d6bce2b877b095bb200f5b69f3da5",
+        "rhwp_png_list_sha256": "d0d1b4f5d02252ee4b505ede6d01023628fe0f1b754bf56272908db6ee448304",
+        "pdf_png_list_sha256": "ca68c820ad5d8db61a4c7c218985b84c7d05b4b8de04736b19212d9b798d6d3d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "issue8040-insert-delete/wasm": {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend_path": "wasm-canvas2d",
+      "count": 4,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert-delete.hwp",
+        "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee"
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-delete-2020.pdf",
+        "sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d"
+      },
+      "matching_font_sets": [
+        "5eb5fcebde7f3ff6"
+      ],
+      "supplied_fonts": 46,
+      "sorted_hash_list_sha256": "9b8a6019d958c74d356fd970012364b832aee4e745217612002c366723e31135",
+      "ordered_hash_list_sha256": "0d19e89e6c9e88ce52200b87f788266d383c6cc4164108e840af4da4e737d019",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79",
+        "pages": 4,
+        "conditions_sha256": "1164d808e1cc8da90cc2db118dd621641fb2716f07dfecc9d1f5297b19f4a1cf",
+        "rhwp_png_list_sha256": "8a418eaf3d1237a4401137715382381ff237b0609e91fcdd27a4a6551a5bb5f9",
+        "pdf_png_list_sha256": "ca68c820ad5d8db61a4c7c218985b84c7d05b4b8de04736b19212d9b798d6d3d"
+      },
+      "final": {
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79",
+        "pages": 4,
+        "conditions_sha256": "1164d808e1cc8da90cc2db118dd621641fb2716f07dfecc9d1f5297b19f4a1cf",
+        "rhwp_png_list_sha256": "8a418eaf3d1237a4401137715382381ff237b0609e91fcdd27a4a6551a5bb5f9",
+        "pdf_png_list_sha256": "ca68c820ad5d8db61a4c7c218985b84c7d05b4b8de04736b19212d9b798d6d3d"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-pic-crop-01/native": {
+      "document_id": "cdacd874b6e6ac66",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pic-crop-01.hwp",
+        "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c"
+      },
+      "pdf": {
+        "path": "pdf/pic-crop-01-2022.pdf",
+        "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "d728bd9bb889bb1fc176cf89a41ab29e4af726cae27909228786e899de21267a",
+        "rhwp_png_list_sha256": "fa53b43e2b7a5c0c34239ba47f37654594071adf4771771bde9bceef3e3da07f",
+        "pdf_png_list_sha256": "e67f6ef98ea8044ff2fd85513b68dbefebe769d5817fa577c51ba16382aa44d6"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "d728bd9bb889bb1fc176cf89a41ab29e4af726cae27909228786e899de21267a",
+        "rhwp_png_list_sha256": "fa53b43e2b7a5c0c34239ba47f37654594071adf4771771bde9bceef3e3da07f",
+        "pdf_png_list_sha256": "e67f6ef98ea8044ff2fd85513b68dbefebe769d5817fa577c51ba16382aa44d6"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-pic-crop-01/wasm": {
+      "document_id": "cdacd874b6e6ac66",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pic-crop-01.hwp",
+        "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c"
+      },
+      "pdf": {
+        "path": "pdf/pic-crop-01-2022.pdf",
+        "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "607011a4ccdd6a6d0d7fc4302d2beddc5587a5cf83510970ec60debd42726c40",
+        "rhwp_png_list_sha256": "bb61eccda1eb13591d083837231b484d191f35c5900f3f9d004313c923e084e8",
+        "pdf_png_list_sha256": "e67f6ef98ea8044ff2fd85513b68dbefebe769d5817fa577c51ba16382aa44d6"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "607011a4ccdd6a6d0d7fc4302d2beddc5587a5cf83510970ec60debd42726c40",
+        "rhwp_png_list_sha256": "bb61eccda1eb13591d083837231b484d191f35c5900f3f9d004313c923e084e8",
+        "pdf_png_list_sha256": "e67f6ef98ea8044ff2fd85513b68dbefebe769d5817fa577c51ba16382aa44d6"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-shape-group-02/native": {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/shape-group-02.hwp",
+        "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f"
+      },
+      "pdf": {
+        "path": "pdf/shape-group-02-hwp-2020.pdf",
+        "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "c7256e6ced5c73fe1b672fc0bfb1e93637a1f908ba97f7aaa9b4265b57a60824",
+        "rhwp_png_list_sha256": "f631546d797a6f376ba349befb7ae6dcf7ad621ffc8cad25629fa1b2645c54a2",
+        "pdf_png_list_sha256": "9063e42de53e6be03e60da6020f54c89919fb00bd0c2f1179b2b3d14caa43844"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "c7256e6ced5c73fe1b672fc0bfb1e93637a1f908ba97f7aaa9b4265b57a60824",
+        "rhwp_png_list_sha256": "f631546d797a6f376ba349befb7ae6dcf7ad621ffc8cad25629fa1b2645c54a2",
+        "pdf_png_list_sha256": "9063e42de53e6be03e60da6020f54c89919fb00bd0c2f1179b2b3d14caa43844"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "seo-shape-group-02/wasm": {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/shape-group-02.hwp",
+        "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f"
+      },
+      "pdf": {
+        "path": "pdf/shape-group-02-hwp-2020.pdf",
+        "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7"
+      },
+      "matching_font_sets": [
+        "3014401338c0270b"
+      ],
+      "supplied_fonts": 1,
+      "sorted_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "ordered_hash_list_sha256": "9ef6cff88aea23128363af9506743ed5ce75a473e26f00bd214185b94c9fdc28",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "3d89319afd6a35ad6e6eb288a50135dd948c8dcb6d66847ffe063439d15c513a",
+        "rhwp_png_list_sha256": "a1d33f7a2d821fe4b456d7b99d3f8afae46328b8a3442ad6a7f430f2756aa5a4",
+        "pdf_png_list_sha256": "9063e42de53e6be03e60da6020f54c89919fb00bd0c2f1179b2b3d14caa43844"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "3d89319afd6a35ad6e6eb288a50135dd948c8dcb6d66847ffe063439d15c513a",
+        "rhwp_png_list_sha256": "a1d33f7a2d821fe4b456d7b99d3f8afae46328b8a3442ad6a7f430f2756aa5a4",
+        "pdf_png_list_sha256": "9063e42de53e6be03e60da6020f54c89919fb00bd0c2f1179b2b3d14caa43844"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "chemical/native": {
+      "document_id": "b6541b8c57c46090",
+      "backend_path": "native-skia",
+      "count": 103,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+        "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0"
+      },
+      "pdf": {
+        "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+        "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd"
+      },
+      "matching_font_sets": [
+        "2f3b9ed11dbaa13b"
+      ],
+      "supplied_fonts": 47,
+      "sorted_hash_list_sha256": "fab2ac374c74e6c3a08c5daa7ca7529a5236642fd22d8d005beef32a285106c5",
+      "ordered_hash_list_sha256": "f4898d72317966414b2ec2ec0324a7b7de83d827c0b80ec1b4a29dd4fc4a9820",
+      "font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+      "base": {
+        "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851",
+        "minimum": "99.65",
+        "pages": 103,
+        "conditions_sha256": "0d0fbf1a98e575f02c3eb795dba9cfc6a208c72b25f80c68c40c8327a90884f8",
+        "rhwp_png_list_sha256": "6cd935fd5b514a994e5b1d8fb0957692328dc0c2afb67595390683a5a0cd9957",
+        "pdf_png_list_sha256": "9241690f2e864b8d5effcf33b0a84c1e3029eb4a27f6c45f755dbfbdd6ac880b"
+      },
+      "final": {
+        "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851",
+        "minimum": "99.65",
+        "pages": 103,
+        "conditions_sha256": "0d0fbf1a98e575f02c3eb795dba9cfc6a208c72b25f80c68c40c8327a90884f8",
+        "rhwp_png_list_sha256": "6cd935fd5b514a994e5b1d8fb0957692328dc0c2afb67595390683a5a0cd9957",
+        "pdf_png_list_sha256": "9241690f2e864b8d5effcf33b0a84c1e3029eb4a27f6c45f755dbfbdd6ac880b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "chemical/wasm": {
+      "document_id": "b6541b8c57c46090",
+      "backend_path": "wasm-canvas2d",
+      "count": 103,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+        "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0"
+      },
+      "pdf": {
+        "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+        "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd"
+      },
+      "matching_font_sets": [
+        "26f3d648e98bb125"
+      ],
+      "supplied_fonts": 48,
+      "sorted_hash_list_sha256": "f46acf333b5cc79270b1caf285d798832a5654593bdbc3f4c6aacae46e6671e6",
+      "ordered_hash_list_sha256": "a11dec253896fe91371d2197db04838079742b788ab3980cc442164f300339eb",
+      "font_environment_sha256": "8730fc96a15984bd784334225eaf01b9ea38731b1dd96fbd0717c628eb7d9708",
+      "base": {
+        "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21",
+        "minimum": "99.65",
+        "pages": 103,
+        "conditions_sha256": "df21cb1b2fd16b1c180331d71d1d71ac9c7b2dfbed91183b569622fb5cd9db7c",
+        "rhwp_png_list_sha256": "17bba7a2191059139934f266dbaee0f4f8f53f55763bec4516bed310c51c0b1c",
+        "pdf_png_list_sha256": "9241690f2e864b8d5effcf33b0a84c1e3029eb4a27f6c45f755dbfbdd6ac880b"
+      },
+      "final": {
+        "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21",
+        "minimum": "99.65",
+        "pages": 103,
+        "conditions_sha256": "df21cb1b2fd16b1c180331d71d1d71ac9c7b2dfbed91183b569622fb5cd9db7c",
+        "rhwp_png_list_sha256": "17bba7a2191059139934f266dbaee0f4f8f53f55763bec4516bed310c51c0b1c",
+        "pdf_png_list_sha256": "9241690f2e864b8d5effcf33b0a84c1e3029eb4a27f6c45f755dbfbdd6ac880b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "spec13/native": {
+      "document_id": "3298ed895b9a645c",
+      "backend_path": "native-skia",
+      "count": 71,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+        "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d"
+      },
+      "pdf": {
+        "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+        "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782"
+      },
+      "matching_font_sets": [
+        "daccdfc637b49200"
+      ],
+      "supplied_fonts": 10,
+      "sorted_hash_list_sha256": "7ef0fd7e09720b80f6f139b90f0f72509710a763af4b97f76a6d589d0a561bf7",
+      "ordered_hash_list_sha256": "753aeca1d1169e27c983ae5d1d6ea1173ed1542bd3f10f93ccc22efc71e4f1be",
+      "font_environment_sha256": "eb53fd4923abf54cf80f9c02d25770eae190127116d64787fc5c2c650a152597",
+      "base": {
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92",
+        "pages": 71,
+        "conditions_sha256": "81443857f3e1cd39ac1f4e242bbb115eaa583154d23635a78613cf7d3c0522fe",
+        "rhwp_png_list_sha256": "cc278f32f5232b7758680390d7362ec9028802c8caa39cf73e07d0f42d3b8fb0",
+        "pdf_png_list_sha256": "d0021714480cadbbf456217574b6fbaa6265c4cd0e23ae2eb337bde53277278b"
+      },
+      "final": {
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92",
+        "pages": 71,
+        "conditions_sha256": "81443857f3e1cd39ac1f4e242bbb115eaa583154d23635a78613cf7d3c0522fe",
+        "rhwp_png_list_sha256": "cc278f32f5232b7758680390d7362ec9028802c8caa39cf73e07d0f42d3b8fb0",
+        "pdf_png_list_sha256": "d0021714480cadbbf456217574b6fbaa6265c4cd0e23ae2eb337bde53277278b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "spec13/wasm": {
+      "document_id": "3298ed895b9a645c",
+      "backend_path": "wasm-canvas2d",
+      "count": 71,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+        "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d"
+      },
+      "pdf": {
+        "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+        "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782"
+      },
+      "matching_font_sets": [
+        "f51530a1b51305a0"
+      ],
+      "supplied_fonts": 11,
+      "sorted_hash_list_sha256": "1b0405ecab5b185008ef98386b5122053607c26082567e99155b9533d84dc35a",
+      "ordered_hash_list_sha256": "03db565d662bb0d1fe54aa9f76c5bf257879a9702c17c4d0bf26a2fc37c9f652",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92",
+        "pages": 71,
+        "conditions_sha256": "0b74bd01373ed82d8c3bfd53b880258c380214b4c733dc041c970ec5dfa66b1c",
+        "rhwp_png_list_sha256": "b2653b4e5c77d3eda9cbae435f8d86e11c454d528a150dc6faa95d681ae276f0",
+        "pdf_png_list_sha256": "d0021714480cadbbf456217574b6fbaa6265c4cd0e23ae2eb337bde53277278b"
+      },
+      "final": {
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92",
+        "pages": 71,
+        "conditions_sha256": "0b74bd01373ed82d8c3bfd53b880258c380214b4c733dc041c970ec5dfa66b1c",
+        "rhwp_png_list_sha256": "b2653b4e5c77d3eda9cbae435f8d86e11c454d528a150dc6faa95d681ae276f0",
+        "pdf_png_list_sha256": "d0021714480cadbbf456217574b6fbaa6265c4cd0e23ae2eb337bde53277278b"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline-demo/native": {
+      "document_id": "6456507d769ec90b",
+      "backend_path": "native-skia",
+      "count": 3,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+        "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4"
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+        "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be"
+      },
+      "matching_font_sets": [
+        "df63da1574e46dd9"
+      ],
+      "supplied_fonts": 10,
+      "sorted_hash_list_sha256": "2445b6efa5e8050956fe50e98b0ba537d3c22e538356dba59dba0b05bc0dd85e",
+      "ordered_hash_list_sha256": "6be894228f93ead9630b90c946a92efe8977cba96d6c35361632dc41e82e59fa",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00",
+        "pages": 3,
+        "conditions_sha256": "ae77f17c89fe3faea267dfe9984a480c4baf1ea01c3a7e5e4ff90dc2ac5f5d6d",
+        "rhwp_png_list_sha256": "39ec054147c1e6af2bf47fe1234f562d3534d11f4ff2304855da9e45e87e88fe",
+        "pdf_png_list_sha256": "705ce0de7d5bc2f42b8ea96fc1a46e5a77aba6ccf07928603782988a791951e4"
+      },
+      "final": {
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00",
+        "pages": 3,
+        "conditions_sha256": "ae77f17c89fe3faea267dfe9984a480c4baf1ea01c3a7e5e4ff90dc2ac5f5d6d",
+        "rhwp_png_list_sha256": "39ec054147c1e6af2bf47fe1234f562d3534d11f4ff2304855da9e45e87e88fe",
+        "pdf_png_list_sha256": "705ce0de7d5bc2f42b8ea96fc1a46e5a77aba6ccf07928603782988a791951e4"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline-demo/wasm": {
+      "document_id": "6456507d769ec90b",
+      "backend_path": "wasm-canvas2d",
+      "count": 3,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+        "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4"
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+        "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be"
+      },
+      "matching_font_sets": [
+        "df63da1574e46dd9"
+      ],
+      "supplied_fonts": 10,
+      "sorted_hash_list_sha256": "2445b6efa5e8050956fe50e98b0ba537d3c22e538356dba59dba0b05bc0dd85e",
+      "ordered_hash_list_sha256": "6be894228f93ead9630b90c946a92efe8977cba96d6c35361632dc41e82e59fa",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00",
+        "pages": 3,
+        "conditions_sha256": "fa7016120b76485c1850a4260267e75f4c06ceb78ca3852efb0b9e2abb21c5ec",
+        "rhwp_png_list_sha256": "3d3b4e16a7dc99e2ed931caee2b8c42c617f6b17b958993abeff671701a0048f",
+        "pdf_png_list_sha256": "705ce0de7d5bc2f42b8ea96fc1a46e5a77aba6ccf07928603782988a791951e4"
+      },
+      "final": {
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00",
+        "pages": 3,
+        "conditions_sha256": "fa7016120b76485c1850a4260267e75f4c06ceb78ca3852efb0b9e2abb21c5ec",
+        "rhwp_png_list_sha256": "3d3b4e16a7dc99e2ed931caee2b8c42c617f6b17b958993abeff671701a0048f",
+        "pdf_png_list_sha256": "705ce0de7d5bc2f42b8ea96fc1a46e5a77aba6ccf07928603782988a791951e4"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "decree/native": {
+      "document_id": "61c6ae96913006c5",
+      "backend_path": "native-skia",
+      "count": 74,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+        "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617"
+      },
+      "pdf": {
+        "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+        "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9"
+      },
+      "matching_font_sets": [
+        "f95f1236908e932e"
+      ],
+      "supplied_fonts": 7,
+      "sorted_hash_list_sha256": "2664ca6cde946bc67b214606039876bd1b82ba90d7fb67d7e59bfde16cf8f4c8",
+      "ordered_hash_list_sha256": "1f471a98bf6004768761c0ac6892b056a008442586c790bddd87f7bce08c0cc7",
+      "font_environment_sha256": "751a9c20401b9da40d711240848035806055b7dcd4830e9339d9801fb6031fcf",
+      "base": {
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98",
+        "pages": 74,
+        "conditions_sha256": "3e993d065b881bfe5d2d96c2876fea91a22548d9af2d9b3216209093d3de28ff",
+        "rhwp_png_list_sha256": "c0cd351a3e0e9311f690042efb3e385eb9e15c36dcf717c032261474856d63bd",
+        "pdf_png_list_sha256": "aee80523d7d15ff3daa358f14dd63657543d1c3e06011bd621340729a62dbbf3"
+      },
+      "final": {
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98",
+        "pages": 74,
+        "conditions_sha256": "3e993d065b881bfe5d2d96c2876fea91a22548d9af2d9b3216209093d3de28ff",
+        "rhwp_png_list_sha256": "c0cd351a3e0e9311f690042efb3e385eb9e15c36dcf717c032261474856d63bd",
+        "pdf_png_list_sha256": "aee80523d7d15ff3daa358f14dd63657543d1c3e06011bd621340729a62dbbf3"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "decree/wasm": {
+      "document_id": "61c6ae96913006c5",
+      "backend_path": "wasm-canvas2d",
+      "count": 74,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+        "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617"
+      },
+      "pdf": {
+        "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+        "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9"
+      },
+      "matching_font_sets": [
+        "21388dccd9674201"
+      ],
+      "supplied_fonts": 11,
+      "sorted_hash_list_sha256": "95da53254bcc4106bfec5751669771eff217a98af373ab02ff614f6d07dc911d",
+      "ordered_hash_list_sha256": "b366c4ac67bce2913d40c5fc7ef533a3bf57b31c7f074c22692d47a546bc4d5a",
+      "font_environment_sha256": "72fa35c7fbb75863be3403be92c5552a00c5227418ff406ad61f833084cda110",
+      "base": {
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98",
+        "pages": 74,
+        "conditions_sha256": "3559db545c94eb87f24c1b8f64b7bdc7fba101a6a8fa2dbeb5b662853362d415",
+        "rhwp_png_list_sha256": "e8f8d4bfce78306ddddb6ad353e656c944230fdaa3142161e952f212d713fcd2",
+        "pdf_png_list_sha256": "aee80523d7d15ff3daa358f14dd63657543d1c3e06011bd621340729a62dbbf3"
+      },
+      "final": {
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98",
+        "pages": 74,
+        "conditions_sha256": "3559db545c94eb87f24c1b8f64b7bdc7fba101a6a8fa2dbeb5b662853362d415",
+        "rhwp_png_list_sha256": "e8f8d4bfce78306ddddb6ad353e656c944230fdaa3142161e952f212d713fcd2",
+        "pdf_png_list_sha256": "aee80523d7d15ff3daa358f14dd63657543d1c3e06011bd621340729a62dbbf3"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline-minimal/native": {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend_path": "native-skia",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+        "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c"
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+        "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81"
+      },
+      "matching_font_sets": [
+        "df63da1574e46dd9"
+      ],
+      "supplied_fonts": 10,
+      "sorted_hash_list_sha256": "2445b6efa5e8050956fe50e98b0ba537d3c22e538356dba59dba0b05bc0dd85e",
+      "ordered_hash_list_sha256": "6be894228f93ead9630b90c946a92efe8977cba96d6c35361632dc41e82e59fa",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "19256079b91667aece2edccf90a663a08fb6d725c00d21cc2c6ac99d80872446",
+        "rhwp_png_list_sha256": "1b8c246e31d7d037614b8122e652357f06c98f7bc79441f1ed994b01c754c0b1",
+        "pdf_png_list_sha256": "7646e5a82ba82d5b6f408738338b84d3484492359bfadccceaeac3ecbb7b176a"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "19256079b91667aece2edccf90a663a08fb6d725c00d21cc2c6ac99d80872446",
+        "rhwp_png_list_sha256": "1b8c246e31d7d037614b8122e652357f06c98f7bc79441f1ed994b01c754c0b1",
+        "pdf_png_list_sha256": "7646e5a82ba82d5b6f408738338b84d3484492359bfadccceaeac3ecbb7b176a"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "outline-minimal/wasm": {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend_path": "wasm-canvas2d",
+      "count": 1,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+        "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c"
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+        "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81"
+      },
+      "matching_font_sets": [
+        "df63da1574e46dd9"
+      ],
+      "supplied_fonts": 10,
+      "sorted_hash_list_sha256": "2445b6efa5e8050956fe50e98b0ba537d3c22e538356dba59dba0b05bc0dd85e",
+      "ordered_hash_list_sha256": "6be894228f93ead9630b90c946a92efe8977cba96d6c35361632dc41e82e59fa",
+      "font_environment_sha256": null,
+      "base": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "5dd4ff75cc265368a7174c8d6f8b6b88328d37b9166816d9f4fbf2a5c21f748e",
+        "rhwp_png_list_sha256": "acd07463666089c8a6b269fc4b4b0458f8ebbf6066a152a44a0f5a36fe3b4d33",
+        "pdf_png_list_sha256": "7646e5a82ba82d5b6f408738338b84d3484492359bfadccceaeac3ecbb7b176a"
+      },
+      "final": {
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00",
+        "pages": 1,
+        "conditions_sha256": "5dd4ff75cc265368a7174c8d6f8b6b88328d37b9166816d9f4fbf2a5c21f748e",
+        "rhwp_png_list_sha256": "acd07463666089c8a6b269fc4b4b0458f8ebbf6066a152a44a0f5a36fe3b4d33",
+        "pdf_png_list_sha256": "7646e5a82ba82d5b6f408738338b84d3484492359bfadccceaeac3ecbb7b176a"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 0,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "agri-vocational/native": {
+      "document_id": "1ee41a26e439ec23",
+      "backend_path": "native-skia",
+      "count": 609,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887"
+      },
+      "pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94"
+      },
+      "matching_font_sets": [
+        "f2495b1ed5486e52"
+      ],
+      "supplied_fonts": 52,
+      "sorted_hash_list_sha256": "e4ed45da11ac11dcae3f7d415aa4d7029c1264244bc6d347c101cd4616a2f556",
+      "ordered_hash_list_sha256": "d398aef43b630a12080b520a104d5396c8cfadc053a670e4c1deff4d122d6364",
+      "font_environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+      "base": {
+        "tsv_sha256": "80138ea7d6ec02f52473455c02cf3199a19854c68720fbbd75660243fef7ee09",
+        "minimum": "99.28",
+        "pages": 609,
+        "conditions_sha256": "3dab1ce629444ae1a53211de604710aa842adb4d466852fcd490a9316e2dd04b",
+        "rhwp_png_list_sha256": "1b10fa216b5106720bf78b84f6227850b41c44a1cae28efd48f256d7405186f3",
+        "pdf_png_list_sha256": "10372ecee9e7172d795f4c2689272b2a6f57450683ea72f66ae790b1f3d6db30"
+      },
+      "final": {
+        "tsv_sha256": "92ec0d9fb49ca0c93cf20a3427d5cc5830ed63fefa39e96aea322562f9ad8d29",
+        "minimum": "99.28",
+        "pages": 609,
+        "conditions_sha256": "3dab1ce629444ae1a53211de604710aa842adb4d466852fcd490a9316e2dd04b",
+        "rhwp_png_list_sha256": "06040b4bcd220cbd61f94ee287e867e06b5b491f239f7c0d7427ef47da1cc176",
+        "pdf_png_list_sha256": "10372ecee9e7172d795f4c2689272b2a6f57450683ea72f66ae790b1f3d6db30"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 2,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    },
+    "agri-vocational/wasm": {
+      "document_id": "1ee41a26e439ec23",
+      "backend_path": "wasm-canvas2d",
+      "count": 609,
+      "dpi": 96,
+      "compat": "2022",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887"
+      },
+      "pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94"
+      },
+      "matching_font_sets": [
+        "edb391d6eb7579b6"
+      ],
+      "supplied_fonts": 53,
+      "sorted_hash_list_sha256": "5a5ac993bbd7158072c150d90148f8fc9e1a189c036dd3a80bbb323bc430c27e",
+      "ordered_hash_list_sha256": "565ee16cfb682817b244bd752f6fd73960843fe5256d114063a51f95f44e8411",
+      "font_environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+      "base": {
+        "tsv_sha256": "add1dc9e439be9931fca2b0921c668531abae06df1f08930fd5fba0a95b3f7a4",
+        "minimum": "99.29",
+        "pages": 609,
+        "conditions_sha256": "2b25a1bcfc081e30d17f14a2a93578bd3bcc97e3122c77d6a796f91e832430a1",
+        "rhwp_png_list_sha256": "b1bf8592dfdabfd35b114f5a052e0bdce8df160553c24c2990c47411aef7be0e",
+        "pdf_png_list_sha256": "10372ecee9e7172d795f4c2689272b2a6f57450683ea72f66ae790b1f3d6db30"
+      },
+      "final": {
+        "tsv_sha256": "78597d216fadf9c7162cf460e1b3242900e36be9a291de9d6df5255962f7db2f",
+        "minimum": "99.29",
+        "pages": 609,
+        "conditions_sha256": "2b25a1bcfc081e30d17f14a2a93578bd3bcc97e3122c77d6a796f91e832430a1",
+        "rhwp_png_list_sha256": "5d96357e74f825ec473b4769ea386517bec0c69b61b36c52ab45cc6cc4457697",
+        "pdf_png_list_sha256": "10372ecee9e7172d795f4c2689272b2a6f57450683ea72f66ae790b1f3d6db30"
+      },
+      "differences": {
+        "base_below_official": 0,
+        "candidate_below_official": 0,
+        "candidate_below_base": 0,
+        "candidate_above_official": 2,
+        "candidate_below_98": 0,
+        "base_below_98": 0
+      }
+    }
+  }
+}

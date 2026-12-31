@@ -134,6 +134,11 @@ hwp5rb	hwp3-sample11-hwp5.hwp	sections[].paragraphs[].line_segs[].vertical_pos	1
 hwp5rb	hwp3-sample19-hwp5.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	1
 hwp5rb	hwp_table_test-m.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	56
 hwp5rb	hwp_table_test.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	46
+hwp5rb	docs644/flood-control-plan-chapter3.hwp	sections[].paragraphs[].controls[].children[].children[].children[][].drawing.text_box.raw_list_header_extra.len	4
+hwp5rb	docs644/flood-control-plan-chapter3.hwp	sections[].paragraphs[].controls[].children[].children[][].drawing.text_box.raw_list_header_extra.len	27
+hwp5rb	docs644/flood-control-plan-chapter3.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	58
+hwp5rb	docs644/flood-control-plan-chapter3.hwp	sections[].paragraphs[].controls[].img_dim[]	38
+hwp5rb	docs644/flood-control-plan-chapter3.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	19
 hwp5rb	hwp_table_test_saved.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	46
 hwp5rb	hwpctl_API_v2.4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	1024
 hwp5rb	hwpctl_Action_Table__v1.1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	939
@@ -192,6 +197,10 @@ hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[
 hwp5rb	issue10999/picture-line-after-floating-picture.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
 hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	issue10999/table-line-with-negative-spacing.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	issue11188/footnote-first-line-spacing.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11188/footnote-first-line-spacing.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11188/link-mark-paragraph.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11188/link-mark-paragraph.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue11068/18281413.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	2
 hwp5rb	issue11068/18281413.hwp	sections[].section_def.raw_ctrl_extra.len	2
 hwp5rb	issue11083/task_order.hwp	sections[].paragraphs[].controls[].img_dim[]	4
@@ -208,6 +217,14 @@ hwp5rb	issue11085/ole-in-group.hwp	sections[].paragraphs[].controls[].raw_pictur
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	9
 hwp5rb	issue11085/scaled-box-and-unrotated-group.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].img_dim[]	2
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/clip-record-wmf-crop.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/nested-bracket-fraction.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/nested-bracket-fraction.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/split-merged-row-block.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11212/split-merged-row-block.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra.len	9
 hwp5rb	issue1510_coanchored_float_tables.hwp	sections[].paragraphs[].controls[].cells[].raw_list_extra.len	9
@@ -255,6 +272,7 @@ hwp5rb	issue5714/1490000-200800034_vietnam_labor_report.hwp	sections[].paragraph
 hwp5rb	issue5714/1490000-200800034_vietnam_labor_report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	2
 hwp5rb	issue5714/1490000-200800034_vietnam_labor_report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	1
 hwp5rb	issue5714/1490000-200800034_vietnam_labor_report.hwp	sections[].section_def.raw_ctrl_extra.len	2
+hwp5rb	docs633/unit-operating-cost-report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	4
 hwp5rb	issue5721/2568129_textbox_float_tables.hwp	sections[].paragraphs[].controls[].text_box.paragraphs[].controls[].cells[].list_header_width_ref	5
 hwp5rb	issue5724/2689441_wmf_contents_ole.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
 hwp5rb	issue5727/156732636_inline_logo_cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	44

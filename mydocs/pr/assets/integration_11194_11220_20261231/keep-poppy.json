@@ -1,0 +1,10 @@
+{
+  "id": "spectrum-4225-hci-poppy-keep",
+  "preserveSourceMetrics": true,
+  "substitutions": {
+    "HCI Poppy": "Gulim"
+  },
+  "trueTypeFaces": [
+    "Gulim"
+  ]
+}

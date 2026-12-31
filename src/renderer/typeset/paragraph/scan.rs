@@ -33,6 +33,8 @@ pub(in crate::renderer::typeset) struct LineScanPage {
     pub current_zone_y_offset: f64,
     pub current_bottom_fixed_exclusion: f64,
     pub next_page_stored_body_origin: Option<f64>,
+    /// 이 쪽의 저장 좌표가 앞 쪽에 놓인 줄까지 세어 문단 안 되감김이 쪽 경계가 아니다.
+    pub counts_lines_on_earlier_page: bool,
 }
 
 /// 보정 전 후보와 전체 문단 fit 재확인에 필요한 저장 꼬리 채택 증거.
@@ -55,6 +57,7 @@ pub(in crate::renderer::typeset) fn scan_lines(
     forced_page_break_line: Option<usize>,
     native_hwp5_existing_footnote_boundary: Option<NativeHwp5FootnoteBodyBoundary>,
     current_page_vpos_base: Option<i32>,
+    vanished_reset_line: Option<usize>,
     is_tac_picture_stack: bool,
     page: &LineScanPage,
     dpi: f64,
@@ -148,7 +151,12 @@ pub(in crate::renderer::typeset) fn scan_lines(
             // tail 줄들을 모두 현재 쪽 본문 하단 안에 두고 있고 중간 vpos reset 이
             // 없으면 한컴 저장 flow 를 신뢰한다. 문단 전체/표/다단에는 적용하지 않고
             // partial paragraph split 지점에서만 작동시켜 하단 겹침 회귀를 줄인다.
+            // 넘침이 사라진 되감김 뒤의 저장 자리는 저장 때의 다음 쪽 것이므로 줄 높이로만 잰다
+            // (문서 #851 21쪽). 되감김이 그대로 쪽 경계이면 뒤의 경계 보정이 그 줄에서 끊는다.
+            let same_saved_ladder =
+                vanished_reset_line.is_none_or(|reset| !(cursor_line + 1..=li).contains(&reset));
             let saved_tail_vpos_fit = forced_page_break_line.is_none()
+                && same_saved_ladder
                 && para.line_segs.len() == line_count
                 && !para.stored_text_partition_is_dirty()
                 && !para.cell_format_vpos_dirty
@@ -167,11 +175,19 @@ pub(in crate::renderer::typeset) fn scan_lines(
                 // 이 좌표로 붙든 줄은 본문 하단 밖에 그려진다(3249937 p3
                 // '바.' +25.1pt). 한글 fresh 도 이 줄을 다음 쪽에 둔다.
                 && !page.vpos_ladder_dirty
+                // 되감김을 넘겨 줄을 더 담는 쪽에서는 되감긴 좌표가 이 쪽의 축이 아니다. 새 쪽
+                // 위에서 센 작은 값이라 바닥을 넘은 줄도 본문 안에 있는 것처럼 보인다.
+                && (!page.counts_lines_on_earlier_page
+                    || para.line_segs[cursor_line..=li]
+                    .windows(2)
+                    .all(|pair| pair[1].vertical_pos >= pair[0].vertical_pos))
                 && saved_line_range_fits_body_tail(
                     para,
                     li,
                     line_count,
-                    page.body_height,
+                    // 저장 줄은 위에서 현재 흐름에 앵커됐으므로 좌표가 단 구역 안에서 센 값이다.
+                    // 쪽 중간에서 시작한 구역은 남은 본문이 그만큼 짧다.
+                    page.body_height - page.current_zone_y_offset,
                     current_page_vpos_base.unwrap_or(0),
                     dpi,
                 );

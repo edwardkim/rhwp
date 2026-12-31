@@ -9,6 +9,7 @@ use super::legacy_auto_combo_renderer::automatic_axis;
 use super::legacy_column_layout::{
     inset, tick_sides, SECTION_EXTERNAL_TWIP, SECTION_INTERNAL_TWIP, SECTION_PADDING_TWIP,
 };
+use super::legacy_custom_line_layout::CustomLineLayout;
 use super::legacy_presentation::{Axis, Font, Marker, Presentation, Series};
 use super::legacy_text_metrics::measure;
 use super::svg_renderer::{chart_frame_device_stroke_width, font_attributes, format_axis_value};
@@ -19,7 +20,10 @@ const POINT_LABEL_GAP_TWIP: f64 = 220.0;
 /// 저장 좌표가 정수 twip 으로 반올림되며 생기는 오차.
 const CACHE_ROUNDING_TWIP: f64 = 3.0;
 /// 사용자가 끌어 놓은 구역. 저장 사각형이 곧 위치다.
-const LOCATION_CUSTOM: u16 = 8;
+pub(super) const LOCATION_CUSTOM: u16 = 8;
+/// 로그 눈금의 저장 종류.
+const SCALE_LOG: u16 = 1;
+const WHITE: u32 = 0x00ff_ffff;
 
 /// 굵은꼴(1)만 있는 글꼴까지 옮긴다. 다른 꾸밈은 지원하지 않는다.
 fn attributes(font: &Font, dpi: f64) -> Option<String> {
@@ -38,18 +42,24 @@ fn attributes(font: &Font, dpi: f64) -> Option<String> {
     })
 }
 
-/// 표식의 윤곽. 채운 사각형(10)과 채운 마름모(11)만 알려져 있다.
+/// 사각형 표식의 변. 저장 크기 100·60 을 한/글은 80·50 twip 으로 테두리 없이 찍는다.
+const SQUARE_MARKER_SIDE: f64 = 0.8;
+
+/// 표식의 윤곽. 채운 사각형(10)·마름모(11)·삼각형(12)만 알려져 있다.
 fn marker_path(marker: Marker, x: f64, y: f64, unit: f64) -> Option<String> {
     let half = marker.size / 2.0 * unit;
     match marker.style {
-        10 => Some(format!(
-            "M{:.4} {:.4}H{:.4}V{:.4}H{:.4}Z",
-            x - half,
-            y - half,
-            x + half,
-            y + half,
-            x - half
-        )),
+        10 => {
+            let half = half * SQUARE_MARKER_SIDE;
+            Some(format!(
+                "M{:.4} {:.4}H{:.4}V{:.4}H{:.4}Z",
+                x - half,
+                y - half,
+                x + half,
+                y + half,
+                x - half
+            ))
+        }
         11 => Some(format!(
             "M{:.4} {y:.4}L{x:.4} {:.4}L{:.4} {y:.4}L{x:.4} {:.4}Z",
             x - half,
@@ -57,8 +67,49 @@ fn marker_path(marker: Marker, x: f64, y: f64, unit: f64) -> Option<String> {
             x + half,
             y + half
         )),
+        // 반지름이 크기의 절반인 원에 내접하는 정삼각형이다.
+        12 => {
+            let side = half * 3f64.sqrt() / 2.0;
+            Some(format!(
+                "M{x:.4} {:.4}L{:.4} {:.4}H{:.4}Z",
+                y - half,
+                x + side,
+                y + half / 2.0,
+                x - side
+            ))
+        }
         _ => None,
     }
+}
+
+/// 축 범위에서 값이 놓이는 비율. 로그 축에는 양수만 놓인다.
+pub(super) fn fraction(axis: Axis, scale: u16, value: f64) -> Option<f64> {
+    match scale {
+        0 => Some((value - axis.min) / (axis.max - axis.min)),
+        SCALE_LOG if axis.min > 0.0 && value > 0.0 => {
+            Some((value / axis.min).ln() / (axis.max / axis.min).ln())
+        }
+        _ => None,
+    }
+}
+
+/// 눈금 값. 로그 축은 양 끝과 그 사이 10의 거듭제곱만 확인했다.
+fn tick_values(axis: Axis, scale: u16) -> Vec<f64> {
+    if scale != SCALE_LOG {
+        return (0..=axis.divisions)
+            .map(|index| {
+                axis.min + (axis.max - axis.min) * f64::from(index) / f64::from(axis.divisions)
+            })
+            .collect();
+    }
+    let mut values = vec![axis.min];
+    let mut decade = 10f64.powf(axis.min.log10().floor() + 1.0);
+    while decade < axis.max {
+        values.push(decade);
+        decade *= 10.0;
+    }
+    values.push(axis.max);
+    values
 }
 
 /// 저장한 값 레이블이 모두 점 바로 위에 놓였는가. 축 원점은 그림 영역의 가운데다.
@@ -74,6 +125,22 @@ fn labels_above_points(style: &Series, values: &[f64], axis: Axis, plot_height: 
                 && (f64::from(label.text.metrics.rect[1]) - point - POINT_LABEL_GAP_TWIP).abs()
                     <= CACHE_ROUNDING_TWIP
         })
+}
+
+fn draw_marker(svg: &mut String, marker: Marker, x: f64, y: f64, unit: f64) -> Option<()> {
+    let path = marker_path(marker, x, y, unit)?;
+    let fill = rgb(marker.fill);
+    let _ = write!(svg, "<path d=\"{path}\" fill=\"{fill}\"");
+    if marker.style != 10 {
+        let _ = write!(
+            svg,
+            " stroke=\"{}\" stroke-width=\"{:.4}\"",
+            rgb(marker.pen.color),
+            marker.pen.width * unit
+        );
+    }
+    svg.push_str("/>");
+    Some(())
 }
 
 pub(super) fn render(
@@ -93,18 +160,38 @@ pub(super) fn render(
             series.values.len() != chart.categories.len()
                 || series.values.iter().any(|value| !value.is_finite())
         })
-        || p.series.iter().any(|series| series.secondary)
-        // 범례·각주가 있는 꺾은선 차트의 배치는 확인한 출력이 없다.
-        || p.legend_font.is_some()
         || p.footnote.is_some()
         || !p.plot_section.visible
-        || p.plot_section.location != 1
         || !p.axis_styles[0].labels_visible
         || !p.axis_styles[1].labels_visible
     {
         return None;
     }
+    let custom = p.plot_section.location == LOCATION_CUSTOM;
+    let secondary = p.series.iter().any(|series| series.secondary);
+    // 자동 배치에 범례·보조축·로그 축이 함께 있는 꺾은선 차트는 확인한 출력이 없다.
+    if !custom
+        && (p.plot_section.location != 1
+            || p.legend_font.is_some()
+            || secondary
+            || p.axis_styles[1].scale != 0)
+    {
+        return None;
+    }
     let backdrop = p.backdrop.as_ref()?;
+    // 로그 축의 중간 눈금 규칙은 확인하지 못했다. 축이 흰색이라 보이지 않을 때만 그린다.
+    for (index, used) in [(1, true), (2, secondary)] {
+        let style = p.axis_styles[index];
+        if used
+            && style.scale != 0
+            && (style.pen.color != WHITE
+                || style.major_grid.enabled
+                || p.labels[index].as_ref()?.font.color != WHITE
+                || (backdrop.fill_kind == 1 && backdrop.fill_color != WHITE))
+        {
+            return None;
+        }
+    }
     if backdrop.shadow_enabled || !matches!(backdrop.fill_kind, 0 | 1) {
         return None;
     }
@@ -195,14 +282,32 @@ pub(super) fn render(
     }
 
     let margin = (SECTION_EXTERNAL_TWIP + inset(&p.plot_section)) * unit;
-    let left = frame * unit + margin + value_size.width + value_gap;
-    let right = width - frame * unit - margin;
-    let top = reserved_top + margin + value_size.height / 2.0;
-    let bottom = height - frame * unit - margin - category_size.height - category_gap;
+    let layout = if custom {
+        Some(CustomLineLayout::new(
+            p,
+            chart.categories.len(),
+            [width, height],
+            dpi,
+        )?)
+    } else {
+        None
+    };
+    let [left, top, right, bottom] = match &layout {
+        Some(layout) => layout.plot,
+        None => [
+            frame * unit + margin + value_size.width + value_gap,
+            reserved_top + margin + value_size.height / 2.0,
+            width - frame * unit - margin,
+            height - frame * unit - margin - category_size.height - category_gap,
+        ],
+    };
     if ![left, right, top, bottom].iter().all(|v| v.is_finite()) || right <= left || bottom <= top {
         return None;
     }
-    let y = |number: f64| bottom - (bottom - top) * (number - axis.min) / (axis.max - axis.min);
+    let scale = p.axis_styles[1].scale;
+    let y = |number: f64, axis: Axis, scale: u16| {
+        fraction(axis, scale, number).map(|at| bottom - (bottom - top) * at)
+    };
 
     // 축·눈금·레이블.
     let value_style = p.axis_styles[1];
@@ -210,10 +315,8 @@ pub(super) fn render(
     let (inside, outside) = tick_sides(value_style.tick_style, value_style.tick_length * unit)?;
     let value_attrs = attributes(&value.font, dpi)?;
     let value_center = left - value_gap - value_size.width / 2.0;
-    for index in 0..=axis.divisions {
-        let number =
-            axis.min + (axis.max - axis.min) * f64::from(index) / f64::from(axis.divisions);
-        let yy = y(number);
+    for number in tick_values(axis, scale) {
+        let yy = y(number, axis, scale)?;
         line(
             &mut svg,
             [left, yy, right, yy],
@@ -251,6 +354,22 @@ pub(super) fn render(
         dpi,
         true,
     );
+    if let (true, Some(label)) = (secondary, p.labels[2].as_ref()) {
+        let style = p.axis_styles[2];
+        let (inside, outside) = tick_sides(style.tick_style, style.tick_length * unit)?;
+        let size = measure(label, &label.font, dpi)?;
+        let gap = f64::from(label.metrics.paint_rect[0]) * unit;
+        let attrs = attributes(&label.font, dpi)?;
+        for number in tick_values(p.axes[1], style.scale) {
+            let yy = y(number, p.axes[1], style.scale)?;
+            let tick = [right - inside, yy, right + outside, yy];
+            line(&mut svg, tick, style.pen, dpi, true);
+            let center = right + gap + size.width / 2.0;
+            let value = format_axis_value(number);
+            text(&mut svg, &value, center, yy, &attrs, "middle");
+        }
+        line(&mut svg, [right, top, right, bottom], style.pen, dpi, true);
+    }
     let slot = (right - left) / chart.categories.len() as f64;
     let x = |index: usize| left + (index as f64 + 0.5) * slot;
     let category_attrs = attributes(&category.font, dpi)?;
@@ -268,15 +387,20 @@ pub(super) fn render(
     // 뒤 계열부터 그려 첫 계열이 맨 위에 온다. 빈 자료 칸은 0 으로 그린다.
     let cached_plot = f64::from(value.metrics.rect[1] + value.metrics.rect[3]) / 2.0;
     for (series, style) in chart.series.iter().zip(&p.series).rev() {
-        if !labels_above_points(style, &series.values, axis, cached_plot) {
+        if !custom && !labels_above_points(style, &series.values, axis, cached_plot) {
             return None;
         }
+        let (series_axis, series_scale) = if style.secondary {
+            (p.axes[1], p.axis_styles[2].scale)
+        } else {
+            (axis, scale)
+        };
         let points: Vec<[f64; 2]> = series
             .values
             .iter()
             .enumerate()
-            .map(|(index, number)| [x(index), y(*number)])
-            .collect();
+            .map(|(index, number)| Some([x(index), y(*number, series_axis, series_scale)?]))
+            .collect::<Option<_>>()?;
         let mut path = String::new();
         for (index, [px, py]) in points.iter().enumerate() {
             let _ = write!(
@@ -293,27 +417,48 @@ pub(super) fn render(
         );
         if style.marker.visible {
             for [px, py] in &points {
-                let _ = write!(
-                    svg,
-                    "<path d=\"{}\" fill=\"{}\" stroke=\"{}\" stroke-width=\"{:.4}\"/>",
-                    marker_path(style.marker, *px, *py, unit)?,
-                    rgb(style.marker.fill),
-                    rgb(style.marker.pen.color),
-                    style.marker.pen.width * unit
-                );
+                draw_marker(&mut svg, style.marker, *px, *py, unit)?;
             }
         }
-        for ([px, py], label) in points.iter().zip(&style.point_labels) {
+        for (index, ([px, py], label)) in points.iter().zip(&style.point_labels).enumerate() {
             let Some(label) = label else { continue };
             let height = f64::from(label.text.metrics.extent[1]);
+            let [px, py] = match &layout {
+                Some(layout) => {
+                    let at = fraction(series_axis, series_scale, series.values[index])?;
+                    layout.label_center([*px, *py], [index as f64, at], label, cache)
+                }
+                None => [*px, py - (POINT_LABEL_GAP_TWIP + height / 2.0) * cache],
+            };
             text(
                 &mut svg,
                 &label.text.value,
-                *px,
-                py - (POINT_LABEL_GAP_TWIP + height / 2.0) * cache,
+                px,
+                py,
                 &attributes(&label.text.font, dpi)?,
                 "middle",
             );
+        }
+    }
+    if let Some(legend) = layout.as_ref().and_then(|layout| layout.legend.as_ref()) {
+        for (index, style) in p.series.iter().enumerate() {
+            let label = style.legend.as_ref()?;
+            let yy = legend.first_row + legend.row_step * index as f64;
+            let _ = write!(
+                svg,
+                "<path d=\"M{:.4} {yy:.4}H{:.4}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.4}\"/>",
+                legend.key[0],
+                legend.key[1],
+                rgb(style.color),
+                style.width * unit
+            );
+            if style.marker.visible {
+                let center = (legend.key[0] + legend.key[1]) / 2.0;
+                draw_marker(&mut svg, style.marker, center, yy, unit)?;
+            }
+            let attrs = attributes(p.legend_font.as_ref()?, dpi)?;
+            let center = yy - legend.text_lift[index.min(1)];
+            text(&mut svg, &label.value, legend.text, center, &attrs, "start");
         }
     }
     Some(format!(

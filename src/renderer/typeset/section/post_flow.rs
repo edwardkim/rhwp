@@ -177,10 +177,16 @@ impl TypesetEngine {
                 {
                     st.mark_vpos_ladder_dirty();
                 }
-                st.record_previous_partial_table(matches!(
-                    st.current_items.last(),
+                let after_partial_table = matches!(
+                    st.current_items.iter().rev().find(|item| {
+                        !crate::renderer::float_placement::is_carried_picture_item(
+                            item,
+                            &st.paragraph_float_placements,
+                        )
+                    }),
                     Some(PageItem::PartialTable { .. })
-                ));
+                );
+                st.record_previous_partial_table(after_partial_table);
                 let last = st.current_items.last();
                 if matches!(
                     last,

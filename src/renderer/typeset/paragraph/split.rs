@@ -25,6 +25,8 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
     body_height: f64,
     hwp5_stored_pagination_layout: bool,
     dpi: f64,
+    vanished_reset_line: Option<usize>,
+    shifted_past_anchor: bool,
     candidate: SplitBoundary,
 ) -> SplitBoundary {
     let SplitBoundary {
@@ -62,6 +64,7 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
         && end_line > cursor_line + 1
         && end_line < line_count
         && next_para_is_rowbreak_anchor_table
+        && !shifted_past_anchor
         // HWP가 다음 source line을 새 physical page top(vpos=0)으로
         // 기록했으면, 그 직전 줄들은 현 페이지의 마지막 본문이다. 표를
         // 다음 페이지의 page-top에 보존하려고 한 줄을 되돌리면 이 tail까지
@@ -155,6 +158,10 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
         && cumulative > avail_for_lines - LADDER_FIT_EPSILON_PX
     {
         let rewind_line = (cursor_line + 1..end_line).find(|&k| {
+            // 앞줄이 줄어 넘침이 사라진 되감김은 쪽 경계가 아니다.
+            if vanished_reset_line == Some(k) {
+                return false;
+            }
             match (para.line_segs.get(k - 1), para.line_segs.get(k)) {
                 (Some(prev), Some(cur)) => {
                     !is_synthetic_line_seg(prev)

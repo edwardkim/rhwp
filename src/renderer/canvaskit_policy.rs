@@ -1688,7 +1688,10 @@ impl CanvasKitReplayPlanBuilder {
                 item.detail = Some(reason.unwrap_or("basicStaticReplay").to_string());
                 item
             }
-            PaintOp::RawSvg { raw, .. } if replayable_ole_chart(&raw.svg) => {
+            PaintOp::RawSvg { bbox, raw }
+                if replayable_ole_chart(&raw.svg)
+                    || replayable_legacy_line_chart(bbox, &raw.svg) =>
+            {
                 let mut item = direct_item(path, "rawSvg", CanvasKitReplayFeature::RawSvgFragment);
                 item.detail = Some("singleStaticSvgImage".to_string());
                 item
@@ -2495,6 +2498,71 @@ fn image_payload_bytes<'a>(
     resolved
         .map(|payload| &payload.data[..])
         .or(image.data.as_deref())
+}
+
+// legacy_line_renderer가 만든 정적 꺾은선 차트만 Canvas2D와 같은 영역에 재생한다.
+// Studio의 ole-chart.ts와 동일하게 일반 그룹과 외부 자원은 허용하지 않는다.
+fn replayable_legacy_line_chart(
+    bbox: &crate::renderer::render_tree::BoundingBox,
+    fragment: &str,
+) -> bool {
+    const PREFIX: &str = concat!(
+        r#"<g class="hwp-ole-chart hwp-ole-chart-rust-svg" data-rhwp-ole-chart-renderer="rust-svg" "#,
+        r#"data-rhwp-ole-chart-schema="rhwp.oleChartIr" data-rhwp-ole-chart-version="1" data-rhwp-bin-data-id=""#,
+    );
+    if fragment.len() > 4 * 1024 * 1024
+        || bbox.width <= 0.0
+        || bbox.height <= 0.0
+        || ![bbox.x, bbox.y, bbox.width, bbox.height]
+            .into_iter()
+            .all(f64::is_finite)
+    {
+        return false;
+    }
+    let Some((id, rest)) = fragment
+        .strip_prefix(PREFIX)
+        .and_then(|s| s.split_once(r#"" transform="translate("#))
+    else {
+        return false;
+    };
+    let Some((offset, body)) = rest
+        .strip_suffix("</g></g>")
+        .and_then(|s| s.split_once(r#")"><g data-ole-chart-presentation="legacy-line">"#))
+    else {
+        return false;
+    };
+    let decimal = |s: &str| {
+        s.strip_prefix('-')
+            .unwrap_or(s)
+            .split_once('.')
+            .is_some_and(|(n, f)| {
+                (1..=24).contains(&n.len())
+                    && f.len() == 2
+                    && n.bytes().chain(f.bytes()).all(|b| b.is_ascii_digit())
+            })
+    };
+    if id.parse::<u32>().is_err()
+        || !id.bytes().all(|b| b.is_ascii_digit())
+        || !offset
+            .split_once(' ')
+            .is_some_and(|(x, y)| decimal(x) && decimal(y))
+        || !body.contains("<path ")
+        || !body.split('<').skip(1).all(|tag| {
+            ["rect ", "path ", "text ", "text>", "/text>"]
+                .iter()
+                .any(|p| tag.starts_with(p))
+        })
+    {
+        return false;
+    }
+    let svg = crate::renderer::svg_fragment::wrap_svg_fragment(
+        fragment,
+        bbox.x,
+        bbox.y,
+        bbox.width,
+        bbox.height,
+    );
+    canvaskit_encoded_image_is_replayable(svg.as_bytes())
 }
 
 // shape_layout의 단일 OLE 그림만 web_canvas::render_raw_svg처럼 bbox에 그린다.

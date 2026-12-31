@@ -8,13 +8,17 @@
 /// 기준으로 인정하는 `Picture::crop_reference_size` 와 같은 계약이다(#9379, 한/글 2020 Print 는
 /// 이 그림을 자르지 않고 틀 전체에 그린다). 부분 선택도 15000 창을 벗어나면서
 /// 원본 HU 범위 안에 온전히 들어가면 원래 크기를 쓴다. 그 밖의 WMF는 두 축 모두 15000이다
-/// (#6469). 비트맵의 HU/픽셀 폴백이나 shape orgSz로 대신하지 않는다.
+/// (#6469). 자르기 영역을 좁히기만 하는 명령이 든 WMF는 한컴이 원래 크기를 읽지 못해 항상 15000을
+/// 쓴다. 한컴 저장본도 이런 그림의 imgDim에 15000×15000을 적는다(문서 #668). 비트맵의 HU/픽셀 폴백이나 shape orgSz로 대신하지 않는다.
 pub(crate) fn wmf_crop_reference(
     declared: Option<(u32, u32)>,
     wmf: Option<&[u8]>,
     crop: Option<(i32, i32, i32, i32)>,
 ) -> Option<(u32, u32)> {
     declared.filter(|&(w, h)| w > 0 && h > 0).or_else(|| {
+        if wmf.is_some_and(wmf_sets_clip_region) {
+            return Some((15000, 15000));
+        }
         // 창 크기에서 창 원점을 뺀 값을 전체 크기로 적은 그림도 자르지 않은 그림이다.
         let reduced = wmf.and_then(wmf_origin_reduced_extent_hu);
         if let (Some((w, h)), Some((0, 0, right, bottom))) = (reduced, crop) {
@@ -44,6 +48,24 @@ pub(crate) fn wmf_crop_reference(
                 .unwrap_or((15000, 15000)),
         )
     })
+}
+
+/// 15000 정규 좌표계의 자르기 창을 그림 안으로 맞춘다.
+///
+/// 정규 좌표계는 그림 전체가 0..15000 이므로 오른쪽·아래 끝이 그 밖이면 그 변은 자르지 않은
+/// 것이다. 문서 #668 의 두 그림은 원래 크기 단위(56340 등)로 끝을 적었고, 한/글 2020·2024 는
+/// 끝 값을 줄이거나 늘려도 같은 그림을 인쇄한다. 원래 크기를 기준으로 쓰는 그림은 바꾸지 않는다.
+pub(crate) fn crop_within_normalized_frame(
+    crop: (i32, i32, i32, i32),
+    reference: Option<(u32, u32)>,
+) -> (i32, i32, i32, i32) {
+    const EXTENT: i32 = 15000;
+    let (left, top, right, bottom) = crop;
+    let normalized = reference == Some((EXTENT as u32, EXTENT as u32));
+    if !normalized || left >= EXTENT || top >= EXTENT {
+        return crop;
+    }
+    (left, top, right.min(EXTENT), bottom.min(EXTENT))
 }
 
 /// 한컴이 WMF 그림의 원래 크기를 자르기 좌표(HWPUNIT)로 적는 값.
@@ -136,6 +158,44 @@ fn wmf_window(data: &[u8]) -> Option<((i16, i16), (i16, i16))> {
         offset = offset.checked_add(words.checked_mul(2)?)?;
     }
     None
+}
+
+/// 표준 WMF에 자르기 영역을 좁히는 META_INTERSECTCLIPRECT가 있는가.
+///
+/// 문서 #668 133쪽 그림의 자르기 값을 아홉 가지로 바꿔 한/글 2020에서 인쇄하면 창 크기와 무관하게
+/// 15000 기준으로 잘리고, 같은 그림에서 이 명령만 지우면 원래 크기 기준으로 바뀐다. 문서 버전·
+/// 그림 레코드 길이·WMFC 주석·SaveDC는 결과를 바꾸지 않는다.
+///
+/// META_SELECTCLIPREGION이 함께 있으면 해당하지 않는다. 이 명령은 한컴이 그림 틀에 건 자르기까지
+/// 풀어, 같은 그림에 넣어 인쇄하면 잘려야 할 부분이 틀 밖에 그대로 그려진다. 틀 안에 자른 그림으로
+/// 나타낼 수 없으므로 기존 기준을 유지한다.
+fn wmf_sets_clip_region(data: &[u8]) -> bool {
+    const META_INTERSECTCLIPRECT: u16 = 0x0416;
+    const META_SELECTCLIPREGION: u16 = 0x012C;
+    if data.get(..4) == Some(&PLACEABLE_KEY[..]) {
+        return false;
+    }
+    let mut offset = 18usize;
+    let mut narrowed = false;
+    while let Some(&[a, b, c, d, low, high]) = data.get(offset..offset + 6) {
+        let function = u16::from_le_bytes([low, high]);
+        if function == META_SELECTCLIPREGION {
+            return false;
+        }
+        narrowed |= function == META_INTERSECTCLIPRECT;
+        let words = u32::from_le_bytes([a, b, c, d]) as usize;
+        if words < 3 || function == 0 {
+            break;
+        }
+        let Some(next) = words
+            .checked_mul(2)
+            .and_then(|bytes| offset.checked_add(bytes))
+        else {
+            break;
+        };
+        offset = next;
+    }
+    narrowed
 }
 
 /// 변환기가 만든 SVG의 논리 viewport 크기. 정수 픽셀로 반올림하지 않는다.

@@ -106,6 +106,14 @@ impl Node {
             .then_some(clip)
     }
 
+    /// 클립만 거는 묶음이면 그 안의 요소, 아니면 자신이다.
+    pub(super) fn clipped_element(&self) -> &Self {
+        match self.inner.as_slice() {
+            [element] if self.has_name("g") && self.attrs.keys().eq(["clip-path"]) => element,
+            _ => self,
+        }
+    }
+
     pub(super) fn has_name(&self, name: &str) -> bool {
         matches!(&self.typ, NodeType::Node(value) if value == name)
     }

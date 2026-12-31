@@ -50,7 +50,6 @@ fn print_jpeg_plan<'a>(
         || image.brightness != 0
         || image.contrast != 0
         || image.opacity != 1.0
-        || image.content_inset.is_some()
         || !matches!(
             image.fill_mode,
             None | Some(ImageFillMode::FitToSize | ImageFillMode::Total)
@@ -84,6 +83,12 @@ fn print_jpeg_plan<'a>(
     let dib32 = mime == "image/bmp" && is_rgb_bmp(data, 32);
     let dib24 = mime == "image/bmp" && is_rgb_bmp(data, 24);
     let retain_rgb = print_bmp_full_color && (dib24 || dib32);
+    // 안쪽 여백이 있는 24비트 BMP도 한컴 2020은 여백을 뺀 폭으로 압축한다
+    // (문서 이슈 #644 13쪽: 469.7px 폭의 941px 그림이 품질 37의 JPEG다).
+    let direct_dib24 = dib24 && !image.hancom2024_print_bitmap;
+    if image.content_inset.is_some() && !direct_dib24 {
+        return None;
+    }
     let source_window = if let Some(crop) = image.crop {
         let source = crate::renderer::svg::compute_image_crop_src(
             crop,
@@ -101,9 +106,16 @@ fn print_jpeg_plan<'a>(
             && source.1 == 0.0
             && (-1e-8..=0.5).contains(&(f64::from(width) - source.2))
             && (-1e-8..=0.5).contains(&(f64::from(height) - source.3));
+        // 24비트 BMP도 같다. 저장한 자르기 끝은 원본 크기를 60 HWPUNIT 격자로 반올림한
+        // 값이라 그림 끝을 넘기도 한다(문서 이슈 #644 13쪽: 730×817의 54,780×61,260).
+        let reference = super::image_crop_reference(image).unwrap_or((width * 75, height * 75));
+        let dib_full_transfer = direct_dib24
+            && (crop.0, crop.1) == (0, 0)
+            && i64::from(crop.2).abs_diff(i64::from(reference.0)) <= 30
+            && i64::from(crop.3).abs_diff(i64::from(reference.1)) <= 30;
         if source == (0.0, 0.0, f64::from(width), f64::from(height)) {
             None
-        } else if jpeg_full_transfer {
+        } else if jpeg_full_transfer || dib_full_transfer {
             Some([0, 0, width, height])
         } else {
             // 한컴의 불투명 BMP는 원본에 완전히 들어 있는 픽셀 창을 먼저 자른다.
@@ -120,7 +132,7 @@ fn print_jpeg_plan<'a>(
     } else {
         None
     };
-    let target = if image.source_rect.is_some() {
+    let target = if image.source_rect.is_some() || image.content_inset.is_some() {
         image.transformed_paint_bbox(&bbox)
     } else {
         image.transform.effective_image_bbox(&bbox)
@@ -220,6 +232,7 @@ pub(crate) fn print_bottom_cropped_bmp(
     let (reference_width, reference_height) = image.original_size_hu?;
     if image.hancom2024_print_bitmap
         || image.fill_mode.is_some()
+        || image.content_inset.is_some()
         || image.source_rect.is_some()
         || image.transform.skew.is_some()
         || image.transform.image_frame_ratio.is_some()
@@ -285,6 +298,7 @@ pub(crate) fn print_jpeg_bands(
     if (image.hancom2024_print_bitmap && (master_page || format != image::ImageFormat::Jpeg))
         || image.transform.has_transform()
         || image.fill_mode.is_some()
+        || image.content_inset.is_some()
         || image.source_rect.is_some()
     {
         return None;

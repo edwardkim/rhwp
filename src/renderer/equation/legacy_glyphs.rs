@@ -102,7 +102,15 @@ pub(super) fn measure(
             (AdvanceFrame::ImplicitLegacy, Role::SmallOperator) => return None,
             _ => role,
         };
-        let units = advance(character, advance_role)?;
+        let units = if matches!(
+            (frame, character),
+            (AdvanceFrame::ImplicitLegacy, '[' | ']')
+        ) {
+            // 글줄 안의 대괄호는 숫자와 같은 반 em이다(문서 #668 147쪽 `[%]`, 한글 2020 인쇄본).
+            500
+        } else {
+            advance(character, advance_role)?
+        };
         positions.push(width);
         shears.push(if matches!(role, Role::Variable { italic: true }) {
             // 원본의 대·소문자는 같은 정체 윤곽에 이 행렬을 적용한다.

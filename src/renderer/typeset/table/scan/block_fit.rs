@@ -135,6 +135,76 @@ impl BlockCutQuery<'_> {
         None
     }
 
+    /// 앞 쪽에서 이어진 블록이 이 쪽에서 끝날 때 본문 바닥에서 닫히는 마지막 행 높이.
+    ///
+    /// 남은 내용이 모두 들어가는데 행 상자의 합만 본문을 넘으면 넘친 몫은 마지막 행의 빈 띠다.
+    /// 문서 #668 251쪽 표는 남은 행 상자의 합이 557.2px, 본문이 543.0px이고, 한/글 2020은 마지막
+    /// 행을 233.8px가 아니라 본문 바닥에서 닫는다. 마지막 행에서 시작한 칸과 그 행에서 끝나는
+    /// 병합 칸의 내용이 모두 줄인 상자 안에 있을 때만 쓴다.
+    ///
+    /// 표가 이 블록에서 끝날 때만 해당한다. 뒤에 행이 더 있으면 넘친 몫이 앞쪽에서 이미 끝난 행의
+    /// 상자일 수 있어 마지막 행의 빈 띠라고 볼 수 없다.
+    pub(in crate::renderer::typeset) fn continued_block_last_row_band(
+        &self,
+        block_height: f64,
+        budget: f64,
+    ) -> Option<f64> {
+        let Self {
+            rows,
+            block,
+            r,
+            cursor_row,
+            blk_start_cut,
+            res,
+        } = *self;
+        let last = block.b_end.checked_sub(1)?;
+        if r != cursor_row
+            || blk_start_cut.is_empty()
+            || block.b_end != usize::from(rows.table.row_count)
+            || last <= block.b_start
+            || !rows.mt.allows_row_break_split()
+            || !res.fully_consumed
+            || res.hit_hard_break
+        {
+            return None;
+        }
+        let excess = block_height - budget;
+        let band = rows.cut_row_h.get(last)? - excess;
+        if !(excess > 0.0 && band > 0.0) {
+            return None;
+        }
+        let mut cells: Vec<_> = rows
+            .table
+            .cells
+            .iter()
+            .filter(|cell| {
+                let first = usize::from(cell.row);
+                first < block.b_end && first + usize::from(cell.row_span) > block.b_start
+            })
+            .collect();
+        cells.sort_by_key(|cell| (cell.row, cell.col));
+        if cells.len() != blk_start_cut.len() {
+            return None;
+        }
+        cells
+            .iter()
+            .zip(blk_start_cut)
+            .filter(|(cell, _)| usize::from(cell.row) + usize::from(cell.row_span) == block.b_end)
+            .all(|(cell, &start)| {
+                let before: f64 = (usize::from(cell.row).max(block.b_start)..last)
+                    .map(|row| rows.cut_row_h[row] + rows.cs)
+                    .sum();
+                rows.layout_engine.cell_cut_visible_height(
+                    cell,
+                    rows.table,
+                    rows.styles,
+                    start,
+                    usize::MAX,
+                ) <= before + band
+            })
+            .then_some(band)
+    }
+
     pub(in crate::renderer::typeset) fn allows_split(&self, genuinely_page_larger: bool) -> bool {
         let Self {
             block,

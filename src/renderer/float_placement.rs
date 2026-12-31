@@ -33,8 +33,10 @@ pub(crate) use stored_table_source::{
 mod overlay_outer_frame;
 pub(crate) use overlay_outer_frame::overlay_table_outer_margin_left_hu;
 pub(in crate::renderer) use stored_column_spacing::source_line_position;
-pub(crate) use stored_column_spacing::stored_column_top_spacing_before;
 pub use stored_column_spacing::StoredColumnTopSpacing;
+pub(crate) use stored_column_spacing::{
+    edited_column_top_spacing_before, stored_column_top_spacing_before,
+};
 
 mod stored_picture_stack;
 pub(crate) use stored_picture_stack::{
@@ -5537,8 +5539,21 @@ pub(crate) fn stored_empty_control_table_frame(
         && next_vpos > 0
         && next_vpos < anchor_vpos
         && object_extent == i64::from(next_vpos);
-    let anchor_origin = if (host.column_type == ColumnBreakType::Page || complete_rewound_frame)
-        && object_extent == i64::from(next_vpos)
+    // 빈 호스트 줄은 표 아래에 저장될 수도 있다. 명시적 쪽 나눔 뒤 호스트 줄이 바깥 상자의
+    // 끝(세로 오프셋 포함)에 있고 뒤 문단이 그 줄 전진 끝에서 시작하면, 표는 쪽 위끝에서
+    // 오프셋만큼 내려온 상자이고 흐름은 호스트 줄까지 소비한다(문서 #633 82쪽:
+    // 720 + 6364 = 7084, 7084 + 1000 + 800 = 8884).
+    let host_line_end =
+        i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
+    let host_line_below_frame = host.column_type == ColumnBreakType::Page
+        && frame_vpos == 0
+        && table.caption.is_none()
+        && leading_band == 0
+        && object_extent == i64::from(anchor_vpos)
+        && host_line_end == i64::from(next_vpos);
+    let anchor_origin = if host_line_below_frame
+        || ((host.column_type == ColumnBreakType::Page || complete_rewound_frame)
+            && object_extent == i64::from(next_vpos))
     {
         0
     } else if table.caption.is_some()
@@ -5579,10 +5594,10 @@ pub(crate) fn stored_empty_control_table_frame(
     // [#8481] 빈 호스트의 저장 줄 상자(줄 높이 + 줄간격)가 개체 바깥 상자보다 크면
     // 후속 줄은 그 줄 상자 끝에서 시작한다. 두 끝 중 큰 쪽이 원본 후속 줄과 정확히
     // 같을 때만 수용한다(mode4 310쪽 문단 36: 표 1864HU < 줄 2080HU = 후속 줄).
-    let host_line_end =
-        i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
     let bottom = if frame_bottom == i64::from(next_vpos) {
         frame_bottom
+    } else if host_line_below_frame {
+        host_line_end
     } else if table.caption.is_none()
         && anchor_origin == i64::from(anchor_vpos)
         && positioned_offset == 0
@@ -9528,6 +9543,17 @@ pub fn stored_cellbreak_fragment_row_end(
     };
     let tail: i64 = heights[end..].iter().sum::<i64>() + header_height;
     (tail == i64::from(next.vertical_pos)).then_some(end)
+}
+
+/// 앞 쪽에서 넘어와 자기 흐름 끝을 따로 정한 그림 항목. 이 항목은 앞뒤 본문의 순서를 끊지 않는다.
+pub(crate) fn is_carried_picture_item(
+    item: &crate::renderer::pagination::PageItem,
+    placements: &std::collections::HashMap<(usize, usize), ParagraphFloatPlacement>,
+) -> bool {
+    matches!(item, crate::renderer::pagination::PageItem::Shape { para_index, control_index }
+        if placements
+            .get(&(*para_index, *control_index))
+            .is_some_and(|placement| matches!(placement.flow, ParagraphFloatFlow::StoredPicture { .. })))
 }
 
 impl ParagraphFloatPlacement {
@@ -14405,7 +14431,10 @@ pub(crate) fn visible_host_text_flows_below_offset_float(
                     - i64::from(last.vertical_pos)
                     - i64::from(last.line_height)
                     - i64::from(last.line_spacing);
-                residual == 0
+                // 다음 문단이 새 쪽 첫머리에 저장됐으면 사다리는 이 줄 뒤를 말하지 않는다.
+                // 줄이 오프셋 안에 들어가지 않는다는 위 판정만으로 정한다.
+                next < last.vertical_pos
+                    || residual == 0
                     || (host_spacing_after_hu > 0 && residual == i64::from(host_spacing_after_hu))
             })
 }

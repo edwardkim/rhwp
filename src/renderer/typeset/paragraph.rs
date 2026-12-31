@@ -163,22 +163,35 @@ fn record_stored_column_top_spacing_with_storage<S: crate::storage::Storage>(
         || (st.current_height - st.current_start_height).abs() > dpi / 7200.0
         || st.current_start_height.abs() > dpi / 7200.0
         || st.current_endnote_flow
-        || st.profile.session_edited()
         || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
         || fmt.line_count() != paragraphs[para_idx].line_segs.len()
     {
         return Ok(());
     }
-    let _: () = if let Some(before) =
+    // 편집으로 옮긴 문단의 저장 위치는 쪽 위 간격을 증언하지 않는다. 한/글은 쪽을 새로 여는 문단에도
+    // 위 간격을 두므로 편집 중에는 그 간격을 바로 쓴다. 다시 연 화면은 저장한 위치에서 같은 값을 얻는다.
+    // 줄 높이를 정하는 개체가 있는 문단은 편집 중에도 저장 줄이 간격을 증언할 때만 남긴다.
+    let edited = (st.profile.session_edited() || paragraphs[para_idx].stored_flow_shifted)
+        .then(|| {
+            crate::renderer::float_placement::edited_column_top_spacing_before(
+                &paragraphs[para_idx],
+                fmt.spacing_before,
+                dpi,
+            )
+        })
+        .flatten();
+    let spacing = edited.or_else(|| {
         crate::renderer::float_placement::stored_column_top_spacing_before(
             paragraphs,
             para_idx,
             fmt.spacing_before,
             styles,
             dpi,
-        ) {
+        )
+    });
+    if let Some(before) = spacing {
         st.record_stored_column_top_spacing_with_storage(para_idx, before, storage)?;
-    };
+    }
     Ok(())
 }
 
@@ -351,7 +364,9 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
         // 이어지는 쪽에서도 같은 문단의 다음 저장 reset 은 물리 쪽 경계다. 첫 조각과
         // 같은 원본·흐름 일치 근거(`stored_body_reset_fragment_matches_current_flow`)로
         // 확인한 다음 reset 만 이 조각의 경계로 쓴다(합성 `cont_reset_F20_L70_N4`: 23줄째와 59줄째 reset).
-        let line_scan_page = st.paragraph_line_scan_page();
+        let mut line_scan_page = st.paragraph_line_scan_page();
+        line_scan_page.counts_lines_on_earlier_page =
+            stored_lines::page_counts_lines_left_earlier(st, paragraphs, para_idx);
         // 앞 조각이 저장 reset 에서 끝났을 때(이 조각 첫 줄이 reset 줄)만 저장 사다리가 쪽
         // 경계로 확인된 것이다. 예산으로 끊긴 조각의 다음 쪽은 원본 쪽 소속이 다르다.
         let continuation_reset_line = (!on_entry_page
@@ -385,6 +400,17 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             .filter(|&line| line > cursor_line)
             .or(continuation_reset_line);
 
+        // 전체 fit 판정과 같은 근거로, 넘침이 사라진 되감김은 뒤의 저장 경계 보정에서도 뺀다.
+        let vanished_reset_line = stored_lines::vanished_reset_line(
+            st,
+            para_idx,
+            para,
+            fmt,
+            paragraphs,
+            cursor_line,
+            st.current_height + page_avail,
+            dpi,
+        );
         let base_available_height = st.base_available_height();
         let hwp5_stored_pagination = st.profile.hwp5_stored_pagination_layout();
         let widow_orphan = para.controls.is_empty()
@@ -412,10 +438,17 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 forced,
                 native_hwp5_existing_footnote_boundary,
                 fragment_page_vpos_base,
+                vanished_reset_line,
                 is_tac_picture_stack,
                 &line_scan_page,
                 dpi,
             );
+            // 앞 표가 저장 쪽 경계를 지나갔고 현재 문단의 좌표가 조각 원점보다
+            // 앞서면, 다음 표도 이미 지난 쪽 배치에 고정하지 않는다.
+            let shifted_past_anchor = st.flow_shifted_from_stored_pages.get()
+                && fragment_page_vpos_base
+                    .zip(para.line_segs.first())
+                    .is_some_and(|(base, first)| first.vertical_pos < base);
             let mut boundary = split::refine_split_boundary(
                 para,
                 fmt,
@@ -426,6 +459,8 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 base_available_height,
                 hwp5_stored_pagination,
                 dpi,
+                vanished_reset_line,
+                shifted_past_anchor,
                 split::SplitBoundary {
                     end_line,
                     cumulative,
@@ -1404,12 +1439,15 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         && matches!(st.current_items.last(), Some(crate::renderer::pagination::PageItem::FullParagraph { para_index })
              if *para_index + 1 == para_idx && paragraphs[*para_index].stored_flow_shifted)
     {
-        if let (Some(base), [line]) = (
-            st.vpos_page_base.or(st.vpos_lazy_base),
-            para.line_segs.as_slice(),
-        ) {
-            let origin =
-                st.vpos_col_anchor + hwpunit_to_px(line.vertical_pos.saturating_sub(base), dpi);
+        // 쪽 원점은 그 원점을 잡은 높이에서, 뒤늦게 구한 원점은 단 위에서 잰다.
+        let axis = st
+            .vpos_page_base
+            .map(|base| (base, st.vpos_col_anchor))
+            .or_else(|| st.vpos_lazy_base.map(|base| (base, 0.0)));
+        if let (Some((base, anchor)), [line]) = (axis, para.line_segs.as_slice()) {
+            // 저장 줄 위치에는 문단 위 간격이 들어 있고, 그 간격은 문단을 놓을 때 더한다.
+            let origin = anchor + hwpunit_to_px(line.vertical_pos.saturating_sub(base), dpi)
+                - fmt.spacing_before;
             if !super::is_synthetic_line_seg(line) && origin > st.current_height {
                 st.align_flow_to(origin);
             }
@@ -1487,6 +1525,16 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         prev_is_partial_table,
         layout_drift_safety_px,
     );
+    // 한글은 아래끝이 본문 끝과 꼭 같은 줄을 다음 쪽에 둔다(#9704). 저장된 쪽 시작이 있으면 그
+    // 기록을 따르고, 편집으로 옮긴 문단에는 기록이 없으므로 여기서 가른다. 1 HWPUNIT라도
+    // 남으면 들어간다.
+    let touching_bottom = if para.stored_flow_shifted {
+        dpi / 14400.0
+    } else {
+        0.0
+    };
+    let safety = safety.max(touching_bottom);
+    let layout_drift_safety_px = layout_drift_safety_px.max(touching_bottom);
     let exclusion_probe_height = fit::exclusion_probe_height(fmt);
     // [#7687] 띠 아래로 보낸 첫 줄은 앞 간격을 띠 안에서 흡수한다 — 저장 사다리가 있는 HWP5
     // (#6761 90/90)와 저장 줄이 없어 재조판하는 문단(합성 H6 정본). 저장 줄이 있는 HWPX 는

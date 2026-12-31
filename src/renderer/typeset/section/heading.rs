@@ -126,7 +126,12 @@ impl TypesetEngine {
         // Stage 1 진단 로그 분석으로 false positive 41건 → 1건(pi=83)으로 축소.
         // page_top_vpos 는 current_items 의 첫 item para_index 를 통해 즉시 계산
         // (TypesetState 필드 추적은 typeset_paragraph 내부 페이지 flush 와 동기 안 됨).
-        let _: () = if !st.current_items.is_empty() && st.wrap_around_cs < 0 && st.col_count == 1 {
+        // 편집으로 옮긴 문단의 자리는 한글이 쪽을 넘긴 기록이 아니라 앞 문단에 이은 값이다.
+        let _: () = if !st.current_items.is_empty()
+            && st.wrap_around_cs < 0
+            && st.col_count == 1
+            && !para.stored_flow_shifted
+        {
             // 이어받은 문단은 현재 쪽에 배출한 첫 줄부터 저장 원점을 잰다 (#9382).
             let page_top_vpos_opt = page_first_row(&st.current_items).and_then(|(pi, row)| {
                 paragraphs
