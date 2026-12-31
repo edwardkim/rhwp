@@ -1827,6 +1827,54 @@ impl TypesetEngine {
                     }
                     return false;
                 }
+                // 병합 칸이 닿는 이어진 조각의 끝 행은 내용이 조각을 닫는 선 안에 다 들면
+                // 그 선에서 닫고, 다음 조각은 다음 행부터 잇는다. 나눌 수 없는 행에 적용하던
+                // 규칙(RSPAN_CLOSE)과 같다. 칸 문단이 둘이라 행을 나눌 수 있다는 사실은 이 행을
+                // 통째로 넘길 근거가 아니다(제2기 지역사회복지계획 357쪽 행 118: 선언 35.32,
+                // 남은 32.97, 내용 31.55, 닫는 선 31.64px — 한/글 2020 은 357쪽에서 닫는다).
+                // 이 행에서 끝나는 병합 칸은 같은 상자에서 내용을 완결해야 한다.
+                let span_shape = row_query.band_shape();
+                let closing_box = (avail_for_rows - consumed - cs_before)
+                    - v.unreserved_outer_bottom
+                    - crate::renderer::hwpunit_to_px(
+                        crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                        self.dpi,
+                    );
+                let spanned_row_closes = rowspan_touched[r]
+                    && v.is_continuation
+                    && r > cursor_row
+                    && row_start_cut.is_empty()
+                    && mt.allows_row_break_split()
+                    && !res.end_cut.is_empty()
+                    && row_total > closing_box
+                    && span_shape.has_prior_rowspan_cover
+                    && !span_shape.row_has_nested
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout())
+                    && !st.profile.session_edited()
+                    && layout_engine
+                        .stored_complete_row_cut_band(table, r, &res.end_cut, closing_box, styles)
+                        .is_some()
+                    && row_query.complete_source_band_can_close(
+                        whole_row_fit_h,
+                        row_total,
+                        closing_box,
+                    );
+                if spanned_row_closes {
+                    consumed += cs_before + closing_box;
+                    end_row = r + 1;
+                    end_row_height_override = Some(closing_box);
+                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                        eprintln!(
+                            "DIAG_SCAN SPANNED_ROW_CLOSE r={} box={:.2} content={:.2} row_total={:.2}",
+                            r,
+                            closing_box,
+                            res.consumed_height + padding,
+                            row_total
+                        );
+                    }
+                    return false;
+                }
                 // 위 밴드 컷이 받지 않은 행 중, 앞 행의 병합 칸 안쪽에만 있는 행은 글줄과
                 // 안 여백이 남은 높이에 다 들어가면 이 쪽에서 남은 높이로 끝난다. 다음
                 // 쪽은 다음 행이 선언 높이로 시작하고, 남는 빈 띠의 크기는 조건이 아니다
