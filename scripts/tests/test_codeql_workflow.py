@@ -6,7 +6,9 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -313,6 +315,41 @@ class CodeQLWorkflowTests(unittest.TestCase):
                 )
                 self.assertEqual(outputs["codeql_languages"], ",".join(languages))
                 self.assertEqual(outputs["classification_status"], "full")
+
+    def test_pr_checkout_only_omits_review_png_files(self) -> None:
+        job = job_body(self.workflow, "analyze")
+        patterns = job.split("      PR_CHECKOUT: |\n", 1)[1].split("      SELECTED_LANGUAGES:", 1)[0]
+        self.assertEqual(textwrap.dedent(patterns).splitlines(), ["/*", "!/mydocs/pr/assets/**/*.png"])
+        self.assertIn("sparse-checkout-cone-mode: false", job)
+        self.assertIn("sparse-checkout: ${{ github.event_name == 'pull_request' && env.PR_CHECKOUT || '' }}", job)
+        guard = job.split("      - name: Verify CodeQL checkout scope", 1)[1].split("          PY\n", 1)[0]
+        self.assertIn("github.event_name == 'pull_request' && contains(", guard)
+        script = textwrap.dedent(guard.split("python3 - <<'PY'\n", 1)[1])
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args: str) -> None:
+                subprocess.run(["git", *args], cwd=tmp, check=True, capture_output=True)
+
+            git("init", "-q")
+            paths = ["mydocs/pr/assets/a.png", "mydocs/pr/assets/b/c d.png",
+                     "mydocs/pr/assets/b/code.rs", "mydocs/pr/assets/a.png.js",
+                     "mydocs/pr/assets/b/index.tsv", "src/keep.png", ".github/codeql/rust-pr.yml"]
+            for name in paths:
+                path = Path(tmp) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture")
+            git("add", ".")
+            git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgSign=false", "commit", "-qm", "fixture")
+            git("sparse-checkout", "set", "--no-cone", *textwrap.dedent(patterns).splitlines())
+            self.assertEqual([name for name in paths if not (Path(tmp) / name).exists()], paths[:2])
+            def check() -> subprocess.CompletedProcess:
+                return subprocess.run([sys.executable, "-c", script], cwd=tmp, capture_output=True, text=True)
+
+            result = check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("2 evidence PNGs skipped", result.stdout)
+            git("sparse-checkout", "set", "--no-cone", "/*", "!/mydocs/pr/assets/**")
+            self.assertNotEqual(check().returncode, 0)
 
     def test_rust_lane_uses_explicit_none_build_mode_without_manual_prebuild(self) -> None:
         analyze = job_body(self.workflow, "analyze")

@@ -846,6 +846,10 @@ jobs:
     # preflight가 cancel·runner 장애로 job output을 발행하지 못해도 빈 선택이
     # 네 no-op success로 열리지 않도록 consumer에서 다시 네 언어 full로 닫는다.
     env:
+      # PR 검토 이미지 외에는 모두 가져온다. 다른 이벤트는 기존 전체 checkout을 유지한다.
+      PR_CHECKOUT: |
+        /*
+        !/mydocs/pr/assets/**/*.png
       SELECTED_LANGUAGES: ${{ needs.preflight.outputs.codeql_languages || 'javascript-typescript,python,rust,actions' }}
     permissions:
       security-events: write
@@ -866,6 +870,22 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: ${{ github.event_name == 'pull_request' && env.PR_CHECKOUT || '' }}
+
+      - name: Verify CodeQL checkout scope
+        if: ${{ github.event_name == 'pull_request' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
+        run: |
+          python3 - <<'PY'
+          import subprocess
+
+          entries = subprocess.check_output(["git", "ls-files", "-t", "-z"]).split(b"\0")
+          skipped = [entry[2:] for entry in entries if entry.startswith(b"S ")]
+          if any(not (path.startswith(b"mydocs/pr/assets/") and path.endswith(b".png")) for path in skipped):
+              raise SystemExit("CodeQL checkout omitted a file outside PR evidence PNGs")
+          print(f"CodeQL checkout: {len(skipped)} evidence PNGs skipped")
+          PY
 
       # [#3290] 호스티드 16GB VM 은 CodeQL 자동 감지 값이 적정하다. self-hosted 로
       # 되돌릴 경우 ram/threads 캡 필수 — #3289 사고(무캡 JVM 40~55GB×2 로 호스트
