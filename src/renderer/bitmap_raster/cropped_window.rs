@@ -18,7 +18,6 @@ pub(super) struct CacheKey {
     pub(super) print: bool,
     pub(super) device_rect: [u64; 4],
     pub(super) source_window: Option<[u64; 4]>,
-    pub(super) linear_reduction: bool,
 }
 
 #[derive(Default)]
@@ -35,18 +34,13 @@ pub(super) fn prepare(
     bytes: &[u8],
     width: u32,
     height: u32,
-    device_rect: [f64; 4],
     source_window: [f64; 4],
-    linear_reduction: bool,
 ) -> Option<Arc<Vec<u8>>> {
     let [sx, sy, sw, sh] = source_window;
     if width == 0
         || height == 0
         || u64::from(width) * u64::from(height) > MAX_PIXELS
-        || !source_window
-            .into_iter()
-            .chain(device_rect)
-            .all(f64::is_finite)
+        || !source_window.into_iter().all(f64::is_finite)
         || sx < 0.0
         || sy < 0.0
         || sw <= 0.0
@@ -59,9 +53,12 @@ pub(super) fn prepare(
         .ok()?
         .into_dimensions()
         .ok()?;
+    // 원본 끝까지 닿는 창은 f32 사각형과 배율 환산의 반올림만큼 끝을 넘을 수 있다.
+    let beyond =
+        |end: f64, limit: u32| end > f64::from(limit) * (1.0 + 2.0 * f64::from(f32::EPSILON));
     if u64::from(dimensions.0) * u64::from(dimensions.1) > MAX_PIXELS
-        || sx + sw > f64::from(dimensions.0)
-        || sy + sh > f64::from(dimensions.1)
+        || beyond(sx + sw, dimensions.0)
+        || beyond(sy + sh, dimensions.1)
     {
         return None;
     }
@@ -73,9 +70,9 @@ pub(super) fn prepare(
         width,
         height,
         print: true,
-        device_rect: device_rect.map(f64::to_bits),
+        // 불투명 창의 표본은 원본 구간과 칸 수만으로 정해진다.
+        device_rect: [0; 4],
         source_window: Some(source_window.map(f64::to_bits)),
-        linear_reduction,
     };
     let cached = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
     let png = match cached {
@@ -92,11 +89,7 @@ pub(super) fn prepare(
                 return None;
             }
             let rgb = source.to_rgb8();
-            let result = if linear_reduction {
-                linear_window_downsample(&rgb, width, height, device_rect, source_window)?
-            } else {
-                opaque_window_downsample(&rgb, width, height, source_window)
-            };
+            let result = opaque_window_downsample(&rgb, width, height, source_window);
             let mut output = Cursor::new(Vec::new());
             image::DynamicImage::ImageRgb8(result)
                 .write_to(&mut output, image::ImageFormat::Png)
@@ -120,56 +113,79 @@ pub(super) fn prepare(
     Some(png)
 }
 
-/// 축소율로 넓힌 선형 커널을 실제 장치 픽셀 중심에서 평가한다.
-fn linear_window_downsample(
-    source: &image::RgbImage,
-    width: u32,
-    height: u32,
-    device: [f64; 4],
-    window: [f64; 4],
-) -> Option<image::RgbImage> {
-    let weights = |origin: f64, extent: f64, start: f64, size: f64, count: u32| {
-        let radius = size / extent;
-        let first = start.floor() as u32;
-        let end = (start + size).ceil() as u32;
-        (0..count)
-            .map(|i| {
-                let center = start + (f64::from(i) + 0.5 - origin) * radius - 0.5;
-                let lo = ((center - radius).ceil() as u32).max(first);
-                let hi = ((center + radius).floor() as u32 + 1).min(end);
-                let mut span: Vec<_> = (lo..hi)
-                    .map(|px| (px, 1.0 - (f64::from(px) - center).abs() / radius))
-                    .collect();
-                let sum = span.iter().map(|(_, weight)| weight).sum::<f64>();
-                if sum <= 0.0 {
-                    return None;
-                }
-                for (_, weight) in &mut span {
-                    *weight /= sum;
-                }
-                Some(span)
-            })
-            .collect::<Option<Vec<_>>>()
-    };
-    let [dx, dy, dw, dh] = device;
-    let [sx, sy, sw, sh] = window;
-    let xs = weights(dx, dw, sx, sw, width)?;
-    let ys = weights(dy, dh, sy, sh, height)?;
-    Some(image::RgbImage::from_fn(width, height, |x, y| {
-        let mut sum = [0.0; 3];
-        for &(iy, wy) in &ys[y as usize] {
-            for &(ix, wx) in &xs[x as usize] {
-                let pixel = source.get_pixel(ix, iy);
-                for channel in 0..3 {
-                    sum[channel] += f64::from(pixel[channel]) * wx * wy;
-                }
-            }
-        }
-        image::Rgb(sum.map(|value| value.round() as u8))
-    }))
+/// 한컴 2020 Print는 자른 24비트 BMP를 창 크기로 다시 만들지 않는다. 가로는 전체 열을,
+/// 세로는 창의 앞뒤 세 행까지를 원본 표본 그대로 싣고 출력에서 창만 보인다.
+/// 따라서 축소 격자는 창이 아니라 실린 그림 전체가 정한다.
+pub(super) struct TransferredSpan {
+    /// 실린 원본 표본의 시작과 끝.
+    pub(super) samples: [f64; 2],
+    /// 그 표본이 놓이는 장치 구간.
+    pub(super) device: [f64; 2],
 }
 
-/// 원본 창의 소수 경계를 두 축에 그대로 투영한다. 창 밖 픽셀은 평균에 넣지 않는다.
+impl TransferredSpan {
+    const MARGIN_ROWS: f64 = 3.0;
+
+    /// 창 바깥 열의 폭은 600 DPI 장치 단위로 반올림한다. 종이 왼쪽 밖의 열은 싣지 않는다.
+    pub(super) fn columns(
+        [start, extent]: [f64; 2],
+        [source, length]: [f64; 2],
+        size: f64,
+        unit: f64,
+        paper: f64,
+    ) -> Self {
+        let scale = extent / length;
+        let snap = |margin: f64| (margin.max(0.0) * scale / unit).round() * unit;
+        let first = start - snap(source);
+        let last = start + extent + snap(size - source - length);
+        if first >= paper {
+            return Self {
+                samples: [0.0, size],
+                device: [first, last],
+            };
+        }
+        let hidden = ((paper - first) / scale).floor().min(source.floor());
+        Self {
+            samples: [hidden, size],
+            device: [paper, last],
+        }
+    }
+
+    /// 창 바깥 행의 높이는 위에서 내리고 아래에서 올린다.
+    pub(super) fn rows(
+        [start, extent]: [f64; 2],
+        [source, length]: [f64; 2],
+        size: f64,
+        unit: f64,
+    ) -> Self {
+        let scale = extent / length;
+        let (first, last) = (source.round(), (source + length).round());
+        let top = (first - Self::MARGIN_ROWS).max(0.0);
+        let bottom = (last + Self::MARGIN_ROWS).min(size);
+        let above = ((first - top) * scale / unit).floor() * unit;
+        let below = ((bottom - last).max(0.0) * scale / unit).ceil() * unit;
+        Self {
+            samples: [top, bottom],
+            device: [start - above, start + extent + below],
+        }
+    }
+
+    /// 실린 그림의 정수 장치 격자에서 `[first, last)` 칸이 덮는 원본 구간.
+    pub(super) fn cells(&self, [first, last]: [f64; 2]) -> [f64; 2] {
+        let grid = [
+            self.device[0].floor().min(first),
+            self.device[1].ceil().max(last),
+        ];
+        let step = (self.samples[1] - self.samples[0]) / (grid[1] - grid[0]);
+        [
+            self.samples[0] + (first - grid[0]) * step,
+            (last - first) * step,
+        ]
+    }
+}
+
+/// 원본 창의 소수 경계를 두 축에 그대로 투영한다. 축소되는 축은 칸이 덮는 구간을
+/// 평균하고 창 밖 픽셀을 넣지 않는다. 확대되는 축은 칸 중심의 앞뒤 두 표본을 잇는다.
 pub(super) fn opaque_window_downsample(
     source: &image::RgbImage,
     width: u32,
@@ -178,8 +194,18 @@ pub(super) fn opaque_window_downsample(
 ) -> image::RgbImage {
     let [sx, sy, sw, sh] = window;
     let spans = |origin: f64, extent: f64, count: u32, limit: u32| -> Vec<Vec<(u32, f64)>> {
+        let step = extent / f64::from(count);
         (0..count)
             .map(|i| {
+                if step < 1.0 {
+                    let center = origin + (f64::from(i) + 0.5) * step - 0.5;
+                    let next = center - center.floor();
+                    let tap = |at: f64| at.clamp(0.0, f64::from(limit) - 1.0) as u32;
+                    return vec![
+                        (tap(center.floor()), (1.0 - next) * step),
+                        (tap(center.floor() + 1.0), next * step),
+                    ];
+                }
                 let first = origin + f64::from(i) * extent / f64::from(count);
                 let end = origin + f64::from(i + 1) * extent / f64::from(count);
                 (first.floor().clamp(0.0, f64::from(limit)) as u32
@@ -195,8 +221,9 @@ pub(super) fn opaque_window_downsample(
     };
     let xs = spans(sx, sw, width, source.width());
     let ys = spans(sy, sh, height, source.height());
-    let first_y = sy.floor() as u32;
-    let last_y = (sy + sh).ceil() as u32;
+    let used_rows = || ys.iter().flatten().map(|&(row, _)| row);
+    let first_y = used_rows().min().unwrap_or(0);
+    let last_y = used_rows().max().map_or(0, |row| row + 1);
     let mut horizontal = image::RgbImage::new(width, last_y - first_y);
     for y in first_y..last_y {
         for (x, span) in xs.iter().enumerate() {

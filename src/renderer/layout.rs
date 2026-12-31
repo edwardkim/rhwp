@@ -3447,6 +3447,90 @@ fn stored_empty_anchor_stack_advance_hu(
     Some((delta - host_spacing_after).max(0))
 }
 
+/// 쪽 나눔과 같은 문서 계약으로 문단 높이를 재는 측정기.
+fn stored_flow_measurer(
+    dpi: f64,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> crate::renderer::height_measurer::HeightMeasurer {
+    crate::renderer::height_measurer::HeightMeasurer::new(dpi)
+        .with_hwp3_variant(profile.hwp3_layout())
+        .with_stored_geometry_policy(profile.stored_geometry_policy())
+        .with_native_hwp5(profile.hwp5_stored_pagination_layout())
+        .with_hwpx_stored_layout(profile.hwpx_stored_layout())
+}
+
+/// 한 줄짜리 문단 뒤의 저장 문단 시작이 `줄높이 + 줄간격` 전진을 입증하는가.
+///
+/// [#8149] 사다리 경계는 `줄 + 줄간격 + 이 문단 아래 간격 + 다음 문단 위 간격` 이다.
+/// 문단 간격이 있어도 줄간격 전진은 같다(한글문서파일형식 21쪽 pi=140:
+/// 18340 + 15255 + 628 + 700 + 500 = 35423).
+///
+/// 사이에 저장 줄이 없는 글 문단이 있으면 그 문단이 실제로 차지하는 높이를 더해 그 뒤의
+/// 저장 문단과 대조한다(산림자원 보고서 28쪽: 31952 + 8306 + 640 + (200 + 1200 + 480) = 42778
+/// 에서 괄호 안이 저장 줄 없는 번호 문단이다).
+fn stored_ladder_advances_whole_line(
+    paragraphs: &[Paragraph],
+    composed: &[ComposedParagraph],
+    styles: &ResolvedStyleSet,
+    para_index: usize,
+    column_width: f64,
+    measurer: &crate::renderer::height_measurer::HeightMeasurer,
+    dpi: f64,
+) -> bool {
+    let Some([seg]) = paragraphs
+        .get(para_index)
+        .map(|para| para.line_segs.as_slice())
+    else {
+        return false;
+    };
+    let spacing_hu = |index: usize, after: bool| -> i64 {
+        paragraphs
+            .get(index)
+            .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+            .map_or(0, |style| {
+                let px = if after {
+                    style.spacing_after
+                } else {
+                    style.spacing_before
+                };
+                i64::from(px_to_hwpunit(px.max(0.0), dpi))
+            })
+    };
+    let Some((stored_index, stored)) = paragraphs
+        .iter()
+        .enumerate()
+        .skip(para_index + 1)
+        .find_map(|(index, para)| para.line_segs.first().map(|first| (index, first)))
+    else {
+        return false;
+    };
+    let gap = i64::from(stored.vertical_pos) - i64::from(seg.vertical_pos);
+    let line_advance = i64::from(seg.line_height) + i64::from(seg.line_spacing);
+    if stored_index == para_index + 1 && gap == line_advance {
+        return true;
+    }
+    let mut spaced = line_advance + spacing_hu(para_index, true) + spacing_hu(stored_index, false);
+    for index in para_index + 1..stored_index {
+        let next = &paragraphs[index];
+        if spaced > gap || !next.controls.is_empty() || !para_has_visible_text(next) {
+            return false;
+        }
+        let measured = measurer.measure_paragraph(
+            next,
+            composed.get(index),
+            styles,
+            index,
+            false,
+            Some(column_width),
+        );
+        let lines = measured.line_heights.iter().chain(&measured.line_spacings);
+        spaced += spacing_hu(index, false)
+            + i64::from(px_to_hwpunit(lines.sum::<f64>(), dpi))
+            + spacing_hu(index, true);
+    }
+    (gap - spaced).abs() <= 2
+}
+
 /// 글자가 없고 보이는 개체가 전부 비-TAC 부동 개체인 앵커 문단인가.
 fn para_is_floating_anchor_without_text(para: &Paragraph) -> bool {
     if para_has_visible_text(para) {
@@ -15056,46 +15140,15 @@ impl LayoutEngine {
                                             if stored_shape_line
                                                 && seg.line_height > 0
                                                 && seg.line_spacing > 0
-                                                && paragraphs
-                                                    .get(*para_index + 1)
-                                                    .and_then(|next| next.line_segs.first())
-                                                    .is_some_and(|next| {
-                                                        // [#8149] 사다리 경계는 `줄 + 줄간격 + 이
-                                                        // 문단 아래 간격 + 다음 문단 위 간격` 이다.
-                                                        // 문단 간격이 있어도 줄간격 전진은 같다
-                                                        // (한글문서파일형식 21쪽 pi=140: 18340 + 15255
-                                                        // + 628 + 700 + 500 = 35423).
-                                                        let line_advance =
-                                                            i64::from(seg.line_height)
-                                                                + i64::from(seg.line_spacing);
-                                                        let gap = i64::from(next.vertical_pos)
-                                                            - i64::from(seg.vertical_pos);
-                                                        let next_before = paragraphs
-                                                            .get(*para_index + 1)
-                                                            .and_then(|next_para| {
-                                                                styles.para_styles.get(
-                                                                    next_para.para_shape_id
-                                                                        as usize,
-                                                                )
-                                                            })
-                                                            .map_or(0, |style| {
-                                                                i64::from(px_to_hwpunit(
-                                                                    style.spacing_before.max(0.0),
-                                                                    self.dpi,
-                                                                ))
-                                                            });
-                                                        let own_after = i64::from(px_to_hwpunit(
-                                                            sa.max(0.0),
-                                                            self.dpi,
-                                                        ));
-                                                        gap == line_advance
-                                                            || (gap
-                                                                - (line_advance
-                                                                    + own_after
-                                                                    + next_before))
-                                                                .abs()
-                                                                <= 2
-                                                    }) =>
+                                                && stored_ladder_advances_whole_line(
+                                                    paragraphs,
+                                                    composed,
+                                                    styles,
+                                                    *para_index,
+                                                    col_area.width,
+                                                    &stored_flow_measurer(self.dpi, profile),
+                                                    self.dpi,
+                                                ) =>
                                         {
                                             hwpunit_to_px(seg.line_spacing, self.dpi)
                                         }

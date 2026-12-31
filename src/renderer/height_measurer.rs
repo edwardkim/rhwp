@@ -3046,7 +3046,7 @@ impl HeightMeasurer {
     }
 
     /// 단일 문단의 높이를 측정한다.
-    fn measure_paragraph(
+    pub(crate) fn measure_paragraph(
         &self,
         para: &Paragraph,
         composed: Option<&ComposedParagraph>,

@@ -944,7 +944,7 @@ impl PagePaintContext {
         self,
         node: &RenderNode,
         image: &ImageNode,
-        _device_pixel: Option<f64>,
+        hangul2024_device_pixel: Option<f64>,
     ) -> BoundingBox {
         let raster = image.data.as_deref().is_some_and(|bytes| {
             matches!(
@@ -959,7 +959,16 @@ impl PagePaintContext {
             )
         });
         if raster {
-            self.raster_image_frame(node, image)
+            // 한컴 2020 Print는 자른 24비트 BMP의 원본을 창보다 넓게 싣고 창만 보인다.
+            // 이때 보이는 창의 원점은 자르지 않은 그림과 같은 순서로 정수화한다.
+            // 본문의 그림은 단의 원점과 상대 위치를 따로 반올림하고,
+            // 칸과 글상자의 그림은 다음 장치 단위로 올린다.
+            let shows_part_of_transfer = hangul2024_device_pixel.is_none()
+                && image
+                    .data
+                    .as_deref()
+                    .is_some_and(crate::renderer::image_resolver::png_sampling::plain_rgb_bitmap);
+            self.raster_frame(node, image, !shows_part_of_transfer)
         } else {
             node.bbox
         }
@@ -968,6 +977,16 @@ impl PagePaintContext {
     /// 원본 PNG 또는 실제 준비가 끝난 메타파일 PNG의 같은 물리 Print 프레임이다.
     /// 준비 전 WMF·중간 표면·이미 장치 격자에 합성된 표면의 판정은 호출자가 소유한다.
     pub(crate) fn raster_image_frame(self, node: &RenderNode, image: &ImageNode) -> BoundingBox {
+        self.raster_frame(node, image, true)
+    }
+
+    /// `crop_starts_at_window`가 참이면 앞쪽을 자른 축은 창의 앞 장치 경계에서 시작한다.
+    fn raster_frame(
+        self,
+        node: &RenderNode,
+        image: &ImageNode,
+        crop_starts_at_window: bool,
+    ) -> BoundingBox {
         let bbox = node.bbox;
         let is_master = node.layer.as_ref().is_some_and(|layer| layer.master_page);
         if !self.print {
@@ -1018,9 +1037,13 @@ impl PagePaintContext {
         // clipping 경계다. 독립 Print의 crop 이미지/clip 연산자는 이 축의
         // 앞 장치 경계를 공유한다. 전체 원본과 뒤쪽만 자른 축은 기존
         // 첫 픽셀 원점을 유지하며, crop 단위나 내용으로 대상을 추정하지 않는다.
-        let (left, top) = image.crop.map_or((0, 0), |(left, top, _, _)| (left, top));
+        let (left, top) = image
+            .crop
+            .filter(|_| crop_starts_at_window)
+            .map_or((0, 0), |(left, top, _, _)| (left, top));
+        let cropped_transfer = !crop_starts_at_window && image.crop.is_some();
         let column = self.image_column_origin.filter(|(x, y)| {
-            self.print_paper.is_some()
+            (self.print_paper.is_some() || cropped_transfer)
                 && !self.image_column_blocked
                 && self.axis_aligned_graphics
                 && x.is_finite()

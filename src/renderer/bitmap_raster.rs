@@ -12,7 +12,7 @@ use crate::paint::RenderProfile;
 use super::render_tree::BoundingBox;
 
 mod cropped_window;
-use cropped_window::{CacheKey, CACHE, CACHE_BYTES, CACHE_ENTRIES, MAX_PIXELS};
+use cropped_window::{CacheKey, TransferredSpan, CACHE, CACHE_BYTES, CACHE_ENTRIES, MAX_PIXELS};
 
 pub(crate) struct PreparedBitmap {
     pub bytes: Arc<Vec<u8>>,
@@ -159,7 +159,6 @@ pub(crate) fn prepare_bitmap(
         print,
         device_rect: device_rect.map(f64::to_bits),
         source_window: None,
-        linear_reduction: false,
     };
     let png = CACHE.with(|cache| cache.borrow().entries.get(&key).cloned());
     let png = match png {
@@ -360,9 +359,8 @@ fn transparent_area_downsample(
 struct CroppedTarget {
     /// 정수 장치 화소의 왼쪽·위·너비·높이.
     pixels: [f64; 4],
-    /// 정수 격자 안에서 그림이 놓이는 창.
-    window: [f64; 4],
-    linear_reduction: bool,
+    /// 그 화소들이 덮는 원본 창.
+    source: [f64; 4],
 }
 
 fn cropped_target(
@@ -403,42 +401,52 @@ fn cropped_target(
         a * bbox.width,
         d * bbox.height,
     ];
-    let [x, y, w, h] = paper_grid.map_or(rectangle, |grid| grid.project(rectangle));
-    // 자른 24비트 BMP의 작은 축소에서는 선형 재구성 필터의 발자국도
-    // 축소율에 맞게 넓혀 가는 선을 장치 격자에 보존한다.
-    let modest_bitmap_reduction =
-        super::image_resolver::png_sampling::plain_rgb_bitmap_crop_sampling(bytes)
-            && sw > w
-            && sh > h
-            && sw <= w * 2.0
-            && sh <= h * 2.0;
-    let (left, top, right, bottom) = if modest_bitmap_reduction {
-        (x.round(), y.round(), (x + w).round(), (y + h).round())
-    } else {
-        (
-            x.floor(),
-            y.floor(),
-            (x + w).floor() + 1.0,
-            (y + h).floor() + 1.0,
-        )
+    let transferred = super::image_resolver::png_sampling::plain_rgb_bitmap_crop_sampling(bytes);
+    // 창 밖까지 실린 그림은 글·선과 같은 장치 좌표에 놓인다. 정수 종이로 늘리지 않는다.
+    let [x, y, w, h] = paper_grid
+        .filter(|_| !transferred)
+        .map_or(rectangle, |grid| grid.project(rectangle));
+    let (left, top) = (x.floor(), y.floor());
+    let end = |edge: f64| {
+        if transferred {
+            edge.ceil()
+        } else {
+            edge.floor() + 1.0
+        }
     };
+    let (right, bottom) = (end(x + w), end(y + h));
     let width = right - left;
     let height = bottom - top;
-    // 나머지 작은 축소와 확대는 기존 backend 경로가 소유한다.
     if ![left, top, width, height].into_iter().all(f64::is_finite)
         || width < 1.0
         || height < 1.0
         || width * height > MAX_PIXELS as f64
-        || width >= sw
-        || height >= sh
-        || (!modest_bitmap_reduction && sw <= w * 2.0 && sh <= h * 2.0)
     {
         return None;
     }
+    let window = if transferred {
+        let (columns, rows) = super::image_resolver::render_image_dimensions(bytes)?;
+        // 배치 좌표는 96 DPI이고 한컴의 인쇄 장치는 600 DPI다.
+        let unit = super::DEFAULT_DPI / 600.0;
+        let across = TransferredSpan::columns([x, w], [sx, sw], columns, unit * w / bbox.width, e);
+        let down = TransferredSpan::rows([y, h], [sy, sh], rows, unit * h / bbox.height);
+        let [x, w] = across.cells([left, right]);
+        let [y, h] = down.cells([top, bottom]);
+        // 두 축이 모두 확대되는 그림은 기존 backend 경로가 소유한다.
+        if w <= width && h <= height {
+            return None;
+        }
+        [x, y, w, h]
+    } else {
+        // 나머지 작은 축소와 확대는 기존 backend 경로가 소유한다.
+        if width >= sw || height >= sh || (sw <= w * 2.0 && sh <= h * 2.0) {
+            return None;
+        }
+        source_window
+    };
     Some(CroppedTarget {
         pixels: [left, top, width, height],
-        window: [x - left, y - top, w, h],
-        linear_reduction: modest_bitmap_reduction,
+        source: window,
     })
 }
 
@@ -473,7 +481,7 @@ pub(crate) fn print_reduces(
 }
 
 /// 잘린 원본 창도 최종 Print 장치 격자에서 한 번만 축소한다.
-/// 큰 축소의 불투명 비트맵과 작은 축소의 24비트 BMP에 적용한다.
+/// 큰 축소의 불투명 비트맵과 모든 축소의 24비트 BMP에 적용한다.
 pub(crate) fn prepare_cropped_bitmap(
     bytes: &[u8],
     bbox: BoundingBox,
@@ -485,14 +493,7 @@ pub(crate) fn prepare_cropped_bitmap(
     let target = cropped_target(bytes, bbox, matrix, profile, paper_grid, source_window)?;
     let [a, _, _, d, e, f] = matrix;
     let [left, top, width, height] = target.pixels;
-    let png = cropped_window::prepare(
-        bytes,
-        width as u32,
-        height as u32,
-        target.window,
-        source_window,
-        target.linear_reduction,
-    )?;
+    let png = cropped_window::prepare(bytes, width as u32, height as u32, target.source)?;
     Some(PreparedBitmap {
         bytes: png,
         bbox: BoundingBox::new((left - e) / a, (top - f) / d, width / a, height / d),
