@@ -327,7 +327,6 @@ pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut Resolv
             .zip(&document.doc_info.char_shapes)
         {
             if shape.use_font_space
-                && !cs.bold
                 && !cs.italic
                 && [0, 1].into_iter().all(|lang| {
                     cs.source_hft_for_lang(lang)
@@ -336,7 +335,10 @@ pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut Resolv
                         && cs.original_glyph_metric_face_for_lang(lang) == Some("한양신명조")
                 })
             {
-                cs.font_space_em = Some(0.36);
+                // 굵은 공백은 한 단계 넓다. 문서 #413 1쪽 제목(16pt, 자간 32%)의 공백
+                // 11.0px과, 자간 0·+32·-10%를 나눈 한컴 2020 Print의 굵은 글자 줄이
+                // 모두 0.39em에 글자 폭 비례 자간을 더한 값이다.
+                cs.font_space_em = Some(if cs.bold { 0.39 } else { 0.36 });
             }
         }
     }

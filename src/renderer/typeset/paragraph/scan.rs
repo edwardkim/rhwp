@@ -35,6 +35,8 @@ pub(in crate::renderer::typeset) struct LineScanPage {
     pub next_page_stored_body_origin: Option<f64>,
     /// 이 쪽의 저장 좌표가 앞 쪽에 놓인 줄까지 세어 문단 안 되감김이 쪽 경계가 아니다.
     pub counts_lines_on_earlier_page: bool,
+    /// 이 쪽이 앞 저장 쪽의 줄로 시작한다. 저장 하단은 그 줄들만큼 실제 흐름보다 위다.
+    pub opens_with_previous_frame_lines: bool,
 }
 
 /// 보정 전 후보와 전체 문단 fit 재확인에 필요한 저장 꼬리 채택 증거.
@@ -131,6 +133,7 @@ pub(in crate::renderer::typeset) fn scan_lines(
             // 조건: (1) 다음 줄의 vpos==0 (페이지 경계 신호)
             //       (2) 현재 줄의 hwp 좌표 vpos+lh 가 body_available 안
             let hwp_authoritative = !is_tac_picture_stack
+                && !page.opens_with_previous_frame_lines
                 && para.line_segs.len() == line_count
                 && para
                     .line_segs

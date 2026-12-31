@@ -2,8 +2,8 @@
 //!
 //! PDFium RasterizeStroke의 최소 장치 폭과 독립 Print의 실제 coverage를 따른다.
 //! 원본 줄/표 좌표·색·선폭 속성은 그대로 두고 현재 raster transform의
-//! 법선 배율로 paint 폭을 계산하고 가는 선의 coverage를 장치 픽셀 중심에
-//! 모은다. 레이아웃 좌표와 SVG/PDF 속성은 수정하지 않는다.
+//! 법선 배율로 paint 폭을 계산한다. 선의 소수 위치는 옮기지 않는다.
+//! 레이아웃 좌표와 SVG/PDF 속성은 수정하지 않는다.
 
 use crate::paint::RenderProfile;
 
@@ -63,38 +63,9 @@ pub(crate) fn raster_line_geometry(
     if !raster_width.is_finite() || raster_width <= 0.0 {
         return original;
     }
-    let (px, py) = (a * line.x1 + c * line.y1 + e, b * line.x1 + d * line.y1 + f);
-    let (ex, ey) = (a * dx + c * dy, b * dx + d * dy);
-    if ![px, py, ex, ey].into_iter().all(f64::is_finite) {
-        return original;
-    }
-    if style.preserve_fractional_position {
-        return (line.x1, line.y1, line.x2, line.y2, raster_width);
-    }
-    let (shift_x, shift_y) = if ex != 0.0 && ey == 0.0 {
-        (0.0, py.floor() + 0.5 - py)
-    } else if ex == 0.0 && ey != 0.0 {
-        (px.floor() + 0.5 - px, 0.0)
-    } else {
-        return original;
-    };
-    let local_x = (d * shift_x - c * shift_y) / determinant;
-    let local_y = (-b * shift_x + a * shift_y) / determinant;
-    let adjusted = (
-        line.x1 + local_x,
-        line.y1 + local_y,
-        line.x2 + local_x,
-        line.y2 + local_y,
-        raster_width,
-    );
-    if [adjusted.0, adjusted.1, adjusted.2, adjusted.3]
-        .into_iter()
-        .all(f64::is_finite)
-    {
-        adjusted
-    } else {
-        original
-    }
+    // 기준 raster(PDFium)는 가는 괘선을 소수 위치 그대로 두 화소에 나눠 칠한다. 중심이 든
+    // 화소로 옮기면 엷은 괘선의 농도와 자리가 달라진다(문서 이슈 #413).
+    (line.x1, line.y1, line.x2, line.y2, raster_width)
 }
 
 /// 출력 변환 `[a, b, c, d]`의 역행렬에서 최소 단위 벡터 길이를 구한다.

@@ -77,8 +77,13 @@ fn print_jpeg_plan<'a>(
                 && !image.transform.has_transform() => {}
         _ => return None,
     }
-    let header = crate::renderer::image_header::canvaskit_encoded_image_header(data)
-        .filter(|header| header.is_within_decode_limits())?;
+    let header =
+        crate::renderer::image_header::canvaskit_encoded_image_header(data).filter(|header| {
+            header.is_within_decode_limits()
+                || (jpeg_bands
+                    && mime == "image/jpeg"
+                    && super::print_tone::is_within_jpeg_source_limits(header.width, header.height))
+        })?;
     let (width, height) = (header.width, header.height);
     let dib32 = mime == "image/bmp" && is_rgb_bmp(data, 32);
     let dib24 = mime == "image/bmp" && is_rgb_bmp(data, 24);
@@ -370,6 +375,9 @@ pub(crate) fn print_jpeg_bands(
             .then(|| print_jpeg_plan(image, bbox, dpi, None, true, false))
             .flatten()
     })?;
+    // 반 표본 이내로 끝난 자르기는 원본 전체를 보낸다. JPEG는 이때도 같은 행 수로 나눈다.
+    let source_window = source_window
+        .filter(|window| format != image::ImageFormat::Jpeg || *window != [0, 0, width, height]);
     let (first_column, first_source_row, end_source_row, draw, frame) =
         if let Some([left, _, right, _]) = source_window {
             if format != image::ImageFormat::Bmp || (left == 0 && right == width) {

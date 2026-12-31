@@ -117,10 +117,10 @@ fn marked(image: &ImageNode, frame: frame::Frame, bytes: &[u8]) -> Option<String
     let [_, _, left, top, dw, dh, _, _] = frame
         .nested_raster([0.0, 0.0, width, height], (width, height))?
         .values();
-    // DIB 원점은 논리 픽셀의 중심에서 반 픽셀 앞이다. 상대 위치를 장치
+    // 패널 좌표에는 EMF+의 반 픽셀 보정이 이미 들어 있다. 상대 위치를 장치
     // 정수로 바꾼 뒤 물리 원점을 더하고 마지막 타일도 통째로 보낸다.
-    let left = left + ((panel[0] - 0.5) * dw / width).trunc();
-    let top = top + ((panel[1] - 0.5) * dh / height).trunc();
+    let left = left + (panel[0] * dw / width).trunc();
+    let top = top + (panel[1] * dh / height).trunc();
     let cols = (panel[2] * dw / width / STEP).ceil() as u32;
     let rows = (panel[3] * dh / height / STEP).ceil() as u32;
     if cols == 0 || rows == 0 || cols.checked_mul(rows)? > MAX_TILES {
@@ -199,8 +199,7 @@ fn mask_row(emf: &[u8], gray: u8, panel: [f64; 4]) -> Option<u8> {
     };
     // GDI의 마스크 좌표계는 1/16 논리 픽셀이다. 무관한 무늬 브러시나
     // 다른 위치의 반투명 채움은 이 경로로 옮기지 않는다.
-    let [x, y, w, h] = panel;
-    let expected = [x - 0.5, y - 0.5, w, h].map(|v| ((v * 16.0).round() as i32).to_le_bytes());
+    let expected = panel.map(|v| ((v * 16.0).round() as i32).to_le_bytes());
     (first == last && *mask == expected.as_flattened()).then_some(row?)
 }
 

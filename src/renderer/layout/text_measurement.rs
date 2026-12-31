@@ -2832,9 +2832,12 @@ fn measure_scalar_advance<'a>(
         let stored_corner_quote = (source_hft
             && !style.hangul2024_layout
             && !style.natural_program_metrics
-            && matches!(chars[i], '\u{231c}' | '\u{231f}')
-            && original_glyph_face
-                .is_some_and(|face| matches!(face.as_str(), "한양중고딕" | "한양신명조")))
+            // 문서 #1214 8쪽: 12.6pt·장평 85%의 글머리 ∘도 한글과 같은 14.23px 칸이다(Type3).
+            && (matches!(chars[i], '\u{231c}' | '\u{231f}')
+                && original_glyph_face
+                    .is_some_and(|face| matches!(face.as_str(), "한양중고딕" | "한양신명조"))
+                || chars[i] == '\u{2218}'
+                    && original_glyph_face.is_some_and(|face| face == "한양중고딕")))
         .then_some(1.0);
         // #10522 133쪽 한컴바탕으로 공급된 한컴 인용부호 두 칸은 11.04pt의
         // 원점 간격과 같은 전각이다. 원본 줄 보존 시에도 반각 추정으로 축소하지 않는다.

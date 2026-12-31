@@ -261,3 +261,5 @@ docs835/mid-sized-enterprise-traits.hwp	2
 docs644/flood-control-plan-chapter3.hwp	14
 # 문서 #635: 12쪽 단체 이름 칸은 원본 줄 간격(13.3px)이 글자 높이(16px)보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹친다(100.00%).
 docs635/functional-ingredient-policy-plan.hwp	3
+# 문서 #4: 58쪽 결재 칸은 원본 줄 간격이 글자 높이보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹치고, 수정 전후가 같다(Native·fresh WASM 100.00%).
+issue11262/corruption-report-guideline.hwp	2

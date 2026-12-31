@@ -195,6 +195,32 @@ impl TypesetState {
             });
             return;
         }
+        // 이 쪽이 앞 저장 쪽의 줄로 시작하면 빈 줄도 그 줄들만큼 내려간다. 넘친 빈 줄은 없어지지
+        // 않고 다음 쪽 맨 위를 차지한다(문서 #4 28쪽: 15pt 빈 줄 두 개만큼 내려서 시작한다).
+        let run_height = crate::renderer::hwpunit_to_px(
+            last.vertical_pos
+                .saturating_add(last.line_height)
+                .saturating_sub(paragraphs[first].line_segs[0].vertical_pos),
+            dpi,
+        );
+        if (self.data.profile.hwp5_stored_pagination_layout()
+            || self.data.profile.hwpx_stored_layout())
+            && source_bottom.is_some_and(|bottom| bottom <= self.base_available_height())
+            && self.data.current_height + run_height > self.available_height()
+            && crate::renderer::typeset::paragraph::stored_lines::page_opens_with_previous_frame_lines(
+                self,
+                paragraphs,
+                reset - 1,
+                1,
+            )
+        {
+            self.data.saved_empty_run = Some(SavedEmptyRun {
+                first,
+                reset,
+                page: self.data.pages.len(),
+            });
+            return;
+        }
         // 저장 빈 줄의 점유와 그 뒤의 reset은 별개다. 같은 저장 프레임에
         // 있는 빈 꼬리가 실제 각주 상자 위에 모두 들어가면, 추정용 안전
         // 여백 때문에 빈 줄만 다음 쪽으로 보내지 않는다. 각주의 원래

@@ -588,6 +588,13 @@ pub struct TextBox {
     pub paragraphs: Vec<Paragraph>,
 }
 
+impl TextBox {
+    /// 줄바꿈 방식 (list_attr bit 3~4: 0 BREAK, 1 SQUEEZE, 2 KEEP). 셀의 `line_wrap` 과 같다.
+    pub fn line_wrap(&self) -> u8 {
+        ((self.list_attr >> 3) & 0x03) as u8
+    }
+}
+
 /// 그리기 개체 종류
 #[derive(Debug, Clone, serde::Serialize)]
 pub enum ShapeObject {
