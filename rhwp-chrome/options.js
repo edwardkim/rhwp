@@ -27,7 +27,7 @@ export async function initializeOptionsPage({
 
   for (const id of SETTINGS_KEYS) {
     inputs[id].addEventListener('change', async () => {
-      const nextSettings = { ...currentSettings, [id]: inputs[id].checked };
+      const nextSettings = { ...currentSettings, [id]: readInputValue(inputs[id]) };
       setInputsDisabled(inputs, true);
       try {
         currentSettings = await saveSettings(chromeApi, nextSettings);
@@ -59,6 +59,11 @@ function applyI18n(chromeApi, documentRef) {
     labelHoverPreview: 'optionsHoverPreview',
     labelDisableExternalWebFonts: 'optionsDisableExternalWebFonts',
     descDisableExternalWebFonts: 'optionsDisableExternalWebFontsDesc',
+    labelViewerLogLevel: 'optionsViewerLogLevel',
+    descViewerLogLevel: 'optionsViewerLogLevelDesc',
+    optViewerLogLevelWarn: 'optionsViewerLogLevelWarn',
+    optViewerLogLevelInfo: 'optionsViewerLogLevelInfo',
+    optViewerLogLevelDebug: 'optionsViewerLogLevelDebug',
     privacy: 'optionsPrivacy',
   };
   for (const [id, messageKey] of Object.entries(bindings)) {
@@ -68,7 +73,15 @@ function applyI18n(chromeApi, documentRef) {
 }
 
 function renderSettings(inputs, settings) {
-  for (const id of SETTINGS_KEYS) inputs[id].checked = settings[id];
+  for (const id of SETTINGS_KEYS) {
+    if (inputs[id].tagName === 'SELECT') inputs[id].value = settings[id];
+    else inputs[id].checked = settings[id];
+  }
+}
+
+// checkbox는 checked, select(viewerLogLevel 등 enum 키)는 value 를 저장한다(#11268).
+function readInputValue(input) {
+  return input.tagName === 'SELECT' ? input.value : input.checked;
 }
 
 function setInputsDisabled(inputs, disabled) {

@@ -46,23 +46,27 @@ export function logLevelFromDial(value: string | null | undefined): LogLevel | n
   return DIAL_LEVELS[Number(value)];
 }
 
-function resolveInitialLevel(): LogLevel {
+/** 현재 레벨의 출처 — 확장 설정(applyExternalDefaultLevel)의 적용 가능 여부 판정에 쓴다.
+ *  'url'(다이얼·이름)과 'manual'(setLogLevel)은 외부 기본값이 덮지 못한다. */
+type LogLevelSource = 'url' | 'localStorage' | 'external' | 'default' | 'manual';
+
+function resolveInitialLevel(): { level: LogLevel; source: LogLevelSource } {
   // 1) URL 쿼리 — 새로고침 한 번으로 바꾸는 임시 전환.
   //    숫자 다이얼(rhwp-dev)이 이름 지정(rhwp-log)보다 우선한다.
   try {
     if (typeof location !== 'undefined' && location.search) {
       const params = new URLSearchParams(location.search);
       const fromDial = logLevelFromDial(params.get(DIAL_URL_PARAM) ?? params.get('rhwp_dev'));
-      if (fromDial) return fromDial;
+      if (fromDial) return { level: fromDial, source: 'url' };
       const fromUrl = params.get(LEVEL_URL_PARAM);
-      if (isLogLevel(fromUrl)) return fromUrl;
+      if (isLogLevel(fromUrl)) return { level: fromUrl, source: 'url' };
     }
   } catch { /* URL 접근 불가 환경(worker 일부) — 무시 */ }
   // 2) localStorage — 브라우저에 고정하는 전환
   try {
     if (typeof localStorage !== 'undefined') {
       const stored = localStorage.getItem(LEVEL_STORAGE_KEY);
-      if (isLogLevel(stored)) return stored;
+      if (isLogLevel(stored)) return { level: stored, source: 'localStorage' };
     }
   } catch { /* privacy mode 등에서 접근이 throw — 무시 */ }
   // 3) 빌드 모드 기본값. `process.env.NODE_ENV`는 Vite가 빌드 시점에 리터럴로
@@ -73,11 +77,13 @@ function resolveInitialLevel(): LogLevel {
   try { mode = process!.env!.NODE_ENV; } catch { mode = undefined; }
   // dev 서버도 warn — 기본 로딩 콘솔은 조용하게, 진단은 ?rhwp-dev=0~5·
   // ?rhwp-log=이름·rhwpLog.setLevel()로 올린다(2026-12-31 작업지시).
-  if (mode === 'production' || mode === 'development') return 'warn';
-  return 'debug'; // Vite 밖(node 테스트 등)은 이행 전과 같은 전량 출력
+  if (mode === 'production' || mode === 'development') return { level: 'warn', source: 'default' };
+  return { level: 'debug', source: 'default' }; // Vite 밖(node 테스트 등)은 전량 출력
 }
 
-let currentLevel: LogLevel = resolveInitialLevel();
+const initial = resolveInitialLevel();
+let currentLevel: LogLevel = initial.level;
+let currentSource: LogLevelSource = initial.source;
 
 export function getLogLevel(): LogLevel {
   return currentLevel;
@@ -87,9 +93,24 @@ export function getLogLevel(): LogLevel {
 export function setLogLevel(level: LogLevel, persist = false): void {
   if (!isLogLevel(level)) return;
   currentLevel = level;
+  currentSource = 'manual';
   if (persist) {
     try { localStorage.setItem(LEVEL_STORAGE_KEY, level); } catch { /* 무시 */ }
   }
+}
+
+/**
+ * 확장 옵션 설정(#11268) 같은 **외부 기본값** 적용 — 사용자가 이 페이지에서
+ * 명시적으로 고른 출처(URL 다이얼·?rhwp-log, setLogLevel 수동 호출)가 있으면
+ * 덮지 않는다. localStorage 고정·빌드 기본은 덮는다(우선순위:
+ * URL > 외부 설정 > localStorage > 빌드 기본). 적용 여부를 반환한다.
+ */
+export function applyExternalDefaultLevel(level: LogLevel): boolean {
+  if (!isLogLevel(level)) return false;
+  if (currentSource === 'url' || currentSource === 'manual') return false;
+  currentLevel = level;
+  currentSource = 'external';
+  return true;
 }
 
 function enabled(level: Exclude<LogLevel, 'silent'>): boolean {

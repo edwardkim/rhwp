@@ -10,6 +10,7 @@ export const SETTINGS_KEYS = Object.freeze([
   'showBadges',
   'hoverPreview',
   'disableExternalWebFonts',
+  'viewerLogLevel',
 ]);
 
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -17,7 +18,17 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showBadges: true,
   hoverPreview: true,
   disableExternalWebFonts: false,
+  // #11268: 뷰어(viewer.html=Studio 번들) 콘솔 로그 수준 — 기본은 경고만.
+  viewerLogLevel: 'warn',
 });
+
+export const VIEWER_LOG_LEVELS = Object.freeze(['warn', 'info', 'debug']);
+
+// key별 유효값 검증 — boolean 키와 enum 키(viewerLogLevel)를 함께 다룬다(#11268).
+function isValidSettingValue(key, value) {
+  if (key === 'viewerLogLevel') return VIEWER_LOG_LEVELS.includes(value);
+  return typeof value === 'boolean';
+}
 
 /**
  * sync 값을 우선하고, 유효한 boolean sync key 가 없을 때만 local snapshot 을 사용한다.
@@ -68,9 +79,9 @@ async function resolveSettings(chromeApi, options) {
 
   const settings = {};
   for (const key of SETTINGS_KEYS) {
-    if (syncResult.ok && typeof syncResult.items[key] === 'boolean') {
+    if (syncResult.ok && isValidSettingValue(key, syncResult.items[key])) {
       settings[key] = syncResult.items[key];
-    } else if (localSnapshot && typeof localSnapshot.settings[key] === 'boolean') {
+    } else if (localSnapshot && isValidSettingValue(key, localSnapshot.settings[key])) {
       settings[key] = localSnapshot.settings[key];
     } else {
       settings[key] = DEFAULT_SETTINGS[key];
@@ -149,7 +160,7 @@ async function readStorage(area, keys) {
 function normalizeCompleteSettings(candidate) {
   const settings = {};
   for (const key of SETTINGS_KEYS) {
-    settings[key] = typeof candidate?.[key] === 'boolean'
+    settings[key] = isValidSettingValue(key, candidate?.[key])
       ? candidate[key]
       : DEFAULT_SETTINGS[key];
   }

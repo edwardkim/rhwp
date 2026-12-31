@@ -24,3 +24,16 @@
 
 silent 단계 노출, 디버깅 레이어 옵션 토글(URL 전용 유지), content-script/background
 자체 로그의 레벨화, Edge 별도 처리(Chrome 산출물 공용).
+
+## 4. 결과 (2027-01-01)
+
+| 단계 | 결과 |
+| --- | --- |
+| S1 | log.ts 레벨 출처 추적(LogLevelSource) + `applyExternalDefaultLevel()` — url·manual 출처는 불가침, external·localStorage·default만 대체 |
+| S2 | `ExtensionViewerSettings.viewerLogLevel`('warn'·'info'·'debug', 무효값 무시) + main.ts 설정 로드 직후 적용 |
+| S3 | Chrome settings-store per-key 검증(`isValidSettingValue`) + `viewerLogLevel` 키(기본 'warn'), options.html 3단 select, options.js checkbox/select 분기, `_locales` ko·en 5키 |
+| S4 | Firefox options.html/js 동일 사양(수동 i18n·직접 storage), `_locales` ko·en |
+| S5 | tsc 0 · npm test 3,153/3,153 · options 8/8 · settings-store 15/15(enum 백업 복구 포함) · SW 205/205 · 양 확장 빌드+extension-dist 11/11 · CDP e2e 3단계(설정→debug 반영 / URL 다이얼 우선 / 설정이 localStorage 고정보다 우선) PASS · 옵션 페이지 ko·en 실표시 확인("뷰어 디버깅 로그 수준"·"Viewer debug log level"+3단 라벨) |
+
+비고: 정적 모의 표시 검증에서 select 초기값은 기본값으로 보였는데, 모의 storage가
+promise형 get 미구현이어서다(값 반영 계약은 options 유닛이 storage mock으로 검증).
