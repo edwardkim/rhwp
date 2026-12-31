@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d`.
+- TSV SHA-256: `9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6`.
 - 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -352,3 +352,11 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 하락과 누락은 없었다.
 
 [전쪽 비교](../integration_11148_11193_20261230/protected.tsv) · [상승값](../integration_11148_11193_20261230/differences.tsv) · [갱신 영수증](updates/integration-11148-11193-20261230.json)
+
+## 2026-12-31 인쇄 경로의 보호값 상향
+
+검증 코드 `2d5bd6fc4127c7e92c62e4734fad8b2637677b1a`의 Native와 fresh WASM 전쪽을 대조했다.
+5,264행 중 4행을 상향하고 나머지 5,260행은 유지했다.
+하락과 누락은 없었다.
+
+[전쪽 비교](../integration_11194_11220_20261231/protected.tsv) · [상승값](../integration_11194_11220_20261231/differences.tsv) · [갱신 영수증](updates/integration-11194-11220-20261231.json)

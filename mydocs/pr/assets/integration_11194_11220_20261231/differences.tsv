@@ -1,0 +1,5 @@
+document	backend	page	official	local_devel	candidate	delta_official_pp	delta_devel_pp	state	flags	rgb_equal	base_png_sha256	candidate_png_sha256
+agri-vocational	native	518	99.96	99.96	100.00	0.04	0.04	ok	candidate_above_official	-	a0cd842d9a032bbfcef15081ef0b9a69b08163e2162565fad95b2462ad30f1f4	b1f50a0efaddd77e79e971a42bfe9ea9a1c93714e91d0f9ca0f5e64d148f9268
+agri-vocational	native	524	99.96	99.96	99.97	0.01	0.01	ok	candidate_above_official	-	6bd490c6095a61b40bac7b66746ba0e31236bf0eaee92cd2c2cac97400875632	569db3abed0b1cb2d03fd3f793a17c8d39f3e5b63ad986010e7e434ec4f2fac7
+agri-vocational	wasm	518	99.96	99.96	100.00	0.04	0.04	ok	candidate_above_official	-	5c49b329f5c31758bdf045ffa650b034d9aa0baf381a0ee0e9c120521713f450	0e4d491eb92aad64865477e9affb4deabade255f3849b1dd204472e86a2b6254
+agri-vocational	wasm	524	99.96	99.96	99.98	0.02	0.02	ok	candidate_above_official	-	9f010d3fe64ef614919cebd54671599553bd36f4b1dc9804c16289e593c58f0e	2c83d45f178e5bad95c071151097ceea69222d81a4f705d62570d2b5805b066c
