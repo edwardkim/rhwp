@@ -1,5 +1,5 @@
 //! 관계형 — #7791 표 뒤 저장 빈 줄과 다음 제목의 위치 및 순서.
-//! 주석 갱신 2026-11-28T10:42:02+09:00. 직전 파일 커밋 be48607ad9444d8232df4f699c73832d9a34885d 2026-11-28T07:25:36+09:00.
+//! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-31T23:27:55+09:00 (d1f82a7481b18c9c7b201eae4ea5469aa0d43001).
 //! Native Skia·fresh WASM Print를 독립 한컴 PDF에 96 DPI·PDFium·2px raw 실루엣으로 대조했다.
 //! 측정 코드 be48607ad9444d8232df4f699c73832d9a34885d.
 //! aift · 기준 mydocs/pr/assets/issue7445/aift74/aift-hwp-2020.pdf · 전체 74쪽.
@@ -127,6 +127,23 @@ fn hwpx_row_keeps_a_blank_closing_frame_when_its_text_ends_on_the_first_page() {
             assert!(cells.next().is_none());
             assert!((bounds.height - hwpunit_to_px(height, dpi)).abs() <= unit);
             total += bounds.height;
+            // 양쪽 조각은 각 호스트 원점에서 표 바깥 위 여백만큼 떨어진다.
+            let column = nodes
+                .iter()
+                .find(|node| matches!(node.node_type, RenderNodeType::Column(_)))
+                .expect("missing body column");
+            let origin_hu = if side == page {
+                0
+            } else {
+                paragraphs[index].line_segs[0].vertical_pos
+            };
+            let inset = hwpunit_to_px(origin_hu + i32::from(table.outer_margin_top), dpi);
+            let delta = bounds.y - column.bbox.y - inset;
+            assert!(
+                delta.abs() <= unit + 1e-9,
+                "page {}: unexpected cell top by {delta}px",
+                side + 1
+            );
             if side == page {
                 let mut contents = Vec::new();
                 visit(frame, &mut contents);

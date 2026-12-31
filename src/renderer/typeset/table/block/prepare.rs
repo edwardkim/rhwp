@@ -2224,15 +2224,20 @@ impl TypesetEngine {
             if anchor < 0.0 || top < anchor || top + frame.opening_height > actual_first_boundary {
                 return None;
             }
-            // The shared first-fragment conversion opens outer_top once.
-            let pre_margin_top = top - hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+            // HWP5는 첫 조각을 배치할 때 바깥 위 여백을 연다. HWPX의 저장된
+            // 빈 끝 조각은 그 변환을 거치지 않으므로 첫 칸의 원점을 그대로 쓴다.
+            let first_table_top = if frame.closing_is_blank && st.profile.hwpx_stored_layout() {
+                top
+            } else {
+                top - hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+            };
             Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                 flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                 anchor_y: anchor,
                 stored_host_origin: Some(anchor),
                 stored_successor_line_origin: None,
                 table_left: None,
-                table_top: pre_margin_top,
+                table_top: first_table_top,
                 occupied_bottom: top + frame.opening_height,
             })
         });
