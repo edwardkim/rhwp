@@ -668,6 +668,10 @@ export interface ShapeProperties {
   borderOutlineStyle?: number;
   lineType?: number;         // 0=없음, 1=실선, 2=파선, 3=점선, 4=일점쇄선, 5=이점쇄선, ...
   lineEndShape?: number;     // 0=둥근, 1=평면
+  /** SHAPE_COMPONENT inst_id(= SubjectID). Rust object_ops/shape.rs가 방출. */
+  scInstId?: number;
+  /** 개체 instance id. Rust object_ops/common.rs가 방출. */
+  instanceId?: number;
   connectorMidX?: number;
   connectorMidY?: number;
   connectorMidAxis?: 'x' | 'y';

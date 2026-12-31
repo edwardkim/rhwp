@@ -323,11 +323,14 @@ function highlightPenCursor(color: string): string {
 
 /** 클릭 커서 배치 + 키보드 입력을 처리한다 */
 export class InputHandler {
-  private cursor: CursorState;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cursor: CursorState;
   private formActionOnly = false;
-  private caret: CaretRenderer;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public caret: CaretRenderer;
   private fieldMarker: FieldMarkerRenderer;
-  private selectionRenderer: SelectionRenderer;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public selectionRenderer: SelectionRenderer;
   private history: CommandHistory;
   private textarea: HTMLTextAreaElement;
   private active = false;
@@ -488,10 +491,13 @@ export class InputHandler {
   private textboxPlacementOverlay: HTMLDivElement | null = null;
 
   // 연결선 드로잉 모드 상태
-  private connectorDrawingMode = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorDrawingMode = false;
   private connectorType: string = 'connector-straight';
-  private connectorStartRef: { sec: number; ppi: number; ci: number; pointIndex: number; x: number; y: number } | null = null;
-  private connectorOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorStartRef: { sec: number; ppi: number; ci: number; pointIndex: number; x: number; y: number } | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorOverlay: HTMLDivElement | null = null;
 
   // 다각형 그리기 모드 상태
   private polygonDrawingMode = false;
@@ -639,11 +645,16 @@ export class InputHandler {
   private onF11InterceptBound: (e: KeyboardEvent) => void;
 
   constructor(
-    private container: HTMLElement,
-    private wasm: WasmBridge,
-    private eventBus: EventBus,
-    private virtualScroll: VirtualScroll,
-    private viewportManager: ViewportManager,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public container: HTMLElement,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public wasm: WasmBridge,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public eventBus: EventBus,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public virtualScroll: VirtualScroll,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public viewportManager: ViewportManager,
   ) {
     this.cursor = new CursorState(wasm);
     this.caret = new CaretRenderer(container, virtualScroll);
@@ -4829,7 +4840,8 @@ export class InputHandler {
   }
 
   /** 그림 객체 선택 시 외곽선 + 핸들을 렌더링한다 */
-  private renderPictureObjectSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public renderPictureObjectSelection(): void {
     _picture.renderPictureObjectSelection.call(this);
   }
 

@@ -36,3 +36,22 @@
 
 - public 화로 겉보기 API 확대 — studio 내부 모듈이므로 수용하되 @internal 로 표식.
 - input-handler 는 대형 파일이라 동시 진행 PR과 rebase 마찰 — 단계 PR을 작게 유지.
+
+## 5. F1 파일럿 실측 (2027-01-01)
+
+| 항목 | 실측 |
+| --- | --- |
+| 전환 | connector 7함수 `this: any`→`this: InputHandler` + `import type` 1줄(타입 전용이라 순환 무해) |
+| 드러난 private 접근 | TS2341 27곳 / **고유 12멤버** — 코어 인프라 8(wasm·container·eventBus·virtualScroll·viewportManager·cursor·caret·selectionRenderer) + connector 상태 3 + 메서드 1(renderPictureObjectSelection) |
+| 처리 | 전원 `/** @internal sibling 계약(#11259) */` + public (생성자 파라미터 프로퍼티 5·필드 6·메서드 1) |
+| any가 숨긴 타입 결손 | TS2339 4곳 — `ShapeProperties`에 Rust가 실제 방출하는 `scInstId`(object_ops/shape.rs)·`instanceId`(object_ops/common.rs) 선언 부재 → 실재 정합 보강 |
+| 연쇄 인자 타입 오류 | 0건 |
+| 게이트 | tsc 0 · npm test 3,153/3,153 · connector-midpoint e2e 종료 0(두 시나리오 확인) |
+
+### F2 계획 입력
+
+- 비용 패턴: 함수당 전환은 기계적, 비용의 본체는 "드러난 멤버의 공개 판정"이다.
+  코어 인프라 8종은 전 파일 공유라 F2에서 재등장 비용 0 — 파일이 늘수록
+  신규 공개 멤버는 해당 모듈 상태·헬퍼로 수렴할 것.
+- any가 숨긴 타입 결손(이번 ShapeProperties류)이 파일마다 소수 나올 것으로
+  예상 — 각각 Rust 방출처 대조로 실재 정합만 허용(발명 금지).

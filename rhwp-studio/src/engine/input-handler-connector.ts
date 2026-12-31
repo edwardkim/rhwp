@@ -1,5 +1,6 @@
 import { log } from '../core/log.ts';
 import { isBodyControl } from './picture-hit-policy.ts';
+import type { InputHandler } from './input-handler.ts';
 /** 연결선 드로잉 모드 — input-handler에서 호출되는 헬퍼 함수 */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -21,7 +22,7 @@ export interface ConnectionPoint {
 
 /** 페이지 위의 모든 도형에서 마우스에 가장 가까운 연결점을 찾는다. */
 export function findNearestConnectionPoint(
-  this: any,
+  this: InputHandler,
   pageIdx: number,
   pageX: number,
   pageY: number,
@@ -71,7 +72,7 @@ export function findNearestConnectionPoint(
 
 /** 연결점 오버레이: 호버된 개체의 4방향 연결점을 표시 */
 export function showConnectionPointOverlay(
-  this: any,
+  this: InputHandler,
   pageIdx: number,
   pageX: number,
   pageY: number,
@@ -130,7 +131,7 @@ export function showConnectionPointOverlay(
 }
 
 /** 연결점 오버레이 제거 */
-export function removeConnectionPointOverlay(this: any): void {
+export function removeConnectionPointOverlay(this: InputHandler): void {
   if (this.connectorOverlay) {
     this.connectorOverlay.remove();
     this.connectorOverlay = null;
@@ -139,7 +140,7 @@ export function removeConnectionPointOverlay(this: any): void {
 
 /** 연결선 드로잉 미리보기 (시작점에서 현재 마우스까지 선) */
 export function updateConnectorPreview(
-  this: any,
+  this: InputHandler,
   startX: number, startY: number,
   endX: number, endY: number,
   pageIdx: number,
@@ -174,7 +175,7 @@ export function updateConnectorPreview(
   (this as any)._connectorPreviewSvg = svg;
 }
 
-export function removeConnectorPreview(this: any): void {
+export function removeConnectorPreview(this: InputHandler): void {
   if ((this as any)._connectorPreviewSvg) {
     (this as any)._connectorPreviewSvg.remove();
     (this as any)._connectorPreviewSvg = null;
@@ -183,7 +184,7 @@ export function removeConnectorPreview(this: any): void {
 
 /** 연결선 드로잉 완료: 시작/끝 연결점으로 연결선 생성 */
 export function finishConnectorDrawing(
-  this: any,
+  this: InputHandler,
   startPt: ConnectionPoint,
   endPt: ConnectionPoint,
   connectorType: string,
@@ -252,7 +253,7 @@ export function finishConnectorDrawing(
 }
 
 /** 연결선 드로잉 모드 종료 */
-export function exitConnectorDrawingMode(this: any): void {
+export function exitConnectorDrawingMode(this: InputHandler): void {
   this.connectorDrawingMode = false;
   this.connectorStartRef = null;
   removeConnectorPreview.call(this);
