@@ -147,6 +147,40 @@ test('최종 쪽수 필드 확정 이후 이전 그림의 클릭을 적용하지
   assert.throws(() => owner.hitTest(1, 10, 20, frame.revision, frame.layoutRevision), /조판이 변경/);
 });
 
+test('전체 쪽수 확정 전이 후에는 보유 쪽을 재사용하지 않는다 (#11232)', () => {
+  const { owner, rendered } = sample();
+  owner.step(2);
+  const frame = owner.frame(1, true);
+  const retained = {
+    revision: frame.revision, layoutRevision: frame.layoutRevision,
+    pageIndexes: frame.pages.map(page => page.info.pageIndex),
+  };
+  const count = rendered.length;
+  // finish가 complete 전이를 일으켜 layoutRevision이 오른다 — 총 쪽수 필드가
+  // 이미 표시한 쪽에서 확정될 수 있으므로 이전 화면을 재사용하면 안 된다.
+  owner.finish();
+  const after = owner.frame(1, true, retained);
+  assert.equal(after.paintUnchanged, undefined);
+  assert.ok(after.pages.every(page => 'svg' in page || 'bitmap' in page));
+  assert.equal(rendered.length, count + after.pages.length);
+});
+
+test('쪽 이동 요청이 보유 화면 ack를 워커 명령에 싣는다 (#11232)', () => {
+  const requests: ViewportRequest[] = [];
+  const worker = {
+    onmessage: undefined as ((event: { data: ViewportResponse }) => void) | undefined,
+    postMessage(request: ViewportRequest) { requests.push(request); },
+    terminate() {},
+  };
+  const client = new ViewportDocumentClient(undefined, () => worker as unknown as Worker);
+  const retained = { revision: 3, layoutRevision: 5, pageIndexes: [0, 2, 1] };
+  void client.view(2, retained).catch(() => {});
+  void client.view(4).catch(() => {});
+  assert.deepEqual(requests[0].command, { type: 'view', pageIndex: 2, retained });
+  assert.deepEqual(requests[1].command, { type: 'view', pageIndex: 4, retained: undefined });
+  client.close();
+});
+
 test('요청별 응답과 문서 종료를 구분하고 원본 입력 바이트를 유지한다', async () => {
   const requests: ViewportRequest[] = [];
   const worker = {
@@ -203,7 +237,7 @@ test('표시할 쪽의 글꼴만 요청하고 이후 쪽과 겹치는 글꼴을 
   assert.ok(!visited.includes(2));
 });
 
-test('같은 두 쪽을 이미 표시한 경우에만 조합 확정의 다시 그리기를 생략한다', () => {
+test('이미 표시한 쪽은 쪽 단위로 다시 그리기를 생략한다 (#11232)', () => {
   const { owner, rendered } = sample();
   owner.edit({kind: 'composition', phase: 'update', text: '가'});
   owner.step(2);
@@ -213,11 +247,23 @@ test('같은 두 쪽을 이미 표시한 경우에만 조합 확정의 다시 �
   const count = rendered.length;
   assert.equal(owner.frame(1, true, retained).paintUnchanged, true);
   assert.equal(rendered.length, count);
-  assert.equal(owner.frame(1, true, { ...retained, pageIndexes: [1] }).paintUnchanged, undefined);
-  assert.equal(rendered.length, count + 2);
+  // 부분 보유: 들고 있는 1쪽만 생략하고 2쪽만 다시 그린다. 창 전체가 아니므로
+  // paintUnchanged는 세우지 않는다.
+  const partial = owner.frame(1, true, { ...retained, pageIndexes: [1] });
+  assert.equal(partial.paintUnchanged, undefined);
+  assert.equal(rendered.length, count + 1);
+  assert.deepEqual(partial.pages.map(page => 'svg' in page || 'bitmap' in page ? 'paint' : 'reuse'),
+    ['reuse', 'paint']);
+  // 순서·창과 무관하게 같은 revision 쌍이면 보유 쪽은 재사용된다.
+  assert.equal(owner.frame(1, true, { ...retained, pageIndexes: [2, 1, 0] }).paintUnchanged, true);
+  assert.equal(rendered.length, count + 1);
+  // 내용이 바뀌면(revision 증가) 보유 쪽을 재사용하지 않는다.
   owner.edit({kind: 'replace', deleteCount: 0, text: '나'});
   owner.step(2);
-  assert.equal(owner.frame(1, true, retained).paintUnchanged, undefined);
+  const edited = owner.frame(1, true, retained);
+  assert.equal(edited.paintUnchanged, undefined);
+  assert.equal(rendered.length, count + 3);
+  assert.ok(edited.pages.every(page => 'svg' in page || 'bitmap' in page));
 });
 
 

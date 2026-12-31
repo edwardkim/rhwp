@@ -54,7 +54,7 @@ export interface ViewportReplacement {
 
 export type ViewportCommand =
   | { type: 'open'; fileName: string; bytes: Uint8Array; rendering: ViewportRendering; scale: number; supplyFonts: boolean; helperCount?: ViewportHelperCount }
-  | { type: 'view'; pageIndex: number }
+  | { type: 'view'; pageIndex: number; retained?: ViewportPaintAck }
   | { type: 'hit'; pageIndex: number; x: number; y: number; published: boolean; revision: number; layoutRevision: number }
   | { type: 'edit'; pageIndex: number; edits: ViewportEdit[]; includeNext?: boolean; retained?: ViewportPaintAck }
   | { type: 'save'; format: 'hwp' | 'hwpx' }
