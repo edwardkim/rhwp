@@ -1477,6 +1477,13 @@ pub(crate) fn verified_source_projection_text_with_fallback(style: &TextStyle, t
             return false;
         }
         let decision = char_width_decision(&[ch], &[1], 0, style, false);
+        // 표시 체인에 없어도 독립 Print 로 공급자를 확정한 KoPub 한점 리더는 검증된 폭이다.
+        if ch == '\u{2024}'
+            && KoPubFamily::from_primary(primary).is_some()
+            && decision.width_source == "metricGlyphFallback"
+        {
+            return true;
+        }
         if decision.width_source != "declaredGlyphFallbackMetric"
             || decision.character_match != "hit"
         {
