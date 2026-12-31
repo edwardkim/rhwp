@@ -46,9 +46,13 @@ impl LayoutEngine {
                     .cell_units(cell, table, styles)
                     .get(next)
                     .is_some_and(|unit| {
+                        // 표 아래로 밀린 호스트 줄이 마지막 조각을 닫으면 자식의 행 경계가
+                        // 저장 쪽 프레임의 경계다.
                         unit.nested_row.is_some()
                             && unit.hard_break_before
-                            && unit.stored_frame_break_before
+                            && (unit.stored_frame_break_before
+                                || self
+                                    .stored_host_line_closes_own_split_child(cell, unit.para_idx))
                     })
         });
         if !opens_next_frame {

@@ -3092,6 +3092,14 @@ impl<'a> StoredCellFrameProbe<'a> {
         if !self.stored_line_at(current_para) {
             return false;
         }
+        // 자기 자식 표의 마지막 조각 아래로 밀린 호스트 줄의 쪽 경계는 자식의 행 경계다.
+        if source_line == 0
+            && self
+                .engine
+                .stored_host_line_closes_own_split_child(self.cell, current_para)
+        {
+            return false;
+        }
         let profile = self.engine.profile.get();
         // 생성 줄은 원점 해석에 남길 수 있어도 원본 쪽 컷의 증거가 아니다.
         // 보조 인증이 먼저 반환해 이 출처 검사를 우회하지 않게 한다.

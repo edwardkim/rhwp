@@ -1011,6 +1011,16 @@ impl TypesetEngine {
             st.current_items
                 .iter()
                 .any(|item| item.para_index() == para_idx),
+            crate::renderer::layout::split_table_anchor_line_origin_px(
+                para,
+                table,
+                ctrl_idx,
+                styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0.0, |style| style.spacing_before),
+                self.dpi,
+            ),
         );
         // [#9060] 위 캡션은 표 첫 조각과 같은 상자로 그 위에 놓인다. 저장 원점 상자(`p`)
         // 경로처럼 원점 없는 첫 조각 수용 판정도 그 캡션 블록을 뺀 공간에서 첫 유닛을 잰다.

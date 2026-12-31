@@ -787,6 +787,18 @@ impl TypesetEngine {
                 st.current_items
                     .iter()
                     .any(|item| item.para_index() == para_idx),
+                crate::renderer::layout::split_table_anchor_line_origin_px(
+                    para,
+                    table,
+                    ctrl_idx,
+                    input
+                        .source
+                        .styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .map_or(0.0, |style| style.spacing_before),
+                    self.dpi,
+                ),
             )
         } else {
             st.current_height
