@@ -300,6 +300,7 @@ impl LayoutEngine {
         !last.reflowed_line_slot
             && last.para_idx == next.para_idx
             && next.page_frame_reset_before
+            && !self.declared_opening_frame_closes_at_ink(table, cell, last)
             && self.stored_span_cut_preserves_line_slots(table, cell)
             && cell.paragraphs.get(last.para_idx).is_some_and(|para| {
                 !para.stored_text_partition_is_dirty()
@@ -310,6 +311,32 @@ impl LayoutEngine {
                             .is_some_and(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
                     })
             })
+    }
+
+    /// 표 높이는 첫 조각의 상자다. 모든 행에 걸친 칸의 되감김 앞 마지막 글줄 끝에 위아래
+    /// 여백을 더한 값이 그 높이와 같으면 조각은 글줄에서 닫히고 뒤 줄 간격은 담지 않는다
+    /// (문서 #816 110쪽: 47880 + 1400 + 282 = 표 높이 49562).
+    fn declared_opening_frame_closes_at_ink(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        last: &CellUnit,
+    ) -> bool {
+        if cell.row != 0 || cell.row_span != table.row_count {
+            return false;
+        }
+        let Some(line) = last.vis_end.checked_sub(1).and_then(|line| {
+            cell.paragraphs
+                .get(last.para_idx)
+                .and_then(|para| para.line_segs.get(line))
+        }) else {
+            return false;
+        };
+        let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+        let padding = crate::renderer::px_to_hwpunit(top + bottom, self.dpi);
+        let ink_end = i64::from(line.vertical_pos) + i64::from(line.line_height);
+        line.line_spacing > 0
+            && (ink_end + i64::from(padding) - i64::from(table.common.height)).abs() <= 2
     }
 
     /// 셀 전체에 이어진 저장 줄 사다리의 마지막 글줄 끝. 첫 줄은 셀 안쪽 위 끝이나

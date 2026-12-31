@@ -4352,9 +4352,20 @@ impl LayoutEngine {
         let mut remaining = position.checked_sub(line.char_start)?;
         let mut prefix_width = 0.0;
         let mut occupied_width = 0.0;
+        let mut tab_index = stored_tab_index_before_line(composed, line);
         for run in &line.runs {
-            let style = run.text_style(styles);
+            let mut style = run.text_style(styles);
             let text = effective_text_for_metrics(run);
+            // 글줄 배치와 같이 저장된 탭 전진폭을 쓴다. 기본 탭 간격으로 재면 탭 뒤 표가 그
+            // 차이만큼 밀린다(문서 #755 25쪽: 저장 탭 1414HU + 표 40779HU, 오른쪽 정렬).
+            if text.contains('\t') {
+                style.inline_tabs = tab_frame::geometry_inline_tabs(
+                    &composed.tab_extended,
+                    tab_index,
+                    !self.profile.get().hwp3_external_realign(),
+                );
+                tab_index += text.matches('\t').count();
+            }
             let prefix: String = text.chars().take(remaining).collect();
             remaining = remaining.saturating_sub(prefix.chars().count());
             prefix_width += estimate_text_width(&prefix, &style);

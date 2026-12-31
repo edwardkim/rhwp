@@ -9094,11 +9094,11 @@ impl LayoutEngine {
                     // 소비하고, 표 자체의 저장 폭과 세로 절대 배치는 보존한다.
                     let om_l =
                         crate::renderer::float_placement::overlay_table_outer_margin_left_hu(table)
-                            // 용지에 직접 고정한 왼쪽 정렬 자리차지 표도
-                            // 저장 오프셋 안쪽에 바깥여백을 한 번 둔다.
+                            // 용지 기준 왼쪽 정렬 자리차지 표도 저장 오프셋 안쪽에 바깥여백을
+                            // 한 번 둔다. 세로 기준과 무관하다(docs#795 54쪽: 문단 기준 세로 배치,
+                            // 한/글 2020 Print 왼 괘선 191.9 = 저장 190.19 + 140HU).
                             .or_else(|| {
-                                (table.common.vert_rel_to == VertRelTo::Paper
-                                    && table.common.text_wrap == TextWrap::TopAndBottom
+                                (table.common.text_wrap == TextWrap::TopAndBottom
                                     && horz_align == HorzAlign::Left)
                                     .then_some(i32::from(table.outer_margin_left))
                             })
