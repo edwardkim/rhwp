@@ -1,10 +1,10 @@
 //! 관계형·고정형. 문서 #820의 병합 칸이 걸친 행을 쪽 끝에서 닫는 자리와 줄을 밀지 않은 가로 막대의 자리를 검사한다.
-//! 주석 갱신 @STAMP@
+//! 주석 갱신 2026-12-31T19:38:39+09:00
 //! 관계형은 표 행의 쪽 소속·빠짐·겹침이고, 고정형은 한글 2020 인쇄본의 표 끝 선과 막대 위끝(±2px)이다.
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! 기준 pdf/docs820/regional-welfare-plan-2-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 370쪽(원본과 같음).
-//!   Native / fresh WASM: @TARGET@.
-//!   전쪽 최저 @MIN@.
+//!   Native / fresh WASM: 3쪽 100.00 / 100.00, 357쪽 99.72 / 99.74, 358쪽 99.76 / 99.78, 359쪽 99.70 / 99.74.
+//!   전쪽 최저 Native 98.40(176쪽), fresh WASM 98.41(176쪽).
 //! 증거: mydocs/pr/assets/issue_820_spanned_row_page_end/
 #![cfg(not(target_arch = "wasm32"))]
 
