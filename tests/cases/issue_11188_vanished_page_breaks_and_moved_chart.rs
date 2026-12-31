@@ -1,6 +1,7 @@
 //! 관계형·고정형(전체 쪽수). 제목이 줄어 사라진 쪽 나눔 뒤의 글줄·표, 각주 첫 줄, 링크 표식 문단,
 //! 자리를 옮긴 꺾은선 차트를 검사한다(#11188, #11189, #11191).
-//! 주석 갱신: 2026-12-30 23:08 KST (새 파일)
+//! 주석 갱신: 2026-12-31 15:14 KST (직전 042b762ffb, 2026-12-31 13:29 KST)
+//! #11191 두 꺾은선 차트로 인한 화면 전환을 막기 위해 기본·호환 모드의 전쪽 사전 검사도 확인한다.
 //! 측정: 2026-12-30, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. `Native / fresh WASM` 순서다.
 //! - `title-shrinks-to-one-line.hwp`(#11188, 전체 17쪽) 전쪽 최저 98.90 / 98.62(13쪽),
@@ -238,6 +239,16 @@ fn chart(svg: &str) -> (Vec<(String, f64, f64)>, Vec<(String, f64, f64)>) {
 #[test]
 fn moved_line_chart_uses_log_axes_and_its_saved_legend() {
     let doc = open("moved-log-line-chart.hwp", 3);
+    for mode in ["default", "compat"] {
+        let pre: Value = serde_json::from_str(
+            &doc.get_canvaskit_document_preflight_native(mode, rhwp::paint::RenderProfile::Screen)
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(pre["scannedPages"], 3);
+        assert_eq!(pre["complete"], true);
+        assert_eq!(pre["eligible"], true, "{mode}: {}", pre["blockers"]);
+    }
     let svg = doc.render_page_svg(1).expect("2쪽 SVG");
     let (texts, lines) = chart(&svg);
     let find = |text: &str| {
