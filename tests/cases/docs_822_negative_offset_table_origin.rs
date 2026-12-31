@@ -1,10 +1,10 @@
 //! 관계형·고정형. 문서 #822의 쪽 첫머리에 있고 세로 오프셋이 음수인 표 다음에 본문이 시작하는 자리를 검사한다.
-//! 주석 갱신 @STAMP@
+//! 주석 갱신 2027-01-01T01:08:27+09:00
 //! 관계형은 표와 다음 줄의 순서·저장된 줄 간격이고, 고정형은 한글 2020 인쇄본의 첫 줄과 끝 줄 기준선(±2px)이다.
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! 기준 pdf/docs822/farmer-allowance-satisfaction-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 2쪽(원본과 같음).
-//!   Native / fresh WASM: @TARGET@.
-//!   전쪽 최저 @MIN@.
+//!   Native / fresh WASM: 1쪽 99.79 / 100.00, 2쪽 98.56 / 98.59.
+//!   전쪽 최저 Native 98.56(2쪽), fresh WASM 98.59(2쪽).
 //! 입력은 농어민 공익수당 보고서 65~66쪽의 문단을 저장 줄 정보까지 그대로 잘라 낸 HWPX다.
 //! 증거: mydocs/pr/assets/issue_822_negative_offset_table/
 #![cfg(not(target_arch = "wasm32"))]
