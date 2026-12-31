@@ -37,7 +37,7 @@ function stub(id: string, labelKey: string, icon?: string, shortcut?: string): C
     icon,
     shortcutLabel: shortcut,
     canExecute: () => false,
-    execute() { /* TODO */ },
+    execute() { /* 의도된 빈 실행부 — canExecute가 false라 호출되지 않는다 */ },
   };
 }
 
