@@ -22,6 +22,8 @@ await runTest('Issue #5987 MessagePort 암호 내보내기와 호스트 저장 �
     const editor = await createEditor(host, { studioUrl: location.origin, handshakeTimeoutMs: 10_000 });
     const studio = editor.element.contentWindow;
     const wasm = studio.__wasm;
+    // 비밀번호 봉인 검사가 전체 로그 스트림을 보도록 레벨을 올린다(#11253).
+    studio.rhwpLog?.setLevel?.('debug');
     const store = await studio.eval('import("/src/recovery/autosave-store.ts")');
     const { HwpDocument, default: initWasm } = await import('/rhwp.js');
     await initWasm();

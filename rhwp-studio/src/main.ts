@@ -1015,8 +1015,13 @@ async function initialize(): Promise<void> {
       const devParams = new URLSearchParams(window.location.search);
       const dial = devParams.get('rhwp-dev') ?? devParams.get('rhwp_dev');
       if (dial === '5' || devParams.get('mode') === 'dev') {
-        const { installDebugLayer } = await import('./dev/debug-layer');
-        installDebugLayer({ getCanvasView: () => canvasView });
+        try {
+          const { installDebugLayer } = await import('./dev/debug-layer');
+          installDebugLayer({ getCanvasView: () => canvasView });
+        } catch (error) {
+          // 개발 편의 기능 실패(chunk 404·오프라인 등)가 편집기 초기화를 막으면 안 된다.
+          log.warn('[main] 디버깅 레이어를 시작하지 못했습니다:', error);
+        }
       }
     }
     rendererInitialized = true;

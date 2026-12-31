@@ -103,6 +103,13 @@ export interface Logger {
   debug(...args: unknown[]): void;
   /** info 레벨 게이트의 console.table 전달. */
   table(data: unknown, columns?: string[]): void;
+  /** 자체 opt-in 스위치를 통과한 진단·대화형 개발 도구 전용(#11253 리뷰 보정).
+   *  전역 레벨 게이트를 우회해 항상 콘솔에 낸다 — compareDbg(?compareDebug=1)나
+   *  rhwpDev.help()처럼 "사용자가 명시적으로 켜거나 호출한" 출력에만 쓴다.
+   *  일반 코드 경로에서는 금지. */
+  print(...args: unknown[]): void;
+  /** print의 console.table 판 — 전역 레벨 게이트 우회. */
+  printTable(data: unknown, columns?: string[]): void;
   /** `[tag]` 접두가 자동으로 붙는 하위 로거. */
   scope(tag: string): Logger;
 }
@@ -146,6 +153,8 @@ function makeLogger(prefix: string): Logger {
     info: (...args) => { const a = withPrefix(args); emit('info', a); if (enabled('info')) console.log(...a); },
     debug: (...args) => { const a = withPrefix(args); emit('debug', a); if (enabled('debug')) console.debug(...a); },
     table: (data, columns) => { if (enabled('info')) console.table(data, columns); },
+    print: (...args) => { const a = withPrefix(args); emit('info', a); console.log(...a); },
+    printTable: (data, columns) => { console.table(data, columns); },
     scope: (tag) => makeLogger(prefix ? `${prefix}[${tag}]` : `[${tag}]`),
   };
 }

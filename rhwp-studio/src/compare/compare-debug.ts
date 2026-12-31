@@ -25,5 +25,6 @@ export function isCompareDebugEnabled(): boolean {
 
 export function compareDbg(...args: unknown[]): void {
   if (!isCompareDebugEnabled()) return;
-  log.info('[rhwp:compare]', ...args);
+  // 자체 opt-in(?compareDebug=1 등)을 이미 통과했다 — 전역 레벨 게이트를 우회한다.
+  log.print('[rhwp:compare]', ...args);
 }

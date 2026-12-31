@@ -72,8 +72,8 @@ export function initRhwpDev(wasm: WasmBridge): void {
         return true;
       });
 
-      log.table(unique);
-      log.info(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
+      log.printTable(unique);
+      log.print(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
     },
 
     search(text: string, includeCells: boolean = false): SearchHit[] {
@@ -81,8 +81,8 @@ export function initRhwpDev(wasm: WasmBridge): void {
       if (results.length === 0) {
         log.warn(`[rhwpDev] search("${text}"): not found`);
       } else {
-        log.info(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
-        log.table(results);
+        log.print(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
+        log.printTable(results);
       }
       return results;
     },
@@ -109,7 +109,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
         }
       }
       if (nearest) {
-        log.info(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
+        log.print(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
       }
       return nearest;
     },
@@ -151,7 +151,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const containerLabel = hit.cellContext
         ? `cell[p${hit.cellContext.parentPara},c${hit.cellContext.ctrlIdx},i${hit.cellContext.cellIdx},cp${hit.cellContext.cellPara}]`
         : 'body';
-      log.info(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
+      log.print(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
       return true;
     },
 
@@ -160,7 +160,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const titleStyle = 'color:#2563eb;font-weight:bold;font-size:1.1em';
       const reset = 'color:inherit';
 
-      log.info(title +
+      log.print(title +
 `
 %c개요%c
 DEV 모드(vite dev server)에서 자동 로드되는 디버깅 헬퍼.

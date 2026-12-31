@@ -152,3 +152,25 @@ UI 컴포넌트·구독 API·자체 e2e가 붙는 독립 증분이다. 파라미
 검증: tsc 0 · npm test 3,150/3,150(다이얼 해석 유닛 추가) · CDP e2e —
 다이얼 5/4/2/0·언더스코어·mode=dev·무매개변수, dev 기본 warn, debug 전환 시
 stopwatch 출력, 콘솔 오류 0 전부 PASS.
+
+## 8. 전체 diff 코드 리뷰(/code-review high)와 보정 (2026-12-31)
+
+작업지시자의 품질 우려 표명에 따라 PR 전 단계에서 라운드 전체 diff
+(1144e12cca..HEAD)에 고강도 리뷰를 실행했다. 발견 4건 전부 타당 판정, 전부 보정:
+
+| # | 지점 | 결함 | 보정 |
+| --- | --- | --- | --- |
+| 1 | main.ts 레이어 로드 | `?rhwp-dev=5`에서 lazy chunk 로드 실패(재배포 직후 404 등)가 initialize()의 바깥 try에 잡혀 편집기 전체가 'WASM 초기화 실패'로 죽음 | 자체 try/catch로 격리, log.warn만 |
+| 2 | compare-debug.ts | 자체 opt-in(?compareDebug=1 등)을 켜도 log.info가 전역 기본 warn에 눌려 무음 — 문서화된 스위치가 비문서화 2차 스위치를 요구 | log.print(게이트 우회 채널)로 전환 |
+| 3 | rhwp-dev.ts | help()·search()·goto() 등 명시 호출 출력이 기본 warn에서 전부 무음 | 대화형 출력을 print/printTable로 전환(로드 배너는 info 유지 — 조용한 기본 의도) |
+| 4 | 비밀 봉인 e2e 2종 | embed-password-save·ai-settings TC7의 "콘솔에 비밀 없음" 검사가 기본 warn에서 info/debug를 못 봐 봉인이 형해화 | 두 테스트가 레벨을 debug로 올려 전체 스트림 검사 복원 |
+
+- log.ts에 `print`/`printTable` 채널 공식화: "자체 opt-in 스위치를 통과한
+  진단·대화형 개발 도구 전용, 전역 레벨 게이트 우회, 일반 코드 금지" 계약을
+  주석으로 명문화. 구독 스트림에도 흐름(레이어 표시 유지).
+- 검증: tsc 0 · npm test 3,151/3,151(print 계약 유닛 추가) · CDP 실측 기본
+  warn에서 helpVisible·compareVisible 모두 true · ai-settings e2e TC7 PASS.
+- embed-password-save e2e는 보정 전후 동일하게 이 호스트에서 WASM glue 불일치
+  (`Import #33 ./rhwp_bg.js … requires a callable`)로 실패 — 이번 변경과 무관한
+  기존 환경 문제로 기록(수정 내용은 레벨 상향 한 줄이라 CI에서 판정).
+- persist 함정 회귀 e2e(STEP3c: 버튼 세션 한정·기본 로딩 격리)도 스모크에 추가.

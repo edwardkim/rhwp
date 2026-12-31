@@ -127,3 +127,29 @@ test('?rhwp-dev 숫자 다이얼 0~5가 레벨로 해석된다', () => {
   assert.equal(logLevelFromDial(''), null);
   assert.equal(logLevelFromDial(null), null);
 });
+
+test('print/printTable은 전역 레벨 게이트를 우회한다(자체 opt-in 채널 전용)', () => {
+  const consoleCalls: string[] = [];
+  const tableCalls: unknown[] = [];
+  const previousLog = console.log;
+  const previousTable = console.table;
+  console.log = (...args: unknown[]) => { consoleCalls.push(args.map(String).join(' ')); };
+  console.table = (data: unknown) => { tableCalls.push(data); };
+  const seen: LogEntry[] = [];
+  const unsubscribe = onLogEntry((entry) => seen.push(entry));
+  try {
+    withLevel('silent', () => {
+      log.print('[compare] 우회 출력');
+      log.printTable([{ a: 1 }]);
+      log.scope('도구').print('접두 확인');
+    });
+  } finally {
+    unsubscribe();
+    console.log = previousLog;
+    console.table = previousTable;
+  }
+  assert.deepEqual(consoleCalls, ['[compare] 우회 출력', '[도구] 접두 확인']);
+  assert.equal(tableCalls.length, 1);
+  // 레이어 구독 스트림에도 흐른다
+  assert.equal(seen.filter((entry) => entry.kind === 'log').length, 2);
+});
