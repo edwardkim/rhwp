@@ -2303,6 +2303,20 @@ impl TypesetEngine {
                     &res.end_cut,
                     styles,
                 );
+            // 병합 칸이 다음 쪽으로 이어져도 행 자신이 빈 띠를 소유할 때만 쪽 끝까지 늘린다.
+            // 이 컷의 글줄이 행의 선언 높이를 넘겼으면 한/글은 글줄 끝에서 닫는다
+            // (고용센터 보고서 100쪽: 선언 5240HU 인 행의 여덟 줄 10382HU 뒤 7px 은 본문 여백).
+            let declares_remaining_band = table
+                .cells
+                .iter()
+                .filter(|cell| usize::from(cell.row) == r && cell.row_span == 1)
+                .any(|cell| {
+                    i32::try_from(cell.height).is_ok_and(|height| {
+                        crate::renderer::hwpunit_to_px(height, self.dpi)
+                            + f64::EPSILON * split_total
+                            >= split_total
+                    })
+                });
             let plain_cut_frame = plain_cut_completes_paragraphs
                 .then(|| {
                     row_query.plain_cut_physical_height(
@@ -2310,7 +2324,8 @@ impl TypesetEngine {
                         split_total,
                         (avail_for_rows - consumed - cs_before).max(0.0),
                         owns_plain_row_frame,
-                        !v.has_table_footnotes
+                        declares_remaining_band
+                            && !v.has_table_footnotes
                             && (!st.profile.session_edited() || table.cells_keep_file_lines())
                             && !self.render_normalization.table_text_reflowed(table),
                         self.dpi,

@@ -5487,6 +5487,7 @@ impl LayoutEngine {
                     && prev_table_end.is_finite()
                     && y_start > prev_table_end
                     && y_start - prev_table_end <= max + 0.5
+                    && !self.previous_split_table_owns_host_line(paragraphs, para_index, styles)
             });
             if reclaims_previous_host_margin {
                 prev_table_end

@@ -396,6 +396,7 @@ pub(super) fn resolve(
             profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout(),
             para,
             ctrl_idx,
+            prev_para,
             next_para,
         )
         .or_else(|| {

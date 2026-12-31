@@ -1,6 +1,47 @@
 //! 분할 표 종료 뒤 저장 호스트 줄의 전진량을 조판과 실제 배치에서 공유한다.
 
-use crate::model::{paragraph::Paragraph, table::Table};
+use crate::model::{control::Control, paragraph::Paragraph, table::Table};
+use crate::renderer::{layout::LayoutEngine, px_to_hwpunit, style_resolver::ResolvedStyleSet};
+
+impl LayoutEngine {
+    /// 바로 앞 문단의 나뉜 표가 끝난 뒤, 저장 사다리가 입증한 호스트 줄이 흐름에 남아 있는가.
+    /// 그 줄은 실제 글줄 자리이므로 이 문단의 표가 여백처럼 회수하지 않는다.
+    pub(super) fn previous_split_table_owns_host_line(
+        &self,
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let Some((prev_index, prev)) = para_index
+            .checked_sub(1)
+            .and_then(|index| Some((index, paragraphs.get(index)?)))
+        else {
+            return false;
+        };
+        let style = |index: usize| {
+            styles
+                .para_styles
+                .get(paragraphs.get(index)?.para_shape_id as usize)
+        };
+        prev.controls.iter().any(|control| {
+            matches!(control, Control::Table(table)
+                if stored_unconsumed_rowbreak_host_advance_hu(
+                    self.profile.get().hwp5_stored_pagination_layout(),
+                    prev,
+                    table,
+                    prev_index.checked_sub(1).and_then(|index| paragraphs.get(index)),
+                    paragraphs.get(para_index),
+                    false,
+                    true,
+                    style(prev_index)
+                        .map_or(0, |style| px_to_hwpunit(style.spacing_after, self.dpi)),
+                    style(para_index)
+                        .map_or(0, |style| px_to_hwpunit(style.spacing_before, self.dpi)),
+                )
+                .is_some())
+        })
+    }
+}
 
 /// 저장 사다리가 입증한 호스트 줄을 분할 종료 뒤 한 번 소비한다.
 /// 이미 방출한 줄과 편집으로 무효화한 저장 위치는 종료 여백에 다시 더하지 않는다.
