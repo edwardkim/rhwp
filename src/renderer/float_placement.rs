@@ -5626,10 +5626,12 @@ pub(crate) fn stored_empty_control_table_frame(
     // 빈 호스트 줄은 표 아래에 저장될 수도 있다. 명시적 쪽 나눔 뒤 호스트 줄이 바깥 상자의
     // 끝(세로 오프셋 포함)에 있고 뒤 문단이 그 줄 전진 끝에서 시작하면, 표는 쪽 위끝에서
     // 오프셋만큼 내려온 상자이고 흐름은 호스트 줄까지 소비한다(문서 #633 82쪽:
-    // 720 + 6364 = 7084, 7084 + 1000 + 800 = 8884).
+    // 720 + 6364 = 7084, 7084 + 1000 + 800 = 8884). 빈칸이라도 글자가 있는 호스트 줄은 표 뒤의
+    // 글줄 항목이 따로 소비하므로 여기서 더하면 두 번 센다(문서 #606 12쪽 문단 17).
     let host_line_end =
         i64::from(anchor_vpos) + i64::from(anchor.line_height) + i64::from(anchor.line_spacing);
-    let host_line_below_frame = host.column_type == ColumnBreakType::Page
+    let host_line_below_frame = host.text.is_empty()
+        && host.column_type == ColumnBreakType::Page
         && frame_vpos == 0
         && table.caption.is_none()
         && leading_band == 0
