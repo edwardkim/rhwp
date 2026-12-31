@@ -973,6 +973,25 @@ impl TypesetEngine {
                     {
                         original
                     } else {
+                        // 배치가 확정 원점을 받으면 조각 상자 규칙을 다시 적용하지 않는다. 1×1 표의
+                        // 이어받기 조각이 쪽 위에서 여는 바깥 위 여백을 예산이 세지 않는 계보도 같은
+                        // 여백을 원점에 싣는다(docs#78 9·10쪽: 한/글 2020 Print 위 괘선 = 본문 위 + 141HU).
+                        let outer_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                        let reopened_outer_top = if is_continuation
+                            && !recursive_overlay_frame
+                            && st.current_height <= 0.5
+                            && host_before_overhead + 0.01 < outer_top
+                            && std::ptr::eq(row_geometry_table, table)
+                            && crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                                true, table,
+                            )
+                        {
+                            outer_top - host_before_overhead
+                        } else {
+                            0.0
+                        };
+                        let table_top =
+                            st.current_height + host_before_overhead + reopened_outer_top;
                         // 첫 조각 전체가 이월된 경우에도 이전 frame의 거리를 재가산하지 않는다.
                         let unanchored_fragment =
                             crate::renderer::float_placement::ParagraphFloatPlacement {
@@ -991,8 +1010,8 @@ impl TypesetEngine {
                                 stored_host_origin: None,
                                 stored_successor_line_origin: None,
                                 table_left: None,
-                                table_top: st.current_height + host_before_overhead,
-                                occupied_bottom: st.current_height + host_before_overhead,
+                                table_top,
+                                occupied_bottom: table_top,
                             };
                         // 내용 소비 없이 이월한 첫 유닛은 원래 문단 오프셋을 계속 소유한다.
                         // 이어받기 조각은 그 앵커를 이미 소비했다.

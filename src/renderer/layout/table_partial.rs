@@ -6082,6 +6082,44 @@ impl LayoutEngine {
                         .map(|r| row_heights.get(r).copied().unwrap_or(0.0))
                         .sum();
                     if target > cur + 0.5 {
+                        // 병합 칸이 그 선언 높이를 담을 만큼 높으면, 이 조각에서 다 보이는 앞
+                        // 행은 선언 높이를 유지하고 나머지만 마지막 행이 받는다(문서 #816
+                        // 110쪽: 첫 행 4351HU, 내용 높이는 3502HU).
+                        let mut room = target - cur;
+                        for row in bs..be_painted.saturating_sub(1) {
+                            if row_heights[row] <= 0.0 {
+                                continue;
+                            }
+                            let mut own = table
+                                .cells
+                                .iter()
+                                .filter(|c| c.row as usize == row && c.row_span == 1)
+                                .peekable();
+                            if own.peek().is_none()
+                                || table.cells.iter().any(|c| {
+                                    c.row as usize == row
+                                        && c.row_span == 1
+                                        && block_cut_index(table, bs, be, c)
+                                            .and_then(|i| end_cut.get(i).copied())
+                                            .is_some_and(|end| {
+                                                end < self.cell_units(c, table, styles).len()
+                                            })
+                                })
+                            {
+                                continue;
+                            }
+                            let declared = own
+                                .filter(|c| c.height < 0x8000_0000)
+                                .map(|c| hwpunit_to_px(c.height as i32, self.dpi))
+                                .fold(0.0f64, f64::max)
+                                .min(resolved_row_heights[row]);
+                            let lift = declared - row_heights[row];
+                            if lift > 0.0 && lift <= room {
+                                row_heights[row] = declared;
+                                room -= lift;
+                            }
+                        }
+                        let cur = target - room;
                         // 컷 범위 끝에 미수용 일반 행이 남을 수 있다. 그 0높이
                         // 행에 부족분을 싣으면 원문 내용 없는 빈 행이 새로 그려진다.
                         // 실제 물리 행이 있으면 그 마지막 행이 병합 슬롯을 소유한다.
