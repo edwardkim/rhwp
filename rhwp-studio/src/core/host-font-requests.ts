@@ -23,11 +23,11 @@ export function resolveLocalFontChain(family: string, style?: LayerTextStyle): L
 
 export const LEGACY_EQUATION_FAMILY = 'RHWP Hancom Legacy Equation';
 
-/** 옛 수식의 숫자는 같은 Unicode 숫자를 쓴다. 원본 전진·기울기는 런에 남겨 둔다.
+/** 옛 수식의 숫자·대괄호·등호는 HyhwpEQ에서도 같은 Unicode 기호를 쓴다. 원본 전진·기울기는 런에 남겨 둔다.
  * 전용 슬롯과 뺄셈표는 프로그램마다 뜻이 달라 대체하지 않는다. */
 export function positionedEquationFamilies(run: Extract<LayerEquationLayoutBox['kind'], { type: 'hancomGlyphs' }>): string {
   const family = run.fontFamily ?? 'HyhwpEQ';
-  return family === LEGACY_EQUATION_FAMILY && /^[0-9]+$/.test(run.glyphs)
+  return family === LEGACY_EQUATION_FAMILY && /^[0-9[\]=]+$/.test(run.glyphs)
     ? `${family}, HyhwpEQ` : family;
 }
 
