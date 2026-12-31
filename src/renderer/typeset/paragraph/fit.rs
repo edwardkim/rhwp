@@ -42,10 +42,11 @@ pub(in crate::renderer::typeset) fn exclusion_probe_height(fmt: &FormattedParagr
     // [#7687] 프로파일과 무관하다 — 한/글은 HWP5 저장본(hwpspec pi=132)과 저장 줄 없는
     // HWPX(합성 H4) 모두 줄 상자가 띠에 걸리면 띠 아래로 보낸다. 배치의 `item_probe_height`
     // (Task #1794 로 HWP5 까지 적용)와 같은 축이다.
-    fmt.line_heights
-        .first()
-        .copied()
-        .unwrap_or(fmt.height_for_fit)
+    // 첫 글줄 상자는 문단 앞 간격 아래에서 시작한다. 간격까지 더한 끝이 띠에 걸리면
+    // 글줄은 띠 위에 들어가지 못한다(문서 #210 5쪽: 35.6 + 13.3 + 21.3 > 띠 위끝 62.7).
+    fmt.line_heights.first().map_or(fmt.height_for_fit, |line| {
+        line + fmt.spacing_before.max(0.0)
+    })
 }
 
 /// 저장 tail의 하단이 본문 안에 있다는 source 증거가 있을 때, 현재 조판 흐름이 그

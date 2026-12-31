@@ -1247,6 +1247,29 @@ impl LayoutEngine {
                                 let previous_end = crate::renderer::stored_previous_flow_end_hu(
                                     paragraphs, para_index,
                                 )?;
+                                // 앞 문단 마지막 줄의 줄 간격과 문단 간격만으로 닿는 줄은 개체가 민 줄이
+                                // 아니다. 띠가 그 줄 간격 안에 들어갈 만큼 얇아도 개체는 문단 원점에서
+                                // 오프셋만큼 내려간다(문서 #739 1쪽: 줄 10200 = 앞 줄 6600 + 1500 + 2100,
+                                // 사각형 1014 + 460).
+                                let previous = paragraphs.get(para_index.checked_sub(1)?)?;
+                                let previous_line = previous.line_segs.last()?;
+                                let paragraph_gap = styles
+                                    .para_styles
+                                    .get(previous.para_shape_id as usize)
+                                    .map_or(0.0, |style| style.spacing_after)
+                                    + styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0.0, |style| style.spacing_before);
+                                let undisplaced = hwpunit_to_px(
+                                    previous_line.vertical_pos
+                                        + previous_line.line_height
+                                        + previous_line.line_spacing.max(0),
+                                    self.dpi,
+                                ) + paragraph_gap;
+                                if (hwpunit_to_px(line, self.dpi) - undisplaced).abs() <= 0.5 {
+                                    return None;
+                                }
                                 let host_y = para_start_y.get(&para_index)?;
                                 let placed = col_area.y + hwpunit_to_px(line, self.dpi);
                                 (origin >= previous_end && (host_y - placed).abs() <= 0.5)
