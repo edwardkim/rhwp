@@ -645,14 +645,52 @@ export class CanvasView {
         return canvas && !this.canvasKitResourcePreparations.has(canvas)
           && this.pageRenderer.isPageSurfaceComplete(this.scrollContent, page);
       });
-    const backendChanged = this.applyRendererSelection(selection, keepScreen) || metricsChanged;
+    const backendChanged = this.applyRendererSelection(selection, keepScreen, !metricsChanged) || metricsChanged;
     return { selection, backendChanged, checkScreen };
   }
 
-  private applyRendererSelection(selection: RendererSessionSelection, keepScreen = false): boolean {
+  /** 화면 결정 인자가 전부 불변인 세대 전진인지 — revision·resources 성분만 다른
+   * decisionKey 교체이고, 쪽 픽셀을 바꾸는 조건(문서·글꼴 세대, 배율, DPR, 뷰포트,
+   * backend·profile·mode·digest)이 하나도 안 움직였을 때만 참이다(#11238).
+   * 글꼴이 실제 화면을 바꾸면 canvasMetricFontGeneration이 올라 자연히 거짓이 된다. */
+  private canPreserveScreenKeys(selection: RendererSessionSelection): boolean {
+    const previous = this.screenRevision;
+    // 보존은 canvas2d 화면 전용이고, 실제(effective) backend 교차를 금지한다 —
+    // decisionKey의 request 성분은 요청 backend라 auto 고정·복귀를 구분하지 못하며,
+    // canvas2d 번들이 CanvasKit 시대를 생존하면 축출 시 2d 컨텍스트 canvas가
+    // 공용 pool로 유입된다(검토 지적).
+    if (selection.backend !== 'canvas2d' || this.pageRenderer.getBackend() !== 'canvas2d') return false;
+    if (!previous
+      || previous.document !== this.wasm.documentGeneration
+      || previous.fonts !== this.wasm.canvasMetricFontGeneration
+      || previous.viewport !== this.layoutViewportSize
+      || previous.zoom !== this.viewportManager.getZoom()
+      || previous.dpr !== (globalThis.devicePixelRatio || 1)
+      || this.zoomRefreshRequired || this.isZoomPreviewActive()
+      || this.rendererRefreshDeferred
+      || this.pendingRendererFallback || this.headerFooterEditState) return false;
+    // keepScreen과 같은 물리 조건: 미완성 표면(그림 decode 등)이나 CanvasKit 리소스
+    // 준비 중에는 기존 전체 갱신 계약(issue-10356)을 그대로 따른다.
+    if (!this.canvasPool.activePages.every(page => {
+      const canvas = this.canvasPool.getCanvas(page);
+      return canvas && !this.canvasKitResourcePreparations.has(canvas)
+        && this.pageRenderer.isPageSurfaceComplete(this.scrollContent, page);
+    })) return false;
+    const current = this.activeRendererDecisionKey?.split('|');
+    const next = selection.diagnostics.decisionKey.split('|');
+    if (!current || current.length !== next.length) return false;
+    return current.every((part, index) => part === next[index]
+      || (part.startsWith('revision:') && next[index].startsWith('revision:'))
+      || (part.startsWith('resources:') && next[index].startsWith('resources:')));
+  }
+
+  /** `metricsIntact`는 호출자가 canvas metrics 불변을 증명한 경우에만 true다 —
+   * prepareCanvasMetrics 실패 폴백은 invalidateCanvasMetrics()가 글꼴 세대를 올리지
+   * 않으므로(검토 지적) 기본값 false로 보존을 금지한다. */
+  private applyRendererSelection(selection: RendererSessionSelection, keepScreen = false, metricsIntact = false): boolean {
     this.zoomRefreshRequired = this.viewportManager.cancelPendingZoomRaster() || this.zoomRefreshRequired;
     const decisionChanged = this.activeRendererDecisionKey !== selection.diagnostics.decisionKey;
-    if (decisionChanged && !keepScreen) {
+    if (decisionChanged && !keepScreen && !(metricsIntact && this.canPreserveScreenKeys(selection))) {
       this.screenRevision = null;
       this.pageSurfaceLru?.clear();
     }
