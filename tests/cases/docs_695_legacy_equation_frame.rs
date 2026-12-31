@@ -1,12 +1,12 @@
 //! 고정형·관계형. 문서 #695의 글꼴 이름 없는 옛 수식이 저장된 폭·높이에 맞춰 놓이는지 검사한다.
-//! 주석 갱신 @STAMP@ (새 파일).
+//! 주석 갱신 2026-12-31T13:37:25+09:00 (새 파일).
 //! 고정형은 전체 쪽수와 8·10쪽(한글 2020 인쇄본)·45쪽(한글 2024 인쇄본) 글자 원점(±2px)이고, 저장 상자와의 관계·첨자 소속·내용 보존은 관계형이다.
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! import-price-demand-interim-report.hwp: 전체 13쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: @TARGET@.
-//!   전쪽 최저: @MIN@.
+//!   대상 쪽 Native / fresh WASM: 8쪽 99.18 / 99.28, 10쪽 99.22 / 99.16.
+//!   전쪽 최저: Native 99.18(8쪽), fresh WASM 99.16(10쪽).
 //! text_footnote_tail_overpagination.hwp: 전체 242쪽(한글 2024 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 45쪽 @P45@. 전쪽 최저: @MIN45@.
+//!   대상 쪽 Native / fresh WASM: 45쪽 99.22 / 99.21. 전쪽 최저: Native 99.13(155쪽), fresh WASM 99.15(155쪽).
 //! 증거: mydocs/pr/assets/issue_695_legacy_equation_frame/
 #![cfg(not(target_arch = "wasm32"))]
 
