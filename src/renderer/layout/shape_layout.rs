@@ -263,6 +263,45 @@ fn textbox_linked_overflow_start(paragraphs: &[Paragraph]) -> Option<usize> {
     None
 }
 
+/// 표를 담은 글상자가 내용에 맞춰 늘어난 저장 높이(HU).
+///
+/// 한/글은 자리차지 표와 그 뒤 글줄이 글상자를 넘으면 상자를 늘려 그리고, 늘어난 높이를 개체의
+/// 현재 크기에 저장한다. 개체 공통 높이는 늘리기 전 값이다. 마지막 저장 줄의 아래끝에 위아래 안
+/// 여백을 더한 값이 현재 크기와 같을 때만 그 높이를 쓴다(고용센터 보고서 266쪽: 53241 + 1100 +
+/// 566 = 54907, 공통 높이 43207).
+fn stored_grown_textbox_height_hu(
+    drawing: &crate::model::shape::DrawingObjAttr,
+    text_box: &TextBox,
+    paragraphs: &[Paragraph],
+) -> Option<i32> {
+    use crate::model::paragraph::LineSeg;
+    let holds_table = paragraphs.iter().any(|para| {
+        para.controls.iter().any(|control| {
+            matches!(control, Control::Table(table) if textbox_topbottom_table_shape(table))
+        })
+    });
+    if !holds_table
+        || paragraphs.iter().any(|para| {
+            para.stored_text_partition_is_dirty()
+                || para.cell_format_vpos_dirty
+                || para
+                    .line_segs
+                    .iter()
+                    .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        })
+    {
+        return None;
+    }
+    let last = paragraphs.last()?.line_segs.last()?;
+    let height = last
+        .vertical_pos
+        .checked_add(last.line_height)?
+        .checked_add(i32::from(text_box.margin_top))?
+        .checked_add(i32::from(text_box.margin_bottom))?;
+    let current = i32::try_from(drawing.shape_attr.current_height).ok()?;
+    (height.abs_diff(current) <= 1).then_some(current)
+}
+
 fn textbox_contains_non_tac_picture(text_box: &TextBox) -> bool {
     text_box.paragraphs.iter().any(|para| {
         para.controls
@@ -514,6 +553,30 @@ fn textbox_stored_table_bottom_hu(table: &crate::model::table::Table) -> Option<
 /// 44967 + 오프셋 164 + 바깥 위 283 + 높이 11650 + 바깥 아래 283 = 앵커 줄 57347). 표 자리와 내용
 /// 높이는 줄이 아니라 앞 문단 끝(앞 문단 마지막 줄 vpos + 줄 높이 + 줄 간격)을 문단 위끝으로 쓴다.
 /// 앞 문단이 없거나 줄이 밀리지 않았으면 0 이다.
+///
+/// 앞 문단 아래 간격(`previous_after_hu`)은 문단 위끝보다 위에 있다. 띠가 줄을 밀지 않은 앵커도
+/// 두 문단 사이 간격만큼 줄이 내려가 있으므로 그 간격까지 표를 끌어올리지 않는다(고용센터 보고서
+/// 266쪽: 앵커 줄 25844 = 앞 문단 끝 24844 + 앞 문단 아래 500 + 문단 위 500, 표 띠의 위끝 25344).
+fn textbox_stored_table_anchor_lift_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> i32 {
+    let previous_after_hu = index
+        .checked_sub(1)
+        .and_then(|prev| {
+            styles
+                .para_styles
+                .get(paragraphs.get(prev)?.para_shape_id as usize)
+        })
+        .map_or(0, |style| px_to_hwpunit(style.spacing_after.max(0.0), dpi));
+    textbox_stored_anchor_lift_hu(paragraphs, index)
+        .saturating_sub(previous_after_hu)
+        .max(0)
+}
+
+/// 앵커 줄과 앞 문단 끝 사이의 저장 거리(HU, 0 이상). 문단 간격도 들어 있다.
 fn textbox_stored_anchor_lift_hu(paragraphs: &[Paragraph], index: usize) -> i32 {
     let Some(own) = paragraphs
         .get(index)
@@ -4891,9 +4954,11 @@ impl LayoutEngine {
                                 if let Some(bottom) = bottom {
                                     // 띠가 앵커 줄을 민 자리차지 표는 앞 문단 끝이 문단 위끝이다.
                                     let lift = if table.common.text_wrap == TextWrap::TopAndBottom {
-                                        textbox_stored_anchor_lift_hu(
+                                        textbox_stored_table_anchor_lift_hu(
                                             &textbox_paragraphs[..para_count],
                                             para_idx,
+                                            styles,
+                                            self.dpi,
                                         )
                                     } else {
                                         0
@@ -5918,9 +5983,11 @@ impl LayoutEngine {
                             textbox_stored_topbottom_table_offset_px(
                                 para,
                                 table,
-                                textbox_stored_anchor_lift_hu(
+                                textbox_stored_table_anchor_lift_hu(
                                     &textbox_paragraphs[..para_count],
                                     pi,
+                                    styles,
+                                    self.dpi,
                                 ),
                                 self.dpi,
                             )
@@ -6071,6 +6138,18 @@ impl LayoutEngine {
                     &mut textbox_node,
                     margin_bottom,
                 );
+                if let Some(height) = stored_grown_textbox_height_hu(
+                    drawing,
+                    text_box,
+                    &textbox_paragraphs[..para_count],
+                ) {
+                    let height = hwpunit_to_px(height, self.dpi);
+                    shape_node.bbox.height = shape_node.bbox.height.max(height);
+                    textbox_node.bbox.height = textbox_node
+                        .bbox
+                        .height
+                        .max(height - margin_top - margin_bottom);
+                }
                 Self::settle_textbox_clip(&mut textbox_node, shape_node.bbox);
             }
             shape_node.children.push(textbox_node);

@@ -14510,6 +14510,12 @@ fn square_split_host_line_after_tail<'a>(
         .then_some(line)
 }
 
+/// 글자 없이 문단 기준 자리차지 표 하나로 시작하는 문단인가.
+fn opens_with_topbottom_table(para: &Paragraph) -> bool {
+    matches!(para.controls.as_slice(), [Control::Table(table)]
+        if is_para_topbottom_float(&table.common))
+}
+
 fn rowbreak_empty_host_line_advance_hu(
     native_hwp5_layout: bool,
     para: &Paragraph,
@@ -14561,6 +14567,12 @@ fn rowbreak_empty_host_line_advance_hu(
         || !(has_non_whitespace_text(next)
             // 꼬리 조각 아래로 확인한 호스트 줄이면 다음 문단이 빈 줄이어도 저장 줄이 이어진다.
             || (host_line_follows_tail && next.controls.is_empty())
+            // 다음이 빈 앵커여도 그 표는 호스트 줄 아래에서 시작한다. 저장 간격이 아래 등식을
+            // 채울 때만 줄로 센다(고용센터 보고서 247쪽 pi=21·22). 개체를 더 품은 문단의 줄은
+            // 마지막 개체 뒤에서 따로 놓이므로 여기서 다시 세지 않는다.
+            || (host_line_follows_tail
+                && para.controls.len() == 1
+                && opens_with_topbottom_table(next))
             || (!leading_offset_contract
                 && matches!(next.controls.as_slice(), [Control::Table(inline)]
                     if inline.common.treat_as_char))
@@ -14612,8 +14624,17 @@ fn rowbreak_empty_host_line_advance_hu(
                     - i64::from(next_spacing_before_hu))
                 .abs()
                     <= 1));
+    // 문단 뒤 간격이 없어도 다음 문단의 저장 시작에는 그 문단 위 간격이 들어 있다(고용센터
+    // 보고서 247쪽: 53822 = host 51722 + 줄 1000 + 줄간격 800 + 다음 문단 위 300).
+    let has_saved_before = host_line_follows_tail
+        && host_spacing_after_hu <= 0
+        && next_spacing_before_hu > 0
+        && (residual - i64::from(next_spacing_before_hu)).abs() <= 1;
     // 꼬리 조각 아래로 확인한 호스트 줄은 문단 뒤 간격이 없어도 정확한 사다리가 증거다.
-    if !has_saved_after && ((cell_break_tail && !host_line_follows_tail) || residual.abs() > 1) {
+    if !has_saved_after
+        && !has_saved_before
+        && ((cell_break_tail && !host_line_follows_tail) || residual.abs() > 1)
+    {
         return None;
     }
     Some(advance)
@@ -14639,6 +14660,7 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
     stored_layout: bool,
     para: &Paragraph,
     control_index: usize,
+    prev_para: Option<&Paragraph>,
     next_para: Option<&Paragraph>,
 ) -> Option<i32> {
     // host 글자가 **한 자도 없어야** 한다. 공백 한 칸이라도 있으면 #1147 억제가
@@ -14685,11 +14707,67 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
     // 개체 없는 빈 후속 문단도 자기 줄 상자로 흐름을 잇는 저장 줄이라 같은 증거가 된다.
     // 개체를 가진 빈 후속 문단(앵커 스택)의 사다리는 개체-개체 간격이라 제외한다.
     // 후속 본문에 표가 있어도 같은 글줄 증거와 마지막 개체의 단일 종료를 따른다.
-    stored_anchor_band_host_line_from_ladder(
-        para,
-        control_index,
-        next_text_paragraph_vpos(next_para),
-    )
+    // 다만 이 문단의 저장 줄이 자기 띠 아래끝보다 아래에 있으면 그 줄은 띠와 따로 놓인 줄이라
+    // 다음이 빈 앵커여도 같은 증거가 된다.
+    let next_vpos = next_text_paragraph_vpos(next_para).or_else(|| {
+        stored_host_line_starts_below_own_band(para, control_index, prev_para)
+            .then(|| next_stored_paragraph_vpos(next_para))
+            .flatten()
+    });
+    stored_anchor_band_host_line_from_ladder(para, control_index, next_vpos)
+}
+
+/// 빈 앵커의 저장 줄이 자기 자리차지 표의 바깥 상자 아래끝이나 그 아래에서 시작하는가.
+///
+/// 띠에 흡수된 줄은 문단 시작(앞 문단의 저장 끝, 쪽·구역 첫머리면 0)에 남고, 띠 아래로
+/// 밀린 줄은 거기에 표의 위치와 바깥 높이를 더한 자리 이후에 있다.
+/// 개체를 더 품은 문단의 줄은 다른 개체에도 밀리므로 한 표의 상자로 판정하지 않는다.
+fn stored_host_line_starts_below_own_band(
+    para: &Paragraph,
+    control_index: usize,
+    prev_para: Option<&Paragraph>,
+) -> bool {
+    let stored = |line: &&crate::model::paragraph::LineSeg| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0
+    };
+    let Some(Control::Table(table)) = para.controls.get(control_index) else {
+        return false;
+    };
+    if para.controls.iter().enumerate().any(|(index, control)| {
+        index != control_index
+            && matches!(
+                control,
+                Control::Table(_) | Control::Shape(_) | Control::Picture(_) | Control::Equation(_)
+            )
+    }) {
+        return false;
+    }
+    let Some(host) = para.line_segs.first().filter(stored) else {
+        return false;
+    };
+    let origin = match prev_para {
+        None => 0,
+        Some(prev) => {
+            let Some(line) = prev.line_segs.last().filter(stored) else {
+                return false;
+            };
+            // 앞 문단이 더 아래에 있으면 이 문단은 새 쪽·단의 첫머리다.
+            if line.vertical_pos > host.vertical_pos {
+                0
+            } else {
+                i64::from(line.vertical_pos)
+                    + i64::from(line.line_height)
+                    + i64::from(line.line_spacing.max(0))
+            }
+        }
+    };
+    i64::from(host.vertical_pos)
+        >= origin
+            + i64::from(signed_hwpunit(table.common.vertical_offset).max(0))
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.common.height)
+            + i64::from(table.outer_margin_bottom)
 }
 
 /// [#6312] 글이 있는 자리차지 host 문단의 저장 사다리가 host 줄만 증언하면
