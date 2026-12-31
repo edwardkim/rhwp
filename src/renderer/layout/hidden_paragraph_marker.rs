@@ -4,6 +4,34 @@ use super::paragraph_layout::paragraph_active_text_style;
 use super::*;
 
 impl LayoutEngine {
+    /// 흡수한 빈 글머리표 문단의 저장 줄이 문단 머리를 갖고 본문 안에 들어가는지.
+    pub(super) fn hidden_bullet_line_fits(
+        &self,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        flow_y: f64,
+    ) -> bool {
+        let [line] = para.line_segs.as_slice() else {
+            return false;
+        };
+        let head = crate::model::paragraph::LineSeg::TAG_PARAGRAPH_HEAD;
+        let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+        para.controls.is_empty()
+            && line.tag & head != 0
+            && line.tag & synthetic == 0
+            && styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .is_some_and(|style| {
+                    style.head_type == HeadType::Bullet
+                        && flow_y
+                            + style.spacing_before.max(0.0)
+                            + hwpunit_to_px(line.line_height, self.dpi)
+                            <= col_area.y + col_area.height + 0.5
+                })
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn layout_hidden_paragraph_marker(
         &self,

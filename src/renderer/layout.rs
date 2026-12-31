@@ -11862,7 +11862,7 @@ impl LayoutEngine {
                     let starts_in_zone = jump_to + 0.5 >= zone.top && jump_to < zone.bottom;
                     let overlaps_zone = item_probe_height > 0.0
                         && jump_to < zone.top
-                        && jump_to + item_probe_height > zone.top + 0.5;
+                        && jump_to + item_spacing_before + item_probe_height > zone.top + 0.5;
                     if starts_in_zone || overlaps_zone {
                         let absorbed = if zone.fixed_textbox {
                             0.0
@@ -14078,6 +14078,31 @@ impl LayoutEngine {
                     if let Some(comp) = composed.get(*para_index) {
                         if let Some(para) = paragraphs.get(*para_index) {
                             para_start_y.insert(*para_index, y_offset);
+                            // 흐름에서 흡수했어도 줄이 본문 안에 들어가면 한/글은 저장 줄에
+                            // 글머리표를 그린다(docs#726 20쪽 끝 빈 글머리표 문단, 한/글 2020
+                            // Print 기준선 1018px). 흐름 전진은 종전처럼 0 이다.
+                            if let Some(bulleted) = self
+                                .hidden_bullet_line_fits(para, styles, col_area, y_offset)
+                                .then(|| {
+                                    self.apply_paragraph_numbering(Some(comp), para, styles, 0)
+                                })
+                                .flatten()
+                            {
+                                self.layout_paragraph(
+                                    tree,
+                                    col_node,
+                                    para,
+                                    Some(&bulleted),
+                                    styles,
+                                    col_area,
+                                    y_offset,
+                                    page_content.section_index,
+                                    *para_index,
+                                    Some(bin_data_content),
+                                    None,
+                                );
+                                return (y_offset, false);
+                            }
                             self.layout_hidden_paragraph_marker(
                                 tree,
                                 col_node,
