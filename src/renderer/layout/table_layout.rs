@@ -24595,6 +24595,19 @@ impl LayoutEngine {
                 units.truncate(para_unit_start + 1);
                 units.push(band);
             }
+            // 위 캡션이 앞에 놓인 단독 그림 칸의 빈 호스트 줄은 캡션 띠 안에 있다. 줄이 이미
+            // 점유한 높이를 뺀 나머지를 나눌 수 없는 그림 유닛이 소유해 합이 띠와 같다.
+            // 그 사이에서 나뉘면 이어진 조각은 띠 전체를 다시 갖는다(`stored_continued_square_picture`).
+            if cell.paragraphs.len() == 1
+                && units.len() == para_unit_start + 2
+                && units[para_unit_start].vis_end == 1
+                && p.text.trim().is_empty()
+            {
+                if let Some(band) = self.stored_captioned_picture_cell_band(cell) {
+                    units[para_unit_start + 1].height =
+                        (band - units[para_unit_start].height).max(0.0);
+                }
+            }
         }
         self.finalize_cell_units(
             cell,
