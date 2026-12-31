@@ -357,6 +357,19 @@ fn saved_host_matches_current_frame(
     let host_origin = st.vpos_col_anchor + hwpunit_to_px(host_vpos, dpi);
     let next_end = st.vpos_col_anchor + hwpunit_to_px(next_bottom, dpi);
     let gap = crate::renderer::px_to_hwpunit(input.fmt.spacing_after + style.spacing_before, dpi);
+    // 세로 오프셋이 커서 뒤 글줄이 표 위 빈 자리에 들어가면, 그 줄은 표가 이 쪽에 있어도 호스트 줄
+    // 바로 뒤에 놓인다. 표가 다음 쪽으로 넘어갔다는 근거가 되지 않는다. 오프셋은 문단 위 간격 앞에서
+    // 잰다.
+    let host_top = i64::from(host.vertical_pos)
+        - i64::from(crate::renderer::px_to_hwpunit(
+            input.fmt.spacing_before,
+            dpi,
+        ));
+    let next_fits_above_table = i64::from(line.vertical_pos) + i64::from(line.line_height)
+        <= host_top + i64::from(signed_hwpunit(input.table.common.vertical_offset));
+    if next_fits_above_table {
+        return false;
+    }
     real_line(host)
         && real_line(line)
         && next.controls.is_empty()
