@@ -18,6 +18,20 @@ impl SvgBuilder {
         self.buf.push_str(node);
     }
 
+    pub(super) fn len(&self) -> usize {
+        self.buf.len()
+    }
+
+    /// `from` 뒤에 방출한 노드 하나를 지운다. 함께 방출한 클립 정의는 남긴다.
+    pub(super) fn remove_after(&mut self, from: usize, node: &str) -> bool {
+        let Some(at) = self.buf.get(from..).and_then(|tail| tail.find(node)) else {
+            return false;
+        };
+        self.buf
+            .replace_range(from + at..from + at + node.len(), "");
+        true
+    }
+
     /// `<g transform="matrix(a b c d e f)">` 래퍼 열기.
     pub fn open_group_matrix(&mut self, m: [f32; 6]) {
         let _ = write!(

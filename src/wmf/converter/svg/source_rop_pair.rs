@@ -64,18 +64,14 @@ impl PendingSourcePair {
                 && first.source == blit.source
                 && first.operation != blit.operation
         }) {
-            if let Some(composed) = compose(
+            if let Some(png) = compose_png(
                 &first.pixels,
                 &pixels,
                 first.operation == TernaryRasterOperation::SRCPAINT,
             ) {
-                let mut output = std::io::Cursor::new(Vec::new());
-                image::DynamicImage::ImageRgba8(composed)
-                    .write_to(&mut output, image::ImageFormat::Png)
-                    .ok()?;
                 return Some(ComposedPair {
                     previous_element: first.element,
-                    png: output.into_inner(),
+                    png,
                 });
             }
         }
@@ -89,6 +85,19 @@ impl PendingSourcePair {
         });
         None
     }
+}
+
+/// 증명된 짝의 투명 그림. EMF의 같은 레코드 짝도 이 결과를 쓴다.
+pub(crate) fn compose_png(
+    first: &image::RgbaImage,
+    second: &image::RgbaImage,
+    or_first: bool,
+) -> Option<Vec<u8>> {
+    let mut output = std::io::Cursor::new(Vec::new());
+    image::DynamicImage::ImageRgba8(compose(first, second, or_first)?)
+        .write_to(&mut output, image::ImageFormat::Png)
+        .ok()?;
+    Some(output.into_inner())
 }
 
 /// (D | A) & B 또는 (D & A) | B를 모든 D에 대해 증명한다.

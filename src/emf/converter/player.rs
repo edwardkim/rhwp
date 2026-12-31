@@ -10,6 +10,7 @@ use crate::emf::parser::records::{ExtTextOut, PatternBlt, Record, StretchDIBits}
 use crate::emf::Error;
 
 use super::device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable};
+use super::source_rop_pair::PendingSourceRop;
 use super::svg::{colorref_to_rgb, escape_xml, SvgBuilder};
 use super::text_origin;
 
@@ -68,6 +69,8 @@ pub struct Player {
     /// [#6577] 이미 방출한 `<clipPath>` 의 사각형 → id 사상.
     clip_ids: std::collections::BTreeMap<(i32, i32, i32, i32), String>,
     pattern_count: usize,
+    /// 바로 앞 레코드가 남긴 OR·AND 마스크 전송.
+    source_rop_pair: Option<PendingSourceRop>,
 }
 
 impl Player {
@@ -86,6 +89,7 @@ impl Player {
             path_d: String::new(),
             clip_ids: std::collections::BTreeMap::new(),
             pattern_count: 0,
+            source_rop_pair: None,
         }
     }
 
@@ -117,6 +121,10 @@ impl Player {
         self.open_root_group();
 
         for rec in records {
+            // 두 전송 사이에 다른 레코드가 끼면 목적 픽셀이나 좌표계가 달라질 수 있다.
+            if !matches!(rec, Record::StretchDIBits(_)) {
+                self.source_rop_pair = None;
+            }
             self.exec(rec);
         }
 
@@ -364,16 +372,42 @@ impl Player {
     }
 
     fn emit_bitmap(&mut self, bmp: &StretchDIBits) {
+        let previous = self.source_rop_pair.take();
+        let mut pending = PendingSourceRop::new(bmp);
+        if let Some((first, second)) = previous.as_ref().zip(pending.as_ref()) {
+            if let Some(png) = first.compose(second) {
+                if first
+                    .node
+                    .as_ref()
+                    .is_none_or(|(from, node)| self.svg.remove_after(*from, node))
+                {
+                    let encoded = base64::engine::general_purpose::STANDARD.encode(png);
+                    self.push_bitmap(bmp, &format!("data:image/png;base64,{encoded}"));
+                    return;
+                }
+            }
+        }
         if bmp.preserves_destination() {
+            self.source_rop_pair = pending;
             return;
         }
+        let from = self.svg.len();
         // DIB(BMI+bits) → BMP 파일 포맷으로 래핑 → base64 data URL.
         let data_url = dib_to_bmp_data_url(&bmp.bmi, &bmp.bits);
+        let node = self.push_bitmap(bmp, &data_url);
+        if let Some(pending) = &mut pending {
+            pending.node = Some((from, node));
+        }
+        self.source_rop_pair = pending;
+    }
+
+    fn push_bitmap(&mut self, bmp: &StretchDIBits, data_url: &str) -> String {
         let node = format!(
             "<image x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" preserveAspectRatio=\"none\" href=\"{data_url}\"/>",
             bmp.x_dest, bmp.y_dest, bmp.cx_dest, bmp.cy_dest,
         );
         self.push_clipped(&node);
+        node
     }
 
     /// [#6577] 스톡 오브젝트(`0x8000_0000 | index`)를 DC 에 반영한다.
@@ -968,6 +1002,20 @@ pub struct StrokeSpec {
 /// `data:image/png` 로 재인코딩 (svg.rs:1118 / shape_layout.rs:1063 과 동일 정책).
 /// BMP decode 실패 시 fallback 으로 BMP URI 반환 (graceful degradation).
 pub(super) fn dib_to_bmp_data_url(bmi: &[u8], bits: &[u8]) -> String {
+    let bmp = dib_to_bmp(bmi, bits);
+
+    if let Some(png) = crate::renderer::svg::bmp_bytes_to_png_bytes(&bmp) {
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
+        format!("data:image/png;base64,{b64}")
+    } else {
+        // fallback: BMP (decode 실패 시)
+        let b64 = base64::engine::general_purpose::STANDARD.encode(&bmp);
+        format!("data:image/bmp;base64,{b64}")
+    }
+}
+
+/// DIB에 파일 머리글을 붙인다.
+pub(super) fn dib_to_bmp(bmi: &[u8], bits: &[u8]) -> Vec<u8> {
     let bmi_size = bmi.len() as u32;
     let bits_size = bits.len() as u32;
     let file_size = 14 + bmi_size + bits_size;
@@ -980,13 +1028,5 @@ pub(super) fn dib_to_bmp_data_url(bmi: &[u8], bits: &[u8]) -> String {
     bmp.extend_from_slice(&data_offset.to_le_bytes());
     bmp.extend_from_slice(bmi);
     bmp.extend_from_slice(bits);
-
-    if let Some(png) = crate::renderer::svg::bmp_bytes_to_png_bytes(&bmp) {
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&png);
-        format!("data:image/png;base64,{b64}")
-    } else {
-        // fallback: BMP (decode 실패 시)
-        let b64 = base64::engine::general_purpose::STANDARD.encode(&bmp);
-        format!("data:image/bmp;base64,{b64}")
-    }
+    bmp
 }
