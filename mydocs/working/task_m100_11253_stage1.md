@@ -23,3 +23,37 @@
 
 ESLint 도입, 미사용 export 전수(knip), 대형 파일 분할, src/dev 프로브, npm/editor·
 rhwp-shared 패키지(별도 소유 범위).
+
+## 4. C2 개정 — Studio 로깅 프레임워크 구축 (2026-12-31 작업지시 3건 반영)
+
+작업지시: ① `console.log` 방식은 이번에 제거하고 전역 디버깅 레벨로 출력 수준을
+결정한다. ② 체계적인 로깅 프레임워크로 개발자와 사용자의 구분을 확실하게 한다.
+③ 정밀한 구간 성능 측정을 위한 stopwatch를 도입해 개발모드 성능 측정의 토대를 만든다.
+
+### 4.1 새 모듈 `src/core/log.ts` (의존성 없는 단일 파일)
+
+- **전역 레벨**: `silent < error < warn < info < debug`.
+  결정 우선순위 URL `?rhwp-log=<level>` → `localStorage['rhwp:log-level']` →
+  기본값(DEV=`info`, 프로덕션=`warn`, node 테스트=`info`).
+  런타임 전환 `window.rhwpLog.setLevel()` 노출(현장 debug 수집용).
+- **API**: `log.error/warn/info/debug/table`. 호출 시점에 `console.*`로 전달해
+  테스트의 `console.warn` 몽키패치 스파이와 호환. `log.scope('WasmBridge')`로
+  `[WasmBridge]` 접두 하위 로거.
+- **개발자/사용자 채널 구분 계약**: 콘솔(log.*)은 개발자 전용(한국어 평문 허용,
+  i18n 불요). 사용자가 보고 행동해야 하는 메시지는 기존 `ui/toast.ts`(i18n `t()`
+  필수)·대화상자가 유일한 경로. 계약을 log.ts 머리 주석에 명문화. 이행 중
+  "사용자에게 보였어야 할 console.warn" 발견분은 분류표에 기록만 하고 toast
+  승격은 후속 라운드(i18n 카탈로그 동반 필요).
+- **stopwatch**: `const sw = stopwatch('initDoc'); sw.lap('폰트 로딩'); sw.stop()`.
+  `performance.now()` 기반 lap별 ms+총계를 debug 레벨에 출력하고
+  `performance.mark/measure` 연동으로 DevTools 타임라인에 구간 표시.
+  레벨이 debug 미만이면 no-op 객체 반환(오버헤드 0). 첫 적용은 main.ts initDoc
+  1~9 단계 로그의 lap 대체.
+
+### 4.2 전면 이행과 게이트
+
+- src 전체 `console.*` 335곳(log 37·warn 200·error 73·info/debug/table 25)을
+  `log.*`로 치환하고 import 자동 삽입(스크립트+수동 검수). 예외는 log.ts 내부뿐.
+- 소스 스캔 테스트 추가: `src/**`의 `console.` 직접 호출 검출 시 실패(재유입 방지).
+- 검증: tsc·npm test 전체(스파이 호환 확인)·CDP e2e 스모크(레벨 전환·stopwatch
+  출력·토스트 무영향)·사용자 문구 무변경(i18n 카탈로그 비접촉).
