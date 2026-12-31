@@ -93,3 +93,39 @@ rhwp-shared 패키지(별도 소유 범위).
 - input-handler 미사용 멤버 111건 캠페인 이슈 등록(승인 대기).
 - "사용자에게 보였어야 할 console.warn"의 toast 승격 분류는 후속 라운드
   (이번 이행에서는 발견 즉시 기록 대상 없음 — 전부 개발자 진단으로 판정).
+
+## 6. 검토 — URL 매개변수로 여는 디버깅 출력 레이어 (2026-12-31 지시)
+
+`http://localhost:7700/?lang=ko&mode=dev`처럼 매개변수 지정 시 디버깅 출력
+레이어를 표시하는 방식의 검토 기록.
+
+### 현재 기반 (이미 있는 것)
+
+- URL 파라미터 부트스트랩 패턴: `?scrollProbe=1`이 `src/dev/page-scroll-probe`를
+  **lazy import**로 로드(파라미터 없으면 로드 0, 코드 스플릿으로 번들 비오염).
+  render backend/profile·`?rhwp-log=`(이번 라운드)도 같은 자리에서 해석.
+- 표시할 진단 데이터 소스가 이미 구조화돼 있음:
+  ① log.* 스트림과 stopwatch 결과(현재 콘솔 전용) ② page-surface-lru 통계
+  (hits/misses/evictions/rejected) ③ renderer selection diagnostics
+  (decisionKey·renderProfile·fallbackReason) ④ scheduler diagnostics(settle 소비).
+
+### 설계안
+
+- 파라미터: `?rhwp-dev=1` 권장(`rhwp-log`와 짝, 기존 `mode=` 계열 e2e 인자와
+  충돌 회피). main.ts 부트스트랩에서 감지 → `import('./dev/debug-layer')`.
+- 레이어(우하단 고정 패널, 접기/닫기): log 테일(레벨 필터)·stopwatch 최근 측정
+  표·표면 LRU 통계·렌더러 결정·레벨 전환 버튼(window.rhwpLog 연동).
+- log.ts 확장 1건 필요: `onLogEntry(listener)` 구독 API — 레이어가 열려 있을
+  때만 리스너가 존재하므로 평시 오버헤드 0. stopwatch 결과도 entry로 발행.
+- 프로덕션 빌드에도 lazy chunk로 포함 권장(현장 진단 — `window.rhwpLog`와 일관).
+  파라미터 없으면 네트워크 요청도 없음.
+- i18n 판정: 메뉴에 노출하지 않고 URL로만 진입하는 **개발자 전용 표면** —
+  C2 채널 구분 계약상 사용자 UI가 아니므로 한국어 평문 허용, 카탈로그 불요.
+  (메뉴 항목으로 승격하는 순간 i18n 요건 발생 — 그때 두 언어 카탈로그 동반.)
+
+### 권고
+
+이번 PR에는 포함하지 않고 **후속 라운드**로 분리한다. 이번 라운드는 이미
+정리 66건+오염 복원+프레임워크 이행(86파일)으로 리뷰 단위가 크고, 레이어는
+UI 컴포넌트·구독 API·자체 e2e가 붙는 독립 증분이다. 파라미터 이름
+`rhwp-dev`만 여기서 예약해 둔다.
