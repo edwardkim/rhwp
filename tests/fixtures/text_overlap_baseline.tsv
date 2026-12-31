@@ -198,6 +198,8 @@ issue8891/1480000-201900510_facility_pollution_study.hwp	1
 # #7754~#7765: source32 독립 Print·전쪽 두 경로98% 이상. 106쪽 두 줄은 Print에도 같은 간격이다.
 143E433F503322BD33.hwp	0
 156636617_240617 2024년 5월 월간 수출입 현황(확정치).hwp	0
+# 문서 #4: 58쪽 결재 칸은 원본 줄 간격이 글자 높이보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹치고, 수정 전후가 같다(Native·fresh WASM 100.00%).
+issue11262/corruption-report-guideline.hwp	2
 86712_regulatory_analysis.hwp	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0
@@ -261,5 +263,3 @@ docs835/mid-sized-enterprise-traits.hwp	2
 docs644/flood-control-plan-chapter3.hwp	14
 # 문서 #635: 12쪽 단체 이름 칸은 원본 줄 간격(13.3px)이 글자 높이(16px)보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹친다(100.00%).
 docs635/functional-ingredient-policy-plan.hwp	3
-# 문서 #4: 58쪽 결재 칸은 원본 줄 간격이 글자 높이보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹치고, 수정 전후가 같다(Native·fresh WASM 100.00%).
-issue11262/corruption-report-guideline.hwp	2
