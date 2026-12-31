@@ -259,6 +259,17 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     {
         return Ok(false);
     }
+    // 이 경로는 굵은 휴먼명조의 전진이 저장 때보다 좁아져 다음 글자가 앞 줄에 더 드는 문단을 맡는다.
+    // 처음 달라지는 경계가 저장보다 앞이면 저장한 줄이 넘친다는 뜻이므로 전진이 좁아진 결과가 아니다.
+    // 한컴 2020 Print도 그런 문단은 저장한 줄을 그대로 쓴다(문서 #268 19·20쪽 `35.8%(1,171건)로`).
+    if rows
+        .iter()
+        .zip(&para.line_segs)
+        .find(|(new, old)| new.text_start != old.text_start)
+        .is_some_and(|(new, old)| new.text_start < old.text_start)
+    {
+        return Ok(false);
+    }
     // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
     // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
     // 도형은 개수와 관계없이 문단 머리의 글머리 상자만 이 경로에 속한다. 문장 사이에 놓인 수식 개체
