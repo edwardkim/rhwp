@@ -43,7 +43,7 @@ test('selectAllInCell 은 셀 첫 문단~마지막 문단 끝을 선택한다', 
 });
 
 test('본문 선택 하이라이트가 범위 안 표의 rect 를 포함한다', () => {
-  const fn = handlerSrc.slice(handlerSrc.indexOf('private updateSelection'));
+  const fn = handlerSrc.slice(handlerSrc.indexOf('public updateSelection'));
   const branch = fn.slice(fn.indexOf('!startInCell && !endInCell'));
   assert.match(branch, /bodyTableRectsInRange/, '본문 선택 분기에서 표 rect를 얹어야 한다');
   const helper = handlerSrc.slice(handlerSrc.indexOf('private bodyTableAnchorCache'));

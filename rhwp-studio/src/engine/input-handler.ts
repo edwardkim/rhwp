@@ -339,7 +339,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public active = false;
   private cancelPendingObjectCut: (() => void) | null = null;
-  private insertMode = true;  // true=삽입, false=수정(덮어쓰기)
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public insertMode = true;  // true=삽입, false=수정(덮어쓰기)
   private editMode: EditorEditMode = 'normal';
   /** 마지막 셀 키 (눈금자 셀 bbox 중복 조회 방지) */
   private lastCellKey: string | null = null;
@@ -347,10 +348,12 @@ export class InputHandler {
   private pendingCharShape: Partial<CharProperties> | null = null;
   /** pendingCharShape 를 예약·연장한 캐럿 위치. 여기서 벗어나면(진짜 이동) 예약을 버린다. */
   private pendingCharShapeAnchor: DocumentPosition | null = null;
-  private dispatcher: CommandDispatcher | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public dispatcher: CommandDispatcher | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public contextMenu: ContextMenu | null = null;
-  private commandPalette: CommandPalette | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public commandPalette: CommandPalette | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public cellSelectionRenderer: CellSelectionRenderer | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -368,7 +371,8 @@ export class InputHandler {
   /** F11로 고른 누름틀. 같은 글자 자리의 누름틀은 자리로 가릴 수 없어 컨트롤 번호로 붙든다. */
   f11Field: F11Field | null = null;
   /** 누름틀을 포함한 붙여넣기 직후 마지막 필드 끝을 바깥 위치로 고정한다 */
-  private pastedFieldEndOutsidePending = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pastedFieldEndOutsidePending = false;
   /** 모양 복사로 기억한 글자/문단 모양 */
   private formatCopyState: FormatCopyState | null = null;
 
@@ -513,7 +517,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public textboxPlacementMode = false;
   /** 연속 형광펜 모드 색 (null 이면 비활성). 드래그로 블록을 잡을 때마다 이 색을 칠한다. */
-  private highlightPenColor: string | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public highlightPenColor: string | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public textboxPlacementDrag: {
     startClientX: number; startClientY: number;
@@ -538,7 +543,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public polygonPoints: { x: number; y: number }[] = [];
   private polygonOverlay: HTMLDivElement | null = null;
-  private polygonMousePos: { x: number; y: number } | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonMousePos: { x: number; y: number } | null = null;
 
   // 그림/글상자 핸들 드래그 리사이즈 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -644,7 +650,8 @@ export class InputHandler {
   // private autoTransparentBorders = false;
 
   // IME 조합 상태
-  private isComposing = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isComposing = false;
   private compositionAnchor: DocumentPosition | null = null;
   private compositionLength = 0; // 문서에 삽입된 조합 텍스트 길이
   private compositionBodyLogical = false;
@@ -656,9 +663,12 @@ export class InputHandler {
   /** [#7489] 덮은 조합의 앵커가 누름틀 밖(빠져나온 끝 포함)인가. 덮을 글자를 정할 때 함께 정한다. */
   private _compositionOutsideField = false;
   private _lastCompositionText = '';
-  private _lastComposedText = '';
-  private _pendingEarlyCompositionEnd = false;
-  private _earlyCommittedComposition: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _lastComposedText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _pendingEarlyCompositionEnd = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _earlyCommittedComposition: {
     anchor: DocumentPosition;
     text: string;
     command: InsertTextCommand | null;
@@ -669,14 +679,19 @@ export class InputHandler {
   private _capturingEarlyFollowup = false;
   /** HF 선택 위 IME는 선택 삭제와 최종 조합 문자열을 하나의 snapshot으로 기록한다. */
   private headerFooterSelectionComposition = false;
-  private _pendingNavAfterIME: NavigationKeyInput | null = null;
-  private _imeNavigationGuard = new ImeNavigationGuard();
-  private _cellBlockLetterImeGuard = new CellBlockLetterImeGuard();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _pendingNavAfterIME: NavigationKeyInput | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _imeNavigationGuard = new ImeNavigationGuard();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _cellBlockLetterImeGuard = new CellBlockLetterImeGuard();
   // iOS 폴백: composition 이벤트 없이 input만으로 한글 조합 처리
   private _iosComposing = false;
-  private _iosAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosAnchor: DocumentPosition | null = null;
   private _iosBeforePageIndex: number | undefined = undefined;
-  private _iosLength = 0;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosLength = 0;
   private _iosPrevText = '';
   private _iosCommittedText = '';
   private _iosRequestedOffset: number | undefined;
@@ -1402,7 +1417,8 @@ export class InputHandler {
   }
 
   /** 다각형 그리기: 취소 */
-  private cancelPolygonDrawing(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPolygonDrawing(): void {
     this.polygonDrawingMode = false;
     this.polygonPoints = [];
     this.polygonMousePos = null;
@@ -1414,7 +1430,8 @@ export class InputHandler {
   }
 
   /** 글상자 배치 모드 취소 */
-  private cancelTextboxPlacement(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelTextboxPlacement(): void {
     this.textboxPlacementMode = false;
     this.textboxPlacementDrag = null;
     this.hideTextboxPlacementOverlay();
@@ -1692,17 +1709,20 @@ export class InputHandler {
   }
 
   /** 표 객체 선택 모드에서 방향키로 표 위치 이동 */
-  private moveSelectedTable(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public moveSelectedTable(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.moveSelectedTable.call(this, key);
   }
 
   /** 그림 객체 선택 모드에서 방향키로 그림 위치 이동 */
-  private moveSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public moveSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.moveSelectedPicture.call(this, key);
   }
 
   /** 그림 객체 선택 모드에서 Shift+방향키로 개체 크기 조절 (#1231) */
-  private resizeSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _picture.resizeSelectedPicture.call(this, key);
   }
 
@@ -1719,11 +1739,13 @@ export class InputHandler {
   }
 
   /** 셀 선택 모드에서 Ctrl+방향키로 셀 크기 조절 */
-  private resizeCellByKeyboard(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeCellByKeyboard(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.resizeCellByKeyboard.call(this, key);
   }
 
-  private resizeTableProportional(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeTableProportional(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.resizeTableProportional.call(this, key);
   }
 
@@ -1739,7 +1761,8 @@ export class InputHandler {
   }
 
   /** [#10403] 표 손잡이 크기 끌기 취소(Esc) — 문서는 그대로, 표 개체 선택은 유지. */
-  private cancelTableHandleDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelTableHandleDrag(): void {
     _mouse.cancelTableHandleDrag.call(this);
   }
 
@@ -2297,7 +2320,8 @@ export class InputHandler {
   }
 
   /** Ctrl/Meta 단축키 처리 */
-  private handleCtrlKey(e: KeyboardEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleCtrlKey(e: KeyboardEvent): void {
     _keyboard.handleCtrlKey.call(this, e);
   }
 
@@ -2309,7 +2333,8 @@ export class InputHandler {
   // ─── 클립보드 이벤트 처리 ─────────────────────────────
 
   /** 복사 이벤트 처리 */
-  private onCopy(e: ClipboardEvent): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onCopy(e: ClipboardEvent): boolean {
     return _keyboard.onCopy.call(this, e);
   }
 
@@ -2760,7 +2785,8 @@ export class InputHandler {
    * 스냅샷으로 기록한다(#3230 로드맵의 "내용 보관이 필요한 조작" 분류).
    * 지우기 전 셀 블록을 함께 실어 undo 뒤 복원되게 한다.
    */
-  private clearSelectedCellBlock(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public clearSelectedCellBlock(): boolean {
     const block = this.getSelectedCellBlock();
     if (!block || block.cellIndices.length === 0) return false;
     const selection = this.cursor.captureCellSelection();
@@ -3105,7 +3131,8 @@ export class InputHandler {
    *   붙여넣기 등에서 스냅샷 콜백 안에 들어갈 때 사용. 호출자가 SnapshotCommand 로
    *   기록하므로 중복 엔트리를 방지한다.
    */
-  private getNonEmptyHeaderFooterSelection(): ReturnType<CursorState['getHeaderFooterSelectionOrdered']> {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getNonEmptyHeaderFooterSelection(): ReturnType<CursorState['getHeaderFooterSelectionOrdered']> {
     const selection = this.cursor.getHeaderFooterSelectionOrdered();
     if (!selection) return null;
     return CursorState.compareHeaderFooterPositions(selection.start, selection.end) === 0
@@ -3128,7 +3155,8 @@ export class InputHandler {
    * 현재 HF 선택(없으면 접힌 캐럿)을 코어의 원자 범위 primitive로 치환한다.
    * typing/IME/paste는 선택을 복원하지 않고, delete/cut만 undo용 선택을 보관한다.
    */
-  private replaceHeaderFooterSelection(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public replaceHeaderFooterSelection(
     replacementText: string,
     options: {
       operationType: string;
@@ -3246,7 +3274,8 @@ export class InputHandler {
     return true;
   }
 
-  private deleteSelection(options?: { deferRecord?: boolean }): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public deleteSelection(options?: { deferRecord?: boolean }): void {
     const hfSelection = this.getNonEmptyHeaderFooterSelection();
     if (hfSelection) {
       // HF paste는 별도 원자 치환 경로를 사용하므로 deferRecord로 분리 삭제하지 않는다.
@@ -3599,7 +3628,8 @@ export class InputHandler {
     }
   }
 
-  private tryPasteBodyParagraphs(lines: readonly string[]): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tryPasteBodyParagraphs(lines: readonly string[]): boolean {
     if (!this.canBatchBodyPaste()) return false;
 
     this.withCommandErrorBoundary('pastePlainText', () => {
@@ -3828,12 +3858,14 @@ export class InputHandler {
   }
 
   /** Backspace 처리 */
-  private handleBackspace(pos: DocumentPosition, inCell: boolean): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleBackspace(pos: DocumentPosition, inCell: boolean): void {
     _text.handleBackspace.call(this, pos, inCell);
   }
 
   /** Delete 처리 */
-  private handleDelete(pos: DocumentPosition, inCell: boolean): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleDelete(pos: DocumentPosition, inCell: boolean): void {
     _text.handleDelete.call(this, pos, inCell);
   }
 
@@ -3923,7 +3955,8 @@ export class InputHandler {
   }
 
   /** 편집 후 처리: 재렌더링 + 캐럿 갱신 */
-  private afterEdit(flushDeferredPagination = true, bodyParagraph?: BodyParagraphAddress): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public afterEdit(flushDeferredPagination = true, bodyParagraph?: BodyParagraphAddress): void {
     this.pendingTextEditDamage = null;
     if (flushDeferredPagination) {
       this.flushDeferredPaginationIfNeeded('before-full-edit', false);
@@ -4480,7 +4513,8 @@ export class InputHandler {
   }
 
   /** 캐럿 위치를 갱신하되 스크롤하지 않는다 (머리말/꼬리말 닫기 등) */
-  private updateCaretNoScroll(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateCaretNoScroll(): void {
     const rect = this.cursor.getRect();
     if (rect) {
       this.caret.update(rect, this.viewportManager.getZoom());
@@ -4606,7 +4640,8 @@ export class InputHandler {
   }
 
   /** 선택 영역 하이라이트를 갱신한다 */
-  private updateSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateSelection(): void {
     const hfSel = this.cursor.getHeaderFooterSelectionOrdered();
     if (hfSel) {
       const { start, end } = hfSel;
@@ -5001,7 +5036,8 @@ export class InputHandler {
     _picture.finishPictureMoveDrag.call(this, e);
   }
 
-  private cancelPictureMoveDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPictureMoveDrag(): void {
     _picture.cancelPictureMoveDrag.call(this);
   }
 
@@ -5546,7 +5582,8 @@ export class InputHandler {
   }
 
   /** 글상자 내부 텍스트 편집 모드 진입 */
-  private enterTextboxEditing(sec: number, ppi: number, ci: number): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public enterTextboxEditing(sec: number, ppi: number, ci: number): void {
     this.enterInlineEditing(sec, ppi, ci, 0);
   }
 

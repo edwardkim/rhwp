@@ -32,6 +32,7 @@ import { scrollByPageStep, type PageScrollDirection } from '@/view/page-scroll';
 import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
 import { insertFootnoteText } from './input-handler-text';
+import type { InputHandler } from './input-handler.ts';
 
 const RHWP_CLIPBOARD_MARKER_RE = /<!--\s*rhwp-studio-clipboard:([A-Za-z0-9._:-]+)\s*-->/;
 const PAGINATION_BOUNDARY_KEYS = new Set([
@@ -69,7 +70,7 @@ const CELL_BLOCK_GLOBAL_COMMANDS = new Set([
   'edit:delete',
 ]);
 
-function dispatchCellBlockGlobalShortcut(this: any, e: KeyboardEvent): boolean {
+function dispatchCellBlockGlobalShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   if (!this.dispatcher) return false;
   const commandId = matchShortcut(e, defaultShortcuts);
   if (!commandId || !CELL_BLOCK_GLOBAL_COMMANDS.has(commandId)) return false;
@@ -105,7 +106,7 @@ const SPECIAL_SPACE_COMMANDS = new Set([
  * 조기 분기(모드 가드·단축키 라우팅·선택 삭제)를 보수적으로 배제한다 — 하나라도
  * 확신할 수 없으면 false를 돌려 기존 before-navigation full flush로 fail-closed한다.
  */
-function isCommittedCellEnterSplit(this: any, e: KeyboardEvent): boolean {
+function isCommittedCellEnterSplit(this: InputHandler, e: KeyboardEvent): boolean {
   return e.key === 'Enter'
     && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey
     && !this.isComposing
@@ -120,7 +121,7 @@ function isCommittedCellEnterSplit(this: any, e: KeyboardEvent): boolean {
     && this.cursor.isInCell();
 }
 
-function dispatchSubmodeGlobalShortcut(this: any, e: KeyboardEvent): boolean {
+function dispatchSubmodeGlobalShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   if (!this.dispatcher) return false;
   const commandId = matchShortcut(e, defaultShortcuts);
   if (!commandId || !SUBMODE_GLOBAL_COMMANDS.has(commandId)) return false;
@@ -130,7 +131,7 @@ function dispatchSubmodeGlobalShortcut(this: any, e: KeyboardEvent): boolean {
   return true;
 }
 
-function dispatchCellBlockCtrlShiftS(this: any, e: KeyboardEvent): boolean {
+function dispatchCellBlockCtrlShiftS(this: InputHandler, e: KeyboardEvent): boolean {
   if (!this.dispatcher) return false;
   const resolution = resolveCellBlockCtrlShiftS(e, {
     inCellSelectionMode: this.cursor.isInCellSelectionMode(),
@@ -146,7 +147,7 @@ function dispatchCellBlockCtrlShiftS(this: any, e: KeyboardEvent): boolean {
   return true;
 }
 
-function dispatchCellBlockLetterShortcut(this: any, e: KeyboardEvent): boolean {
+function dispatchCellBlockLetterShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   if (!this.dispatcher) return false;
   const resolution = resolveCellBlockLetterShortcut(e, {
     inCellSelectionMode: this.cursor.isInCellSelectionMode(),
@@ -165,7 +166,7 @@ function dispatchCellBlockLetterShortcut(this: any, e: KeyboardEvent): boolean {
  * 표·그림 개체 선택 상태에서 수정자 없는 물리 P(영문 'p'·두벌식 'ㅔ'·IME Process+KeyP)를
  * IME 조기 반환 전에 가로채 개체 속성으로 라우팅하고 후속 조합 이벤트를 격리한다.
  */
-function dispatchObjectPropertiesLetterShortcut(this: any, e: KeyboardEvent): boolean {
+function dispatchObjectPropertiesLetterShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   if (!this.dispatcher) return false;
   if (!this.cursor.isInTableObjectSelection() && !this.cursor.isInPictureObjectSelection()) {
     return false;
@@ -254,7 +255,7 @@ function tableCellStartPosition(pos: DocumentPosition, cellIndex: number): Docum
   };
 }
 
-function insertRowAfterLastNestedTableCellByTab(this: any, pos: DocumentPosition): boolean {
+function insertRowAfterLastNestedTableCellByTab(this: InputHandler, pos: DocumentPosition): boolean {
   const sec = pos.sectionIndex;
   const ppi = pos.parentParaIndex;
   const cellPath = pos.cellPath;
@@ -306,7 +307,7 @@ function insertRowAfterLastNestedTableCellByTab(this: any, pos: DocumentPosition
   }
 }
 
-function insertRowAfterLastTableCellByTab(this: any): boolean {
+function insertRowAfterLastTableCellByTab(this: InputHandler): boolean {
   const pos = this.cursor.getPosition() as DocumentPosition;
   const sec = pos.sectionIndex;
   const ppi = pos.parentParaIndex;
@@ -379,7 +380,7 @@ function toNavigationKeyInput(e: KeyboardEvent): NavigationKeyInput {
   };
 }
 
-function executeNavigationAction(this: any, action: NavigationAction, shiftKey: boolean): void {
+function executeNavigationAction(this: InputHandler, action: NavigationAction, shiftKey: boolean): void {
   if (shiftKey) this.cursor.setAnchor();
   else this.cursor.clearSelection();
 
@@ -410,7 +411,7 @@ function executeNavigationAction(this: any, action: NavigationAction, shiftKey: 
   if (shiftKey) this.updateSelection();
 }
 
-function handleNavigationShortcut(this: any, e: KeyboardEvent): boolean {
+function handleNavigationShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   const input = toNavigationKeyInput(e);
   const platform = detectPlatformKind();
   const action = getNavigationAction(input, platform);
@@ -427,7 +428,7 @@ function handleNavigationShortcut(this: any, e: KeyboardEvent): boolean {
 }
 
 function executeHeaderFooterNavigationAction(
-  this: any,
+  this: InputHandler,
   action: NavigationAction,
   shiftKey: boolean,
 ): void {
@@ -459,7 +460,7 @@ function executeHeaderFooterNavigationAction(
 }
 
 /** 본문과 같은 플랫폼별 탐색 규칙을 머리말/꼬리말 좌표계에 적용한다. */
-function handleHeaderFooterNavigationShortcut(this: any, e: KeyboardEvent): boolean {
+function handleHeaderFooterNavigationShortcut(this: InputHandler, e: KeyboardEvent): boolean {
   const input = toNavigationKeyInput(e);
   const platform = detectPlatformKind();
   const action = getNavigationAction(input, platform);
@@ -516,7 +517,7 @@ function positionAfterPasteResult(pos: DocumentPosition, parsed: any): DocumentP
   return newPos;
 }
 
-function pastePlainText(this: any, text: string, hasSelection: boolean): void {
+function pastePlainText(this: InputHandler, text: string, hasSelection: boolean): void {
   // 붙일 글이 없으면 고른 글도 지우지 않는다.
   if (!text) return;
 
@@ -823,7 +824,7 @@ function handlePendingChordKeyDown(ih: any, e: KeyboardEvent): boolean {
  * @returns 실제로 스크롤이 일어났으면 true.
  */
 export function scrollByPageKey(
-  this: any,
+  this: InputHandler,
   direction: PageScrollDirection,
   extendSelection: boolean,
 ): boolean {
@@ -852,7 +853,7 @@ export function scrollByPageKey(
  * 단, 끝 화면에 캐럿이 들어올 때만 붙인다 — 확대해서 첫 줄이 한 화면 아래에 있는
  * 경우까지 맨 위로 붙이면 방금 옮긴 캐럿을 화면 밖으로 밀어낸다.
  */
-function snapViewToDocumentEdge(this: any, edge: -1 | 1): void {
+function snapViewToDocumentEdge(this: InputHandler, edge: -1 | 1): void {
   const rect: CursorRect | null = this.cursor.getRect?.() ?? null;
   if (!rect) return;
 
@@ -869,7 +870,7 @@ function snapViewToDocumentEdge(this: any, edge: -1 | 1): void {
 }
 
 /** 화면과 함께 옮겨도 되는 캐럿이면 그 rect 를, 아니면 null 을 준다. */
-function caretRectForPageScroll(this: any): CursorRect | null {
+function caretRectForPageScroll(this: InputHandler): CursorRect | null {
   const cursor = this.cursor;
   if (this.isFormMode?.()) return null;
   if (cursor.isInHeaderFooter?.() || cursor.isInFootnote?.()) return null;
@@ -884,7 +885,7 @@ function caretRectForPageScroll(this: any): CursorRect | null {
  * 각각 그 변화량만큼 오른쪽/아래다.
  */
 function moveCaretWithPageScroll(
-  this: any,
+  this: InputHandler,
   beforeRect: CursorRect,
   deltaX: number,
   deltaY: number,
@@ -910,7 +911,7 @@ function moveCaretWithPageScroll(
 
 /** 스크롤 전 캐럿 rect + X/Y 스크롤 변화량 → 스크롤 후 같은 화면 자리의 문서 위치. */
 function hitTestAfterPageScroll(
-  this: any,
+  this: InputHandler,
   beforeRect: CursorRect,
   deltaX: number,
   deltaY: number,
@@ -956,7 +957,7 @@ function hitTestAfterPageScroll(
  *
  * 새 단축키 추가 시: shortcut-map.ts의 defaultShortcuts 테이블에 등록
  */
-export function onKeyDown(this: any, e: KeyboardEvent): void {
+export function onKeyDown(this: InputHandler, e: KeyboardEvent): void {
   if (!this.active) return;
   if (this._iosAnchor) {
     const modified = e.ctrlKey || e.metaKey || e.altKey;
@@ -2010,7 +2011,7 @@ export function onKeyDown(this: any, e: KeyboardEvent): void {
   }
 }
 
-export function handleCtrlKey(this: any, e: KeyboardEvent): void {
+export function handleCtrlKey(this: InputHandler, e: KeyboardEvent): void {
   // Ctrl+/ → 커맨드 팔레트 열기
   if (e.key === '/' && !e.shiftKey && !e.altKey) {
     e.preventDefault();
@@ -2162,7 +2163,7 @@ export function handleCtrlKey(this: any, e: KeyboardEvent): void {
   }
 }
 
-export function handleSelectAll(this: any): void {
+export function handleSelectAll(this: InputHandler): void {
   // ⌘A는 선택 범위만 바꾼다. 캐럿이 범위 끝(문서·셀 끝)으로 가더라도 화면을 그쪽으로
   // 스크롤하지 않는다 — 보던 위치가 문서 맨 아래로 튀는 결함을 막는다.
   if (this.cursor.isInHeaderFooter()) {
@@ -2195,7 +2196,7 @@ export function handleSelectAll(this: any): void {
   this.updateCaret(true);
 }
 
-function copyHeaderFooterSelection(this: any, e: ClipboardEvent): boolean {
+function copyHeaderFooterSelection(this: InputHandler, e: ClipboardEvent): boolean {
   const selection = this.getNonEmptyHeaderFooterSelection();
   if (!selection) return false;
   e.preventDefault();
@@ -2223,7 +2224,7 @@ function copyHeaderFooterSelection(this: any, e: ClipboardEvent): boolean {
   }
 }
 
-export function onCopy(this: any, e: ClipboardEvent): boolean {
+export function onCopy(this: InputHandler, e: ClipboardEvent): boolean {
   if (!this.active) return false;
 
   if (this.cursor.isInCellSelectionMode()) {
@@ -2352,7 +2353,7 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
   }
 }
 
-export function onCut(this: any, e: ClipboardEvent): void {
+export function onCut(this: InputHandler, e: ClipboardEvent): void {
   if (!this.active) return;
   if (this.cursor.hasSelection() && this.canDeleteSelectionInFormMode?.() === false) {
     e.preventDefault();
@@ -2392,7 +2393,7 @@ export function onCut(this: any, e: ClipboardEvent): void {
 
 
 
-export function onPaste(this: any, e: ClipboardEvent): void {
+export function onPaste(this: InputHandler, e: ClipboardEvent): void {
   if (!this.active) return;
   e.preventDefault();
   if (this.cursor.hasSelection() && this.canDeleteSelectionInFormMode?.() === false) return;
@@ -2560,7 +2561,7 @@ export function extractHwpJsonModel(html: string): string | null {
  * 문서 모델 붙여넣기. 코어가 이 경로를 못 다루면 false 를 돌려
  * 호출한 쪽이 종전 HTML 경로로 되돌아가게 한다.
  */
-function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boolean {
+function pasteHwpJsonModel(this: InputHandler, model: string, hasSelection: boolean): boolean {
   // 코어가 모르는 제어문자(누름틀 등)가 있으면 코어를 부르지 않는다 — 실패가 명령 오류
   // 경계를 거치는 동안 뒤이은 HTML 붙여넣기까지 거절돼 아무것도 붙지 않던 것.
   const unsupported = unsupportedHwpJsonControls(model);
@@ -2601,7 +2602,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
 }
 
 /** jb: 외부 HTML 붙여넣기 본체 — 코어 정리 → pasteHtml → 실패 시 text/plain 폴백. */
-function pasteExternalHtml(this: any, html: string, text: string, hasSelection: boolean): void {
+function pasteExternalHtml(this: InputHandler, html: string, text: string, hasSelection: boolean): void {
   const htmlForCore = dropInvisibleColors(
     prepareOfficeHtmlForCore(html, userSettings.getAll().import.defaultHtmlTableBorder),
   );
@@ -2646,7 +2647,7 @@ function pasteExternalHtml(this: any, html: string, text: string, hasSelection: 
 }
 
 /** 클립보드의 이미지 파일을 커서 위치에 삽입한다. */
-async function pasteImageFile(this: any, file: File, hasSelection: boolean): Promise<void> {
+async function pasteImageFile(this: InputHandler, file: File, hasSelection: boolean): Promise<void> {
   try {
     const data = new Uint8Array(await file.arrayBuffer());
     const ext = (file.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
@@ -2722,7 +2723,7 @@ function clearAllControlSelection(self: any): void {
 }
 
 /** F11: 이전 방향 가장 가까운 컨트롤 선택 */
-export function handleF11(this: any): void {
+export function handleF11(this: InputHandler): void {
   try {
     // 현재 선택 상태에 따라 검색 시작점 결정
     // - 표/그림 객체 선택 중: 선택된 컨트롤의 앞 형제부터
@@ -2870,7 +2871,7 @@ export function handleF11(this: any): void {
 }
 
 /** Shift+F11: 순방향(→) 가장 가까운 컨트롤 선택 */
-export function handleShiftF11(this: any): void {
+export function handleShiftF11(this: InputHandler): void {
   try {
     let searchSec: number, searchPara: number, searchCharOffset: number;
 

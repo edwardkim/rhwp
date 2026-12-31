@@ -1871,7 +1871,9 @@ export class WasmBridge {
   }
 
   /** 커서에서 이전 방향으로 가장 가까운 선택 가능 컨트롤을 찾는다 (F11 키) */
-  findNearestControlBackward(sec: number, para: number, charOffset: number): { type: string; sec: number; para: number; ci: number } {
+  // 반환 실재(text_editing.rs): type/sec/para/ci/charPos만 — place류는 forward(At) 전용이라
+  // Partial 로 합류시켜 소비부의 옵셔널 접근을 타입으로 반영한다(#11259).
+  findNearestControlBackward(sec: number, para: number, charOffset: number): Partial<NearestControl> & { type: NearestControl['type']; sec: number; para: number; ci: number; charPos?: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.findNearestControlBackward(sec, para, charOffset));
   }

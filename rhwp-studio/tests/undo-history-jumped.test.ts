@@ -83,7 +83,7 @@ test('undo/redo count 갱신은 afterEdit의 document-mutated에서 한 번 실�
     assert.ok(block.indexOf('resetDerivedStateAfterHistoryJump') < block.indexOf('this.afterEdit('));
     assert.match(block, /this\.afterEdit\(/);
   }
-  assert.match(methodBlock(inputHandler, 'private afterEdit('), /emit\('document-mutated'/);
+  assert.match(methodBlock(inputHandler, 'public afterEdit('), /emit\('document-mutated'/);
   const show = methodBlock(findDialog, 'show()');
   const history = show.match(/eventBus\.on\('history-jumped',\s*\(\)\s*=>\s*\{([\s\S]*?)\}\)/)?.[1];
   assert.ok(history);
