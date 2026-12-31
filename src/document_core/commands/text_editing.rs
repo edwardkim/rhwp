@@ -5696,6 +5696,12 @@ impl DocumentCore {
         // 편집 시 raw 스트림 무효화 (재직렬화 유도)
         self.document.sections[section_idx].raw_stream = None;
 
+        // 뒤 표가 차지한 높이는 나누기 전의 문단 끝에서 잰다. 나누면 줄 기록이 한 줄로 줄어, 여러 줄 문단
+        // 뒤의 표가 사라진 줄만큼 더 내려간다.
+        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
+            &self.document.sections[section_idx].paragraphs[para_idx],
+        );
+
         // 문단 분리
         let mut new_para =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -5716,10 +5722,6 @@ impl DocumentCore {
             .and_then(|m| m.get(para_idx))
             .copied()
             .unwrap_or(0);
-        // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
-        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-            &self.document.sections[section_idx].paragraphs[para_idx],
-        );
         self.reflow_paragraph(section_idx, para_idx);
         self.reflow_paragraph(section_idx, new_para_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
