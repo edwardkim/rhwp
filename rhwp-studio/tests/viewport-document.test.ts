@@ -147,6 +147,40 @@ test('최종 쪽수 필드 확정 이후 이전 그림의 클릭을 적용하지
   assert.throws(() => owner.hitTest(1, 10, 20, frame.revision, frame.layoutRevision), /조판이 변경/);
 });
 
+test('전체 쪽수 확정 전이 후에는 보유 쪽을 재사용하지 않는다 (#11232)', () => {
+  const { owner, rendered } = sample();
+  owner.step(2);
+  const frame = owner.frame(1, true);
+  const retained = {
+    revision: frame.revision, layoutRevision: frame.layoutRevision,
+    pageIndexes: frame.pages.map(page => page.info.pageIndex),
+  };
+  const count = rendered.length;
+  // finish가 complete 전이를 일으켜 layoutRevision이 오른다 — 총 쪽수 필드가
+  // 이미 표시한 쪽에서 확정될 수 있으므로 이전 화면을 재사용하면 안 된다.
+  owner.finish();
+  const after = owner.frame(1, true, retained);
+  assert.equal(after.paintUnchanged, undefined);
+  assert.ok(after.pages.every(page => 'svg' in page || 'bitmap' in page));
+  assert.equal(rendered.length, count + after.pages.length);
+});
+
+test('쪽 이동 요청이 보유 화면 ack를 워커 명령에 싣는다 (#11232)', () => {
+  const requests: ViewportRequest[] = [];
+  const worker = {
+    onmessage: undefined as ((event: { data: ViewportResponse }) => void) | undefined,
+    postMessage(request: ViewportRequest) { requests.push(request); },
+    terminate() {},
+  };
+  const client = new ViewportDocumentClient(undefined, () => worker as unknown as Worker);
+  const retained = { revision: 3, layoutRevision: 5, pageIndexes: [0, 2, 1] };
+  void client.view(2, retained).catch(() => {});
+  void client.view(4).catch(() => {});
+  assert.deepEqual(requests[0].command, { type: 'view', pageIndex: 2, retained });
+  assert.deepEqual(requests[1].command, { type: 'view', pageIndex: 4, retained: undefined });
+  client.close();
+});
+
 test('요청별 응답과 문서 종료를 구분하고 원본 입력 바이트를 유지한다', async () => {
   const requests: ViewportRequest[] = [];
   const worker = {
