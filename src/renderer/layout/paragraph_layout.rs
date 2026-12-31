@@ -1257,6 +1257,14 @@ fn has_para_topbottom_float_affecting_column(
                     && matches!(common.vert_rel_to, VertRelTo::Para)
                     && para_float_horz_intersects_column(common, common.width as i32, col_area, dpi)
             }
+            // 저장 사다리를 투영한 수식은 문단 기준 자리를 용지 좌표로 옮겨 적는다.
+            Control::Equation(equation) => {
+                let common = &equation.common;
+                !common.treat_as_char
+                    && matches!(common.text_wrap, TextWrap::TopAndBottom)
+                    && matches!(common.vert_rel_to, VertRelTo::Para | VertRelTo::Paper)
+                    && para_float_horz_intersects_column(common, common.width as i32, col_area, dpi)
+            }
             _ => false,
         })
     })
@@ -7680,6 +7688,26 @@ impl LayoutEngine {
                 None
             }
         };
+        // 줄을 rhwp 가 낸 문단은 세로 위치가 앞 쪽의 축일 수 있다. 흐름 자리에서 시작해 자기 자리차지
+        // 개체가 민 거리만큼 줄을 내린다.
+        let own_band_vpos_base = para.filter(|_| cell_ctx.is_none()).and_then(|para| {
+            let first = para.line_segs.get(start_line)?.vertical_pos;
+            if crate::renderer::float_placement::row_gaps_below_earlier_object(para).is_some() {
+                return Some((first, y));
+            }
+            let before = px_to_hwpunit(spacing_before, self.dpi);
+            let column = crate::renderer::float_placement::ObjectColumn::from_px(
+                col_area.x,
+                col_area.width,
+                self.dpi,
+            );
+            let (_, own) =
+                crate::renderer::float_placement::own_object_band_rows(para, before, column)?
+                    .gaps(para, before)
+                    .nth(start_line)?;
+            Some((first.saturating_sub(own), y))
+        });
+        let para_topbottom_line_vpos_base = own_band_vpos_base.or(para_topbottom_line_vpos_base);
         let mut endnote_line_vpos_y_end: Option<f64> = None;
         let mut endnote_auto_wrap_y_end: Option<f64> = None;
         let mut prev_line_reserved_tac_picture_height: Option<f64> = None;

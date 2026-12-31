@@ -28,6 +28,8 @@ pub(super) struct PictureBandGeometry {
     vert_align: u8,
     pub(super) treat_as_char: bool,
     text_wrap: u8,
+    /// 겹침을 막은 자리차지 개체끼리는 서로 비켜 놓이므로 줄 자리도 달라진다.
+    allow_overlap: bool,
     margin: (i16, i16, i16, i16),
 }
 
@@ -45,6 +47,7 @@ pub(super) fn picture_band_geometry(
         vert_align: common.vert_align as u8,
         treat_as_char: common.treat_as_char,
         text_wrap: common.text_wrap as u8,
+        allow_overlap: common.allow_overlap,
         margin: (
             common.margin.left,
             common.margin.right,
@@ -536,6 +539,9 @@ impl DocumentCore {
             .map(|pic| {
                 (
                     picture_band_geometry(&pic.common),
+                    crate::renderer::float_placement::is_para_topbottom_float(&pic.common).then(
+                        || crate::renderer::float_placement::topbottom_picture_height_hu(pic),
+                    ),
                     pic.common
                         .treat_as_char
                         .then(|| crate::renderer::composer::inline_picture_occupied_size_hu(pic)),
@@ -660,6 +666,9 @@ impl DocumentCore {
             .map(|pic| {
                 (
                     picture_band_geometry(&pic.common),
+                    crate::renderer::float_placement::is_para_topbottom_float(&pic.common).then(
+                        || crate::renderer::float_placement::topbottom_picture_height_hu(pic),
+                    ),
                     pic.common
                         .treat_as_char
                         .then(|| crate::renderer::composer::inline_picture_occupied_size_hu(pic)),

@@ -27,7 +27,8 @@ use crate::model::document::Document;
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::shape::{Caption, DrawingObjAttr, ShapeObject};
 use crate::renderer::composer::{
-    compose_section, control_owns_body_band, layout_picture_band, reflow_line_segs,
+    compose_section, control_moves_body_rows, control_owns_body_band, control_owns_topbottom_band,
+    first_row_origin_after_unlined, layout_picture_band, reflow_line_segs,
     reflow_line_segs_in_stored_section, ParagraphBox,
 };
 use crate::renderer::layout::LayoutEngine;
@@ -1687,7 +1688,28 @@ impl DocumentCore {
                                     && first <= body_height_hu
                                     && first == prev_end.saturating_add(boundary_spacing)
                             });
+                    // 줄이 없던 문단의 글은 자기 자리차지 그림·도형·수식을 비켜 놓인다. 뒤 문단은 그
+                    // 줄들과 개체 아래에서 잇는다. 줄이 저장된 문단은 그 줄이 이미 개체를 비켜 있으므로
+                    // 앞 문단의 저장 끝에서 잰 거리로 놓고, 앞 문단에 저장 줄이 없으면 같은 규칙으로 놓는다.
+                    let host_flow = {
+                        let spacing_before = styles
+                            .para_styles
+                            .get(para.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before);
+                        crate::renderer::float_placement::object_host_flow(
+                            para,
+                            crate::renderer::px_to_hwpunit(spacing_before, dpi),
+                            crate::renderer::float_placement::ObjectColumn::from_px(
+                                layout.body_area.x,
+                                col_width,
+                                dpi,
+                            ),
+                        )
+                        .filter(|flow| was_reflowed || flow.matches_stored_rows(&para.line_segs))
+                    };
+                    let stored_band_rows = host_flow.is_some() && orig_span[pi].is_some();
                     if !text_only_controls
+                        && !stored_band_rows
                         && !saved_object_line
                         && !inline_reflowed_picture
                         && !inline_saved_table
@@ -1839,7 +1861,8 @@ impl DocumentCore {
                     }
                     // [#7824] 저장 쪽 리셋이 원점을 정하지 않았으면 문단 간격을 더한다.
                     // 원본 앵커(아래)는 저장 간격을 그대로 옮기므로 큰 쪽을 쓴다.
-                    if running_vpos != accumulated_vpos {
+                    let restarted = running_vpos != accumulated_vpos;
+                    if restarted {
                         // 저장 쪽·단 리셋 뒤에는 앞 프레임의 개체 띠가 없다.
                         pending_float_band = None;
                     }
@@ -1873,6 +1896,7 @@ impl DocumentCore {
                     // 문단 경계에서 더한 간격(띠 아래로 옮길 때도 유지한다).
                     // 저장 앵커가 옮긴 양은 띠 아래로 옮길 때 다시 더하지 않는다.
                     let boundary_spacing = running_vpos.saturating_sub(accumulated_vpos).max(0);
+                    let mut anchored_band_rows = false;
                     if let (Some((original_first, _)), Some((source_end, rebuilt_end))) =
                         (orig_span[pi], source_anchor_end)
                     {
@@ -1882,6 +1906,7 @@ impl DocumentCore {
                             let anchored = rebuilt_end
                                 .saturating_add(original_first.saturating_sub(source_end));
                             running_vpos = running_vpos.max(anchored);
+                            anchored_band_rows = stored_band_rows && !restarted;
                         }
                     }
                     let original_last_vpos = if was_reflowed {
@@ -1941,7 +1966,7 @@ impl DocumentCore {
                     let mut row: Option<(i32, i32, i32)> = None; // (저장 vpos, 새 vpos, 전진)
                     for (line_index, seg) in para.line_segs.iter_mut().enumerate() {
                         let source_vpos = source_positions[line_index];
-                        if owns_float_bands || owns_pushed_shape_line {
+                        if owns_float_bands || owns_pushed_shape_line || anchored_band_rows {
                             inner_vpos = running_vpos
                                 .saturating_add(source_vpos.saturating_sub(source_positions[0]));
                         }
@@ -2003,6 +2028,27 @@ impl DocumentCore {
                     let previous_stored_end = pi
                         .checked_sub(1)
                         .map_or(Some(0), |prev| orig_span[prev].map(|(_, end)| end));
+                    // 표만 든 문단에는 이 배치가 없으므로 아래의 조판 높이와 겹치지 않는다.
+                    let host_flow = host_flow.filter(|_| {
+                        !anchored_band_rows
+                            && (was_reflowed || (!restarted && previous_stored_end.is_none()))
+                    });
+                    if let Some(flow) = &host_flow {
+                        for (line, top) in para.line_segs.iter_mut().zip(&flow.row_tops) {
+                            line.vertical_pos = host_first_vpos.saturating_add(*top);
+                        }
+                        inner_vpos = host_first_vpos.saturating_add(flow.end);
+                        if let Some(band) = &flow.pending {
+                            let (top, bottom) = (
+                                host_first_vpos.saturating_add(band.start),
+                                host_first_vpos.saturating_add(band.end),
+                            );
+                            pending_float_band = Some(match pending_float_band {
+                                Some((a, b, source)) => (a.min(top), b.max(bottom), source),
+                                None => (top, bottom, None),
+                            });
+                        }
+                    }
                     let uses_laid_out_height = include_empty
                         && stored_table_gap::uses_laid_out_height(
                             para,
@@ -2013,7 +2059,11 @@ impl DocumentCore {
                             dpi,
                         );
                     for ctrl in para.controls.iter() {
-                        if owns_float_bands || uses_laid_out_height {
+                        if owns_float_bands
+                            || uses_laid_out_height
+                            || anchored_band_rows
+                            || host_flow.is_some()
+                        {
                             // 저장 줄 사이나 실제 조판에서 예약한 높이를 중복해서 더하지 않는다.
                             continue;
                         }
@@ -2174,9 +2224,12 @@ impl DocumentCore {
                                 }),
                         );
                     }
-                    if let Some((_, original_end)) =
-                        orig_span[pi].filter(|_| text_only_controls || saved_object_line)
-                    {
+                    if let Some((_, original_end)) = orig_span[pi].filter(|_| {
+                        text_only_controls
+                            || saved_object_line
+                            || anchored_band_rows
+                            || (stored_band_rows && host_flow.is_some())
+                    }) {
                         source_anchor_end = Some((original_end, running_vpos));
                     } else if inline_saved_table {
                         // 표 높이는 다음 일반 글줄의 저장 간격으로 재가산하지 않는다.
@@ -2791,7 +2844,7 @@ impl DocumentCore {
             while host_index < section.paragraphs.len() {
                 let host = &section.paragraphs[host_index];
                 if !crate::renderer::para_has_no_stored_line_segs(host)
-                    || !host.controls.iter().any(control_owns_body_band)
+                    || !host.controls.iter().any(control_moves_body_rows)
                 {
                     host_index += 1;
                     continue;
@@ -2815,10 +2868,23 @@ impl DocumentCore {
                     host_index += 1;
                     continue;
                 };
-                let range = band.paragraph_range.clone();
+                let mut range = band.paragraph_range.clone();
                 if range.start != host_index {
                     host_index += 1;
                     continue;
+                }
+                // 글과 자리차지 그림이 함께 든 문단. 도형과 수식도 그림과 같은 규칙으로 줄을 민다.
+                let host_has_block_picture = !host.text.trim().is_empty()
+                    && host.controls.iter().any(control_owns_topbottom_band);
+                if host_has_block_picture {
+                    // 띠가 닿는 뒤 문단이라도 저장된 줄이 있으면 그 줄이 권위다. 띠는 그 앞까지만 낸다.
+                    let unlined = section.paragraphs[range.clone()]
+                        .iter()
+                        .take_while(|paragraph| {
+                            crate::renderer::para_has_no_stored_line_segs(paragraph)
+                        })
+                        .count();
+                    range.end = range.start + unlined;
                 }
                 let band_paragraphs = &section.paragraphs[range.clone()];
                 // #7666 HWPX를 열 때 만든 전폭 줄에는 아직 그림의 위치가 없다.
@@ -2846,11 +2912,6 @@ impl DocumentCore {
                         .any(|control| {
                             matches!(control, Control::Shape(_)) && control_owns_body_band(control)
                         });
-                let host_has_block_picture = !host.text.trim().is_empty()
-                    && host.controls.iter().any(|control| {
-                        matches!(control, Control::Picture(picture)
-                            if crate::renderer::float_placement::is_para_topbottom_float(&picture.common))
-                    });
                 if (host_has_band_shape
                     && band_paragraphs
                         .iter()
@@ -2861,6 +2922,32 @@ impl DocumentCore {
                             .all(crate::renderer::para_has_no_stored_line_segs))
                 {
                     // 줄이 하나도 없다(HWPX) — 렌더 프레임 대신 밴드 소유자가 줄을 낸다.
+                    let origin = host_has_block_picture
+                        .then(|| {
+                            first_row_origin_after_unlined(
+                                &section.paragraphs,
+                                range.start,
+                                column_width,
+                                styles,
+                                dpi,
+                                hwp3_layout,
+                            )
+                        })
+                        .flatten();
+                    let lead = band
+                        .line_segs
+                        .first()
+                        .and_then(|rows| rows.first())
+                        .map_or(0, |row| row.vertical_pos);
+                    // 띠 뒤에서 저장된 줄을 만나면 그 자리는 이미 이 개체들 아래다. 줄이 없던 띠 때문에
+                    // 다시 잇지 않도록 그 문단부터 잠시 떼어 둔다.
+                    let settled = section.paragraphs[range.end..]
+                        .iter()
+                        .position(|next| {
+                            host_has_block_picture
+                                && !crate::renderer::para_has_no_stored_line_segs(next)
+                        })
+                        .map(|stored| section.paragraphs.split_off(range.end + stored));
                     for (paragraph, (line_segs, space_metrics)) in section.paragraphs[range.clone()]
                         .iter_mut()
                         .zip(band.line_segs.into_iter().zip(band.space_metrics))
@@ -2883,9 +2970,19 @@ impl DocumentCore {
                             dpi,
                             hwp3_layout,
                         );
+                        if let Some(origin) = origin {
+                            let first = section.paragraphs[range.start].line_segs[0].vertical_pos;
+                            let shift = origin.saturating_add(lead).saturating_sub(first);
+                            for paragraph in &mut section.paragraphs[range.clone()] {
+                                for row in &mut paragraph.line_segs {
+                                    row.vertical_pos = row.vertical_pos.saturating_add(shift);
+                                }
+                            }
+                        }
                     } else {
                         min_projected.get_or_insert(range.start);
                     }
+                    section.paragraphs.extend(settled.into_iter().flatten());
                 } else if band_paragraphs
                     .iter()
                     .all(crate::renderer::para_has_no_stored_line_segs)
@@ -3388,7 +3485,7 @@ impl DocumentCore {
                 if section.paragraphs[pi]
                     .controls
                     .iter()
-                    .any(control_owns_body_band)
+                    .any(control_moves_body_rows)
                 {
                     latest_non_tac_picture_host = Some(pi);
                 }

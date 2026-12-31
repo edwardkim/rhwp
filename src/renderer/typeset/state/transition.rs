@@ -1624,19 +1624,26 @@ impl TypesetState {
             .page_anchored_bands
             .retain(|zone| current_height < zone.bottom + 0.5);
 
-        let hits = |jump_to: f64, top: f64, bottom: f64| {
+        let hits_below = |jump_to: f64, lead: f64, top: f64, bottom: f64| {
             let starts_in_zone = jump_to + 0.5 >= top && jump_to < bottom;
             let overlaps_zone =
-                use_overlap_probe && jump_to < top && jump_to + probe_height > top + 0.5;
+                use_overlap_probe && jump_to < top && jump_to + lead + probe_height > top + 0.5;
             starts_in_zone || overlaps_zone
         };
+        let hits = |jump_to: f64, top: f64, bottom: f64| hits_below(jump_to, 0.0, top, bottom);
         let mut jump_to = current_height;
         for zone in &self.data.visible_float_exclusions {
             // 계산 호스트의 첫 줄은 자체 앞 간격·높이 계약에서 밴드를 소비한다.
             if self.computed_float_owns_band(zone.para_index) {
                 continue;
             }
-            if hits(jump_to, zone.top, zone.bottom) {
+            // 그림·도형의 띠는 문단 앞 간격 아래에 놓일 첫 줄이 걸치는지로 본다.
+            let lead = if zone.table_index.is_none() {
+                absorbed_spacing_before.max(0.0)
+            } else {
+                0.0
+            };
+            if hits_below(jump_to, lead, zone.top, zone.bottom) {
                 let target = (zone.bottom - absorbed_spacing_before.max(0.0)).max(zone.top);
                 jump_to = jump_to.max(target);
             }

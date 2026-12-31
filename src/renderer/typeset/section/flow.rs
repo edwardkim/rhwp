@@ -243,6 +243,20 @@ impl TypesetEngine {
             {
                 formatted.use_square_host_plan(plan, self.dpi);
             }
+            let own_band_lead = formatted.include_own_object_bands(
+                para,
+                crate::renderer::float_placement::ObjectColumn::from_px(
+                    st.layout
+                        .column_areas
+                        .get(st.current_column as usize)
+                        .map_or(st.layout.body_area.x, |area| area.x),
+                    col_w,
+                    self.dpi,
+                ),
+                self.dpi,
+            );
+            self.own_bands_in_lines.set(own_band_lead.map(|_| para_idx));
+            formatted.include_earlier_object_gaps(para, self.dpi);
             // 줄 단위 어울림 배제: 문단 시작은 개체 위이지만 뒷줄이 개체 사각형과
             // 교차하는 형상(출석부) — 문단 전체 감폭 대신 교차 y 밴드를 anchor 에
             // 실어 layout 이 교차하는 줄만 감폭한다.
@@ -293,6 +307,7 @@ impl TypesetEngine {
                 native_hwp5_first_footnote_overlap_break_line(&st, para, &formatted, self.dpi);
             let is_last_in_section = para_idx + 1 == paragraphs.len();
             // [Task #1027 Stage D] fit 직전 vpos 스냅으로 누적 drift 제거 (렌더러 정합).
+            let flow_before_snap = st.current_height;
             self.vpos_snap_current_height_with_storage(
                 st,
                 para_idx,
@@ -335,6 +350,14 @@ impl TypesetEngine {
                     && *origin + formatted.total_height - formatted.spacing_before
                         <= st.available_height()
             });
+            // 첫 줄 자리로 맞춘 흐름에는 개체가 첫 줄 앞에 비운 거리가 들어 있다. 그 거리는 줄 높이가
+            // 이미 가지므로 문단 상단으로 되돌린다.
+            if let Some(lead) = own_band_lead.filter(|lead| *lead > 0.0) {
+                if st.current_height > flow_before_snap {
+                    st.align_flow_to((st.current_height - lead).max(flow_before_snap));
+                }
+                st.record_page_band_flow_start(para_idx);
+            }
             let opening_page = (st.pages.len(), st.current_column);
             if let Some(origin) = opening_float_line {
                 st.align_flow_to(origin - formatted.spacing_before);

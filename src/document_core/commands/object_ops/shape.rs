@@ -490,6 +490,12 @@ impl DocumentCore {
         let caption_width_before = shape_caption_text_width(shape);
 
         // [#8399] 어울림 배제 밴드 지문 — 그림 속성 편집(#6204)과 같은 재투영 판정.
+        // 자리차지 도형은 캡션도 띠에 든다.
+        let band_height = |shape: &crate::model::shape::ShapeObject| {
+            crate::renderer::float_placement::is_para_topbottom_float(shape.common())
+                .then(|| crate::renderer::float_placement::topbottom_shape_height_hu(shape))
+        };
+        let band_height_before = band_height(shape);
         let band_geometry_before = super::picture::picture_band_geometry(shape.common());
         // [#6740] 변환 파생 상태 무효화 판정용 — 어떤 대입보다 먼저 잰다.
         let transform_before =
@@ -763,7 +769,13 @@ impl DocumentCore {
             .resolve_shape_control_mut(section_idx, parent_para_idx, control_idx)
             .ok()
             .map(|shape| super::picture::picture_band_geometry(shape.common()));
-        if band_geometry_after.as_ref() != Some(&band_geometry_before) {
+        let band_height_after = self
+            .resolve_shape_control_mut(section_idx, parent_para_idx, control_idx)
+            .ok()
+            .and_then(|shape| band_height(shape));
+        if band_geometry_after.as_ref() != Some(&band_geometry_before)
+            || band_height_after != band_height_before
+        {
             let _ = self.apply_body_edit_through_picture_band(section_idx, parent_para_idx, |_| {});
             // 글자처럼 취급을 켜거나 끄면(또는 그런 도형의 크기를 바꾸면) 줄 높이가 개체를 따라야
             // 한/글처럼 개체가 줄 위에 선다. 저장 줄을 다시 새기지 않으면 이전 줄 높이로 그리고 저장한다.

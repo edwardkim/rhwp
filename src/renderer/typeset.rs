@@ -428,6 +428,8 @@ pub struct TypesetEngine {
     /// [#7840] 본문 흐름이 지금 구성하는 문단 바로 뒤 문단의 첫 저장 줄 vpos.
     /// 흐름 진입에서만 set 하고 구성 직후 비운다 — 다른 구성 경로는 None 을 본다.
     format_next_stored_vpos: std::cell::Cell<Option<i32>>,
+    /// 자리차지 개체가 민 거리를 줄 높이에 이미 넣은 문단.
+    own_bands_in_lines: std::cell::Cell<Option<usize>>,
     render_normalization:
         std::sync::Arc<crate::renderer::render_normalization::RenderNormalizationOverlay>,
     /// 같은 상태 세대에서 반복된 미주 단 측정 결과.
@@ -4085,6 +4087,7 @@ impl TypesetEngine {
             uniform_filler_ladder: std::cell::Cell::new(false),
             float_carve_evidence: std::cell::RefCell::new(Vec::new()),
             format_next_stored_vpos: std::cell::Cell::new(None),
+            own_bands_in_lines: std::cell::Cell::new(None),
             render_normalization,
             endnote_measure_memo: Default::default(),
             endnote_replay_slots: Default::default(),
