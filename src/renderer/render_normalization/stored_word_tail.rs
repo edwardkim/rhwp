@@ -3,6 +3,7 @@ use crate::model::{
     control::Control,
     page::{ColumnDef, PageDef},
     paragraph::{ColumnBreakType, LineSeg, Paragraph},
+    style::HeadType,
 };
 use crate::renderer::{
     composer::{
@@ -678,13 +679,32 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                         failure,
                     )?;
                 }
+                let mut renumbered_body = false;
                 if current_rows.is_none() {
+                    // 한/글은 번호·개요 머리의 글자를 저장하지 않으므로 열 때 다시 만들고 본문
+                    // 줄도 다시 채운다. 원점을 발행하지 않는 번호 문단은 저장 줄의 원점으로 같은
+                    // 상자인지 확인한다. 글머리표의 저장 줄은 그대로 쓴다.
+                    let numbered = body_page.is_some()
+                        && style.is_some_and(|style| {
+                            matches!(style.head_type, HeadType::Number | HeadType::Outline)
+                        })
+                        && visible_text_has_metrics(&paragraph, styles);
+                    let marker_box = if numbered {
+                        box_.clone().for_stored_body_rows(&paragraph)
+                    } else {
+                        box_.clone()
+                    };
                     current_rows = crate::storage::optional(
                         crate::renderer::composer::project_current_marker_geometry_rows_with_storage(
-                            &paragraph, &box_, styles, dpi, storage,
+                            &paragraph, &marker_box, styles, dpi, storage,
                         ),
                         failure,
                     )?;
+                    // 줄 수가 바뀌면 뒤의 자동 쪽 경계는 예전 줄 수의 기록이다.
+                    renumbered_body = numbered
+                        && current_rows
+                            .as_ref()
+                            .is_some_and(|(rows, _)| rows.len() != paragraph.line_segs.len());
                 }
                 let selected_program_rows = crate::storage::optional(
                     crate::renderer::composer::project_stored_rows_with_selected_program_with_storage(
@@ -753,7 +773,7 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     paragraph.replace_line_segs_with_space_metrics(lines, spaces);
                     changed = true;
                 }
-                if resupplied_body || reflow_end.is_some() {
+                if resupplied_body || renumbered_body || reflow_end.is_some() {
                     reflow_end = Some(line_advance_end(paragraph.line_segs.last()?)?);
                 }
             }
@@ -761,6 +781,40 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
         }
         changed.then_some(result)
     })
+}
+
+/// 보이는 글자의 글꼴마다 폭 자료가 있는가. 자료가 없으면 어림 폭으로 다시 채운 줄보다
+/// 저장 줄이 한/글에 가깝다.
+fn visible_text_has_metrics(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::renderer::style_resolver::{detect_lang_category, primary_font_name};
+    let mut runs = para.char_shapes.iter().peekable();
+    let mut shape = runs.peek().map_or(0, |run| run.char_shape_id);
+    let mut checked = None;
+    para.text
+        .chars()
+        .zip(&para.char_offsets)
+        .filter(|(ch, _)| !ch.is_whitespace())
+        .all(|(ch, offset)| {
+            while let Some(run) = runs.next_if(|run| run.start_pos <= *offset) {
+                shape = run.char_shape_id;
+            }
+            let key = (shape, detect_lang_category(ch));
+            if checked == Some(key) {
+                return true;
+            }
+            checked = Some(key);
+            styles.char_styles.get(shape as usize).is_some_and(|style| {
+                let face =
+                    primary_font_name(style.font_family_for_lang(key.1)).trim_matches(['\'', '"']);
+                crate::renderer::layout::kopub_declared_space_em(face).is_some()
+                    || crate::renderer::font_metrics_data::find_metric_decision(
+                        face,
+                        style.bold,
+                        style.italic,
+                    )
+                    .is_some()
+            })
+        })
 }
 
 fn stored_text_exceeds_frame(
