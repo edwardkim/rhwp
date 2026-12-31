@@ -450,3 +450,43 @@ for (const schema of [1, 2]) {
     }
   });
 }
+
+test("build-aware placement preserves the runtime ceiling and the exact target set", () => {
+  const p = {
+    schema_version: 2, fallback_seconds_per_test: 1, parallelism_factor: 4,
+    cases: {}, test_cases: {}, targets: {},
+  };
+  const targets = Array.from({ length: 16 }, (_, i) => "test_" + i);
+  const estimates = new Map(targets.map((name, i) => [name, {
+    estimatedSeconds: i < 4 ? 400 : 1, maxTestcaseSeconds: i < 4 ? 100 : 1,
+  }]));
+  const original = assignIntegrationTargets(targets, p, estimates);
+  const weighted = new Map([...estimates].map(([name, runtime], i) =>
+    [name, { ...runtime, compileWeight: i < 4 || i % 4 === 0 ? 100 : 10 }]));
+  const plan = assignIntegrationTargets(targets, p, weighted);
+  assert.deepEqual(plan, assignIntegrationTargets([...targets].reverse(), p, weighted));
+  const groups = Object.values(plan);
+  assert.deepEqual(groups.flatMap(g => g.targets).sort(), [...targets].sort());
+  assert.ok(groups.every(g => g.targets.length === 4));
+  assert.ok(Math.max(...groups.map(g => g.estimatedWallSeconds))
+    <= Math.max(...Object.values(original).map(g => g.estimatedWallSeconds)));
+  assert.equal(groups.reduce((sum, g) => sum + g.compileWeight, 0), 790);
+  assert.ok(Math.max(...groups.map(g => g.compileWeight)) <= 220);
+  weighted.set(targets[0], estimates.get(targets[0]));
+  assert.deepEqual(assignIntegrationTargets(targets, p, weighted), original);
+});
+
+test("28 equally weighted suites and 20 small binaries divide evenly among four workers", () => {
+  const policy = { schema_version: 2, fallback_seconds_per_test: 1, parallelism_factor: 4,
+    cases: {}, test_cases: {}, targets: {} };
+  const targets = Array.from({ length: 48 }, (_, i) => "bin_" + i);
+  const times = new Map(targets.map((name, i) => [name, {
+    estimatedSeconds: i < 28 ? 200 : 1, maxTestcaseSeconds: i < 28 ? 10 : 1,
+  }]));
+  const weights = new Map(targets.map((name, i) => [name, {
+    ...times.get(name), compileWeight: i < 28 ? 200 : 1,
+  }]));
+  const groups = Object.values(assignIntegrationTargets(targets, policy, weights));
+  assert.deepEqual(groups.map(g => g.targets.length), [12, 12, 12, 12]);
+  assert.deepEqual(groups.map(g => g.compileWeight), [1405, 1405, 1405, 1405]);
+});

@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { sourceMetrics } from "./rust-test-suite-manifest.mjs";
 
 const GROUPS = ["integration-b", "integration-c", "integration-d", "integration-e"];
 const TEST_ATTRIBUTE = /^\s*#\s*\[(?:test|case)\b/gm;
@@ -212,15 +213,17 @@ export function estimateManifestTargetDurations(manifest, policy, root = process
 export function estimateManifestTargetRuntimeProfiles(manifest, policy, root = process.cwd()) {
   const parsedPolicy = policy?.caseDurations ? policy : parseDurationPolicy(policy);
   const estimates = new Map();
-  for (const [target, sources] of Object.entries(manifest.suites ?? {})) {
-    estimates.set(
-      target,
-      combineRuntimeProfiles(sources.map((source) => sourceRuntimeProfile(source, parsedPolicy, root))),
-    );
+  function addTarget(target, sources) {
+    const runtime = combineRuntimeProfiles(sources.map(source => sourceRuntimeProfile(source, parsedPolicy, root)));
+    if (parsedPolicy.schemaVersion === 2 && manifest.sharding?.testAttributeWeight > 0) {
+      runtime.compileWeight = sources.reduce(
+        (sum, source) => sum + sourceMetrics(source, manifest, root).weight, 0,
+      );
+    }
+    estimates.set(target, runtime);
   }
-  for (const exception of manifest.exceptions ?? []) {
-    estimates.set(exception.target, sourceRuntimeProfile(exception.path, parsedPolicy, root));
-  }
+  for (const [target, sources] of Object.entries(manifest.suites ?? {})) addTarget(target, sources);
+  for (const exception of manifest.exceptions ?? []) addTarget(exception.target, [exception.path]);
   return estimates;
 }
 
@@ -275,6 +278,68 @@ function projectedAssignmentScore(assignments, group, target, parsedPolicy) {
     projectedMaxWallSeconds: Math.max(...projectedWallSeconds),
     projectedEstimatedSecondsSpread: assignmentSpread(projectedEstimatedSeconds),
   };
+}
+
+// CI builds each selected test binary in the same job that runs it. Keep the
+// runtime-only plan as an upper bound, then reduce skew in three independent
+// loads. Source weights and link counts are proxies, never measured seconds.
+function balanceBuildLoads(assignments, estimates, parallelism) {
+  function profile(targets) {
+    let estimatedSeconds = 0;
+    let maxTestcaseSeconds = 0;
+    let compileWeight = 0;
+    for (const name of targets) {
+      const task = estimates.get(name);
+      estimatedSeconds += task.estimatedSeconds;
+      maxTestcaseSeconds = Math.max(maxTestcaseSeconds, task.maxTestcaseSeconds);
+      compileWeight += task.compileWeight;
+    }
+    return {
+      targets, estimatedSeconds, maxTestcaseSeconds, compileWeight,
+      estimatedWallSeconds: estimatedWallSeconds(estimatedSeconds, maxTestcaseSeconds, parallelism),
+    };
+  }
+
+  const plan = GROUPS.map(group => profile(assignments[group].targets));
+  const total = profile(plan.flatMap(group => group.targets));
+  const ceiling = Math.max(...plan.map(group => group.estimatedWallSeconds));
+  // Minimize the sum of squared shares. Only the affected pair changes.
+  function cost(group) {
+    if (!group.targets.length || group.estimatedWallSeconds > ceiling) return Infinity;
+    return (group.targets.length / total.targets.length) ** 2
+      + (group.compileWeight / total.compileWeight) ** 2
+      + (group.estimatedWallSeconds / total.estimatedWallSeconds) ** 2;
+  }
+
+  // Deterministic best move or exchange, bounded by the number of targets.
+  for (let round = 0; round < total.targets.length; round += 1) {
+    let best;
+    for (const [i, left] of plan.entries()) {
+      for (const [j, right] of plan.entries()) {
+        if (i === j) continue;
+        const current = cost(left) + cost(right);
+        for (const x of left.targets) {
+          // Try moves in both directions, but each exchange only once.
+          for (const y of i < j ? [null, ...right.targets] : [null]) {
+            const a = left.targets.filter(name => name !== x);
+            const b = right.targets.filter(name => name !== y);
+            if (y !== null) a.push(y);
+            b.push(x);
+            const nextLeft = profile(a);
+            const nextRight = profile(b);
+            const gain = current - cost(nextLeft) - cost(nextRight);
+            if (gain > (best?.gain ?? Number.EPSILON)) {
+              best = { i, j, nextLeft, nextRight, gain };
+            }
+          }
+        }
+      }
+    }
+    if (!best) break;
+    plan[best.i] = best.nextLeft;
+    plan[best.j] = best.nextRight;
+  }
+  return Object.fromEntries(GROUPS.map((group, i) => [group, plan[i]]));
 }
 
 export function assignIntegrationTargets(targets, policy, targetEstimates = new Map()) {
@@ -335,10 +400,21 @@ export function assignIntegrationTargets(targets, policy, targetEstimates = new 
       parsedPolicy.parallelismFactor,
     );
   }
-  for (const assignment of Object.values(assignments)) {
+  const canBalance = parsedPolicy.schemaVersion === 2
+    && GROUPS.every(group => assignments[group].targets.length > 0)
+    && weightedTargets.every(({ name }) => {
+      const task = targetEstimates.get(name);
+      return Number.isFinite(task?.compileWeight) && task.compileWeight > 0
+        && Number.isFinite(task.estimatedSeconds) && task.estimatedSeconds > 0
+        && Number.isFinite(task.maxTestcaseSeconds) && task.maxTestcaseSeconds > 0;
+    });
+  const plan = canBalance
+    ? balanceBuildLoads(assignments, targetEstimates, parsedPolicy.parallelismFactor)
+    : assignments;
+  for (const assignment of Object.values(plan)) {
     assignment.targets.sort((left, right) => left.localeCompare(right));
   }
-  return assignments;
+  return plan;
 }
 
 async function main() {
@@ -364,6 +440,7 @@ async function main() {
       + `estimated_wall_seconds=${assignment.estimatedWallSeconds.toFixed(3)} `
       + `max_testcase_seconds=${assignment.maxTestcaseSeconds.toFixed(3)} `
       + `parallelism_factor=${policy.parallelismFactor} `
+      + `compile_weight=${assignment.compileWeight ?? "unavailable"} `
       + `duration_model=${options.manifest ? `current-manifest-v${policy.schemaVersion}` : `target-v${policy.schemaVersion}`}\n`,
   );
   process.stdout.write(`${assignment.targets.join("\n")}\n`);
