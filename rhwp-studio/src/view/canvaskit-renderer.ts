@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { oleChartImage } from './canvaskit/ole-chart.ts';
 import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
@@ -151,7 +152,7 @@ import {
   type StaticSvgPathLayer,
   type StaticSvgTextLayer,
 } from './static-svg-path-layers';
-import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveLocalFont, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
+import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
   hasHostFontProvider, loadRendererLocalFont, getHostFontState, type LocalFontRecord } from '@/core/local-fonts';
 import { hostFontStyle, positionedEquationFamilies } from '@/core/host-font-requests';
 import { canvasKitFontFaceData } from './canvaskit/sfnt-face';
@@ -641,7 +642,7 @@ export class CanvasKitLayerRenderer {
         if (defaultTypeface) paragraphFontSources.push({ face: defaultTypeface, bytes });
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 기본 CJK 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 기본 CJK 폰트 로딩 실패:', error);
     }
     let symbolFallbackTypeface: Typeface | null = null;
     const symbolFallbackFontUrl = options.symbolFallbackFontUrl
@@ -657,7 +658,7 @@ export class CanvasKitLayerRenderer {
         if (symbolFallbackTypeface) paragraphFontSources.push({ face: symbolFallbackTypeface, bytes });
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 기호 폴백 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 기호 폴백 폰트 로딩 실패:', error);
     }
     let mathFallbackTypeface: Typeface | null = null;
     let mathFallbackFamily: string | null = null;
@@ -675,7 +676,7 @@ export class CanvasKitLayerRenderer {
         } finally { manager?.delete(); }
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 수학 기호 폴백 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 수학 기호 폴백 폰트 로딩 실패:', error);
     }
     // 일반 수학 기호의 추가 face는 문서별 Typeface 캐시 초기화 뒤에도 유지한다.
     // 원본 한컴 PUA face를 바꾸지 않으며, U+2AFD 등 LMM에 없는 기호만 보완한다.
@@ -696,7 +697,7 @@ export class CanvasKitLayerRenderer {
           } finally { manager?.delete(); }
         }
       } catch (error) {
-        console.warn('[CanvasKitLayerRenderer] 추가 수학 기호 face 준비 실패:', error);
+        log.warn('[CanvasKitLayerRenderer] 추가 수학 기호 face 준비 실패:', error);
       }
     }
     let oldHangulTypeface: CanvasKitLocalTypeface | null = null;
@@ -731,7 +732,7 @@ export class CanvasKitLayerRenderer {
     } catch (error) {
       oldHangulNativeTypeface?.delete?.();
       oldHangulFontManager?.delete?.();
-      console.warn('[CanvasKitLayerRenderer] 옛한글 shaping 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 옛한글 shaping 폰트 로딩 실패:', error);
     }
     const renderer = new CanvasKitLayerRenderer(
       canvasKit,
@@ -933,7 +934,7 @@ export class CanvasKitLayerRenderer {
           typeface?.delete?.();
           fontManager?.delete?.();
           this.localTypefaceLoadFailures.add(faceKey);
-          console.warn(`[CanvasKitLayerRenderer] ${record.displayName} local Typeface 등록 실패:`, error);
+          log.warn(`[CanvasKitLayerRenderer] ${record.displayName} local Typeface 등록 실패:`, error);
         }
         // native font parsing은 동기 작업이므로 face 사이에서 paint/event loop에 양보한다.
         await new Promise<void>(resolve => globalThis.setTimeout(resolve, 0));
@@ -995,7 +996,7 @@ export class CanvasKitLayerRenderer {
         } catch (error) {
           typeface?.delete?.(); fontManager?.delete?.();
           this.localTypefaceLoadFailures.add(key);
-          console.warn('[CanvasKit] Host face preparation failed:', error);
+          log.warn('[CanvasKit] Host face preparation failed:', error);
         }
       } finally {
         if (this.localTypefacePending.get(key) === documentGeneration) this.localTypefacePending.delete(key);
@@ -1713,10 +1714,6 @@ export class CanvasKitLayerRenderer {
     return hasPageBackground;
   }
 
-  private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
-    return canvasKitCanvasSupportsGlyphRunReplay(canvas)
-      && this.glyphRunFonts.replayStatus(op, this.currentFontResources).replayable;
-  }
 
   private glyphRunReplayStatus(op: LayerGlyphRunOp, canvas: SkCanvas): LayerTextVariantReplayStatus {
     const status = this.glyphRunFonts.replayStatus(op, this.currentFontResources);
@@ -3187,7 +3184,7 @@ export class CanvasKitLayerRenderer {
   }
 
   private drawTiledImage(
-    canvas: SkCanvas,
+    _canvas: SkCanvas,
     bbox: LayerBounds,
     fillMode: string,
     tileWidth: number,

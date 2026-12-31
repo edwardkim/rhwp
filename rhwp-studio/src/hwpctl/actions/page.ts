@@ -2,6 +2,7 @@
  * Wave 6: 용지/머리말 Action executors
  * PageSetup, HeaderFooter, BreakSection, BreakColDef, PageNumPos
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -40,7 +41,7 @@ function executePageSetup(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
     const result = doc.setPageDef(cursor.section, JSON.stringify(obj));
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] PageSetup 실패:', e);
+    log.error('[hwpctl] PageSetup 실패:', e);
     return false;
   }
 }
@@ -68,24 +69,24 @@ function executeHeaderFooter(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
     );
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] HeaderFooter 실패:', e);
+    log.error('[hwpctl] HeaderFooter 실패:', e);
     return false;
   }
 }
 
-function executeBreakSection(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+function executeBreakSection(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   // 구역 나누기: 현재 위치에서 새 구역 삽입
-  console.warn('[hwpctl] BreakSection: 구역 나누기 미구현');
+  log.warn('[hwpctl] BreakSection: 구역 나누기 미구현');
   return false;
 }
 
-function executeBreakColDef(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
-  console.warn('[hwpctl] BreakColDef: 단 정의 삽입 미구현');
+function executeBreakColDef(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+  log.warn('[hwpctl] BreakColDef: 단 정의 삽입 미구현');
   return false;
 }
 
-function executePageNumPos(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
-  console.warn('[hwpctl] PageNumPos: 쪽 번호 위치 미구현');
+function executePageNumPos(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+  log.warn('[hwpctl] PageNumPos: 쪽 번호 위치 미구현');
   return false;
 }
 

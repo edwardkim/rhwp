@@ -53,7 +53,6 @@ export class FieldEditDialog extends ModalDialog {
   /** 닫힘 후 문서 입력 포커스 복구용 콜백 */
   onClose: (() => void) | null = null;
 
-  private initialProps: ClickHereProps = { guide: '', memo: '', name: '', editable: true };
 
   constructor() {
     super(t('dialog.fieldEdit.title'), 420, false);
@@ -61,7 +60,6 @@ export class FieldEditDialog extends ModalDialog {
 
   /** 대화상자를 열고 초기값을 설정한다 */
   showWith(props: ClickHereProps): void {
-    this.initialProps = props;
     this.show();
 
     // 초기값 반영

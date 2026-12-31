@@ -47,7 +47,6 @@ test('모양 붙여넣기 UI와 컨텍스트 상태 경로가 유지되어야 �
   const types = source('src/command/types.ts');
   const main = source('src/main.ts');
   const inputHandler = source('src/engine/input-handler.ts');
-  const commandPalette = source('src/ui/command-palette.ts');
 
   assert.match(html, /data-cmd="edit:format-paste"/);
   assert.match(types, /hasCopiedFormat:\s*boolean/);
@@ -55,5 +54,6 @@ test('모양 붙여넣기 UI와 컨텍스트 상태 경로가 유지되어야 �
   assert.match(inputHandler, /hasCopiedFormat\(\):\s*boolean/);
   assert.match(inputHandler, /performFormatPaste\(\):\s*void/);
   assert.equal((inputHandler.match(/commandId:\s*'edit:format-paste'/g) ?? []).length, 2);
-  assert.match(commandPalette, /hasCopiedFormat:\s*false/);
+  // 명령 팔레트의 미사용 ctx 리터럴(죽은 코드)을 비추던 고정은 #11253 정리에서 제거 —
+  // 상태 경로의 유효 계약은 위 types·main·input-handler 검사가 보호한다.
 });

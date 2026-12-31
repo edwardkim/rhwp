@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type { CommandServices } from '@/command/types';
 import type { DocumentPosition } from '@/core/types';
 import type { InputHandler } from '@/engine/input-handler';
@@ -37,7 +38,7 @@ export function applyCommandThroughRouter(options: {
     }
     return true;
   } catch (err) {
-    console.warn(`[${label}] 적용 실패:`, err);
+    log.warn(`[${label}] 적용 실패:`, err);
     return false;
   }
 }
@@ -80,7 +81,7 @@ export function applyThroughRouter(options: {
     }
     return true;
   } catch (err) {
-    console.warn(`[${label}] 적용 실패:`, err);
+    log.warn(`[${label}] 적용 실패:`, err);
     return false;
   }
 }

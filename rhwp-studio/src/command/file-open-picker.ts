@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 import {
   canUseOpenFilePicker,
@@ -64,7 +65,7 @@ export async function openDocumentViaPicker(deps: OpenFilePickerDependencies): P
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error('[file:open] 열기 실패:', message);
+    log.error('[file:open] 열기 실패:', message);
     deps.alert(t('message.openFileFailed', { detail: message }));
   }
 }

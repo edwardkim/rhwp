@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { relocateTableToDropPage } from './input-handler-table-relocate';
 import { t } from '../i18n/index.ts';
 import { isBodyControl } from './picture-hit-policy';
@@ -351,7 +352,7 @@ function moveRowBoundary(this: any, state: any, cellIdx: number, delta: number):
       ).changed ? this.cursor.getPosition() : null,
     });
   } catch (err) {
-    console.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
+    log.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
   }
 }
 
@@ -521,7 +522,7 @@ export function finishResizeDrag(this: any, e: MouseEvent): void {
     });
     if (inCellSel) this.updateCellSelection();
   } catch (err) {
-    console.warn('[InputHandler] resizeTableCells 실패:', err);
+    log.warn('[InputHandler] resizeTableCells 실패:', err);
   }
 
   this.cleanupResizeDrag();
@@ -698,7 +699,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
       );
       if (!result.ok) {
         insertFailedMsg = (result as any).error || t('ui.main.x12dc14846');
-        console.warn('[InputHandler] 그림 삽입 실패:', result);
+        log.warn('[InputHandler] 그림 삽입 실패:', result);
       }
       return this.cursor.getPosition();
     }});
@@ -709,7 +710,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
       });
     }
   } catch (err) {
-    console.warn('[InputHandler] 그림 삽입 실패:', err);
+    log.warn('[InputHandler] 그림 삽입 실패:', err);
     const msg = err instanceof Error ? err.message : String(err);
     showToast({
       message: t('ui.main.insertImageFailed', { detail: msg }),
@@ -751,7 +752,7 @@ export function moveSelectedTable(this: any, key: 'ArrowUp' | 'ArrowDown' | 'Arr
     this.eventBus.emit('document-changed');
     this.renderTableObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 표 이동 실패:', err);
+    log.warn('[InputHandler] 표 이동 실패:', err);
   }
 }
 
@@ -809,7 +810,7 @@ export function moveSelectedPicture(this: any, key: 'ArrowUp' | 'ArrowDown' | 'A
     this.eventBus.emit('document-changed');
     this.renderPictureObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 개체 이동 실패:', err);
+    log.warn('[InputHandler] 개체 이동 실패:', err);
   }
 }
 
@@ -865,7 +866,7 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
       state.beforePara = before;
       this.tableObjectRenderer?.renderSizeGuides(cx, po + (after ? bottom : top) * zoom, false, true);
     } catch (err) {
-      console.warn('[InputHandler] 독립 표 놓기 위치 조회 실패:', err);
+      log.warn('[InputHandler] 독립 표 놓기 위치 조회 실패:', err);
     }
     return;
   }
@@ -912,7 +913,7 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
     this.eventBus.emit('document-changed');
     this.renderTableObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 표 이동 드래그 실패:', err);
+    log.warn('[InputHandler] 표 이동 드래그 실패:', err);
   }
 }
 
@@ -1009,7 +1010,7 @@ function applyKeyboardResize(
     });
     this.updateCellSelection();
   } catch (err) {
-    console.warn(`[InputHandler] ${operationType} 실패:`, err);
+    log.warn(`[InputHandler] ${operationType} 실패:`, err);
   }
 }
 
@@ -1063,6 +1064,6 @@ export function resizeTableProportional(this: any, key: 'ArrowUp' | 'ArrowDown' 
     });
     this.updateCellSelection();
   } catch (err) {
-    console.warn('[InputHandler] resizeTableProportional 실패:', err);
+    log.warn('[InputHandler] resizeTableProportional 실패:', err);
   }
 }

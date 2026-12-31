@@ -7,6 +7,7 @@
  * 좌표 규약: 구역·문단은 0부터, 쪽은 1부터(사람에게 보이는 쪽 번호). 결과의 문서 텍스트가
  * 상한을 넘으면 조용히 자르지 않고 `truncated` 와 이어 읽을 위치를 함께 돌려준다.
  */
+import { log } from '../../core/log.ts';
 import type { PluginCaret, PluginSelectionText } from '@/plugin/types';
 import type { AiToolCall, AiToolDef, AiToolResult } from '../provider/types.ts';
 import { validateToolInput, type ToolSchema } from './schema-validate.ts';
@@ -390,7 +391,7 @@ export function executeReadTool(host: ToolHost, call: AiToolCall, boundaryId: st
   } catch (error) {
     if (error instanceof ToolInputError) return { id: call.id, content: error.message, isError: true };
     if (isDocumentReleased(error)) return { id: call.id, content: 'No document is open.', isError: true };
-    console.error('[AI] 도구 실행 실패', call.name, error);
+    log.error('[AI] 도구 실행 실패', call.name, error);
     return { id: call.id, content: 'Failed to read the document.', isError: true };
   }
 }

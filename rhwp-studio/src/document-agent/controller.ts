@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 
@@ -888,7 +889,7 @@ export class DocumentAgentController {
       this.deps.eventBus.emit('document-agent-changed', event);
     } catch (error) {
       // transaction과 journal은 이미 commit됐다. 관측자 한 곳의 실패로 RPC 성공을 뒤집지 않는다.
-      console.error('[DocumentAgentController] documentChanged observer 실패:', error);
+      log.error('[DocumentAgentController] documentChanged observer 실패:', error);
     }
   }
 }

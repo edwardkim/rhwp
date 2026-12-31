@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t as uiText } from '../i18n/index.ts';
 /**
  * 최근 문서 재열기 결과 규칙 (#2285 / PR #2286 리뷰 회귀 고정).
@@ -68,7 +69,7 @@ export async function openRecentEntry(
     // 복구 경로다. 경고 스택을 남기지 않아 최근 파일을 여는 동작과 테스트 출력을
     // 모두 불필요하게 오류처럼 보이게 하지 않는다.
     if (!(err instanceof DOMException && err.name === 'NotFoundError')) {
-      console.warn('[file:open-recent] 파일 접근 실패:', err);
+      log.warn('[file:open-recent] 파일 접근 실패:', err);
     }
     await deps.remove(entry.id);
     deps.toast(uiText('ui.recent.open.xc3dcf1a71', { p1: String(entry.fileName) }), 3500);

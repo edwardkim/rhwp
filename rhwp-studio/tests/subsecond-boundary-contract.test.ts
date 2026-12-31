@@ -17,7 +17,7 @@ test('개발용 런타임 import 실패는 Studio 초기화를 중단시키지 �
   assert.match(main, /try \{[\s\S]*await import\('@\/core\/subsecond-runtime'\)/);
   assert.match(
     main,
-    /catch \(error\) \{[\s\S]*console\.warn\('\[main\] 개발용 렌더 코드 교체를 시작하지 못했습니다:'/,
+    /catch \(error\) \{[\s\S]*log\.warn\('\[main\] 개발용 렌더 코드 교체를 시작하지 못했습니다:'/,
   );
   const canvasViewCreatedAt = main.indexOf('canvasView = new CanvasView(');
   const runtimeStartedAt = main.indexOf('await startDevelopmentRenderRuntime();', canvasViewCreatedAt);

@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import { isHwp3Document } from './document-signature.ts';
 import { t } from '../i18n/index.ts';
 import { publishPreparedPdf } from './pdf-open';
@@ -515,7 +516,7 @@ export class WasmBridge {
     const wasmModule = await init() as { memory?: WebAssembly.Memory };
     this.wasmLinearMemory = wasmModule.memory ?? null;
     this.initialized = true;
-    console.log(`[WasmBridge] WASM 초기화 완료 (rhwp ${version()})`);
+    log.info(`[WasmBridge] WASM 초기화 완료 (rhwp ${version()})`);
   }
 
   /**
@@ -618,7 +619,7 @@ export class WasmBridge {
     this._documentDigest = nextDocumentDigest;
     this._documentGeneration += 1;
     const notify = (work: () => void) => {
-      try { work(); } catch (error) { console.warn('[WasmBridge] 문서 교체 후 정리/알림 실패', error); }
+      try { work(); } catch (error) { log.warn('[WasmBridge] 문서 교체 후 정리/알림 실패', error); }
     };
     notify(() => previousCipher?.dispose());
     notify(() => this.releaseCanvasFontResources());
@@ -696,7 +697,7 @@ export class WasmBridge {
     );
   }
 
-  /** [Task #741 후속] 외부 file path 그림 영역 영역 dev 서버 영역 영역 fetch + inject. */
+  /** [Task #741 후속] 외부 file path 그림을 dev 서버에서 fetch + inject한다. */
   private async populateExternalImagesFromDevServer(): Promise<void> {
     if (!this.doc) return;
     // [#3348] /samples/ fetch는 vite dev 서버 전용(server.fs.allow). 프로덕션 빌드
@@ -707,26 +708,26 @@ export class WasmBridge {
       const basenamesJson = this.doc.getExternalImageBasenames();
       const basenames: string[] = JSON.parse(basenamesJson);
       if (basenames.length === 0) return;
-      console.log(`[WasmBridge] 외부 image 영역 영역 ${basenames.length}개 영역 영역 fetch 시도`);
+      log.info(`[WasmBridge] 외부 image ${basenames.length}개 fetch 시도`);
       let totalInjected = 0;
       for (const name of basenames) {
         try {
           const url = `/samples/${name}`;
           const res = await fetch(url);
           if (!res.ok) {
-            console.warn(`[WasmBridge] 외부 image 영역 영역 영역 fetch 실패: ${url} (status=${res.status})`);
+            log.warn(`[WasmBridge] 외부 image fetch 실패: ${url} (status=${res.status})`);
             continue;
           }
           const buf = await res.arrayBuffer();
-          // [Task #741 후속] OS 절대 경로 영역 영역 X-File-Path header 영역 영역 영역 → dialog
-          // 영역 영역 한컴 viewer 정합 (resolved local path 영역 영역).
+          // [Task #741 후속] OS 절대 경로는 X-File-Path header로 전달받아 dialog에
+          // 표시한다 — 한컴 viewer 정합(resolved local path 기준).
           const filePathHeader = res.headers.get('X-File-Path');
           const displayPath = filePathHeader ? decodeURI(filePathHeader) : '';
           const injected = this.doc.injectExternalImage(name, new Uint8Array(buf), displayPath);
           totalInjected += injected;
-          console.log(`[WasmBridge] 외부 image inject: ${name} → ${displayPath || url} (${buf.byteLength} bytes, ${injected} 영역)`);
+          log.info(`[WasmBridge] 외부 image inject: ${name} → ${displayPath || url} (${buf.byteLength} bytes, ${injected}곳)`);
         } catch (e) {
-          console.warn(`[WasmBridge] 외부 image 영역 영역 영역: ${name}`, e);
+          log.warn(`[WasmBridge] 외부 image 주입 실패: ${name}`, e);
         }
       }
       // [#3313] 주입은 첫 렌더 이후에 끝나므로, 주입이 있었으면 뷰 갱신 훅을 호출한다.
@@ -735,7 +736,7 @@ export class WasmBridge {
         this.onExternalImagesInjected?.(totalInjected);
       }
     } catch (e) {
-      console.warn('[WasmBridge] populateExternalImagesFromDevServer 실패', e);
+      log.warn('[WasmBridge] populateExternalImagesFromDevServer 실패', e);
     }
   }
 
@@ -767,7 +768,7 @@ export class WasmBridge {
     this._documentGeneration += 1;
     this.releaseCanvasFontResources();
     this.clearLayerResourceCache();
-    console.log(`[WasmBridge] 새 문서 생성: ${info.pageCount}페이지`);
+    log.info(`[WasmBridge] 새 문서 생성: ${info.pageCount}페이지`);
     this.onFileNameChanged?.(this._fileName);
     return info;
   }
@@ -1114,7 +1115,7 @@ export class WasmBridge {
     try {
       (this.doc as any).refreshLayout?.();
     } catch (e) {
-      console.warn('[WasmBridge] refreshLayout failed:', e);
+      log.warn('[WasmBridge] refreshLayout failed:', e);
     }
   }
 
@@ -1186,7 +1187,7 @@ export class WasmBridge {
       return changed || programsChanged;
     } catch (error) {
       // 유효하지 않은 공급 snapshot으로 문서 로드를 중단하거나 기존 환경을 바꾸지 않는다.
-      console.warn('[WasmBridge] 선언 글꼴 환경을 적용하지 못했습니다', error);
+      log.warn('[WasmBridge] 선언 글꼴 환경을 적용하지 못했습니다', error);
       return false;
     }
   }
@@ -1838,7 +1839,7 @@ export class WasmBridge {
       try {
         d.ensureParagraphStableIds();
       } catch (e) {
-        console.warn('[WasmBridge] ensureParagraphStableIds skipped:', e);
+        log.warn('[WasmBridge] ensureParagraphStableIds skipped:', e);
       }
     }
   }

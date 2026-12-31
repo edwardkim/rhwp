@@ -4,6 +4,7 @@
  * 한컴 웹기안기의 Action과 동일한 인터페이스를 제공한다.
  * CreateAction(id) → Action.CreateSet() → Action.Execute(set)
  */
+import { log } from '../core/log.ts';
 import { ParameterSet } from './parameter-set';
 import type { HwpCtrl } from './index';
 
@@ -73,7 +74,7 @@ export class Action {
   }
 
   /** ParameterSet에 기본값 로드 */
-  GetDefault(set: ParameterSet): void {
+  GetDefault(_set: ParameterSet): void {
     // Wave별 구현에서 기본값 설정 추가
   }
 
@@ -86,7 +87,7 @@ export class Action {
    */
   private reportUnsupported(): boolean {
     const reason = this.def.unsupported!;
-    console.warn(
+    log.warn(
       `[hwpctl] Action "${this.def.id}" 미지원(${reason.code}): ${reason.message}`
       + ` — 근거: ${reason.reference}`
       + ` (기계 판독은 GetActionSupport("${this.def.id}") 사용)`,
@@ -100,7 +101,7 @@ export class Action {
     if (this.def.executor) {
       return this.def.executor(this.ctrl, set);
     }
-    console.warn(`[hwpctl] Action "${this.def.id}" 미구현`);
+    log.warn(`[hwpctl] Action "${this.def.id}" 미구현`);
     return false;
   }
 
@@ -110,7 +111,7 @@ export class Action {
     if (this.def.executor) {
       return this.def.executor(this.ctrl, null);
     }
-    console.warn(`[hwpctl] Action "${this.def.id}" 미구현`);
+    log.warn(`[hwpctl] Action "${this.def.id}" 미구현`);
     return false;
   }
 }

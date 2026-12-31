@@ -176,7 +176,7 @@ export class NumberingDialog extends ModalDialog {
 
   constructor(
     private wasm: WasmBridge,
-    private eventBus: EventBus,
+    _eventBus: EventBus,
   ) {
     super(i18nText('dialog.numbering.generatePreview.title'), 480);
   }

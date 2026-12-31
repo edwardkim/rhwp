@@ -10,6 +10,7 @@
  *
  * 계획: `mydocs/plans/rhwp_studio_hwpctrl_plugin_impl.md` §2.2, §4, §7(P2)
  */
+import { log } from '../core/log.ts';
 import type { HwpDocument } from '@wasm/rhwp.js';
 import type { StudioAutomation } from '@/automation/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
@@ -363,7 +364,7 @@ class PluginHostFacade implements PluginHost {
     const lease = this.borrowDocument();
     if (!lease) return;
     for (const cb of [...this.swapListeners]) {
-      try { cb(lease); } catch (error) { console.error('[PluginHost] onDocumentSwap 실패', error); }
+      try { cb(lease); } catch (error) { log.error('[PluginHost] onDocumentSwap 실패', error); }
     }
   }
 
@@ -449,7 +450,7 @@ export class PluginHostRegistry {
     }
 
     try { entry.plugin.deactivate?.(); }
-    catch (error) { console.error(`[PluginHost] ${id} deactivate 실패`, error); }
+    catch (error) { log.error(`[PluginHost] ${id} deactivate 실패`, error); }
 
     this.reclaim(entry.ledger);
     this.loaded.delete(id);
@@ -475,7 +476,7 @@ export class PluginHostRegistry {
   async unloadAll(): Promise<void> {
     for (const id of Array.from(this.loaded.keys())) {
       try { await this.unload(id); }
-      catch (error) { console.error(`[PluginHost] ${id} unload 실패`, error); }
+      catch (error) { log.error(`[PluginHost] ${id} unload 실패`, error); }
     }
   }
 

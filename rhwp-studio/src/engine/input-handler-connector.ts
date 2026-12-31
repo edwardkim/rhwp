@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { isBodyControl } from './picture-hit-policy.ts';
 /** 연결선 드로잉 모드 — input-handler에서 호출되는 헬퍼 함수 */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -82,7 +83,6 @@ export function showConnectionPointOverlay(
   if (!sc) return;
   const zoom = this.viewportManager.getZoom();
   const po = this.virtualScroll.getPageOffset(pageIdx);
-  const pw = this.virtualScroll.getPageWidth(pageIdx);
   const pl = this.virtualScroll.getPageLeftResolved(pageIdx, sc.clientWidth);
 
   // 마우스 근처 개체 찾기 (bbox 내부)
@@ -149,7 +149,6 @@ export function updateConnectorPreview(
   if (!sc) return;
   const zoom = this.viewportManager.getZoom();
   const po = this.virtualScroll.getPageOffset(pageIdx);
-  const pw = this.virtualScroll.getPageWidth(pageIdx);
   const pl = this.virtualScroll.getPageLeftResolved(pageIdx, sc.clientWidth);
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -248,7 +247,7 @@ export function finishConnectorDrawing(
       this.eventBus.emit('picture-object-selection-changed', true);
     }
   } catch (err) {
-    console.warn('[Connector] 연결선 생성 실패:', err);
+    log.warn('[Connector] 연결선 생성 실패:', err);
   }
 }
 
