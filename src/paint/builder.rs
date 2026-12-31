@@ -900,6 +900,7 @@ impl LayerBuilder {
                             frame,
                             self.layout_dpi,
                             device_frame,
+                            self.print_bmp_full_color,
                         )
                     }) {
                         image_fill_clip = Some(frame);

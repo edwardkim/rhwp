@@ -94,7 +94,13 @@ pub(super) fn draw_text_with_family(
             face.set_edging(font::Edging::AntiAlias);
             // 수식용 글리프는 힌팅하지 않은 전진을 쓴다. 한글 설명은 본문 명조의
             // 표본화를 유지한다. 한컴 인쇄에서도 분수의 한글과 연산자는 별도 글꼴이다.
-            if !crate::renderer::equation::text_has_cjk(&text) {
+            // 그리스 기호 명령의 전진은 이미 원본 글꼴에서 구했다.
+            // 공개 이탤릭 글리프에는 본문과 같은 정수 표본화를 유지한다.
+            let greek = explicit_family.is_none()
+                && text
+                    .chars()
+                    .all(|ch| matches!(ch, '\u{1d6e2}'..='\u{1d71b}') && ch.is_alphabetic());
+            if !greek && !crate::renderer::equation::text_has_cjk(&text) {
                 face.set_hinting(skia_safe::FontHinting::None);
                 face.set_subpixel(true);
             }

@@ -183,6 +183,13 @@ pub(crate) fn legacy_hft_space_advance_em(metric_face: &str) -> Option<f64> {
 pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric, character: char) -> bool {
     (metric.name == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
         && matches!(character, '×' | '⋅'))
+        // 신명 HFT의 가운뎃점은 한컴 2020 Print의 Type3 폭을 보존한다.
+        // #11175의 세 탐침과 #2809의 2~4쪽 모두 384/1000이다.
+        // 표시용 변환 OTF의 200/1000을 쓰면 반복한 점의 폭이 반 가까이 줄어든다.
+        || (character == '·'
+            && legacy_faces::sinmyeong::METRICS
+                .iter()
+                .any(|source| std::ptr::eq(source, metric)))
         || hci_poppy::METRICS
             .iter()
             .any(|source| std::ptr::eq(source, metric))

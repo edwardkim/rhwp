@@ -793,7 +793,22 @@ pub(crate) fn resolve_styles_with_environment(
                         && source_font.is_some_and(|face| face.native_program.is_none())
                         && style.font_families_primary_program[lang].is_some()
                         && environment.is_some_and(|env| env.selects_true_type(target));
-                    if preserve_source_metrics
+                    // 자동 공급에서도 같은 원본 맑은 고딕 TTF를 고른 경우에는
+                    // 2024 단색 채움 뒤의 좌표 반올림을 유지한다. 표시용 대체와
+                    // 자연 전진은 원본 프로그램이 사용하는 좌표를 물려받지 않는다.
+                    let rounded_malgun = profile.hangul2024_layout()
+                        && style.font_families_print_text_device_frame[lang]
+                        && selected_source_truetype
+                        && preserve_source_metrics
+                        && original.embedded != Some(true)
+                        && matches!(
+                            original.requested_face.as_deref(),
+                            Some("맑은 고딕" | "Malgun Gothic")
+                        )
+                        && matches!(target, "맑은 고딕" | "Malgun Gothic");
+                    if rounded_malgun {
+                        style.font_families_print_text_device_frame[lang] = false;
+                    } else if preserve_source_metrics
                         && original.embedded != Some(true)
                         && primary_true_type_program
                     {
@@ -802,7 +817,7 @@ pub(crate) fn resolve_styles_with_environment(
                     style.font_families_source_dc_frame[lang] = preserve_source_metrics
                         && original.embedded != Some(true)
                         && selected_source_truetype
-                        && !primary_true_type_program;
+                        && (rounded_malgun || !primary_true_type_program);
                     // 표시용 TrueType을 명시해도 검증된 옛 face의 폭을 보존할 수 있다.
                     // 한컴 Print는 HCI Poppy를 TTF로 기록한 문서에서도 대체 face로
                     // 글리프를 찍고 원 HFT의 숫자·구두점 전진을 사용한다.

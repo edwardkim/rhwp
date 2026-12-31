@@ -2656,6 +2656,40 @@ impl TypesetEngine {
                 .min(accepted_source_frame_limit.unwrap_or(f64::MAX))
         });
 
+        // 첫 조각의 저장 상자가 행 중간에서 끝나면, 앞에서 시작해 다음 행까지
+        // 이어지는 병합 칸 안의 일반 글줄은 비끝 조각의 닫는 선까지 들어야 한다.
+        // 저장 높이는 그대로 두고, 마지막 줄과 안여백이 선을 넘을 때만 완결 행
+        // 압축을 풀어 일반 행 스캔이 같은 닫는 선으로 글줄을 고르게 한다.
+        let source_complete_frame_last_row = source_complete_frame_last_row.filter(|&(row, _)| {
+            let Some(closing) = reflow_blank_avail_for_rows else {
+                return true;
+            };
+            if stored_partial_frame.is_none()
+                || closing >= avail_for_rows
+                || row <= cursor_row
+                || row + 1 >= scan_row_count
+                || !prepared.can_intra_split
+                || !prepared.splittable_rows[row]
+                || !matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+            {
+                return true;
+            }
+            let engine = &prepared.layout_engine;
+            let styles = input.source.styles;
+            let prefix = cut_row_h[..row].iter().sum::<f64>() + cs * row as f64;
+            let content = engine.row_complete_cut_content_height(row_geometry_table, row, styles);
+            closing <= prefix
+                || prefix + content <= closing
+                || !engine.row_has_plain_line_units(row_geometry_table, row, styles)
+                || !engine.spanning_cells(row_geometry_table).any(|cell| {
+                    let first = usize::from(cell.row);
+                    first < row && first + usize::from(cell.row_span) > row + 1
+                })
+        });
+
         // [Task #1046 Stage 2 진단] 첫/연속 fragment 의 가용공간 분해 — 렌더러
         // y_start 점프(vert_offset)·host_before 와의 정합 확인용. 동작 불변(게이트).
         if std::env::var("RHWP_TABLE_DRIFT").is_ok() {

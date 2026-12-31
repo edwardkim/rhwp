@@ -220,16 +220,26 @@ pub(crate) fn print_jpeg_payload(
     })
 }
 
-/// 한컴 2020 Print는 아래쪽만 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
-/// JPEG의 그리기 높이는 전송 창에 맞추고 원래 그림의 클립은 그대로 유지한다.
+/// 한컴 2020 Print는 아래쪽을 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
+/// JPEG의 그리기 영역은 전송 창에 맞추고 원래 그림의 클립은 그대로 유지한다.
 pub(crate) fn print_bottom_cropped_bmp(
     image: &ImageNode,
     bbox: BoundingBox,
     dpi: f64,
     frame: PrintRasterFrame,
+    print_bmp_full_color: bool,
 ) -> Option<(BoundingBox, ResolvedImagePayload)> {
     let (left, top, right, bottom) = image.crop?;
     let (reference_width, reference_height) = image.original_size_hu?;
+    // #593 91·121쪽과 #360 23쪽의 두 축 자르기 끝은 60 HU 격자에 있으며
+    // 원본 기준보다 31~90 HU 작다. 실제 부분 선택과 구별한다.
+    let preceding_tick = |extent: u32, end: i32| {
+        end > 0 && end % 60 == 0 && (31..=90).contains(&(i64::from(extent) - i64::from(end)))
+    };
+    let both_edges = print_bmp_full_color
+        && !image.transform.has_transform()
+        && preceding_tick(reference_width, right)
+        && preceding_tick(reference_height, bottom);
     if image.hancom2024_print_bitmap
         || image.fill_mode.is_some()
         || image.content_inset.is_some()
@@ -239,7 +249,7 @@ pub(crate) fn print_bottom_cropped_bmp(
         || image.pre_rotation_ratio.is_some()
         || left != 0
         || top != 0
-        || i64::from(right) != i64::from(reference_width)
+        || (!both_edges && i64::from(right) != i64::from(reference_width))
         || bottom <= 0
         || i64::from(bottom) >= i64::from(reference_height)
     {
@@ -250,19 +260,54 @@ pub(crate) fn print_bottom_cropped_bmp(
         return None;
     }
     let plan = print_jpeg_plan(image, bbox, dpi, None, true, false)?;
-    let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
-    let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
-    let height_ratio = f64::from(rows) / visible_rows;
+    let (rows, draw, device, quality) = if both_edges {
+        // 저장 imgDim이 있으면 우선하고 없으면 노드가 보충한 75 HU/px를 쓴다.
+        // 물리 밀도가 있거나 기준 크기가 다르거나 띠 전송이 필요하면 기존 경로에 맡긴다.
+        if data.get(38..46) != Some(&[0; 8])
+            || reference_width.abs_diff(plan.width.checked_mul(75)?) > 30
+            || reference_height.abs_diff(plan.height.checked_mul(75)?) > 30
+            || u64::from(plan.width) * u64::from(plan.height) > 1 << 20
+        {
+            return None;
+        }
+        // 원본 개체의 60 HU 격자로 복원한 다음 정수 HWPUNIT, 600dpi 순으로
+        // 반올림한다. 그리기 크기만 늘리고 원래 그림의 네 클립 경계는 유지한다.
+        let full_hu = |size: f64, extent: u32, end: i32| {
+            let grid = (f64::from(extent) / 60.0).round() * 60.0;
+            (size * 7200.0 / dpi * grid / f64::from(end)).round()
+        };
+        let width = full_hu(bbox.width, reference_width, right);
+        let height = full_hu(bbox.height, reference_height, bottom);
+        let draw = BoundingBox::new(bbox.x, bbox.y, width * dpi / 7200.0, height * dpi / 7200.0);
+        let mut values = frame.values();
+        values[4] = (width / 12.0).round();
+        values[5] = (height / 12.0).round();
+        let quality = super::print_codec::requested_quality(bbox.width * 72.0 / dpi, plan.width);
+        (
+            plan.height,
+            draw,
+            PrintRasterFrame::from_values(values)?,
+            quality,
+        )
+    } else {
+        let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
+        let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
+        let height_ratio = f64::from(rows) / visible_rows;
+        let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+        (
+            rows,
+            draw,
+            frame.with_draw_height_ratio(height_ratio)?,
+            plan.quality,
+        )
+    };
     let mut data = encode_print_jpeg_window(
         plan.data,
-        plan.quality,
+        quality,
         plan.transfer,
         Some([0, 0, plan.width, rows]),
     )?;
-    frame
-        .with_draw_height_ratio(height_ratio)?
-        .attach(&mut data);
-    let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+    device.attach(&mut data);
     Some((
         draw,
         ResolvedImagePayload {
