@@ -1,5 +1,8 @@
-//! 관계형 — [Issue #11245] 다음 단으로 넘긴 차트 바로 뒤에서 단 수가 하나로 바뀌어도 문서가 열린다.
-//! 주석 갱신: 2026-12-31 (KST, UTC+9). 새 파일.
+//! 관계형·고정형(전체 쪽수) — [Issue #11245] 다음 단으로 넘긴 차트 바로 뒤에서 단 수가 하나로 바뀌어도 문서가 열린다.
+//! 주석 갱신: 2026-12-31T22:20:00+09:00. 새 파일.
+//! 2026-12-31 측정 raw(96dpi, `scripts/visual_sweep.py --silhouette-only --compat 2024`): HWPX·HWP 두
+//! 입력 모두 1쪽 Native·fresh WASM 각 99.95%, 2쪽 99.97% / 99.98%; 전 2쪽 최저 99.95% / 99.95%.
+//! 근거: `mydocs/pr/assets/issue_11245_deferred_chart/`.
 //!
 //! 입력: `tests/fixtures/issue_11245/chart_next_column_then_one_column.{hwpx,hwp}`
 //! `samples/hwpx/143E433F503322BD33.hwpx` 의 차트 바로 다음 문단에 한 단 정의만 넣고, 한컴오피스
