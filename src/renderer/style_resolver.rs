@@ -395,6 +395,24 @@ pub(crate) fn resolve_styles_with_environment(
 ) -> ResolvedStyleSet {
     let mut styles = resolve_styles_for_document(document, dpi, environment);
     apply_profile_text_metrics(&mut styles, document, profile);
+    // HWPX 원본이 직접 선언한 맑은 고딕은 2024 인쇄에서 단색 채움 이후
+    // 장치 좌표의 반올림 상태를 이어받는다. 실제 출력 프로필로 판별하며,
+    // 2020의 고정 좌표와 명시적으로 공급된 글꼴 프로그램 선택은 유지한다.
+    if profile.hangul2024_layout() && environment.is_none() {
+        for style in &mut styles.char_styles {
+            for lang in 0..style.font_families_print_text_device_frame.len() {
+                if style.font_families_print_text_device_frame[lang]
+                    && matches!(
+                        style.font_family_for_lang(lang),
+                        "맑은 고딕" | "Malgun Gothic"
+                    )
+                {
+                    style.font_families_print_text_device_frame[lang] = false;
+                    style.font_families_source_dc_frame[lang] = true;
+                }
+            }
+        }
+    }
     styles.inferred_ttf_requires_selection =
         environment.is_some_and(|env| env.explicitly_replaces_source_metrics());
     styles.word_spacing = word_compat::WordSpacing::for_document(

@@ -1,4 +1,5 @@
 //! 관계형 검사. HWP로 저장해 다시 연 문서의 인쇄 좌표를 원본 HWPX와 비교한다.
+//! 주석 갱신 2026-12-31T23:44:33+09:00. 직전 파일 커밋 2026-12-31T23:26:03+09:00 (da4d91f9b3a1b1d40493e1d904c3ae3b67a489c9).
 //! 재검증 2026-12-28T12:10:42+09:00. 직전 파일 커밋 ffa5314aaf (2026-12-23T15:58:04+00:00).
 //! 통합본 2649a20412d에서 한컴 2020 Print와 비교했다. 2022 호환, PDFium 96 DPI,
 //! 색 경계 보정 전 2px 실루엣의 전쪽 최저 일치율이다. 아래 단독 수정본과 구분한다.
@@ -8,10 +9,8 @@
 //! https://github.com/seo-rii/rhwp/tree/bed32746ca11f13bb05b39e923869b5fcfd621c0/mydocs/pr/assets/issue_536/review-20261228/extra
 //! 신축 대괄호 보정 뒤의 인쇄 대조는 #10962 본문에서 별도로 추적한다.
 //!
-//! 주석 갱신 2026-12-23T10:28:11+09:00. 직전 파일 커밋 2026-12-23T00:35:19+09:00 (6e3f72d9844c71450d2e83e7fc041d61239164a7).
 //! 저장본의 독립 인쇄 결과는 없다. 같은 원본의 저장 전후 관계만 단언한다.
 //! 관계형 검사. 화면과 인쇄의 논리 원점·기준선 및 용지 크기로 계산한 배율 비교.
-//! 주석 갱신 2026-12-19T22:21:10+09:00. 직전 파일 커밋 2026-12-13T12:16:02+09:00 (21e5d05ac58db3ee134387977bbee26140590f64).
 //! 이전 단독 수정본의 측정 완료일(KST) Native 2026-12-13, fresh WASM 2026-12-13.
 //! PDFium 96 DPI 인쇄 비교. 색상 경계 보정 전 2px 실루엣 raw (`silhouette_raw_match_percent`).
 //! `school-software-law.hwpx` (`moe-school-software-brief-2025` 원본 5쪽 발췌), 한컴 2020 Print 기준, 2022 호환.
@@ -132,5 +131,29 @@ fn malgun_print_frame_survives_saving_the_hwpx_as_hwp() {
         let original = frames(source, env);
         assert!(original.iter().all(Option::is_some));
         assert_eq!(frames(&saved, env), original);
+    }
+}
+
+/// 2024 인쇄에서 단색으로 칠한 표가 나오면 맑은 고딕도 반올림된 좌표를 따른다.
+/// 앞쪽 표와 뒤쪽 표, 두 호환 모드를 같은 원본과 같은 글꼴 조건으로 비교한다.
+#[test]
+fn malgun_print_follows_rounded_device_coordinates_after_fill_in_2024() {
+    let mut core = DocumentCore::from_bytes(
+        &std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/samples/hwpx_sample2.hwpx"
+        ))
+        .unwrap(),
+    )
+    .unwrap();
+    for modern in [false, true] {
+        core.set_hangul2024_compat(modern);
+        for (page, needle) in [(0, "건설위치"), (26, "상시근로소득")] {
+            let print = core
+                .build_page_layer_tree_with_profile(page, RenderProfile::Print)
+                .unwrap();
+            let (_, _, _, frame) = sample(&print.root, needle).unwrap();
+            assert_eq!(frame.is_some(), !modern || page == 0);
+        }
     }
 }
