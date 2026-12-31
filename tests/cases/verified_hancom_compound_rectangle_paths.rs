@@ -1,5 +1,7 @@
 //! 정상 한컴 저장본의 독립 Print로 확인한 닫힌 복합선의 소유·띠·빈 간격을 보호한다.
 //! 전 1쪽 Native/fresh WASM 모두 100%이며 복합선의 띠·간격을 직접 판독했다.
+//! 주석 갱신: 2026-12-31 17:06 KST (직전 변경 2026-10-18 17:37 KST, eecc57a79d). 같은 Print의 파랑 바탕
+//! 두 개가 외곽선 중심보다 600dpi 14칸 바깥까지 칠해져 바탕을 별도 경로로 검사한다(#11241).
 //! 단선 래스터 농도는 미해결이므로 절대 좌표를 고정하지 않는다. 증거는 stage1900 기록.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -15,6 +17,7 @@ struct Source {
     kind: u32,
     width: i32,
     color: u32,
+    fill: Option<u32>,
 }
 
 fn load() -> (DocumentCore, Vec<Source>) {
@@ -33,6 +36,12 @@ fn load() -> (DocumentCore, Vec<Source>) {
                             kind: rect.drawing.border_line.attr & 0x3f,
                             width: rect.drawing.border_line.width,
                             color: rect.drawing.border_line.color,
+                            fill: rect
+                                .drawing
+                                .fill
+                                .solid
+                                .as_ref()
+                                .map(|solid| solid.background_color),
                         });
                     }
                 }
@@ -101,7 +110,7 @@ fn verified_closed_compound_borders_keep_owner_and_opposite_winding_holes() {
     for source in sources.iter().filter(|s| (8..=11).contains(&s.kind)) {
         let (node, rect) = placement(&tree, source.owner);
         assert!(rect.style.stroke_color.is_none(), "단선 stroke 중복 방지");
-        let paths: Vec<_> = node
+        let (fills, paths): (Vec<_>, Vec<_>) = node
             .children
             .iter()
             .filter_map(|n| {
@@ -111,7 +120,16 @@ fn verified_closed_compound_borders_keep_owner_and_opposite_winding_holes() {
                     None
                 }
             })
-            .collect();
+            .partition(|(_, p)| source.fill.is_some() && p.style.fill_color == source.fill);
+        assert_eq!(
+            fills.len(),
+            usize::from(source.fill.is_some()),
+            "원본 바탕의 누락·중복"
+        );
+        assert!(
+            rect.style.fill_color.is_none(),
+            "바탕을 두 번 칠하지 않는다"
+        );
         assert_eq!(paths.len(), 1, "모든 띠·빈 간격이 하나의 경로에 소속");
         let (child, path) = paths[0];
         assert_eq!(
@@ -266,8 +284,8 @@ fn verified_closed_compound_gap_exposes_original_blue_fill() {
         .iter()
         .filter(|s| s.kind == 10)
         .filter_map(|s| {
-            let (node, rect) = placement(&tree, s.owner);
-            (rect.style.fill_color == Some(0x00ffcc99)).then_some((node, s))
+            let (node, _) = placement(&tree, s.owner);
+            (s.fill == Some(0x00ffcc99)).then_some((node, s))
         })
         .collect();
     assert_eq!(blue.len(), 1, "독립 Print의 파랑 채우기 굵은/가는 이중선");

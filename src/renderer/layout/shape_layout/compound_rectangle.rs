@@ -55,6 +55,10 @@ pub(super) fn append_border(
     let device_width = (f64::from(drawing.border_line.width) / 12.0)
         .round()
         .max(1.0);
+    extend_fill(tree, node, device_width);
+    let RenderNodeType::Rectangle(rect) = &mut node.node_type else {
+        return;
+    };
     let mut commands = Vec::new();
     for &(start, end) in bands {
         let outer = (start - 0.5) * device_width;
@@ -83,6 +87,49 @@ pub(super) fn append_border(
     };
     rect.style.stroke_color = None;
     rect.style.stroke_width = 0.0;
+    let id = tree.next_id();
+    node.children
+        .push(RenderNode::new(id, RenderNodeType::Path(path), bounds));
+}
+
+/// 한컴 Print는 복합선 사각형의 단색·무늬 바탕을 외곽선 중심이 아니라 선폭의 0.4배만큼
+/// 바깥까지 칠한다(60/425/1600 HU 시험 인쇄에서 600dpi 기준 2/14/53칸, 네 변 동일).
+/// 띠 사이의 빈 간격에 종이색이 아니라 바탕색이 보이므로 채우기만 별도 Path로 넓힌다.
+/// 이미지·그러데이션 채우기는 무늬 배율의 기준 상자가 달라 원래 영역을 유지한다.
+fn extend_fill(tree: &mut PageLayoutContext, node: &mut RenderNode, device_width: f64) {
+    let bounds = node.bbox;
+    let RenderNodeType::Rectangle(rect) = &mut node.node_type else {
+        return;
+    };
+    if rect.gradient.is_some()
+        || !node.children.is_empty()
+        || (rect.style.fill_color.is_none() && rect.style.pattern.is_none())
+    {
+        return;
+    }
+    let mut commands = Vec::new();
+    let outset = (device_width * 0.4).round();
+    append_contour(&mut commands, bounds, rect.corner_radius, -outset, false);
+    let path = PathNode {
+        section_index: rect.section_index,
+        para_index: rect.para_index,
+        control_index: rect.control_index,
+        cell_index: rect.cell_index,
+        cell_para_index: rect.cell_para_index,
+        outer_table_control_index: rect.outer_table_control_index,
+        transform: rect.transform,
+        ..PathNode::new(
+            commands,
+            ShapeStyle {
+                fill_color: rect.style.fill_color.take(),
+                pattern: rect.style.pattern.take(),
+                opacity: rect.style.opacity,
+                shadow: rect.style.shadow.take(),
+                ..ShapeStyle::default()
+            },
+            None,
+        )
+    };
     let id = tree.next_id();
     node.children
         .push(RenderNode::new(id, RenderNodeType::Path(path), bounds));
