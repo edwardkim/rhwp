@@ -100,3 +100,35 @@ fn docs_727_the_shadowed_square_bullet_keeps_its_shape() {
     );
     assert!(!svg.contains('\u{f071}'));
 }
+
+/// 폭이 A4와 같은 짧은 사용자 용지는 인쇄 장치의 세로 축을 그대로 쓴다.
+/// 한글 2020 인쇄본의 47쪽 MediaBox가 595 × 425 pt이며, 원본 BMP를 그대로 담은
+/// XObject의 표시 영역은 위에서 195.406~378.218 pt이다.
+#[test]
+fn short_paper_print_bitmap_retains_the_document_device_height() {
+    use rhwp::paint::RenderProfile;
+
+    fn find_frame(value: &serde_json::Value) -> Option<&serde_json::Value> {
+        match value {
+            serde_json::Value::Object(fields) => fields
+                .get("imagePrintFrame")
+                .or_else(|| fields.values().find_map(find_frame)),
+            serde_json::Value::Array(items) => items.iter().find_map(find_frame),
+            _ => None,
+        }
+    }
+
+    let core = open();
+    let page = page(&core, 47);
+    let layer = |profile| {
+        let tree = core
+            .build_page_layer_tree_with_profile(46, profile)
+            .unwrap();
+        serde_json::from_str::<serde_json::Value>(&tree.to_json()).unwrap()
+    };
+    let print = layer(RenderProfile::Print);
+    let frame = find_frame(&print).expect("47쪽 BMP 인쇄 프레임");
+    let paper_hu = frame[1].as_f64().unwrap();
+    assert_eq!(paper_hu, (page.root.bbox.height * 75.0).round());
+    assert!(find_frame(&layer(RenderProfile::Screen)).is_none());
+}

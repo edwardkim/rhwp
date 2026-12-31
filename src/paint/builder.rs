@@ -823,15 +823,15 @@ impl LayerBuilder {
                         )
                     })
                     .flatten();
-                    // #8480 2020·2022 한컴 PDF의 기본 매체는 작은 문서에서도 A4다.
-                    // 메타파일의 a4_pen_frame과 같이 장치 표본의 축만 매체에서 구한다.
-                    // 논리 페이지·그림의 위치와 클립, 2024 사용자 용지는 보존한다.
+                    // #8480 한글 2020·2022에서 두 축이 모두 A4보다 작은 문서는
+                    // A4 매체에 인쇄된다. A4 폭을 그대로 쓰는 짧은 용지(#727)는
+                    // 자체 높이로 표본을 잡아야 한다. 논리 위치와 클립은 바꾸지 않는다.
                     use crate::renderer::print_raster::PrintRasterFrame;
                     let bitmap_sheet = if !self.hancom2024_print_bitmap
                         && self.image_page_size.0
-                            <= crate::renderer::hwpunit_to_px(59_528, self.layout_dpi)
+                            < crate::renderer::hwpunit_to_px(59_528, self.layout_dpi)
                         && self.image_page_size.1
-                            <= crate::renderer::hwpunit_to_px(84_189, self.layout_dpi)
+                            < crate::renderer::hwpunit_to_px(84_189, self.layout_dpi)
                     {
                         (
                             crate::renderer::hwpunit_to_px(59_528, self.layout_dpi),
