@@ -109,8 +109,16 @@ Studio와 review·오늘할일·계획 경로는 빌드 키에서 제외하되 �
 기본 Rust CI의 A(lib)는 빌드 checkout에서 라이브러리 테스트를 직접 실행한다.
 A의 후속 required check는 별도 checkout 없이 예상 runnable 수와 실제 실행 수를 대조하고
 `shard-count-a-1`을 게시한다. A 테스트가 실패하면 빌드와 테스트가 있는 job을 함께 재실행한다.
-B/C/D/E(integration)는 고정 duration policy와 현재 source manifest로 대상을 배정하고,
-그룹별 archive를 별도 worker에서 실행한다. 전체 집계는 다섯 그룹의 예상·실제 실행 수를 각각 대조한다. Worker timeout은 60분이고,
+B/C/D/E(integration)는 고정한 실행 시간 정책으로 테스트 묶음을 구성한 뒤 각 worker에서
+빌드와 실행을 마친다. 전체 집계는 다섯 그룹의 예상·실제 실행 수를 각각 대조한다.
+v2 정책과 현재 manifest의 소스 가중치가 모두 있으면 기존 시간 기반 배정에서 시작해
+그룹 간 대상 한 개를 옮기거나 서로 교환한다. 테스트 예상 최장 시간은 기존 상한을 유지한다.
+빌드 비용은 기존 묶음의 컴파일 가중치(소스 바이트와 정적 테스트 특성 수)와 링크할 바이너리 수로
+추정한다. 각 그룹의 가중치, 링크 수, 예상 실행 시간을 각각 전체 기준값으로 나눈 뒤
+제곱합을 줄이는 경우에만 변경한다. 소스 가중치는 실측 초 단위가 아니다.
+실제 비용은 B~E의 `[build-cost]` 로그에서 Cargo가 기록한 바이너리별 빌드 시간으로 확인한다.
+병렬 작업의 시간 합계는 작업의 경과 시간과 다르다. 이 값은 관찰용이며 결과 판정에는 사용하지 않는다.
+기존 시간 자료의 출처, 누락 시 대체 정책, A~E의 필수 검사와 실행 수 검증은 그대로 유지한다. Worker timeout은 60분이고,
 archive builder는 checkout·setup 시간을 포함해 `release-test:60`·`release:60`분을 사용한다.
 Lint·Proptest는 45분, Frontend package는 60분이다. PR #8548에서 관측한 checkout 8–24분과
 후속 검사가 기존 20·30분 job 상한에 함께 계상되는 문제를 반영한 유한 상한이며,
@@ -846,6 +854,13 @@ PR merge ref의 SARIF 결과 수와 merge 뒤 protected branch full scan으로 �
 
 ## 10. cache, artifact, runner와 LFS
 
+### PR CodeQL의 체크아웃 범위
+
+PR 분석은 `mydocs/pr/assets/` 아래 확장자가 `.png`인 과거 검토 이미지만 작업본에서 제외한다.
+실제 Git 인덱스의 생략 목록에 다른 경로가 있으면 분석 전에 실패한다. 같은 폴더의 코드·TSV,
+다른 경로의 PNG, 분석 언어·빌드 모드·쿼리 필터는 유지한다. PR 외 실행은 전체 checkout을 사용한다.
+비교할 때는 동일 언어의 checkout과 분석 단계를 구분하고, 추출 진단과 분석 규칙·경고를 확인한다.
+
 ### 10.1 Actions cache
 
 Fuzz smoke의 여섯 대상은 같은 러너 이미지에서 Cargo 의존성 캐시를 공유한다.
@@ -861,7 +876,9 @@ PR의 Rust 의존성 캐시는 Lint·Native Skia·nextest archive가 읽는다. 
 바뀌어 새 캐시가 필요하면 신뢰한 `devel` 또는 `main`에서 일반 수동 CI를 실행할 때
 `gh workflow run ci.yml -R edwardkim/rhwp --ref devel -f seed_rust_cache=true`를 사용한다.
 `release_grade=false`가 기본값이다. 동일한 archive 키에는 B만 저장한다. 저장 후 세 종류의
-캐시 저장 로그와 다음 PR의 복원 로그를 확인한다. 기존 수동 CI 전체의 러너 사용량도
+캐시 저장 로그와 다음 PR의 복원 로그를 확인한다. PR에서 정확히 일치하는 키가 없으면 Lint·Native Skia와
+공용 키를 대표하는 B가 알림을 남긴다. 이전 키로 부분 복원된 경우도 포함한다. 자동 저장이나
+재실행은 하지 않는다. 기존 수동 CI 전체의 러너 사용량도
 생성 비용으로 기록한다. 병합 때마다 자동 실행하지 않는다.
 
 - PR은 restore-only, 신뢰 branch push는 필요할 때 save하는 원칙을 우선 검토한다.
