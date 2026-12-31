@@ -2390,13 +2390,19 @@ impl HeightCursor {
             && paragraphs.get(item_para).is_some_and(|current| {
                 rebuilt_ladder_omits_spacing_before(prev_para, current, curr_sb, self.dpi)
             });
-        // 저장 좌표가 되감겨 앞 줄 끝을 대신 쓴 경우, 그 끝은 다음 문단의 첫 줄이
-        // 아니다. 다음 문단의 위 간격은 아직 소비하지 않았으므로 배치에서 한 번 더한다.
-        // 실제로 되감은 미주와 표 호스트는 각각의 원점 규칙을 유지한다.
-        let before_new_origin =
-            vpos_rewind && vpos_end == prev_vpos_end && spacing_before_is_line_flow;
+        // 줄 전체를 채운 인라인 그림이 자기 위 간격에서 다시 시작하면 그 간격은
+        // 새 단의 첫 줄에 속한다. 되감긴 첫 줄 대신 쓴 앞 줄 끝에서는 빼지 않는다.
+        // 일반 제목이나 저장 위치가 어긋난 그림은 되감김만으로 새 단을 열지 않는다(#10877).
+        let inline_box_after_rewind = vpos_rewind
+            && vpos_end == prev_vpos_end
+            && curr_tac_picture_only
+            && spacing_before_is_line_flow
+            && crate::renderer::float_placement::stored_column_top_spacing_before(
+                paragraphs, item_para, curr_sb, styles, self.dpi,
+            )
+            .is_some();
         let skip_prededuct = self.skip_spacing_before_prededuct
-            || before_new_origin
+            || inline_box_after_rewind
             || rebuilt_before_not_consumed
             || inline_host_without_stored_anchor
             || table_host_line_is_top_after_table_host;
