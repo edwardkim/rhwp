@@ -13,6 +13,9 @@ impl TypesetEngine {
         page_def: &PageDef,
         styles: &ResolvedStyleSet,
     ) {
+        // 다음 단으로 넘긴 개체는 단 구성이 바뀌기 전에 제 구역의 단에 놓는다(#11245).
+        let filled_height = st.current_height;
+        let placed_next_column = st.finish_next_column_stored_frames();
         st.finish_deferred_column_shapes();
         let inline_heading_transition = (!st.profile.session_edited()
             && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout()))
@@ -130,6 +133,12 @@ impl TypesetEngine {
         let closing_content_height = closing_text_bounds
             .filter(|bounds| blank_tail_spacing == 0.0 && bounds.flow_end == st.current_height)
             .map_or(closing_content_height, |bounds| bounds.content_bottom);
+        // 넘긴 개체를 다음 단에 놓았으면 앞 단을 채운 글도 이 구역의 높이다.
+        let closing_content_height = if placed_next_column {
+            closing_content_height.max(filled_height)
+        } else {
+            closing_content_height
+        };
 
         // [Task #874 Case 5] leaving zone 의 height 계산 시 마지막 라인의 trailing
         // line_spacing 을 제외한다. zone 간 gap 은 design_spacing/2 + solo_zone_pad 가
@@ -349,7 +358,8 @@ impl TypesetEngine {
         } else {
             hwpunit_to_px(6000, self.dpi)
         };
-        if paper_overlay_tail_overflows_page
+        if st.column_footnotes_close_page()
+            || paper_overlay_tail_overflows_page
             || candidate_offset > st.base_available_height() - reserved_height
         {
             st.push_new_page();

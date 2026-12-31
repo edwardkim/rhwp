@@ -554,7 +554,8 @@ impl TypesetState {
     }
 
     /// 뒤 본문이 없거나 명시적 쪽 나눔이 있어도 이월 개체의 원래 쪽 소유를 닫는다.
-    pub(in crate::renderer::typeset) fn finish_next_column_stored_frames(&mut self) {
+    /// 놓은 개체가 있으면 참을 돌려준다.
+    pub(in crate::renderer::typeset) fn finish_next_column_stored_frames(&mut self) -> bool {
         match self.finish_next_column_stored_frames_with_storage(&crate::storage::Unbounded) {
             Ok(value) => value,
             Err(never) => match never {},
@@ -566,12 +567,19 @@ impl TypesetState {
     >(
         &mut self,
         storage: &S,
-    ) -> Result<(), S::Error> {
-        if !self.data.deferred_next_column_stored_frames.is_empty() {
-            self.advance_column_or_new_page_with_storage(storage)?;
-            self.flush_column_with_storage(storage)?;
+    ) -> Result<bool, S::Error> {
+        if self.data.deferred_next_column_stored_frames.is_empty() {
+            return Ok(false);
         }
-        Ok(())
+        // 이어갈 단이 없으면 지금 단에 놓는다. 새 쪽을 여는 길은 이 함수를 다시 부르므로,
+        // 목록을 비우지 않고 그 길로 가면 끝나지 않는다(#11245).
+        if self.data.current_column + 1 < self.data.col_count {
+            self.advance_column_or_new_page_with_storage(storage)?;
+        } else {
+            self.activate_next_column_stored_frames_with_storage(storage)?;
+        }
+        self.flush_column_with_storage(storage)?;
+        Ok(true)
     }
     pub(in crate::renderer::typeset) fn apply_deferred_source_frame_body_page(
         &mut self,
