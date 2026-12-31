@@ -102,11 +102,23 @@ export class ViewportDocumentOwner {
     return Math.min(this.progress.readyPages, pageIndex + (includeNext ? 2 : 1));
   }
 
+  /** 같은 revision 쌍의 retained가 들고 있는 쪽 집합 — 쪽 단위 재사용 판정(#11232).
+   * revision(내용)·layoutRevision(조판·총쪽수 확정)이 하나라도 다르면 빈 집합이다. */
+  private reusablePages(retained?: ViewportPaintAck): ReadonlySet<number> {
+    if (!retained || retained.revision !== this.revision || retained.layoutRevision !== this.layoutRevision) {
+      return new Set();
+    }
+    return new Set(retained.pageIndexes);
+  }
+
   canReuse(pageIndex: number, includeNext: boolean, retained?: ViewportPaintAck): boolean {
-    if (!retained || retained.revision !== this.revision || retained.layoutRevision !== this.layoutRevision) return false;
-    const count = this.pageEnd(pageIndex, includeNext) - pageIndex;
-    return count > 0 && retained.pageIndexes.length === count
-      && retained.pageIndexes.every((actual, offset) => actual === pageIndex + offset);
+    const end = this.pageEnd(pageIndex, includeNext);
+    if (end <= pageIndex) return false;
+    const reusable = this.reusablePages(retained);
+    for (let i = pageIndex; i < end; i++) {
+      if (!reusable.has(i)) return false;
+    }
+    return true;
   }
 
   frame(pageIndex: number, includeNext: boolean, retained?: ViewportPaintAck): ViewportFrame {
@@ -114,14 +126,18 @@ export class ViewportDocumentOwner {
     if (pageIndex >= this.progress.readyPages) throw new Error('현재 문서에 해당 쪽이 없습니다.');
     const pages: ViewportFrame['pages'] = [];
     const end = this.pageEnd(pageIndex, includeNext);
-    const reuse = this.canReuse(pageIndex, includeNext, retained);
+    const reusable = this.reusablePages(retained);
+    // 창 전체가 재사용일 때만 기존 의미의 paintUnchanged를 유지한다.
+    let allReused = end > pageIndex;
     try {
       for (let i = pageIndex; i < end; i++) {
         const info: PageInfo = JSON.parse(this.doc.getPageInfo(i));
+        const reuse = reusable.has(i);
+        allReused &&= reuse;
         pages.push(reuse ? { info } : { info, ...this.paint(i) });
       }
       return {
-        revision: this.revision, layoutRevision: this.layoutRevision, paintUnchanged: reuse || undefined,
+        revision: this.revision, layoutRevision: this.layoutRevision, paintUnchanged: allReused || undefined,
         progress: this.progress, pages, cursor: this.position && this.cursor(this.position),
         compositionStart: this.composition && this.cursor(this.composition.anchor),
       };
