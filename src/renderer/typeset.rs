@@ -1213,10 +1213,14 @@ fn para_is_pre_paper_page_square_table_scaffold(para_idx: usize, paragraphs: &[P
     else {
         return false;
     };
-    // 원본 저장 사다리가 이 빈 문단을 지나며 앞으로 나아갔다면 한/글은 이 문단에 줄을
-    // 줬다(표 앞 빈 줄도 본문 흐름을 차지한다). 그 경우는 스캐폴드로 감추지 않는다.
-    // 합성 줄은 이 증거로 쓰지 않는다.
-    !matches!(
+    // 표 앞 빈 줄도 저장 사다리가 지나갔으면 본문 흐름을 차지한다.
+    !stored_ladder_advances_past(para, next)
+}
+
+/// 원본 저장 사다리가 빈 문단을 지나며 앞으로 나아갔다면 한/글은 이 문단에 줄을 줬다.
+/// 그 문단은 쪽 기준 어울림 표의 스캐폴드로 감추지 않는다. 합성 줄은 이 증거로 쓰지 않는다.
+fn stored_ladder_advances_past(para: &Paragraph, next: &Paragraph) -> bool {
+    matches!(
         (para.line_segs.last(), next.line_segs.first()),
         (Some(own), Some(following))
             if own.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
@@ -1246,9 +1250,11 @@ fn para_is_post_paper_page_square_table_scaffold(
     paragraphs
         .get(para_idx.saturating_sub(1))
         .is_some_and(para_is_paper_page_square_empty_table_anchor)
-        && paragraphs
-            .get(para_idx + 1)
-            .is_some_and(para_has_visible_text)
+        && paragraphs.get(para_idx + 1).is_some_and(|next| {
+            // 표가 다음 쪽까지 이어진 뒤의 빈 줄은 캡션 아래에서 한 줄을 차지한다
+            // (문서 #850 6쪽: 빈 줄 62066 + 1920 = 다음 글 63986).
+            para_has_visible_text(next) && !stored_ladder_advances_past(para, next)
+        })
 }
 
 fn columndef_separator_between_floating_overlays(

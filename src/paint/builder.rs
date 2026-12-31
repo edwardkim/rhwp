@@ -54,6 +54,7 @@ pub struct LayerBuilder {
     hancom2024_print_bitmap: bool,
     print_png_rgb555: Option<bool>,
     print_bmp_full_color: bool,
+    print_jpeg_full_color: bool,
     fill_only_hairline_picture_borders: bool,
     metafile_fonts: super::metafile_fonts::MetafileFonts,
     prior_print_solid_fill: bool,
@@ -81,6 +82,7 @@ impl LayerBuilder {
             hancom2024_print_bitmap: false,
             print_png_rgb555: None,
             print_bmp_full_color: false,
+            print_jpeg_full_color: false,
             fill_only_hairline_picture_borders: false,
             metafile_fonts: Default::default(),
             prior_print_solid_fill: false,
@@ -126,6 +128,11 @@ impl LayerBuilder {
 
     pub(crate) fn with_print_bmp_full_color(mut self, enabled: bool) -> Self {
         self.print_bmp_full_color = enabled;
+        self
+    }
+
+    pub(crate) fn with_print_jpeg_full_color(mut self, enabled: bool) -> Self {
+        self.print_jpeg_full_color = enabled;
         self
     }
 
@@ -769,7 +776,14 @@ impl LayerBuilder {
                 {
                     vec![PaintOp::path(frame, path)]
                 } else {
-                    let print_bitmap = self.hancom2024_print_bitmap && !pdf_samples;
+                    // 인쇄 장치의 색 깊이가 충분하면 2024 Print도 JPEG 원본 RGB를 유지한다.
+                    let full_color_jpeg = self.print_jpeg_full_color
+                        && image
+                            .data
+                            .as_deref()
+                            .is_some_and(|data| data.starts_with(&[0xff, 0xd8]));
+                    let print_bitmap =
+                        self.hancom2024_print_bitmap && !pdf_samples && !full_color_jpeg;
                     let mut soft_edge_payload =
                         crate::renderer::image_resolver::prepare_picture_soft_edge(
                             image,

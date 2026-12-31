@@ -21,6 +21,27 @@ fn text_cell(text: &Text) -> Option<[f64; 2]> {
     (width > 0.0 && height.is_finite()).then_some([width, height])
 }
 
+/// 값 축과 범주 축은 서로 다른 글꼴을 저장할 수 있다. 세로 메트릭을 모르면
+/// 캐시의 글자 칸 가운데를 SVG 글꼴의 central 기준선에 맞춘다.
+fn label_frame(text: &Text, cached_height: f64, dpi: f64) -> (f64, f64, &'static str) {
+    use crate::renderer::font_metrics_data::{find_metric, font_line_box_em};
+
+    let family = &text.font.family;
+    let size = text.font.size * dpi / 72.0;
+    // 굴림의 글꼴 상자 위에는 바깥 줄 간격 0.148em이 붙고 올림은 0.859em이다.
+    if find_metric(family, false, false).is_some_and(|m| m.metric.name == "Gulim") {
+        return (size * 1.148, size * 1.007, "");
+    }
+    if let Some((above, below)) = font_line_box_em(family, false, false) {
+        return (size * (above + below), size * above, "");
+    }
+    (
+        cached_height,
+        cached_height / 2.0,
+        " dominant-baseline=\"central\"",
+    )
+}
+
 fn axis_line(svg: &mut String, pen: Pen, [x1, y1, x2, y2]: [f64; 4], dpi: f64) -> Option<()> {
     if pen.enabled {
         let color = pen.color;
@@ -69,7 +90,7 @@ pub(super) fn render(
     }
     let category = p.labels[0].as_ref()?;
     let tick = p.labels[1].as_ref()?;
-    let [category_width, _] = text_cell(category)?;
+    let [category_width, category_height] = text_cell(category)?;
     let [tick_width, tick_height] = text_cell(tick)?;
     // 저장 상자의 축 쪽 변과 축 사이 간격. 레이블을 숨긴 축은 칸을 예약하지 않는다.
     let category_gap = -f64::from(category.metrics.paint_rect[2]);
@@ -113,8 +134,9 @@ pub(super) fn render(
     let fill = series_fill(Some(p), 0);
     let category_font = font_attributes(Some(&category.font), dpi, "");
     let tick_font = font_attributes(Some(&tick.font), dpi, "");
-    let category_size = category.font.size * dpi / 72.0;
-    let tick_size = tick.font.size * dpi / 72.0;
+    let (category_box, category_ascent, category_anchor) =
+        label_frame(category, category_height * unit, dpi);
+    let (_, tick_ascent, tick_anchor) = label_frame(tick, tick_height * unit, dpi);
 
     let mut svg = String::from("<g data-ole-chart-presentation=\"legacy-bar\">");
     svg.push_str(&stored_chart_backdrop(p, width, height, dpi)?);
@@ -136,8 +158,8 @@ pub(super) fn render(
             dpi,
         )?;
         let value = format_axis_value(axis.min + fraction * (axis.max - axis.min));
-        let baseline = tick_top + tick_size * TEXT_BASELINE_EM;
-        write!(svg, "<text x=\"{x:.4}\" y=\"{baseline:.4}\" {tick_font} text-anchor=\"middle\">{value}</text>").ok()?;
+        let baseline = tick_top + tick_ascent;
+        write!(svg, "<text x=\"{x:.4}\" y=\"{baseline:.4}\" {tick_font}{tick_anchor} text-anchor=\"middle\">{value}</text>").ok()?;
     }
     axis_line(
         &mut svg,
@@ -164,17 +186,12 @@ pub(super) fn render(
         // 저장 세로 정렬 0은 칸 위, 2는 칸 가운데다.
         let cell_top = match p.labels[0].as_ref()?.metrics.vertical {
             0 => slot_top,
-            2 => slot_top + slot / 2.0 - category_size * TEXT_CELL_EM / 2.0,
+            2 => slot_top + slot / 2.0 - category_box / 2.0,
             _ => return None,
         };
-        let baseline = cell_top + category_size * TEXT_BASELINE_EM;
-        write!(svg, "<text x=\"{category_x:.4}\" y=\"{baseline:.4}\" {category_font} text-anchor=\"middle\">{}</text>", escape_xml_text(category)).ok()?;
+        let baseline = cell_top + category_ascent;
+        write!(svg, "<text x=\"{category_x:.4}\" y=\"{baseline:.4}\" {category_font}{category_anchor} text-anchor=\"middle\">{}</text>", escape_xml_text(category)).ok()?;
     }
     svg.push_str("</g>");
     Some(svg)
 }
-
-/// 글자 칸은 글꼴 상자(1em) 위에 바깥 줄 간격(굴림 0.148em)을 둔다.
-const TEXT_CELL_EM: f64 = 1.148;
-/// 칸 위에서 기준선까지의 거리: 바깥 줄 간격 0.148em + 올림 0.859em.
-const TEXT_BASELINE_EM: f64 = 1.007;

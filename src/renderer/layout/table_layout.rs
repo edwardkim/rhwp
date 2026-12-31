@@ -12822,9 +12822,9 @@ impl LayoutEngine {
                 || self.native_child_has_stored_frame_boundary(nested_table, actx.styles))
             .then_some(mixed_nested_split.as_ref())
             .flatten();
-            let nested_header_split = nested_split
-                .cloned()
-                .map(|split| self.with_nested_header_reservation(nested_table, split, actx.styles));
+            let nested_header_split = nested_split.cloned().map(|split| {
+                self.with_nested_header_reservation(nested_table, split, actx.styles, false)
+            });
             let nested_split = nested_header_split.as_ref();
             let unrestricted_reflow_block = reflow_block_origin.is_some()
                 && crate::renderer::float_placement::unrestricted_cell_float(&nested_table.common);
