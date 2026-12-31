@@ -1,5 +1,5 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:45:11+09:00 (55dd7d3c1348c9c09e626e890cda27b130b3b167).
+//! 주석 갱신 2027-01-01T08:06:45+09:00. 직전 파일 변경 2027-01-01T07:51:52+09:00 (d726da6ad8c780cd4dc954d932379546e9041f8c).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
@@ -106,10 +106,14 @@ fn svg_legacy_minus_without_the_source_glyph_is_a_minus_sign() {
 /// 구형 등호의 두 가로획은 같은 글리프 원점을 쓰며 실제 글꼴이 있으면 경로를 만들지 않는다.
 #[test]
 fn legacy_equals_falls_back_to_two_parallel_strokes_only_without_a_source_glyph() {
-    let mut core = equation_document("x=1", true);
-    let source = include_bytes!("../fixtures/fonts/last-resort/LastResort-Regular.ttf");
-    for supplied in [false, true] {
-        if supplied {
+    const NO_EQUALS: &[u8] = include_bytes!("../fixtures/fonts/RHWPExactKerningSmoke.ttf");
+    // LastResort는 전체 문자 범위가 paint용 cmap 수집 한도를 넘는다.
+    // 등호가 실제로 없는 face와 등호를 공급하는 소형 face를 구분한다.
+    for (font, supplied) in [(None, false), (Some(NO_EQUALS), false), (Some(ASCII), true)] {
+        let mut core = equation_document("x=1", true);
+        if let Some(source) = font {
+            let face = ttf_parser::Face::parse(source, 0).unwrap();
+            assert_eq!(face.glyph_index('=').is_some(), supplied);
             assert!(core
                 .register_text_font_glyph_coverage_native(LEGACY, source, 0)
                 .unwrap());
@@ -119,8 +123,14 @@ fn legacy_equals_falls_back_to_two_parallel_strokes_only_without_a_source_glyph(
             .unwrap();
         let xml = roxmltree::Document::parse(&svg).unwrap();
         let mut paths = xml.descendants().filter(|n| n.has_tag_name("path"));
-        assert_eq!(svg.matches(">=</text>").count(), usize::from(supplied));
-        if !supplied {
+        let equals = xml
+            .descendants()
+            .filter(|n| n.has_tag_name("text") && n.text() == Some("="))
+            .collect::<Vec<_>>();
+        assert_eq!(equals.len(), usize::from(supplied));
+        if supplied {
+            assert_eq!(equals[0].attribute("font-family"), Some(LEGACY));
+        } else {
             let em = xml
                 .descendants()
                 .find(|n| n.has_tag_name("text") && n.text() == Some("1"))
