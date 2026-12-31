@@ -18,7 +18,8 @@ pub(super) fn next_line_sits_above_table(
     host_first: Option<i32>,
     following: &[Option<(i32, i32)>],
 ) -> bool {
-    let (Some(host_first), Some(&Some((next_first, _)))) = (host_first, following.first()) else {
+    let (Some(host_first), Some(&Some((next_first, next_end)))) = (host_first, following.first())
+    else {
         return false;
     };
     if table.common.vert_rel_to != VertRelTo::Para || next_first <= host_first {
@@ -29,6 +30,11 @@ pub(super) fn next_line_sits_above_table(
     let declared = offset
         .saturating_add(table.common.height as i32)
         .saturating_add(margins);
+    // 첫 줄만 표 위 틈에 놓이고 같은 문단의 끝 줄은 이미 다음 쪽에서 시작한다.
+    // 이 경우 표가 다음 줄을 밀었으므로 표의 전진을 생략할 수 없다.
+    if next_end < next_first {
+        return false;
+    }
     let line_is_below_table =
         previous_end.is_some_and(|end| (host_first - end - declared).abs() <= TOLERANCE_HU);
     let table_top = host_first.saturating_add(offset);

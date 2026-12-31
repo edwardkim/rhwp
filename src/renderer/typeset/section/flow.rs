@@ -226,8 +226,24 @@ impl TypesetEngine {
             );
             self.format_next_stored_vpos.set(None);
             let mut formatted = formatted?;
+            // 줄 사이의 빈 높이만으로 앞 표를 비켰다고 단정할 수 없다.
+            // 현재 단에 앞 문단의 자리차지 표가 실제 배치된 경우만 센다.
             let skips_float = st.vpos_ladder_dirty
+                && crate::renderer::stored_float_anchor::heights_skipped_between_lines(para)
+                    .any(|gap| gap > 0)
+                && st.current_items.iter().rev().any(|item| {
+                    let (PageItem::Table { para_index, control_index }
+                    | PageItem::PartialTable { para_index, control_index, .. }) = item else {
+                        return false;
+                    };
+                    *para_index < para_idx && matches!(
+                        paragraphs.get(*para_index).and_then(|p| p.controls.get(*control_index)),
+                        Some(Control::Table(table)) if !table.common.treat_as_char
+                            && matches!(table.common.text_wrap, crate::model::shape::TextWrap::TopAndBottom)
+                    )
+                })
                 && formatted.include_height_skipped_beside_float(para, self.dpi);
+
             // HWP5 컨테이너는 파서의 raw 출처 봉인으로 편집 여부를 확인할 수 있다.
             // HWPX/원본 HWP3는 같은 출처 봉인이 없으므로 이 저장 증언 경로에 넣지 않는다.
             // 편집 중 복제한 줄을 정상 저장 원점으로 믿지 않고 기존 소유자에 남긴다.

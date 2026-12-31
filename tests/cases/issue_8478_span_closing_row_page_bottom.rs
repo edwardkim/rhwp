@@ -1,5 +1,5 @@
 //! 관계형·고정형(쪽수·독립 내용 및 계약 기대값): PR #8497의 정식 회귀.
-//! 주석 갱신: 2026-11-05T04:02:25+09:00; 직전 파일 변경: 2026-11-03T19:41:10+09:00 (`69108dd44bdcd4f55e77285f98929f1f430477f5`).
+//! 주석 갱신 2026-12-31T23:44:32+09:00. 직전 파일 커밋 2026-11-05T13:03:00+09:00 (486cdbe6a0bf058b917d0260bf434b989c949b03).
 //! 현재 통합 측정 근거 시작
 //! 측정일 2026-11-04, 제품 코드 `4b149b6cdfc514b9858ed644be2cf8120c731cd4` · `4b149b6cdf`.
 //! 실제 전쪽 측정 producer를 기록한다. 이후 충돌 없는 리베이스의 집중 검증은 개별 리뷰에서 구분한다.
@@ -18,7 +18,6 @@
 //!
 //! 아래는 선행 작성자의 구현 설명과 당시 관측 기록이며 현재 측정은 위를 따른다.
 //!
-//! 주석 갱신: 2026-11-03 04:55 KST (신규 파일).
 //! 2026-11-03 측정 raw(`silhouette_raw_match_percent`, 96dpi, PDFium, `--compat 2022`, 한/글 2020 엔진 Print 정본, head `6e9bcbb5ab`):
 //! span_page_bottom-2020.hwp: 3쪽(Q) Native 100.00% / fresh WASM 100.00%; 9쪽(U) 100.00% / 100.00%; 전12쪽 최저 99.77% / 100.00%.
 //! 근거: mydocs/pr/assets/issue_8478/{native,wasm}/span_page_bottom_silhouette.tsv,
@@ -202,5 +201,32 @@ fn span_raised_closing_row_ends_at_page_bottom() {
             c.span_bottom,
             c.table_bottom
         );
+    }
+}
+
+/// #10963에서 간격 표의 빈 문단 아래 간격만 바꾼다. 뒤에 놓인 표의 끝 행이
+/// 짧아지거나 빈 조각이 다음 쪽에 생겨도 쪽수와 글자 수는 같을 수 있다.
+#[test]
+fn spacing_after_an_empty_table_host_preserves_merged_row_bottoms() {
+    let path = "samples/issue8478/span_page_bottom-2020.hwp";
+    let original = pages(&open(path));
+    let mut doc = open(path);
+    doc.apply_para_format_native(0, 3, r#"{"spacingAfter":30000}"#)
+        .unwrap();
+    let edited = pages(&doc);
+    assert_eq!(edited.len(), original.len());
+    for label in ["P", "Q", "R", "S", "U", "V"] {
+        let before = closing(&original, label);
+        let after = closing(&edited, label);
+        for (part, expected, actual) in [
+            ("표 바닥", before.table_bottom, after.table_bottom),
+            ("끝 행 높이", before.last_row, after.last_row),
+            ("병합 칸 바닥", before.span_bottom, after.span_bottom),
+        ] {
+            assert!(
+                (actual - expected).abs() <= 0.5,
+                "{label} {part} 편집 전 {expected:.3}, 편집 후 {actual:.3}"
+            );
+        }
     }
 }

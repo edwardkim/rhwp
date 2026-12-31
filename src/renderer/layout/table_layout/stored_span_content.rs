@@ -745,6 +745,26 @@ impl LayoutEngine {
     }
 
     fn stored_cell_content_frame(&self, table: &Table, cell: &Cell, inline_objects: bool) -> bool {
+        self.stored_cell_content_is_intact(table, cell, inline_objects)
+            && (!self.profile.get().session_edited()
+                || (cell.row_span == 1 && self.original_rowbreak_source(table)))
+    }
+
+    /// 끝 행을 닫는 호출자가 편집 중인 표의 원본 여부와 끝 행 높이를 먼저 확인한다.
+    pub(super) fn stored_terminal_text_cell_is_intact(&self, table: &Table, cell: &Cell) -> bool {
+        self.stored_cell_content_is_intact(table, cell, false)
+            && cell
+                .paragraphs
+                .iter()
+                .all(crate::renderer::cell_paragraph_has_only_text_metadata)
+    }
+
+    fn stored_cell_content_is_intact(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        inline_objects: bool,
+    ) -> bool {
         let profile = self.profile.get();
         (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
             && !self
@@ -778,8 +798,6 @@ impl LayoutEngine {
                             && line.line_spacing >= 0
                     })
             })
-            && (!profile.session_edited()
-                || (cell.row_span == 1 && self.original_rowbreak_source(table)))
     }
 
     /// 원본 문단 안의 컷은 온전한 저장 슬롯을 예약한다. 문단 끝에서는
