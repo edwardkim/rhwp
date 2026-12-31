@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  getLogLevel, log, logLevelFromDial, onLogEntry, setLogLevel, stopwatch, type LogEntry,
+  applyExternalDefaultLevel, getLogLevel, log, logLevelFromDial, onLogEntry, setLogLevel, stopwatch, type LogEntry,
 } from '../src/core/log.ts';
 
 function withLevel<T>(level: Parameters<typeof setLogLevel>[0], run: () => T): T {
@@ -152,4 +152,20 @@ test('print/printTable은 전역 레벨 게이트를 우회한다(자체 opt-in 
   assert.equal(tableCalls.length, 1);
   // 레이어 구독 스트림에도 흐른다
   assert.equal(seen.filter((entry) => entry.kind === 'log').length, 2);
+});
+
+test('applyExternalDefaultLevel 은 기본 출처만 덮고, 수동 지정 뒤에는 거부한다 (#11268)', async () => {
+  // 신선한 모듈 인스턴스(query 로 캐시 분리): location 없음 → 출처 'default'
+  const fresh = await import('../src/core/log.ts?external-default-fresh');
+  assert.equal(fresh.applyExternalDefaultLevel('info'), true);
+  assert.equal(fresh.getLogLevel(), 'info');
+  // 외부 설정은 반복 적용 가능(출처 'external' 은 명시 지정이 아니다)
+  assert.equal(fresh.applyExternalDefaultLevel('debug'), true);
+  assert.equal(fresh.getLogLevel(), 'debug');
+  // 수동 지정 뒤에는 덮지 않는다
+  fresh.setLogLevel('error');
+  assert.equal(fresh.applyExternalDefaultLevel('info'), false);
+  assert.equal(fresh.getLogLevel(), 'error');
+  // 본 모듈(이 파일 위쪽에서 setLogLevel 을 썼으므로 출처 'manual')에서도 거부
+  assert.equal(applyExternalDefaultLevel('debug'), false);
 });

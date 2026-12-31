@@ -17,9 +17,15 @@
   "badgeTooltipWithInfo": {
     "message": "$TITLE$ ($PAGES$ pages) $SIZE$",
     "placeholders": {
-      "title": { "content": "$1" },
-      "pages": { "content": "$2" },
-      "size": { "content": "$3" }
+      "title": {
+        "content": "$1"
+      },
+      "pages": {
+        "content": "$2"
+      },
+      "size": {
+        "content": "$3"
+      }
     }
   },
   "optionsTitle": {
@@ -51,5 +57,20 @@
   },
   "optionsPrivacy": {
     "message": "Files are never sent to any server. All processing happens locally in your browser."
+  },
+  "optionsViewerLogLevel": {
+    "message": "Viewer debug log level"
+  },
+  "optionsViewerLogLevelDesc": {
+    "message": "How detailed the diagnostic logs in the viewer console (F12) are. Choose “Debug” when reporting an issue to capture more detail."
+  },
+  "optionsViewerLogLevelWarn": {
+    "message": "Default (warnings only)"
+  },
+  "optionsViewerLogLevelInfo": {
+    "message": "Verbose"
+  },
+  "optionsViewerLogLevelDebug": {
+    "message": "Debug"
   }
 }

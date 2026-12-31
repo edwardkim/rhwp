@@ -1,4 +1,4 @@
-import { log, stopwatch } from './core/log.ts';
+import { applyExternalDefaultLevel, log, stopwatch } from './core/log.ts';
 import { installMemoMarkers } from '@/ui/memo-markers';
 import { DocumentOpenSession } from './core/document-open-session';
 import { waitForNextPaint } from './core/next-paint';
@@ -614,6 +614,10 @@ async function initialize(): Promise<void> {
   const msg = sbMessage();
   try {
     extensionViewerSettings = await loadExtensionViewerSettings();
+    // #11268: 확장 옵션의 뷰어 로그 수준 — URL·수동 지정이 없을 때만 기본값을 대체한다.
+    if (extensionViewerSettings.viewerLogLevel) {
+      applyExternalDefaultLevel(extensionViewerSettings.viewerLogLevel);
+    }
     if (extensionViewerSettings.disableExternalWebFonts) {
       log.info('[main] 외부 웹폰트 사용 안 함 옵션이 켜져 있습니다.');
     }
