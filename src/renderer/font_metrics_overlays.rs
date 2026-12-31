@@ -67,11 +67,14 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
 /// 일반 유니코드 ─ 와 ═ 는 이 경로에서 처리하지 않는다.
 pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle) -> Option<f64> {
     // 한컴 2020 인쇄본의 가·기호·가 대조에서 확인한 원 프로그램 폭.
+    // 문서 #557의 두 태고딕도 같은 한컴 2020 인쇄 위치를 사용한다.
     // U+302A..U+302F는 앞 글자에 붙고 뒤 글자의 원점을 밀지 않는다.
     if style.source_font_is_hft
         && matches!(
             style.metric_font_family.as_deref(),
-            Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)")
+            Some(
+                "신명 태그래픽 (HFT)" | "한양그래픽 (HFT)" | "신명 태고딕 (HFT)" | "#태고딕 (HFT)"
+            )
         )
         && matches!(character, '\u{302a}'..='\u{302f}')
     {
@@ -79,10 +82,18 @@ pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle
     }
     if style.source_font_is_hft && !style.glyph_fallback_advance_explicit {
         match (style.metric_font_family.as_deref(), character) {
-            (Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)"), '\u{303f}' | '―') => {
-                return Some(1.0)
+            (
+                Some(
+                    "신명 태그래픽 (HFT)"
+                    | "한양그래픽 (HFT)"
+                    | "신명 태고딕 (HFT)"
+                    | "#태고딕 (HFT)",
+                ),
+                '\u{303f}' | '―',
+            ) => return Some(1.0),
+            (Some("한양그래픽 (HFT)" | "신명 태고딕 (HFT)"), '\u{3000}') => {
+                return Some(0.5)
             }
-            (Some("한양그래픽 (HFT)"), '\u{3000}') => return Some(0.5),
             (Some("신명 태그래픽 (HFT)"), '…') => return Some(1.0),
             (Some("신명 태그래픽 (HFT)"), '‧') => return Some(0.5),
             _ => {}
