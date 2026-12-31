@@ -1,5 +1,6 @@
 //! 표 도메인 조정. 기존 평가·상태 쓰기 순서를 보존한다.
 
+use crate::model::paragraph::Paragraph;
 use crate::renderer::typeset::{
     paragraph, table, BlockTableContinuationContext, BlockTableContinuationSource,
     Issue2424TypesetProfile, TypesetEngine, TypesetState,
@@ -48,6 +49,33 @@ impl TypesetEngine {
             );
         }
         *st = continuation_context.into_flow_state();
+    }
+
+    /// 저장 줄이 나뉜 표의 문단과 다음 문단 사이에 문단 뒤 간격을 두었는가.
+    pub(super) fn stored_lines_keep_host_after(
+        &self,
+        para: &Paragraph,
+        next: Option<&Paragraph>,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> bool {
+        let spacing =
+            |para: &Paragraph,
+             pick: fn(&crate::renderer::style_resolver::ResolvedParaStyle) -> f64| {
+                styles
+                    .para_styles
+                    .get(para.para_shape_id as usize)
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(pick(style), self.dpi)
+                    })
+            };
+        crate::renderer::stored_float_anchor::stored_lines_keep_host_after(
+            para,
+            next,
+            (
+                spacing(para, |style| style.spacing_after),
+                next.map_or(0, |next| spacing(next, |style| style.spacing_before)),
+            ),
+        )
     }
 
     pub(in crate::renderer::typeset) fn step_block_table_continuation(
@@ -118,7 +146,16 @@ impl TypesetEngine {
                         st.advance_column_or_new_page();
                     }
                 }
-                st.advance_flow_by(tail.paragraph.spacing_after);
+                // 나뉜 표의 마지막 조각 뒤에는 문단 뒤 간격이 없다(#11234).
+                if !continuation_context.cursor.is_continuation
+                    || self.stored_lines_keep_host_after(
+                        para,
+                        source.paragraphs_all.get(para_idx + 1),
+                        styles,
+                    )
+                {
+                    st.advance_flow_by(tail.paragraph.spacing_after);
+                }
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
             }
         }

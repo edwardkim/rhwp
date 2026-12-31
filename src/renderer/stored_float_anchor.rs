@@ -743,6 +743,32 @@ pub(crate) fn stored_empty_host_line_not_after_split_tail(
     residual.abs() > 1 && (residual - i64::from(host_spacing_after_hu.max(0))).abs() > 1
 }
 
+/// 저장된 줄이 host 줄과 다음 문단 사이에 문단 뒤 간격을 두었는가.
+///
+/// 한/글은 나뉜 표의 마지막 조각 뒤에서 문단 뒤 간격을 두지 않는다(#11234). 원본 저장 줄이 간격을
+/// 증언하는 문서만 그 간격을 지킨다. `spacing_hu`는 host 의 뒤 간격과 다음 문단의 앞 간격이다.
+pub(crate) fn stored_lines_keep_host_after(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    spacing_hu: (i32, i32),
+) -> bool {
+    let (Some(host), Some(following)) = (
+        para.line_segs.last(),
+        next.and_then(|next| next.line_segs.first()),
+    ) else {
+        return false;
+    };
+    let residual = i64::from(following.vertical_pos)
+        - i64::from(host.vertical_pos)
+        - i64::from(host.line_height)
+        - i64::from(host.line_spacing);
+    let (after, before) = (i64::from(spacing_hu.0), i64::from(spacing_hu.1));
+    [host, following]
+        .iter()
+        .all(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && line.line_height > 0)
+        && ((residual - after).abs() <= 1 || (residual - after - before).abs() <= 1)
+}
+
 /// 쪽을 넘어 나뉜 표가 첫 행을 줄여 첫 조각으로 저장한 높이(HU).
 ///
 /// 한/글은 나뉜 표의 개체 높이에 첫 조각의 높이를 저장한다(경찰대학 발전방안: pi=281 은

@@ -7979,8 +7979,12 @@ impl TypesetEngine {
                 let first_top = hwpunit_to_px(first.vertical_pos, self.dpi);
                 let next_top = hwpunit_to_px(next.vertical_pos, self.dpi);
                 let gap = next_top - st.current_height;
-                ((first_top + host_fmt.spacing_after - st.current_height).abs() <= 0.5 && gap > 0.0)
-                    .then_some((gap, next_top - first_top + margin))
+                // 나뉜 표 뒤에는 문단 뒤 간격이 없어 흐름은 첫 줄 원점에 선다(#11234).
+                let after_table = st.current_height - first_top;
+                let closes = [0.0, host_fmt.spacing_after]
+                    .iter()
+                    .any(|after| (after_table - after).abs() <= 0.5);
+                (closes && gap > 0.0).then_some((gap, next_top - first_top + margin))
             }).flatten();
         let host_h = host_fmt.line_advances_sum(start_line..end_line);
         // 쪽 마지막 줄 뒤 줄간격은 쪽을 채우지 않는다(#6184 와 같은 fit 규약).
