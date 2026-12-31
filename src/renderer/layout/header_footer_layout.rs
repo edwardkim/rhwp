@@ -5,8 +5,8 @@ use crate::renderer::layout_frame::{FrameExclusion, FrameExclusionPolicy, Layout
 
 impl LayoutEngine {
     #[allow(clippy::too_many_arguments)]
-    /// 글줄이 실제로 출력한 그림 원점에서 위·아래 캡션을 배치하고 편집 경로를 이어 준다.
-    pub(super) fn layout_inline_picture_captions(
+    /// 글줄이 실제로 출력한 그림 원점에서 아래 캡션을 배치하고 편집 경로를 이어 준다.
+    pub(super) fn layout_inline_picture_bottom_captions(
         &self,
         tree: &mut PageLayoutContext,
         area_node: &mut RenderNode,
@@ -18,116 +18,80 @@ impl LayoutEngine {
         area: &LayoutRect,
         bin_data_content: &[BinDataContent],
     ) -> f64 {
-        let mut bottom = f64::MIN;
-        for (ci, ctrl) in para.controls.iter().enumerate() {
-            let Control::Picture(pic) = ctrl else {
-                continue;
-            };
-            if let Some(end) = self.layout_inline_picture_caption(
-                tree,
-                area_node,
-                pic,
-                (Some(emitted_para), ci),
-                first_node,
-                parent_context,
-                styles,
-                area,
-                bin_data_content,
-            ) {
-                bottom = bottom.max(end);
-            }
-        }
-        bottom
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    /// 글줄이 그린 글자처럼 취급 그림 하나의 위·아래 캡션. 캡션 아래끝을 돌려준다.
-    ///
-    /// 줄은 그림과 캡션을 함께 담은 상자를 예약하고 그림을 그 상자 위끝에 출력한다.
-    /// 위 캡션은 그 자리를 차지하고 그림이 캡션 높이와 간격만큼 내려간다(본문의
-    /// 글자처럼 취급 그림과 같은 규칙).
-    pub(super) fn layout_inline_picture_caption(
-        &self,
-        tree: &mut PageLayoutContext,
-        area_node: &mut RenderNode,
-        pic: &crate::model::image::Picture,
-        (emitted_para, control): (Option<usize>, usize),
-        first_node: usize,
-        parent_context: &CellContext,
-        styles: &ResolvedStyleSet,
-        area: &LayoutRect,
-        bin_data_content: &[BinDataContent],
-    ) -> Option<f64> {
-        use crate::model::shape::CaptionDirection;
         fn image_box(
             node: &RenderNode,
-            para: Option<usize>,
+            para: usize,
             control: usize,
             context: &CellContext,
-        ) -> Option<(crate::renderer::render_tree::NodeId, BoundingBox)> {
+        ) -> Option<BoundingBox> {
             if let RenderNodeType::Image(ref img) = node.node_type {
                 if img.control_index == Some(control)
-                    && ((para.is_some() && img.para_index == para)
+                    && (img.para_index == Some(para)
                         || img
                             .cell_context
                             .as_ref()
                             .is_some_and(|owner| owner == context))
                 {
-                    return Some((node.id, node.bbox));
+                    return Some(node.bbox);
                 }
             }
             node.children
                 .iter()
                 .find_map(|child| image_box(child, para, control, context))
         }
-        let caption = pic.caption.as_ref()?;
-        if !pic.common.treat_as_char
-            || !matches!(
-                caption.direction,
-                CaptionDirection::Top | CaptionDirection::Bottom
-            )
-        {
-            return None;
+        let mut bottom = f64::MIN;
+        for (ci, ctrl) in para.controls.iter().enumerate() {
+            let Control::Picture(pic) = ctrl else {
+                continue;
+            };
+            let Some(caption) = pic.caption.as_ref() else {
+                continue;
+            };
+            if !pic.common.treat_as_char
+                || caption.direction != crate::model::shape::CaptionDirection::Bottom
+            {
+                continue;
+            }
+            let Some(image) = area_node.children[first_node..]
+                .iter()
+                .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
+                .find_map(|node| image_box(node, emitted_para, ci, parent_context))
+            else {
+                continue;
+            };
+            let mut context = parent_context.clone();
+            context.path.push(CellPathEntry {
+                control_index: ci,
+                cell_index: 0,
+                cell_para_index: 0,
+                text_direction: 0,
+            });
+            let (span_x, span_w) =
+                utils::picture_caption_span(pic, caption, image.x, image.width, self.dpi);
+            let cap_y = utils::picture_caption_base_y(pic, image.y, image.height)
+                + hwpunit_to_px(caption.spacing as i32, self.dpi);
+            self.layout_caption(
+                tree,
+                area_node,
+                caption,
+                styles,
+                area,
+                span_x,
+                span_w,
+                cap_y,
+                bin_data_content,
+                Some(context),
+                None,
+            );
+            // 흐름은 저장 줄처럼 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
+            bottom = bottom.max(
+                image.y
+                    + image.height
+                    + hwpunit_to_px(caption.spacing as i32, self.dpi)
+                    + self.calculate_caption_height(&pic.caption, styles),
+            );
         }
-        let (owner, image) = area_node.children[first_node..]
-            .iter()
-            .filter(|node| matches!(node.node_type, RenderNodeType::TextLine(_)))
-            .find_map(|node| image_box(node, emitted_para, control, parent_context))?;
-        let mut context = parent_context.clone();
-        context.path.push(CellPathEntry {
-            control_index: control,
-            cell_index: 0,
-            cell_para_index: 0,
-            text_direction: 0,
-        });
-        let height = self.calculate_caption_height(&pic.caption, styles);
-        let spacing = hwpunit_to_px(caption.spacing as i32, self.dpi);
-        // 흐름은 저장 줄처럼 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
-        let (cap_y, end) = if caption.direction == CaptionDirection::Top {
-            Self::offset_image_frame_y(area_node, owner, height + spacing);
-            (image.y, image.y + height)
-        } else {
-            (
-                utils::picture_caption_base_y(pic, image.y, image.height) + spacing,
-                image.y + image.height + spacing + height,
-            )
-        };
-        let (span_x, span_w) =
-            utils::picture_caption_span(pic, caption, image.x, image.width, self.dpi);
-        self.layout_caption(
-            tree,
-            area_node,
-            caption,
-            styles,
-            area,
-            span_x,
-            span_w,
-            cap_y,
-            bin_data_content,
-            Some(context),
-            None,
-        );
-        Some(end)
+        bottom
     }
 
     pub(super) fn layout_header_footer_paragraphs(
@@ -633,7 +597,7 @@ impl LayoutEngine {
                         Some(bin_data_content),
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
-                    y_offset = y_offset.max(self.layout_inline_picture_captions(
+                    y_offset = y_offset.max(self.layout_inline_picture_bottom_captions(
                         tree,
                         area_node,
                         para,
