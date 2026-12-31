@@ -104,7 +104,7 @@ test('셀 오버레이 클램프용 cellBounds 는 줄 재조회 뒤에도 보�
 
 test('updateCaret 의 조합 분기가 폭 계산 전에 줄 affinity 를 적용한다', () => {
   const source = codeOnly(readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8'));
-  const updateCaret = functionBodyFrom(source, 'private updateCaret(');
+  const updateCaret = functionBodyFrom(source, 'public updateCaret(');
 
   const applied = updateCaret.indexOf('startRect = this.compositionOverlayStartRect(anchor, startRect);');
   const width = updateCaret.indexOf('const charWidth = rect.x - startRect.x;');
@@ -157,7 +157,7 @@ test('쪽을 넘어간 조합은 그릴 수 없다고 판정한다', () => {
 
 test('그릴 수 없는 조합은 오버레이 대신 일반 캐럿으로 물러난다', () => {
   const source = codeOnly(readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8'));
-  const updateCaret = functionBodyFrom(source, 'private updateCaret(');
+  const updateCaret = functionBodyFrom(source, 'public updateCaret(');
 
   // 블록을 괄호 짝으로 잘라 **무엇을 하는지**만 본다 — 문 사이 서식에 걸리지 않는다.
   const fallback = balancedFrom(updateCaret, 'if (!isCompositionBoxRepresentable', '{');
