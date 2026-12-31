@@ -2152,6 +2152,7 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
     let Some(gap) = gap_at(paragraphs, last).filter(|&gap| gap > 0) else {
         return;
     };
+    let mut delta = gap;
     let mut first = last;
     while let Some(before) = previous_line(paragraphs, first.0, first.1) {
         let Some(before_gap) = gap_at(paragraphs, before) else {
@@ -2172,6 +2173,11 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
         if file.abs() < screen.abs() {
             return;
         }
+        // 화면에서는 이어진 두 줄인데 파일 위치만 옛 쪽 원점으로 되돌아가 있으면, 화면 위치가 아니라 앞 줄의
+        // 파일 위치에 잇는다. 화면 위치에 맞추면 앞 쪽까지 쌓인 높이가 두 줄 사이 빈 자리로 남는다.
+        if screen == 0 && file < 0 {
+            delta = gap.saturating_sub(before_gap);
+        }
         break;
     }
     for para in first.0..=last.0 {
@@ -2187,7 +2193,7 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
             .and_then(|positions| positions.get_mut(start..end))
         {
             for position in positions {
-                *position = position.saturating_add(gap);
+                *position = position.saturating_add(delta);
             }
         }
     }

@@ -1090,13 +1090,52 @@ pub(crate) fn stored_line_break_lead_offset_hu(
     i32::try_from(previous_end - i64::from(lines[0].vertical_pos)).ok()
 }
 
-/// 문단의 줄마다 다음 줄까지 비운 높이(HWPUNIT). 앞 문단의 자리차지 표를 비켜 간 줄에서만 0보다 크다.
-pub(crate) fn heights_skipped_between_lines(para: &Paragraph) -> impl Iterator<Item = i32> + '_ {
-    para.line_segs.windows(2).map(|pair| {
+/// 문단의 자리차지 표가 저장 줄 좌표에서 차지한 아래끝(HWPUNIT). 여럿이면 가장 아래다.
+pub(crate) fn float_table_band_bottom(host: &Paragraph) -> Option<i32> {
+    let top = host.line_segs.first()?.vertical_pos;
+    host.controls
+        .iter()
+        .filter_map(|control| match control {
+            crate::model::control::Control::Table(table)
+                if crate::renderer::float_placement::is_para_topbottom_float(&table.common) =>
+            {
+                let height = i32::try_from(table.common.height).ok()?;
+                let offset =
+                    crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
+                Some(
+                    top.saturating_add(offset)
+                        .saturating_add(height)
+                        .saturating_add(i32::from(table.outer_margin_top))
+                        .saturating_add(i32::from(table.outer_margin_bottom)),
+                )
+            }
+            _ => None,
+        })
+        .max()
+}
+
+/// 문단의 줄마다 다음 줄까지 비운 높이(HWPUNIT). 앞 문단의 자리차지 표를 비켜 간 줄에서만 0보다 크다. 표 아래에
+/// 자리가 없어 다음 쪽 원점에 적힌 줄은 표 아래끝까지를 센다.
+pub(crate) fn heights_skipped_between_lines<'a>(
+    previous: Option<&Paragraph>,
+    para: &'a Paragraph,
+) -> impl Iterator<Item = i32> + 'a {
+    let float_bottom = previous.and_then(float_table_band_bottom);
+    para.line_segs.windows(2).map(move |pair| {
         let end = pair[0]
             .vertical_pos
             .saturating_add(pair[0].line_height)
             .saturating_add(pair[0].line_spacing);
-        pair[1].vertical_pos.saturating_sub(end).max(0)
+        let next = match float_bottom {
+            Some(bottom)
+                if pair[1].vertical_pos == 0
+                    && pair[0].vertical_pos > 0
+                    && end.saturating_add(pair[1].line_height) <= bottom =>
+            {
+                bottom
+            }
+            _ => pair[1].vertical_pos,
+        };
+        next.saturating_sub(end).max(0)
     })
 }

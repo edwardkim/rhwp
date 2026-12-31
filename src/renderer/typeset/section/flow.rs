@@ -227,7 +227,13 @@ impl TypesetEngine {
             self.format_next_stored_vpos.set(None);
             let mut formatted = formatted?;
             let skips_float = st.vpos_ladder_dirty
-                && formatted.include_height_skipped_beside_float(para, self.dpi);
+                && formatted.include_height_skipped_beside_float(
+                    para_idx
+                        .checked_sub(1)
+                        .and_then(|index| paragraphs.get(index)),
+                    para,
+                    self.dpi,
+                );
             // HWP5 컨테이너는 파서의 raw 출처 봉인으로 편집 여부를 확인할 수 있다.
             // HWPX/원본 HWP3는 같은 출처 봉인이 없으므로 이 저장 증언 경로에 넣지 않는다.
             // 편집 중 복제한 줄을 정상 저장 원점으로 믿지 않고 기존 소유자에 남긴다.

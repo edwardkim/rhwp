@@ -11136,8 +11136,13 @@ impl LayoutEngine {
                         PageItem::FullParagraph { .. }
                             | PageItem::PartialParagraph { start_line: 0, .. }
                     ) && paragraphs.get(item_para).is_some_and(|para| {
-                        super::stored_float_anchor::heights_skipped_between_lines(para)
-                            .any(|height| height > 0)
+                        super::stored_float_anchor::heights_skipped_between_lines(
+                            item_para
+                                .checked_sub(1)
+                                .and_then(|index| paragraphs.get(index)),
+                            para,
+                        )
+                        .any(|height| height > 0)
                     });
                     if skips_float {
                         self.float_skipping_para.set(Some(item_para));
