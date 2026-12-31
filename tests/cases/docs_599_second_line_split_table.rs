@@ -1,11 +1,11 @@
 //! 관계형·고정형. 문서 #599의 앞 줄 표 아래 둘째 줄에서 시작해 세 쪽에 걸쳐 나뉘는 표를 검사한다.
-//! 주석 갱신 @STAMP@
+//! 주석 갱신 2027-01-01T07:17:45+09:00
 //! 관계형은 두 표의 순서, 안쪽 표 행의 쪽 소속·중복 없음, 표 뒤 빈 두 줄이고, 고정형은 한글 2020 인쇄본의
 //! 표 괘선 자리(±2px)와 쪽수다.
 //! 측정 2027-01-01, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! 기준 pdf/docs599/airport-cctv-rfp-split-table-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 4쪽(원본과 같음).
-//!   Native / fresh WASM: @TARGET@.
-//!   전쪽 최저 @MIN@.
+//!   Native / fresh WASM: 2쪽 100.00 / 100.00, 3쪽 100.00 / 100.00, 4쪽 100.00 / 100.00.
+//!   전쪽 최저 Native 100.00, fresh WASM 100.00(네 쪽 모두 같음).
 //! 입력은 40쪽 관세행정 연구보고서 37~40쪽의 문단을 잘라 한글 2020으로 저장한 HWP다.
 //! 증거: mydocs/pr/assets/issue_599_split_table_second_line/
 #![cfg(not(target_arch = "wasm32"))]
