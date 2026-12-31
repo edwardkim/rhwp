@@ -190,6 +190,8 @@ async function main() {
     ['/visual-sweep-font-registration.mjs', ['application/javascript', readFileSync(join(root, 'scripts/visual-sweep-font-registration.mjs'))]],
     ['/sweep-font-environment.js', ['application/javascript', readFileSync(join(root, 'scripts/visual-sweep-font-environment.mjs'))]],
     ['/canvas-metric-session.js', ['application/javascript', studioModule('canvas-metric-session.ts')]],
+    // #11253: canvas-metric-session.ts가 로깅 프레임워크(./log.ts)를 임포트한다.
+    ['/log.ts', ['application/javascript', studioModule('log.ts')]],
     ['/supplemental-text-metrics.ts', ['application/javascript', studioModule('supplemental-text-metrics.ts')]],
     ['/rhwp-studio/src/core/canvas-intrinsic-font.mjs', ['application/javascript', readFileSync(join(root, 'rhwp-studio/src/core/canvas-intrinsic-font.mjs'))]],
   ]);

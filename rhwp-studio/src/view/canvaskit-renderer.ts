@@ -1715,6 +1715,11 @@ export class CanvasKitLayerRenderer {
   }
 
 
+  private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
+    return canvasKitCanvasSupportsGlyphRunReplay(canvas)
+      && this.glyphRunFonts.replayStatus(op, this.currentFontResources).replayable;
+  }
+
   private glyphRunReplayStatus(op: LayerGlyphRunOp, canvas: SkCanvas): LayerTextVariantReplayStatus {
     const status = this.glyphRunFonts.replayStatus(op, this.currentFontResources);
     const supported = canvasKitCanvasSupportsGlyphRunReplay(canvas);
