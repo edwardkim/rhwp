@@ -1374,7 +1374,8 @@ impl TypesetEngine {
             placement_para_start_height = st.current_height;
         }
 
-        let stored_first_frame = (st.profile.hwp5_stored_pagination_layout()
+        let stored_first_frame = ((st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
             && !st.profile.session_edited()
             && !self.render_normalization.table_text_reflowed(table))
         .then(|| {
@@ -3307,7 +3308,8 @@ impl TypesetEngine {
             && st.current_height + (table_total - host_spacing_total).max(0.0)
                 > available + below_body_slack + 0.5;
         let stored_completed_row_frames = (st.col_count == 1
-            && st.profile.hwp5_stored_pagination_layout()
+            && (st.profile.hwp5_stored_pagination_layout()
+                || (st.profile.hwpx_stored_layout() && stored_first_frame.is_some()))
             && table.row_count == 1
             && table
                 .cells

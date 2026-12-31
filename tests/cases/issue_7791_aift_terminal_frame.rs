@@ -86,3 +86,70 @@ fn aift_completed_table_ends_before_its_saved_blank_line_and_heading() {
     assert!(blank.y + blank.height < heading.y);
     assert!(((heading.y - blank.y) - source_advance).abs() <= rounding);
 }
+
+#[test]
+fn hwpx_row_keeps_a_blank_closing_frame_when_its_text_ends_on_the_first_page() {
+    let bytes = std::fs::read("samples/hwpx/aift.hwpx").unwrap();
+    let core = DocumentCore::from_bytes(&bytes).unwrap();
+    let paragraphs = &core.document().sections[2].paragraphs;
+    let dpi = rhwp::renderer::DEFAULT_DPI;
+    let unit = hwpunit_to_px(1, dpi);
+    for (page, index) in [(19, 236), (24, 353)] {
+        let [Control::Table(table)] = paragraphs[index].controls.as_slice() else {
+            panic!("expected one table at {index}");
+        };
+        let [cell] = table.cells.as_slice() else {
+            panic!("expected a single cell at {index}");
+        };
+        let next = paragraphs[index + 1].line_segs[0].vertical_pos;
+        let remaining =
+            next - i32::from(table.outer_margin_top) - i32::from(table.outer_margin_bottom);
+        assert!(remaining > 0);
+        assert_eq!(cell.height - table.common.height, remaining as u32);
+        let mut total = 0.0;
+        for (side, height) in [(page - 1, table.common.height as i32), (page, remaining)] {
+            let tree = core.build_page_render_tree(side).unwrap();
+            let mut nodes = Vec::new();
+            visit(&tree.root, &mut nodes);
+            let mut frames = nodes.iter().filter(|node| {
+                matches!(&node.node_type, RenderNodeType::Table(t)
+                    if t.section_index == Some(2) && t.para_index == Some(index)
+                    && t.control_index == Some(0) && t.cell_context.is_none())
+            });
+            let frame = frames.next().expect("missing table fragment");
+            assert!(frames.next().is_none());
+            // 표 노드는 외곽선 반 두께까지 포함하므로 저장 높이는 칸 상자로 확인한다.
+            let mut cells = frame
+                .children
+                .iter()
+                .filter(|node| matches!(node.node_type, RenderNodeType::TableCell(_)));
+            let bounds = cells.next().expect("missing cell").bbox;
+            assert!(cells.next().is_none());
+            assert!((bounds.height - hwpunit_to_px(height, dpi)).abs() <= unit);
+            total += bounds.height;
+            if side == page {
+                let mut contents = Vec::new();
+                visit(frame, &mut contents);
+                assert!(!contents.iter().any(|node| matches!(
+                    &node.node_type, RenderNodeType::TextRun(run) if !run.text.trim().is_empty()
+                )));
+                let successor = nodes
+                    .iter()
+                    .find(|node| {
+                        matches!(&node.node_type, RenderNodeType::TextLine(line)
+                        if line.section_index == Some(2) && line.para_index == Some(index + 1))
+                    })
+                    .expect("missing successor line");
+                let bottom = bounds.y + bounds.height;
+                assert!(
+                    (successor.bbox.y
+                        - bottom
+                        - hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi))
+                    .abs()
+                        <= unit
+                );
+            }
+        }
+        assert!((total - hwpunit_to_px(cell.height as i32, dpi)).abs() <= 2.0 * unit);
+    }
+}
