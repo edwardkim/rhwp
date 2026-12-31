@@ -368,7 +368,9 @@ pub(crate) fn print_jpeg_bands(
     let transfer_rows = end_source_row.checked_sub(first_source_row)?;
     let transfer_width = width.checked_sub(first_column)?;
     let jpeg = format == image::ImageFormat::Jpeg;
-    let band_rows = if jpeg {
+    // 원본 전체를 보내는 24비트 BMP도 JPEG와 같은 분할을 쓴다.
+    // 원본 바깥을 잘라 전송한 창은 기존 분할을 보존한다.
+    let band_rows = if jpeg || (format == image::ImageFormat::Bmp && source_window.is_none()) {
         // #8480 원본 JPEG는 전체 픽셀로 띠 수를 먼저 구해 행을 균등 분할한다.
         // 한컴 Print 1766×1293 → 431×3행, 1290×876 → 438×2행,
         // 1890×2775 → 463×5행과 마지막 460행. DIB의 이등분과 구분한다.

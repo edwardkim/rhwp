@@ -1,5 +1,5 @@
 //! 관계형·고정형. 문서 #746의 앞 구역을 잇는 개요 번호와 그 뒤 쪽 나눔, 문서 #616의 어울림 표 host 글줄, 문서 #619의 나뉜 표 뒤 형제 표, 문서 #557의 병합 칸 표 이어받기를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 2026-12-31T15:09:42+09:00 (새 파일).
+//! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-31T23:27:30+09:00 (c895d76894ab1eed2d4484097872bf677f3ab6ec).
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! #746 smoke-free-sports-facility-study.hwp: 전체 419쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 252쪽 100.00 / 100.00, 253쪽 100.00 / 100.00, 270쪽 100.00 / 100.00, 304쪽 100.00 / 100.00, 355쪽 95.64 / 95.68.
@@ -248,4 +248,115 @@ fn docs_557_text_line_stays_before_the_rewound_table_line() {
             .iter()
             .all(|(_, text)| !text.contains("응답해 주셔서")));
     }
+}
+
+// 한컴 2020 독립 인쇄본에서 색상 띠의 폭과 모든 띠 높이의 합을 읽었다.
+// 64쪽은 22행 × 39 + 11행, 71쪽은 24행 × 34 + 4행이다.
+// 색상 한 표본은 마스크의 가로·세로 두 픽셀을 차지한다.
+#[test]
+fn docs_616_indexed_png_print_keeps_the_color_grid() {
+    use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile, ResolvedImageKind};
+
+    fn first_image(node: &LayerNode) -> Option<&PaintOp> {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => children.iter().find_map(first_image),
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                first_image(child)
+            }
+            LayerNodeKind::Leaf { ops } => {
+                ops.iter().find(|op| matches!(op, PaintOp::Image { .. }))
+            }
+        }
+    }
+    let core = open(EDUCATION, 150);
+    for (page, width, height) in [(64u32, 1449u32, 869u32), (71, 1364, 820)] {
+        let tree = core
+            .build_page_layer_tree_with_profile(page - 1, RenderProfile::Print)
+            .unwrap();
+        let Some(PaintOp::Image {
+            image,
+            resolved: Some(payload),
+            ..
+        }) = first_image(&tree.root)
+        else {
+            panic!("{page}쪽 그림의 인쇄 자원 누락");
+        };
+        assert_eq!(image.data.as_deref().unwrap()[25], 3, "{page}쪽 색인 PNG");
+        assert_eq!(payload.kind, ResolvedImageKind::OutputDevice);
+        assert_eq!(payload.mime, "image/png");
+        let png = &payload.data;
+        assert_eq!(&png[..8], b"\x89PNG\r\n\x1a\n");
+        assert_eq!(&png[16..20], &width.to_be_bytes(), "{page}쪽 폭");
+        assert_eq!(&png[20..24], &height.to_be_bytes(), "{page}쪽 높이");
+    }
+}
+
+// 64×64 색인 PNG의 16열씩 네 구간에 tRNS 64, 128, 192, 255를 배정한 합성 대조군.
+// 인쇄 순번이 달라도 300dpi 색 한 칸은 600dpi 마스크의 2×2 면적을 보존해야 한다.
+#[test]
+fn indexed_print_alpha_preserves_coverage_across_image_order() {
+    use base64::Engine;
+    use rhwp::paint::{LayerNode, LayerNodeKind, PaintOp, RenderProfile, ResolvedImageKind};
+
+    fn check_images(node: &LayerNode) -> usize {
+        match &node.kind {
+            LayerNodeKind::Group { children, .. } => children.iter().map(check_images).sum(),
+            LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
+                check_images(child)
+            }
+            LayerNodeKind::Leaf { ops } => ops
+                .iter()
+                .filter_map(|op| match op {
+                    PaintOp::Image { resolved, .. } => Some(resolved.as_ref().expect("인쇄 자원")),
+                    _ => None,
+                })
+                .map(|payload| {
+                    assert_eq!(payload.kind, ResolvedImageKind::OutputDevice);
+                    let color = image::load_from_memory(&payload.data).unwrap().into_rgba8();
+                    assert_eq!(color.dimensions(), (64, 64));
+                    // 보간 경계는 제외한다. 3/4 피복률은 round(255×3/4) = 191이다.
+                    for (x, alpha) in [(8, 64), (24, 128), (40, 191), (56, 255)] {
+                        for y in 16..48 {
+                            assert_eq!(color.get_pixel(x, y)[3], alpha, "({x}, {y})");
+                        }
+                    }
+                    1usize
+                })
+                .sum(),
+        }
+    }
+
+    let png = base64::engine::general_purpose::STANDARD
+        .decode(concat!(
+            "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAADFBMVEUAAQIDBAUGBwgJ",
+            "CgvcTDicAAAABHRSTlNAgMD/L0od5AAAAC9JREFUeJztzLENACAMwLBC//+ZPScgZ49n",
+            "0kk3beoPAAAAAAAAAAAAAAAA4DvgAduPGAFRswCuAAAAAElFTkSuQmCC",
+        ))
+        .unwrap();
+    let mut doc = rhwp::DocumentCore::new_empty();
+    doc.create_blank_document_native().unwrap();
+    doc.set_hangul2024_compat(false);
+    // 한 변 1536 HU = 600dpi 장치 128칸 = 300dpi 색 64칸.
+    for x in [9600, 14400] {
+        doc.insert_picture_native(
+            0,
+            0,
+            0,
+            &[],
+            &png,
+            1536,
+            1536,
+            64,
+            64,
+            "png",
+            "",
+            Some(x),
+            Some(9600),
+        )
+        .unwrap();
+    }
+    let print = doc
+        .build_page_layer_tree_with_profile(0, RenderProfile::Print)
+        .unwrap();
+    assert_eq!(check_images(&print.root), 2);
 }

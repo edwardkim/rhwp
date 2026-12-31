@@ -1,4 +1,4 @@
-//! 장치의 색·알파 격자가 같은 Print 그림의 공통 전달.
+//! Print 장치의 색 표본과 알파 마스크를 공통 격자로 전달한다.
 
 use std::io::Cursor;
 
@@ -44,15 +44,20 @@ fn png_may_have_alpha(data: &[u8]) -> bool {
     false
 }
 
-/// 마스크의 한 셀은 출력 DPI가 아닌 600dpi Print 장치의 한 픽셀이다.
+/// 마스크는 600dpi 장치 기준이며, 색 표본 하나는 마스크 한 칸 또는 2×2칸을 덮는다.
 #[derive(Clone, Copy, Hash)]
 pub(crate) struct PrintAlphaDeviceGrid {
     size: (u32, u32),
     phase: (u32, u32),
+    half_pitch: bool,
 }
 
 impl PrintAlphaDeviceGrid {
-    pub(crate) fn new(frame: BoundingBox, device_unit: (f64, f64)) -> Option<Self> {
+    pub(crate) fn new(
+        frame: BoundingBox,
+        device_unit: (f64, f64),
+        image: &ImageNode,
+    ) -> Option<(BoundingBox, Self)> {
         let (sx, sy) = device_unit;
         let [x, y, width, height] = [
             frame.x / sx,
@@ -65,14 +70,59 @@ impl PrintAlphaDeviceGrid {
         if ![x, y, width, height].into_iter().all(f64::is_finite)
             || !(1.0..=f64::from(limit)).contains(&width)
             || !(1.0..=f64::from(limit)).contains(&height)
-            || width * height > MAX_DEVICE_PIXELS as f64
+            || width * height > 4.0 * MAX_DEVICE_PIXELS as f64
         {
             return None;
         }
-        Some(Self {
-            size: (width as u32, height as u32),
-            phase: (x.rem_euclid(16.0) as u32, y.rem_euclid(16.0) as u32),
-        })
+        let mut size = (width as u32, height as u32);
+        let mut phase = (x.rem_euclid(16.0) as u32, y.rem_euclid(16.0) as u32);
+        let mut paint = frame;
+        // 색인 PNG의 한 표본을 양 축에서 장치 두 칸으로 전송할 때
+        // 색상 띠의 원점과 크기도 같은 정수 격자에서 계산한다.
+        let source = image.data.as_deref()?;
+        let header = super::canvaskit_encoded_image_header(source)?;
+        if !header.is_within_decode_limits() {
+            return None;
+        }
+        let step_two = |src: u32, dst: u32| {
+            let (src, dst) = (u64::from(src), u64::from(dst));
+            3 * src <= 2 * dst && 2 * dst < 5 * src
+        };
+        let half_pitch = !image.hancom2024_print_bitmap
+            && source.get(25) == Some(&3)
+            && step_two(header.width, size.0)
+            && step_two(header.height, size.1);
+        if half_pitch {
+            size = (size.0.div_ceil(2), size.1 / 2);
+            let x = (x / 2.0).floor() * 2.0;
+            let y = (y / 2.0).ceil() * 2.0;
+            paint = BoundingBox::new(
+                x * sx,
+                y * sy,
+                2.0 * f64::from(size.0) * sx,
+                2.0 * f64::from(size.1) * sy,
+            );
+            phase = (x.rem_euclid(16.0) as u32, y.rem_euclid(16.0) as u32);
+        } else {
+            let unit_step = |src: u32, dst: u32| {
+                let (src, dst) = (u64::from(src), u64::from(dst));
+                src < dst && 2 * dst < 3 * src && 6 * src <= 5 * dst
+            };
+            if !unit_step(header.width, size.0) || !unit_step(header.height, size.1) {
+                return None;
+            }
+        }
+        if size.1 == 0 || u64::from(size.0) * u64::from(size.1) > MAX_DEVICE_PIXELS {
+            return None;
+        }
+        Some((
+            paint,
+            Self {
+                size,
+                phase,
+                half_pitch,
+            },
+        ))
     }
 }
 
@@ -89,19 +139,6 @@ impl PrintAlphaDeviceGrid {
             return None;
         }
         let source = image.data.as_deref()?;
-        let header = super::canvaskit_encoded_image_header(source)?;
-        if !header.is_within_decode_limits() {
-            return None;
-        }
-        // 축별 원본 간격이 장치 한 픽셀로 반올림되고 두 축 모두 500dpi
-        // 자원 재표본화 경계 안에 있으면 색과 마스크의 장치 격자가 같다.
-        let unit_step = |source: u32, device: u32| {
-            let (source, device) = (u64::from(source), u64::from(device));
-            source < device && 2 * device < 3 * source && 6 * source <= 5 * device
-        };
-        if !unit_step(header.width, self.size.0) || !unit_step(header.height, self.size.1) {
-            return None;
-        }
         self.phase.1 = (self.phase.1 + u32::from(alpha_order)) % 16;
         let data = memoized(Conversion::PrintAlphaDevice { grid: self }, source, || {
             let rgba = super::decode_image_with_format_limited(source, image::ImageFormat::Png)?
@@ -112,8 +149,49 @@ impl PrintAlphaDeviceGrid {
             let mut scaled = super::print_prefilter::resize_alpha(rgba, self.size)?;
             for (x, y, pixel) in scaled.enumerate_pixels_mut() {
                 let alpha = pixel[3];
-                let opaque = alpha == 255 || alpha > bayer_rank(x + self.phase.0, y + self.phase.1);
-                pixel[3] = if opaque { 255 } else { 0 };
+                if alpha == 0 || alpha == 255 {
+                    continue;
+                }
+                pixel[3] = if self.half_pitch {
+                    // 색 한 칸에 대응하는 600dpi 마스크 네 칸의 피복률을 보존한다.
+                    // 짝수 좌표 한 점만 고르면 순번에 따라 Bayer 순위의 3/4이 빠진다.
+                    let x = x * 2 + self.phase.0;
+                    let y = y * 2 + self.phase.1;
+                    let covered = u16::from(alpha > bayer_rank(x, y))
+                        + u16::from(alpha > bayer_rank(x + 1, y))
+                        + u16::from(alpha > bayer_rank(x, y + 1))
+                        + u16::from(alpha > bayer_rank(x + 1, y + 1));
+                    ((covered * 255 + 2) / 4) as u8
+                } else if alpha > bayer_rank(x + self.phase.0, y + self.phase.1) {
+                    255
+                } else {
+                    0
+                };
+            }
+            if self.half_pitch {
+                let (w, h) = self.size;
+                let rows = crate::renderer::print_image_sampling::device_band_height(w, h);
+                let quality = super::print_codec::requested_quality(f64::from(w) * 72.0 / 300.0, w);
+                for pixels in scaled.as_mut().chunks_mut((rows * w * 4) as usize) {
+                    let rgb = pixels
+                        .chunks_exact(4)
+                        .flat_map(|p| [p[0], p[1], p[2]])
+                        .collect::<Vec<_>>();
+                    if super::print_codec::palette_len_bytes(&rgb) < 32 {
+                        continue;
+                    }
+                    let encoded = super::print_jpeg_encode::encode_rgb(
+                        &rgb,
+                        w,
+                        (rgb.len() / 3) as u32 / w,
+                        quality,
+                        false,
+                    )?;
+                    let decoded = super::print_tone::decode_jpeg_fill_rgb(&encoded)?;
+                    for (pixel, color) in pixels.chunks_exact_mut(4).zip(decoded.pixels()) {
+                        pixel[..3].copy_from_slice(&color.0);
+                    }
+                }
             }
             let mut bytes = Cursor::new(Vec::new());
             scaled.write_to(&mut bytes, image::ImageFormat::Png).ok()?;

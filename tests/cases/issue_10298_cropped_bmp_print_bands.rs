@@ -1,6 +1,6 @@
 //! 고정형: 한컴 2020 Print가 75쪽의 24비트 BMP를 원본 폭 1,920px·높이 455px인 두 JPEG로 보낸다.
+//! 주석 갱신 2026-12-31T23:44:31+09:00. 직전 파일 커밋 2026-12-25T18:31:00+09:00 (e15b5263f4687e2a1008bb820ed6432a7dc5cbf6).
 //! 관계형: 두 띠는 같은 그림 클립 안에서 이어지고 Screen에는 원본 BMP 한 개가 남는다.
-//! 주석 갱신: 2026-12-14T23:20:20+09:00.
 //! Native 실측: 75쪽 raw 99.99792% (표시 100.00%, 96dpi·한컴 2020 Print·2px).
 //! 독립 근거: pdf/issue10298/nqf_framework_study-hancom2020.pdf, 75쪽 Im10·Im11.
 
@@ -250,4 +250,31 @@ fn cropped_bmp_limits_the_transmitted_columns_and_uses_each_bands_palette() {
         .build_page_layer_tree_with_profile(4, RenderProfile::Screen)
         .unwrap();
     assert!(find_print_clip(&screen.root).is_none());
+}
+
+// #11239 문서 #746. 한컴 2020 Print의 355쪽 그림 두 개는 각 다섯 띠로 구성된다.
+// 전체 원본은 마지막 행까지 전송하고, Screen의 원본은 분할하지 않는다.
+#[test]
+fn whole_bmp_partitions_by_pixel_budget_without_extra_halving() {
+    let bytes = std::fs::read("samples/docs746/smoke-free-sports-facility-study.hwp").unwrap();
+    let doc = DocumentCore::from_bytes(&bytes).unwrap();
+    let print = doc
+        .build_page_layer_tree_with_profile(354, RenderProfile::Print)
+        .unwrap();
+    let mut bands = Vec::new();
+    collect_jpeg_bands(&print.root, &mut bands);
+    assert_eq!(bands.len(), 10);
+    for (parts, (width, rows, last)) in bands
+        .chunks_exact(5)
+        .zip([(2455, 345, 342), (3027, 309, 305)])
+    {
+        assert_eq!(parts[..4], [(width, rows); 4]);
+        assert_eq!(parts[4], (width, last));
+    }
+    let screen = doc
+        .build_page_layer_tree_with_profile(354, RenderProfile::Screen)
+        .unwrap();
+    bands.clear();
+    collect_jpeg_bands(&screen.root, &mut bands);
+    assert!(bands.is_empty());
 }
