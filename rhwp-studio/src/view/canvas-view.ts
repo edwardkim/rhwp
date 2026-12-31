@@ -2746,6 +2746,21 @@ export class CanvasView {
     return this.pageRenderer.getBackend();
   }
 
+  /** 디버깅 출력 레이어(#11253 `?rhwp-dev=1`)용 진단 스냅샷 — 개발자 전용, UI 계약 아님. */
+  debugDiagnostics(): {
+    surfaceLru: PageSurfaceLruSnapshot;
+    renderBackend: RenderBackend;
+    rendererDecisionKey: string | null;
+    pageCount: number;
+  } {
+    return {
+      surfaceLru: this.pageSurfaceLru.snapshot(),
+      renderBackend: this.getRenderBackend(),
+      rendererDecisionKey: this.activeRendererDecisionKey,
+      pageCount: this.pages.length,
+    };
+  }
+
   getRendererSessionDiagnostics(): RendererSessionDiagnostics | null {
     return this.rendererSession.diagnostics();
   }

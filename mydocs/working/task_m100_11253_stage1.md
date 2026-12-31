@@ -66,6 +66,7 @@ rhwp-shared 패키지(별도 소유 범위).
 | C2a | '영역 영역' 자동 치환 오염 문구 26곳 복원(동작 무변경) | c852c1e95c |
 | C2b | 로깅 프레임워크(src/core/log.ts): 전역 레벨·채널 구분 계약·stopwatch. console.* 335곳(62파일) 전면 이행, 소스 스캔 테스트 신설 | 3044d3a1a0 |
 | C3 | insert.ts의 /* TODO */를 의도 설명 주석으로 교체 — src TODO/FIXME 0건 | ef0676cd89 |
+| C5 | 디버깅 출력 레이어: `?rhwp-dev=1`/`?mode=dev` → lazy chunk(4.3KB 독립 분리, 매개변수 없으면 미로드). log.ts에 onLogEntry 구독 API(게이트 독립 스트림, 구독자 없으면 비용 0)·stopwatch 구독자-활성 조건 추가, CanvasView.debugDiagnostics() 신설. e2e: 패널 표시·전역 info에서 initDoc stopwatch 표시·LRU 진단·닫기·별칭·무매개변수 미표시 전부 PASS, 대표 캡처 output/pr-review/11253/ | (C5 커밋) |
 | C4 | tsc 0 · npm test 3,144/3,144 · CDP e2e: 레벨/stopwatch 스모크 PASS, edit-pipeline 49/49, hwpx-direct-save 재오픈 일치 | — |
 
 ### 범위 조정
@@ -123,7 +124,10 @@ rhwp-shared 패키지(별도 소유 범위).
   C2 채널 구분 계약상 사용자 UI가 아니므로 한국어 평문 허용, 카탈로그 불요.
   (메뉴 항목으로 승격하는 순간 i18n 요건 발생 — 그때 두 언어 카탈로그 동반.)
 
-### 권고
+### 결정 (2026-12-31 작업지시)
+
+후속 분리 권고였으나 **이번 라운드에 포함**하기로 지시받아 C5로 구현했다.
+(아래 원문은 권고 당시 기록으로 보존.)
 
 이번 PR에는 포함하지 않고 **후속 라운드**로 분리한다. 이번 라운드는 이미
 정리 66건+오염 복원+프레임워크 이행(86파일)으로 리뷰 단위가 크고, 레이어는

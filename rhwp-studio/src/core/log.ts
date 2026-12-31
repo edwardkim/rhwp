@@ -91,14 +91,44 @@ export interface Logger {
   scope(tag: string): Logger;
 }
 
+// ---------------------------------------------------------------------------
+// 구독 — 디버깅 출력 레이어(#11253 `?rhwp-dev=1`) 등 레이어가 로그 스트림을 받는다.
+// 콘솔 게이트(전역 레벨)와 독립적으로 모든 entry를 전달하고, 필터는 구독자 몫이다.
+// 구독자가 없으면 발행 비용은 Set.size 확인 한 번뿐이다.
+// ---------------------------------------------------------------------------
+
+export type LogEntry =
+  | { kind: 'log'; time: number; level: Exclude<LogLevel, 'silent'>; args: unknown[] }
+  | { kind: 'stopwatch'; time: number; name: string; totalMs: number; laps: { label: string; ms: number }[] };
+
+export type LogListener = (entry: LogEntry) => void;
+
+const logListeners = new Set<LogListener>();
+
+/** 로그 entry 구독. 반환된 함수로 해지한다. 구독자 예외는 삼킨다(진단이 본 흐름을 깨지 않게). */
+export function onLogEntry(listener: LogListener): () => void {
+  logListeners.add(listener);
+  return () => { logListeners.delete(listener); };
+}
+
+function publish(entry: LogEntry): void {
+  for (const listener of logListeners) {
+    try { listener(entry); } catch { /* 구독자 예외 무시 */ }
+  }
+}
+
+function emit(level: Exclude<LogLevel, 'silent'>, args: unknown[]): void {
+  if (logListeners.size > 0) publish({ kind: 'log', time: Date.now(), level, args });
+}
+
 function makeLogger(prefix: string): Logger {
   const withPrefix = (args: unknown[]): unknown[] => (prefix ? [prefix, ...args] : args);
   return {
     // console.*는 호출 시점에 참조한다 — 테스트의 console.warn 몽키패치 스파이 호환.
-    error: (...args) => { if (enabled('error')) console.error(...withPrefix(args)); },
-    warn: (...args) => { if (enabled('warn')) console.warn(...withPrefix(args)); },
-    info: (...args) => { if (enabled('info')) console.log(...withPrefix(args)); },
-    debug: (...args) => { if (enabled('debug')) console.debug(...withPrefix(args)); },
+    error: (...args) => { const a = withPrefix(args); emit('error', a); if (enabled('error')) console.error(...a); },
+    warn: (...args) => { const a = withPrefix(args); emit('warn', a); if (enabled('warn')) console.warn(...a); },
+    info: (...args) => { const a = withPrefix(args); emit('info', a); if (enabled('info')) console.log(...a); },
+    debug: (...args) => { const a = withPrefix(args); emit('debug', a); if (enabled('debug')) console.debug(...a); },
     table: (data, columns) => { if (enabled('info')) console.table(data, columns); },
     scope: (tag) => makeLogger(prefix ? `${prefix}[${tag}]` : `[${tag}]`),
   };
@@ -129,17 +159,18 @@ function measureSafe(name: string, startMark: string, endMark: string): void {
 }
 
 /**
- * 구간 성능 측정. 생성 시점 레벨이 debug 미만이면 no-op를 반환한다(오버헤드 0).
- * 측정 중 레벨을 내려도 이미 만든 stopwatch는 끝까지 측정한다.
+ * 구간 성능 측정. 생성 시점에 debug 레벨도 아니고 로그 구독자(디버깅 레이어)도
+ * 없으면 no-op를 반환한다(오버헤드 0). 측정 중 레벨을 내려도 끝까지 측정한다.
+ * 결과는 debug 레벨이면 콘솔에, 구독자에게는 레벨과 무관하게 entry로 전달한다.
  */
 export function stopwatch(name: string): Stopwatch {
-  if (!enabled('debug')) return NOOP_STOPWATCH;
+  if (!enabled('debug') && logListeners.size === 0) return NOOP_STOPWATCH;
   const t0 = performance.now();
   markSafe(`${name}:start`);
   let lapStart = t0;
   let lapIndex = 0;
   let prevMark = `${name}:start`;
-  const rows: { 구간: string; ms: number }[] = [];
+  const rows: { label: string; ms: number }[] = [];
   return {
     lap(label: string): number {
       const now = performance.now();
@@ -149,7 +180,7 @@ export function stopwatch(name: string): Stopwatch {
       markSafe(lapMark);
       measureSafe(`${name} — ${label}`, prevMark, lapMark);
       prevMark = lapMark;
-      rows.push({ 구간: label, ms: Math.round(ms * 10) / 10 });
+      rows.push({ label, ms: Math.round(ms * 10) / 10 });
       lapStart = now;
       return ms;
     },
@@ -158,9 +189,13 @@ export function stopwatch(name: string): Stopwatch {
       const total = now - t0;
       markSafe(`${name}:stop`);
       measureSafe(`${name} — 총계`, `${name}:start`, `${name}:stop`);
+      const totalMs = Math.round(total * 10) / 10;
+      if (logListeners.size > 0) {
+        publish({ kind: 'stopwatch', time: Date.now(), name, totalMs, laps: [...rows] });
+      }
       if (enabled('debug')) {
-        console.log(`[stopwatch] ${name} 총 ${Math.round(total * 10) / 10}ms`);
-        if (rows.length > 0) console.table(rows);
+        console.log(`[stopwatch] ${name} 총 ${totalMs}ms`);
+        if (rows.length > 0) console.table(rows.map((r) => ({ 구간: r.label, ms: r.ms })));
       }
       return total;
     },

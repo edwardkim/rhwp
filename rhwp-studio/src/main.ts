@@ -1007,6 +1007,16 @@ async function initialize(): Promise<void> {
       (window as any).__canvaskitSurfaceRequest = canvaskitSurfaceRequest;
       (window as any).__renderProfile = renderProfile;
     }
+    // #11253: URL 매개변수로 여는 개발자 디버깅 출력 레이어. 프로덕션 빌드에도
+    // lazy chunk로 포함하되(현장 진단 — window.rhwpLog와 같은 취지) 매개변수가
+    // 없으면 로드하지 않는다.
+    {
+      const devParams = new URLSearchParams(window.location.search);
+      if (devParams.get('rhwp-dev') === '1' || devParams.get('mode') === 'dev') {
+        const { installDebugLayer } = await import('./dev/debug-layer');
+        installDebugLayer({ getCanvasView: () => canvasView });
+      }
+    }
     rendererInitialized = true;
   } catch (error) {
     rendererInitializationError = error instanceof Error ? error.message : String(error);
