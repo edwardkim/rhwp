@@ -1,5 +1,5 @@
 //! 관계형 검사. 첫 문단에 표·그림·도형이 든 여러 문단을 복사해 붙인 뒤 문단 순서와 개체가 든 문단을 검사한다.
-//! 주석 갱신 2026-12-31T16:19:00+09:00. 새 파일이라 직전 변경이 없다.
+//! 주석 갱신 2026-12-31T19:05:50+09:00 · 직전 변경 a0d7398aa4 2026-12-31T16:19:39+09:00.
 //! 메모리에서 만든 문단의 API 계약이다. 실물 인쇄 좌표·픽셀·쪽수를 고정하지 않아 Native/fresh WASM 시각 수치는 비대상이다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -159,6 +159,19 @@ fn every_copied_paragraph_is_pasted_when_the_first_has_an_object() {
             }
         }
     }
+}
+
+#[test]
+fn last_inline_table_advances_the_caret_but_not_the_text_offset() {
+    let mut core = fixture(Object::Table);
+    ok(&core
+        .create_table_ex_native(0, 3, 1, 1, 1, true, None, None)
+        .unwrap());
+    core.copy_selection_native(0, 1, 0, 3, 2).unwrap();
+    let result = ok(&core.paste_control_native(0, 4, 2).unwrap());
+    assert_eq!(paragraphs(&core)[6], "셋#째곳");
+    assert_eq!(result["charOffset"], 2);
+    assert_eq!(result["logicalCharOffset"], 3);
 }
 
 #[test]

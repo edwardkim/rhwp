@@ -1091,6 +1091,7 @@ impl DocumentCore {
     /// `paste_internal_native` 는 컨트롤 없는 한 문단 조각만 글자 자리로 받고, 여러 문단·개체 조각은
     /// 문단 나누기 자리(논리 축)로 받는다. 각주·글자처럼 취급한 개체 뒤에서는 두 축이 달라, 이 API는
     /// 어느 조각이든 논리 캐럿으로 받는다. 반환 `charOffset` 은 `paste_internal_native` 와 같은 글자 자리다.
+    /// 여러 문단의 끝에서는 글자처럼 취급한 개체를 센 `logicalCharOffset`도 돌려준다.
     pub fn paste_internal_logical_native(
         &mut self,
         section_idx: usize,
@@ -1238,8 +1239,10 @@ impl DocumentCore {
 
         // 4. 마지막 삽입된 문단에 오른쪽 절반 병합
         let last_para_idx = insert_idx - 1;
-        let merge_point =
-            self.document.sections[section_idx].paragraphs[last_para_idx].merge_from(&right_half);
+        let last = &mut self.document.sections[section_idx].paragraphs[last_para_idx];
+        // 붙인 조각 뒤에 원래 있던 글과 개체는 캐럿 위치에 포함하지 않는다.
+        let logical_end = (clip_count > 1).then(|| logical_paragraph_length(last));
+        let merge_point = last.merge_from(&right_half);
 
         // 5. 영향받는 모든 문단 리플로우
         for i in para_idx..=last_para_idx {
@@ -1271,9 +1274,12 @@ impl DocumentCore {
             section: section_idx,
             para: para_idx,
         });
+        let logical_field = logical_end
+            .map(|end| format!(",\"logicalCharOffset\":{end}"))
+            .unwrap_or_default();
         Ok(super::super::helpers::json_ok_with(&format!(
-            "\"paraIdx\":{},\"charOffset\":{},\"containsField\":{}",
-            last_para_idx, merge_point, contains_field
+            "\"paraIdx\":{},\"charOffset\":{},\"containsField\":{}{}",
+            last_para_idx, merge_point, contains_field, logical_field
         )))
     }
 

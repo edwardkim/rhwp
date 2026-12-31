@@ -495,7 +495,7 @@ function positionAfterPasteResult(pos: DocumentPosition, parsed: any): DocumentP
   const newPos: DocumentPosition = {
     sectionIndex: pos.sectionIndex,
     paragraphIndex: parsed.paraIdx ?? pos.paragraphIndex,
-    charOffset: parsed.charOffset ?? pos.charOffset,
+    charOffset: parsed.logicalCharOffset ?? parsed.charOffset ?? pos.charOffset,
   };
 
   if (pos.parentParaIndex !== undefined) {
