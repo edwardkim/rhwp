@@ -6,6 +6,7 @@
  * - URL에 `?compareDebug=1`
  * - 콘솔에서 `globalThis.__RHWP_COMPARE_DEBUG__ = true`
  */
+import { log } from '../core/log.ts';
 
 export function isCompareDebugEnabled(): boolean {
   try {
@@ -24,5 +25,5 @@ export function isCompareDebugEnabled(): boolean {
 
 export function compareDbg(...args: unknown[]): void {
   if (!isCompareDebugEnabled()) return;
-  console.log('[rhwp:compare]', ...args);
+  log.info('[rhwp:compare]', ...args);
 }

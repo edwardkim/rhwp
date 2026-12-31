@@ -1,4 +1,5 @@
 /** input-handler table relocation methods — extracted from InputHandler class */
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -63,7 +64,7 @@ export function relocateTableToDropPage(this: any, state: any): void {
       return { sectionIndex: sec, paragraphIndex: ref.ppi, charOffset: 0 };
     }});
   } catch (err) {
-    console.warn('[InputHandler] 다른 쪽으로 표 옮겨 붙이기 실패:', err);
+    log.warn('[InputHandler] 다른 쪽으로 표 옮겨 붙이기 실패:', err);
   }
   this.renderTableObjectSelection();
 }

@@ -1,3 +1,4 @@
+import { log } from '../../core/log.ts';
 import { memoCommand, memoInsertCommand } from './memo';
 import type { CommandDef } from '../types';
 import { hyperlinkCommand, editHyperlinkCommand, removeHyperlinkCommand } from './hyperlink';
@@ -165,7 +166,7 @@ export const insertCommands: CommandDef[] = [
           });
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
-          console.warn('[insert:image] 이미지 준비 실패:', err);
+          log.warn('[insert:image] 이미지 준비 실패:', err);
           showToast({
             message: t('command.insert.execute.message.x56c45a', { p1: msg }),
             durationMs: 6000,
@@ -273,7 +274,7 @@ export const insertCommands: CommandDef[] = [
         try {
           insertAtCaret(props);
         } catch (err) {
-          console.warn('[insert:field] 누름틀 삽입 실패:', err);
+          log.warn('[insert:field] 누름틀 삽입 실패:', err);
         }
       };
       fieldInsertDialog.show();
@@ -662,7 +663,7 @@ export const insertCommands: CommandDef[] = [
         // 생성된 GroupShape를 선택
         if (result) ih.selectPictureObject(sec, result.paraIdx, result.controlIdx, 'group');
       } catch (err) {
-        console.warn('[group-shapes] 개체 묶기 실패:', err);
+        log.warn('[group-shapes] 개체 묶기 실패:', err);
       }
     },
   },
@@ -679,7 +680,7 @@ export const insertCommands: CommandDef[] = [
         recordObjectMutation(ih, 'ungroupShape', (wasm) => { wasm.ungroupShape(ref.sec, ref.ppi, ref.ci); }, DEFER_REFRESH_TO_EXIT);
         ih.exitPictureObjectSelectionAndAfterEdit();
       } catch (err) {
-        console.warn('[ungroup-shapes] 개체 풀기 실패:', err);
+        log.warn('[ungroup-shapes] 개체 풀기 실패:', err);
       }
     },
   },

@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { WasmBridge } from '@/core/wasm-bridge';
 import { CanvasMetricRecovery } from '@/core/canvas-metric-recovery';
 import { mergeFocusedPagePatches } from '@/core/local-text-replace-result';
@@ -386,7 +387,7 @@ export class CanvasView {
     }
     this.clearBlankPagePlaceholder();
 
-    console.log(`[CanvasView] ${this.pages.length}/${pageCount}페이지 로드, 총 높이: ${this.virtualScroll.getTotalHeight()}px`);
+    log.info(`[CanvasView] ${this.pages.length}/${pageCount}페이지 로드, 총 높이: ${this.virtualScroll.getTotalHeight()}px`);
 
     // 문서 화면이 새로 섰다 — 쪽 정보를 스스로 그리는 바깥 소비자(눈금자)에게 알린다.
     // 지금까지 눈금자는 캐럿·스크롤·확대 이벤트에 얹혀 갱신됐다. 그 셋은 값이 그대로면
@@ -627,7 +628,7 @@ export class CanvasView {
       this.wasm.invalidateCanvasMetrics();
       const selection = this.rendererSession.fallbackFromPreparationFailure(error);
       this.applyRendererSelection(selection);
-      console.warn('[CanvasView] renderer 준비 실패: portable Canvas2D로 복구', error);
+      log.warn('[CanvasView] renderer 준비 실패: portable Canvas2D로 복구', error);
       return { selection, backendChanged: true };
     }
     // 일반 document-changed는 보기 옵션 변경도 포함한다. 입력기가 명시한
@@ -1257,7 +1258,7 @@ export class CanvasView {
           previewCanvas.style.clipPath = headerFooterClipPath(page, band, zoom);
           layer.appendChild(previewCanvas);
         } catch (error) {
-          console.error('[CanvasView] HF 대표 편집 preview 렌더링 실패:', error);
+          log.error('[CanvasView] HF 대표 편집 preview 렌더링 실패:', error);
         }
       }
 
@@ -1835,7 +1836,7 @@ export class CanvasView {
 
     const pageInfo = this.pages[pageIdx];
     if (!pageInfo) {
-      console.error(`[CanvasView] 페이지 ${pageIdx} 정보가 없습니다`);
+      log.error(`[CanvasView] 페이지 ${pageIdx} 정보가 없습니다`);
       return false;
     }
     if (!this.renderSurfaceDecisions.has(pageIdx)) {
@@ -1919,7 +1920,7 @@ export class CanvasView {
         return false;
       }
     } catch (e) {
-      console.error(`[CanvasView] 페이지 ${pageIdx} 렌더링 실패:`, e);
+      log.error(`[CanvasView] 페이지 ${pageIdx} 렌더링 실패:`, e);
       this.pageRenderer.removePageLayers(this.scrollContent, pageIdx);
       this.removeGridOverlay(pageIdx);
       if (this.pageRenderer.getBackend() === 'canvaskit' && rendererDecisionKey) {
@@ -1982,7 +1983,7 @@ export class CanvasView {
         this.refreshPages();
         this.eventBus.emit('document-layout-refreshed', { source: 'canvas-metrics' });
       },
-      report: failure => console.error('[CanvasView] Canvas metrics 재준비 실패:', failure),
+      report: failure => log.error('[CanvasView] Canvas metrics 재준비 실패:', failure),
     });
     this.initialPaintRecoveries?.push(recovery);
   }
@@ -2285,7 +2286,7 @@ export class CanvasView {
     try {
       this.pages = this.wasm.getAllPageInfo();
     } catch (e) {
-      console.error('[CanvasView] 페이지 정보 조회 실패:', e);
+      log.error('[CanvasView] 페이지 정보 조회 실패:', e);
       return;
     }
 

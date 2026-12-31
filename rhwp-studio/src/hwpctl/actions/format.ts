@@ -1,6 +1,7 @@
 /**
  * Wave 2: CharShape, ParagraphShape, CharShapeBold/Italic/Underline Action executors
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -99,7 +100,7 @@ function executeCharShape(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
     const result = doc.applyCharFormat(cursor.section, cursor.para, 0, 65535, json);
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] CharShape 실패:', e);
+    log.error('[hwpctl] CharShape 실패:', e);
     return false;
   }
 }
@@ -114,7 +115,7 @@ function executeParagraphShape(ctrl: HwpCtrl, set: ParameterSet | null): boolean
     const result = doc.applyParaFormat(cursor.section, cursor.para, json);
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] ParagraphShape 실패:', e);
+    log.error('[hwpctl] ParagraphShape 실패:', e);
     return false;
   }
 }
@@ -130,7 +131,7 @@ function executeCharShapeToggle(prop: string) {
       const result = doc.applyCharFormat(cursor.section, cursor.para, 0, 65535, json);
       return JSON.parse(result).ok === true;
     } catch (e) {
-      console.error(`[hwpctl] CharShape${prop} 실패:`, e);
+      log.error(`[hwpctl] CharShape${prop} 실패:`, e);
       return false;
     }
   };

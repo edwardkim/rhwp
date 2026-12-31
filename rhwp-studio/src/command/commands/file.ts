@@ -1,3 +1,4 @@
+import { log } from '../../core/log.ts';
 import { RecoveryCipher } from '../../recovery/recovery-crypto';
 import type { CommandDef, CommandServices } from '../types';
 import {
@@ -87,7 +88,7 @@ async function openFileViaPicker(services: CommandServices): Promise<void> {
     windowLike: window as FileSystemWindowLike,
     findFileInput: () => document.getElementById('file-input') as HTMLInputElement | null,
     emitOpenDocument: (payload) => services.eventBus.emit('open-document-bytes', payload),
-    warn: (message, error) => console.warn(message, error),
+    warn: (message, error) => log.warn(message, error),
     alert: (message) => alert(message),
   });
 }
@@ -218,7 +219,7 @@ async function tryFileSystemSave(
     });
   } catch (error) {
     if (isUserCancelError(error)) return 'cancelled';
-    console.warn('[file:save] File System Access API 실패, 폴백:', error);
+    log.warn('[file:save] File System Access API 실패, 폴백:', error);
     return { method: 'fallback', handle: null, fileName: suggestedName };
   }
 }
@@ -405,7 +406,7 @@ async function saveAsFormat(services: CommandServices, format: SaveFormat): Prom
 
 function reportSaveError(scope: string, error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
-  console.error(`[${scope}] 저장 실패:`, message);
+  log.error(`[${scope}] 저장 실패:`, message);
   alert(t('command.file.reportSaveError.message', { p1: message }));
 }
 
@@ -711,7 +712,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
       try {
         userSettings.setShowPdfPrintGuidance(false);
       } catch (error) {
-        console.warn('[file:print-to-pdf] 안내 표시 설정을 저장하지 못했습니다:', error);
+        log.warn('[file:print-to-pdf] 안내 표시 설정을 저장하지 못했습니다:', error);
       }
     }
 
@@ -735,7 +736,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
     dialogVisible = false;
     await waitForHostPaint();
 
-    console.info(
+    log.info(
       `[file:print-to-pdf] 브라우저 인쇄 호출 `
       + `(surface=iframe, pages=${pageCount}, profile=print)`,
     );
@@ -747,7 +748,7 @@ async function runPdfPrint(services: CommandServices): Promise<void> {
   } catch (err) {
     restoreStatus = false;
     const msg = err instanceof Error ? err.message : String(err);
-    console.error('[file:print-to-pdf]', msg);
+    log.error('[file:print-to-pdf]', msg);
     if (statusEl) statusEl.textContent = t('command.file.statusEl.text', { p1: msg });
     if (dialogVisible && dialog) {
       dialog.showError(msg);
@@ -801,14 +802,14 @@ async function runPrintPreview(services: CommandServices): Promise<void> {
     if (statusEl) statusEl.textContent = printReadyText('print');
     keepPreviewOpen = true;
 
-    console.info(
+    log.info(
       `[file:print] 인쇄 미리보기 준비 완료 `
       + `(surface=window, pages=${pageCount}, profile=print)`,
     );
   } catch (err) {
     restoreStatus = false;
     const msg = err instanceof Error ? err.message : String(err);
-    console.error('[file:print]', msg);
+    log.error('[file:print]', msg);
     if (statusEl) statusEl.textContent = t('command.file.statusEl.text.x2f5125', { p1: msg });
     if (err instanceof PrintPreviewBlockedError) {
       alert(t('command.file.runPrintPreview.message'));

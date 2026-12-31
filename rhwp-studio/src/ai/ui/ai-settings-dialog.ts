@@ -4,6 +4,7 @@
  * 키 입력란은 비워 두면 기존 키를 유지한다. 저장된 키 원문은 화면에 다시 채우지 않고
  * 가린 표시(`maskKey`)만 보인다.
  */
+import { log } from '../../core/log.ts';
 import { ModalDialog } from '@/ui/dialog';
 import { t } from '@/i18n/index.ts';
 import type { AiContext } from '../ai-context.ts';
@@ -36,7 +37,7 @@ export function keyStoreMessage(error: unknown): string {
     }
   }
   // 키 원문은 오류에 실리지 않는다(키 보관 모듈이 메시지에 넣지 않는다). 진단을 위해 남긴다.
-  console.error('[AI] 키 보관 실패', error);
+  log.error('[AI] 키 보관 실패', error);
   return t('ai.error.unknown');
 }
 

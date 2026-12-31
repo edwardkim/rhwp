@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type {
   DeferredCellTextMutationResult,
   DeferredFocusedPagePatch,
@@ -3173,7 +3174,7 @@ export class SetCellBorderFillCommand implements EditCommand {
       try {
         this.rollback(wasm, cellBefores, zoneBefores, zoneBeforeId, lenBefore, dirtyBefore, mutated, borderPaintUndoIds);
       } catch (rollbackError) {
-        console.error(`${this.type} 실패 롤백도 실패:`, rollbackError);
+        log.error(`${this.type} 실패 롤백도 실패:`, rollbackError);
       }
       throw applyError;
     }

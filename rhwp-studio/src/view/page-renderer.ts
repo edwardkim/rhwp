@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { WasmBridge, type DeferredFocusedPagePatch } from '@/core/wasm-bridge';
 import type { LayerRenderProfile, PageLayerTree } from '@/core/types';
 import type { FontDecisionTraceRecordV1 } from '@/core/font-decision-trace';
@@ -480,7 +481,7 @@ export class PageRenderer {
     } catch (error) {
       this.canvaskitRenderer.recordRenderFailure(error, !renderStarted);
       this.canvaskitDiagnosticsByPage.set(pageIdx, this.canvaskitRenderer.diagnostics());
-      console.error(`[PageRenderer] CanvasKit 페이지 렌더링 실패 (page=${pageIdx}):`, error);
+      log.error(`[PageRenderer] CanvasKit 페이지 렌더링 실패 (page=${pageIdx}):`, error);
       this.cancelReRender(pageIdx);
       this.imageRetryCounts.delete(pageIdx);
       if (!renderStarted || error instanceof CanvasKitImageCapacityError) throw error;
@@ -959,7 +960,7 @@ export class PageRenderer {
     } catch (error) {
       this.flowSplitSupported = false;
       this.surfaceLayerCountCache.clear();
-      console.warn('[PageRenderer] flow-dynamic 렌더 미지원, 기존 flow 렌더로 fallback:', error);
+      log.warn('[PageRenderer] flow-dynamic 렌더 미지원, 기존 flow 렌더로 fallback:', error);
       this.wasm.renderPageToCanvasFiltered(pageIdx, canvas, renderScale, 'flow', this.renderProfile);
       return false;
     }
@@ -999,7 +1000,7 @@ export class PageRenderer {
       this.imageRetryCounts.delete(pageIdx);
       return true;
     } catch (error) {
-      console.warn('[PageRenderer] focused page patch 실패, 전체 repaint로 fallback:', error);
+      log.warn('[PageRenderer] focused page patch 실패, 전체 repaint로 fallback:', error);
       return false;
     }
   }
@@ -1099,7 +1100,7 @@ export class PageRenderer {
         signature: `overlay:${wrapper.hasBehind ? 1 : 0}:${wrapper.hasFront ? 1 : 0}:${imageCount}:${rawSvgCount}:${flowImageCount}:${flowRawSvgCount}:${flowStaticOccluded ? 1 : 0}:${pageBackgroundCss ?? ''}:${pageBackgroundComplex ? 1 : 0}:${json.length}`,
       };
     } catch (e) {
-      console.warn('[PageRenderer] OverlayImageSummary JSON parse 실패:', e);
+      log.warn('[PageRenderer] OverlayImageSummary JSON parse 실패:', e);
       return null;
     }
   }
@@ -1110,7 +1111,7 @@ export class PageRenderer {
     try {
       json = this.wasm.getPageLayerTree(pageIdx);
     } catch (e) {
-      console.warn('[PageRenderer] PageLayerTree JSON 조회 실패:', e);
+      log.warn('[PageRenderer] PageLayerTree JSON 조회 실패:', e);
       return summary;
     }
     try {
@@ -1122,7 +1123,7 @@ export class PageRenderer {
         summary.signature = `tree:${summary.hasBehind ? 1 : 0}:${summary.hasFront ? 1 : 0}:${summary.imageCount}:${summary.rawSvgCount}:${summary.flowImageCount}:${summary.flowRawSvgCount}:${summary.flowStaticOccluded ? 1 : 0}:${summary.pageBackgroundCss ?? ''}:${summary.pageBackgroundComplex ? 1 : 0}`;
       }
     } catch (e) {
-      console.warn('[PageRenderer] PageLayerTree JSON parse 실패:', e);
+      log.warn('[PageRenderer] PageLayerTree JSON parse 실패:', e);
     }
     return summary;
   }
@@ -1298,7 +1299,7 @@ export class PageRenderer {
           this.flowSplitSupported = false;
           this.surfaceLayerCountCache.clear();
           flowStatic.remove();
-          console.warn('[PageRenderer] flow-static 지연 재렌더 실패, 기존 flow 재렌더로 fallback:', error);
+          log.warn('[PageRenderer] flow-static 지연 재렌더 실패, 기존 flow 재렌더로 fallback:', error);
         }
       }
     }

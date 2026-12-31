@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { ModalDialog } from './dialog';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
@@ -109,7 +110,7 @@ export class ColumnSettingsDialog extends ModalDialog {
       // 소수 1자리 표시는 미리보기일 뿐이다. 수정하지 않았다면 원본 HU를 그대로 보존한다.
       this.spacingInput.value = String(hwpunitToMm(def.spacing));
     } catch (err) {
-      console.warn('[ColumnSettingsDialog] 다단 설정을 읽지 못했습니다:', err);
+      log.warn('[ColumnSettingsDialog] 다단 설정을 읽지 못했습니다:', err);
       this.countInput.value = '1';
       this.typeSelect.value = '0';
       this.sameWidthCheck.checked = true;

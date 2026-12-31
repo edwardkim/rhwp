@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t as uiText } from '../i18n/index.ts';
 import { executeFormButton, applyFormActionPlan } from './input-handler-form-action';
 import { assertFormActionsEnabled } from '../core/form-action-policy.ts';
@@ -1129,7 +1130,7 @@ export class InputHandler {
       this.focusTextarea();
       return { ok: true };
     } catch (err) {
-      console.warn('[InputHandler] 드롭 그림 삽입 실패:', err);
+      log.warn('[InputHandler] 드롭 그림 삽입 실패:', err);
       return { ok: false, error: err instanceof Error ? err.message : String(err) };
     }
   }
@@ -1310,7 +1311,7 @@ export class InputHandler {
         this.eventBus.emit('picture-object-selection-changed', true);
       }
     } catch (err) {
-      console.warn('[InputHandler] 다각형 삽입 실패:', err);
+      log.warn('[InputHandler] 다각형 삽입 실패:', err);
     }
 
     this.cancelPolygonDrawing();
@@ -1595,7 +1596,7 @@ export class InputHandler {
         this.eventBus.emit('picture-object-selection-changed', true);
       }
     } catch (err) {
-      console.warn('[InputHandler] 글상자 삽입 실패:', err);
+      log.warn('[InputHandler] 글상자 삽입 실패:', err);
     }
 
     // 모드 종료
@@ -2538,7 +2539,7 @@ export class InputHandler {
       const targets = this.getParaFormatTargetsAtCursor();
       this.executeParaFormatCommand(targets, props);
     } catch (err) {
-      console.warn('[InputHandler] applyParaFormat 실패:', err);
+      log.warn('[InputHandler] applyParaFormat 실패:', err);
     }
   }
 
@@ -2622,7 +2623,7 @@ export class InputHandler {
 
   private executeParaFormatCommand(targets: ParaFormatTarget[], props: Record<string, unknown>): boolean {
     if (targets.length === 0) {
-      console.info('[InputHandler] 문단 서식 Undo/Redo: unsupported context');
+      log.info('[InputHandler] 문단 서식 Undo/Redo: unsupported context');
       return false;
     }
     const cmd = new ApplyParaFormatCommand(targets, props as Partial<ParaProperties>, this.cursor.getPosition());
@@ -2807,13 +2808,13 @@ export class InputHandler {
   /** 한컴식 Shift+Tab: 첫 줄 시작 위치를 기준으로 문단 내어쓰기를 설정한다. */
   applyHangingIndentAtCursor(): boolean {
     if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) {
-      console.info('[InputHandler] Shift+Tab hanging indent: unsupported note/header context');
+      log.info('[InputHandler] Shift+Tab hanging indent: unsupported note/header context');
       return false;
     }
 
     const pos = this.cursor.getPosition();
     if (pos.isTextBox || (pos.cellPath?.length ?? 0) > 1) {
-      console.info('[InputHandler] Shift+Tab hanging indent: unsupported nested/textbox context');
+      log.info('[InputHandler] Shift+Tab hanging indent: unsupported nested/textbox context');
       return false;
     }
 
@@ -2828,7 +2829,7 @@ export class InputHandler {
         const cellParaIndex = pathEntry?.cellParaIndex ?? pos.cellParaIndex;
 
         if (controlIndex === undefined || cellIndex === undefined || cellParaIndex === undefined) {
-          console.warn('[InputHandler] Shift+Tab hanging indent: incomplete cell position', pos);
+          log.warn('[InputHandler] Shift+Tab hanging indent: incomplete cell position', pos);
           return false;
         }
 
@@ -2920,7 +2921,7 @@ export class InputHandler {
       }
       return true;
     } catch (err) {
-      console.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
+      log.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
       return false;
     }
   }
@@ -3108,7 +3109,7 @@ export class InputHandler {
           ordered.previewPage,
         );
       }
-      console.warn('[InputHandler] HF 범위 치환 실패:', err);
+      log.warn('[InputHandler] HF 범위 치환 실패:', err);
       return false;
     }
   }
@@ -3465,7 +3466,7 @@ export class InputHandler {
   private handleCharFormatError(error: unknown): void {
     if (this.commandErrors) throw error;
     if (!isCharFormatError(error)) throw error;
-    console.error(error);
+    log.error(error);
     if (error instanceof CharFormatRecoveryError) {
       // 실패하더라도 부분 변경은 실제 상태다. 화면과 dirty/history UI를 갱신한다.
       this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
@@ -3713,12 +3714,12 @@ export class InputHandler {
     try {
       this.eventBus.emit('document-mutated', 'document-agent');
     } catch (error) {
-      console.error('[InputHandler] document-agent mutation observer 실패:', error);
+      log.error('[InputHandler] document-agent mutation observer 실패:', error);
     }
     try {
       this.eventBus.emit('document-changed', 'document-agent-rendered');
     } catch (error) {
-      console.error('[InputHandler] document-agent change observer 실패:', error);
+      log.error('[InputHandler] document-agent change observer 실패:', error);
     }
   }
 
@@ -3901,7 +3902,7 @@ export class InputHandler {
       this.updateCaret();
       return true;
     } catch (err) {
-      console.warn('[InputHandler] 셀 overflow 페이지네이션 flush 실패:', err);
+      log.warn('[InputHandler] 셀 overflow 페이지네이션 flush 실패:', err);
       return false;
     }
   }
@@ -4026,7 +4027,7 @@ export class InputHandler {
       return true;
     } catch (err) {
       this.deferredPaginationPending = true;
-      console.warn('[InputHandler] 지연 페이지네이션 flush 실패:', err);
+      log.warn('[InputHandler] 지연 페이지네이션 flush 실패:', err);
       return false;
     }
   }
@@ -4485,7 +4486,7 @@ export class InputHandler {
         focus,
       );
     } catch (e) {
-      console.warn('[InputHandler] updateCellSelection 실패:', e);
+      log.warn('[InputHandler] updateCellSelection 실패:', e);
       this.cellSelectionRenderer.clear();
     }
   }
@@ -4517,7 +4518,7 @@ export class InputHandler {
         ));
         this.selectionRenderer.render(rects, zoom);
       } catch (e) {
-        console.warn('[InputHandler] getSelectionRectsInHeaderFooter 실패:', e);
+        log.warn('[InputHandler] getSelectionRectsInHeaderFooter 실패:', e);
         this.selectionRenderer.clear();
       }
       return;
@@ -4538,7 +4539,7 @@ export class InputHandler {
         );
         this.selectionRenderer.render(rects, zoom);
       } catch (e) {
-        console.warn('[InputHandler] getSelectionRectsInFootnote 실패:', e);
+        log.warn('[InputHandler] getSelectionRectsInFootnote 실패:', e);
         this.selectionRenderer.clear();
       }
       return;
@@ -4615,7 +4616,7 @@ export class InputHandler {
       }
       this.selectionRenderer.render(rects, zoom);
     } catch (e) {
-      console.warn('[InputHandler] getSelectionRects 실패:', e);
+      log.warn('[InputHandler] getSelectionRects 실패:', e);
       this.selectionRenderer.clear();
     }
   }
@@ -4788,7 +4789,7 @@ export class InputHandler {
         : pageBboxes[0].pageIndex;
       this.eventBus.emit('editing-page-changed', selectedPage);
     } catch (e) {
-      console.warn('[InputHandler] renderTableObjectSelection 실패:', e);
+      log.warn('[InputHandler] renderTableObjectSelection 실패:', e);
       this.clearTableObjectSelectionRender();
     }
   }
@@ -4983,7 +4984,7 @@ export class InputHandler {
       this.emitCursorFormatState();
       this.focusTextarea();
     } catch (e) {
-      console.warn('[InputHandler] 캐럿 자동 배치 실패:', e);
+      log.warn('[InputHandler] 캐럿 자동 배치 실패:', e);
       // 실패 시 문서 시작에 배치
       this.cursor.moveTo({ sectionIndex: 0, paragraphIndex: 0, charOffset: 0 });
       this.active = true;
@@ -5628,7 +5629,7 @@ export class InputHandler {
       this.wasm.clearActiveField();
       this.eventBus.emit('field-info-changed', null);
     } catch (err) {
-      console.warn('[InputHandler] 누름틀 제거 실패:', err);
+      log.warn('[InputHandler] 누름틀 제거 실패:', err);
     }
   }
 
@@ -6047,7 +6048,7 @@ export class InputHandler {
         });
         return;
       }
-    } catch (err) { console.warn('[updateFieldMarkers] 필드 마커 갱신 실패:', err); }
+    } catch (err) { log.warn('[updateFieldMarkers] 필드 마커 갱신 실패:', err); }
     // 필드 밖이면 마커 숨김 + 활성 필드 해제
     this.fieldStartExitKey = null;
     this.fieldEndExitKey = null;
@@ -6135,7 +6136,7 @@ export class InputHandler {
   performCopy(): void {
     if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
       void this.copySelectedObject().catch((err) => {
-        console.warn('[InputHandler] 개체 복사 실패:', err);
+        log.warn('[InputHandler] 개체 복사 실패:', err);
       });
       return;
     }
@@ -6167,7 +6168,7 @@ export class InputHandler {
           }
           return isCurrent();
         } catch (err) {
-          console.warn('[InputHandler] 개체 복사 실패:', err);
+          log.warn('[InputHandler] 개체 복사 실패:', err);
         }
       }
       return false;
@@ -6194,7 +6195,7 @@ export class InputHandler {
             .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
           return isCurrent();
         } catch (err) {
-          console.warn('[InputHandler] 표 복사 실패:', err);
+          log.warn('[InputHandler] 표 복사 실패:', err);
         }
       }
       return false;
@@ -6234,7 +6235,7 @@ export class InputHandler {
         }
       }
     } catch (error) {
-      console.warn('[InputHandler] 클립보드 읽기 실패:', error);
+      log.warn('[InputHandler] 클립보드 읽기 실패:', error);
     }
     // 클립보드 권한 응답을 기다리는 사이 문서가 바뀔 수 있다.
     if (!this.active || this.isFormMode() || this.wasm.documentGeneration !== generation) return;
@@ -6254,7 +6255,7 @@ export class InputHandler {
     if (this.editMode === 'form') return;
     if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
       void this.cutSelectedObject().catch((err) => {
-        console.warn('[InputHandler] 개체 잘라내기 실패:', err);
+        log.warn('[InputHandler] 개체 잘라내기 실패:', err);
       });
       return;
     }
@@ -6376,7 +6377,7 @@ export class InputHandler {
     }
     if (this.cursor.isInCellSelectionMode()) {
       void this.deleteSelectedCellBlock().catch((err) => {
-        console.warn('[InputHandler] 셀 블록 지우기 실패:', err);
+        log.warn('[InputHandler] 셀 블록 지우기 실패:', err);
       });
       return;
     }
@@ -6565,7 +6566,7 @@ export class InputHandler {
       return false;
     }
     if (block.cellPath) {
-      console.info('[InputHandler] 중첩 표 셀 모양복사는 아직 지원하지 않습니다');
+      log.info('[InputHandler] 중첩 표 셀 모양복사는 아직 지원하지 않습니다');
       this.focusTextarea();
       return false;
     }
@@ -6658,7 +6659,7 @@ export class InputHandler {
       };
       this.executeOperation({ kind: 'snapshot', operationType: 'applyStyle', operation });
     } catch (err) {
-      console.warn('[InputHandler] applyStyle 실패:', err);
+      log.warn('[InputHandler] applyStyle 실패:', err);
     }
   }
 
@@ -6694,7 +6695,7 @@ export class InputHandler {
 
       this.applyStyle(targetStyle.id);
     } catch (err) {
-      console.warn('[InputHandler] changeOutlineLevel 실패:', err);
+      log.warn('[InputHandler] changeOutlineLevel 실패:', err);
     }
   }
 
@@ -6716,7 +6717,7 @@ export class InputHandler {
       }
       this.focusTextarea();
     } catch (err) {
-      console.warn('[InputHandler] toggleNumbering 실패:', err);
+      log.warn('[InputHandler] toggleNumbering 실패:', err);
     }
   }
 
@@ -6738,7 +6739,7 @@ export class InputHandler {
       }
       this.focusTextarea();
     } catch (err) {
-      console.warn('[InputHandler] toggleBullet 실패:', err);
+      log.warn('[InputHandler] toggleBullet 실패:', err);
     }
   }
 
@@ -6753,7 +6754,7 @@ export class InputHandler {
       } as Partial<import('@/core/types').ParaProperties>);
       this.focusTextarea();
     } catch (err) {
-      console.warn('[InputHandler] applyBullet 실패:', err);
+      log.warn('[InputHandler] applyBullet 실패:', err);
     }
   }
 
@@ -6767,7 +6768,7 @@ export class InputHandler {
       } as Partial<import('@/core/types').ParaProperties>);
       this.focusTextarea();
     } catch (err) {
-      console.warn('[InputHandler] applyNumbering 실패:', err);
+      log.warn('[InputHandler] applyNumbering 실패:', err);
     }
   }
 
@@ -6878,7 +6879,7 @@ export class InputHandler {
       const targets = this.getParaFormatTargetsForRange(start, end);
       this.executeParaFormatCommand(targets, props as Record<string, unknown>);
     } catch (err) {
-      console.warn('[InputHandler] applyParaPropsToRange 실패:', err);
+      log.warn('[InputHandler] applyParaPropsToRange 실패:', err);
     }
   }
 

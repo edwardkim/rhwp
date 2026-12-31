@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { isBodyControl } from './picture-hit-policy';
 import { cancelInlineDrag } from './input-handler-mouse';
 /** input-handler keyboard methods — extracted from InputHandler class */
@@ -300,7 +301,7 @@ function insertRowAfterLastNestedTableCellByTab(this: any, pos: DocumentPosition
     });
     return true;
   } catch (error) {
-    console.warn('[InputHandler] 중첩 표 마지막 셀 Tab 행 추가 실패:', error);
+    log.warn('[InputHandler] 중첩 표 마지막 셀 Tab 행 추가 실패:', error);
     return false;
   }
 }
@@ -337,7 +338,7 @@ function insertRowAfterLastTableCellByTab(this: any): boolean {
     });
     return true;
   } catch (error) {
-    console.warn('[InputHandler] 마지막 셀 Tab 행 추가 실패:', error);
+    log.warn('[InputHandler] 마지막 셀 Tab 행 추가 실패:', error);
     return false;
   }
 }
@@ -2217,7 +2218,7 @@ function copyHeaderFooterSelection(this: any, e: ClipboardEvent): boolean {
     );
     return true;
   } catch (err) {
-    console.warn('[InputHandler] HF 선택 복사 실패:', err);
+    log.warn('[InputHandler] HF 선택 복사 실패:', err);
     return false;
   }
 }
@@ -2241,7 +2242,7 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
       e.clipboardData.setData('text/html', html);
       return true;
     } catch (err) {
-      console.warn('[InputHandler] 셀 블록 복사 실패:', err);
+      log.warn('[InputHandler] 셀 블록 복사 실패:', err);
       return false;
     }
   }
@@ -2273,7 +2274,7 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
         }
         return true;
       } catch (err) {
-        console.warn('[InputHandler] 개체 복사 실패:', err);
+        log.warn('[InputHandler] 개체 복사 실패:', err);
       }
     }
     return false;
@@ -2346,7 +2347,7 @@ export function onCopy(this: any, e: ClipboardEvent): boolean {
     }
     return true;
   } catch (err) {
-    console.warn('[InputHandler] 복사 실패:', err);
+    log.warn('[InputHandler] 복사 실패:', err);
     return false;
   }
 }
@@ -2523,7 +2524,7 @@ export function onPaste(this: any, e: ClipboardEvent): void {
         try {
           merged = await inlineOfficeClipboardImages(html, rtf);
         } catch (error) {
-          console.warn('[paste] RTF 그림 삽입 실패 — 그림 없이 붙여넣기:', error);
+          log.warn('[paste] RTF 그림 삽입 실패 — 그림 없이 붙여넣기:', error);
         }
         pasteExternalHtml.call(this, merged, text, hasSelection);
       })();
@@ -2564,7 +2565,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
   // 경계를 거치는 동안 뒤이은 HTML 붙여넣기까지 거절돼 아무것도 붙지 않던 것.
   const unsupported = unsupportedHwpJsonControls(model);
   if (unsupported === null || unsupported.length > 0) {
-    console.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
+    log.debug('[paste] 문서모델에 코어가 모르는 개체가 있어 HTML 경로로:', unsupported ?? 'JSON 아님');
     return false;
   }
   // 표 칸에 표만 붙이면 칸별로 나눠 넣는 HTML 경로가, 글상자 안도 HTML 경로가 담당한다.
@@ -2583,7 +2584,7 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
         const result = p.parentParaIndex === undefined
           ? wasm.pasteHwpJson(p.sectionIndex, p.paragraphIndex, p.charOffset, model)
           : pasteHwpJsonInCell(wasm, p, model);
-        console.debug('[paste] pasteHwpJson 결과:', String(result).slice(0, 200));
+        log.debug('[paste] pasteHwpJson 결과:', String(result).slice(0, 200));
         const parsed = JSON.parse(result);
         // 던져야 위에서 지운 선택까지 함께 되돌아간다.
         if (!parsed.ok) throw new Error(parsed.error ?? 'pasteHwpJson 거절');
@@ -2592,10 +2593,10 @@ function pasteHwpJsonModel(this: any, model: string, hasSelection: boolean): boo
       },
     });
   } catch (error) {
-    console.warn('[paste] 문서모델 붙여넣기 실패 — HTML 경로로 되돌아감:', error);
+    log.warn('[paste] 문서모델 붙여넣기 실패 — HTML 경로로 되돌아감:', error);
     return false;
   }
-  if (!ok) console.debug('[paste] 문서모델 경로 미적용 — HTML 경로로 되돌아감');
+  if (!ok) log.debug('[paste] 문서모델 경로 미적용 — HTML 경로로 되돌아감');
   return ok;
 }
 
@@ -2604,7 +2605,7 @@ function pasteExternalHtml(this: any, html: string, text: string, hasSelection: 
   const htmlForCore = dropInvisibleColors(
     prepareOfficeHtmlForCore(html, userSettings.getAll().import.defaultHtmlTableBorder),
   );
-  console.debug(`[paste] HTML 붙여넣기 시작: 원본 ${html.length}자 → 정리 ${htmlForCore.length}자, img ${(htmlForCore.match(/<img\b/gi) ?? []).length}개`);
+  log.debug(`[paste] HTML 붙여넣기 시작: 원본 ${html.length}자 → 정리 ${htmlForCore.length}자, img ${(htmlForCore.match(/<img\b/gi) ?? []).length}개`);
   let htmlPasted = false;
   let selectionConsumed = false;
   try {
@@ -2628,16 +2629,16 @@ function pasteExternalHtml(this: any, html: string, text: string, hasSelection: 
         result = wasm.pasteHtml(p.sectionIndex, p.paragraphIndex, p.charOffset, htmlForCore);
       }
       const parsed = JSON.parse(result);
-      console.debug('[paste] pasteHtml 결과:', String(result).slice(0, 200));
+      log.debug('[paste] pasteHtml 결과:', String(result).slice(0, 200));
       if (parsed.ok) {
         htmlPasted = true;
         return positionAfterPasteResult(p, parsed);
       }
-      console.warn('[paste] HTML 가져오기 거절(ok=false) — 텍스트로 폴백:', parsed.error ?? parsed);
+      log.warn('[paste] HTML 가져오기 거절(ok=false) — 텍스트로 폴백:', parsed.error ?? parsed);
       return p;
     }});
   } catch (error) {
-    console.warn('[paste] HTML 붙여넣기 실패 — 텍스트로 폴백:', error);
+    log.warn('[paste] HTML 붙여넣기 실패 — 텍스트로 폴백:', error);
   }
   if (!htmlPasted && text) {
     pastePlainText.call(this, text, hasSelection && !selectionConsumed);
@@ -2701,7 +2702,7 @@ async function pasteImageFile(this: any, file: File, hasSelection: boolean): Pro
       return p;
     }});
   } catch (err) {
-    console.warn('[InputHandler] 클립보드 이미지 삽입 실패:', err);
+    log.warn('[InputHandler] 클립보드 이미지 삽입 실패:', err);
   }
 }
 
@@ -2864,7 +2865,7 @@ export function handleF11(this: any): void {
       }
     }
   } catch (err) {
-    console.warn('[F11] error:', err);
+    log.warn('[F11] error:', err);
   }
 }
 
@@ -2939,6 +2940,6 @@ export function handleShiftF11(this: any): void {
       this.renderPictureObjectSelection();
     }
   } catch (err) {
-    console.warn('[Shift+F11] error:', err);
+    log.warn('[Shift+F11] error:', err);
   }
 }

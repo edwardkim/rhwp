@@ -20,6 +20,7 @@
  *  └─────────────────────────────────────────────────┘
  */
 
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { CharProperties, ParaProperties } from '@/core/types';
@@ -246,7 +247,7 @@ export class StyleEditDialog extends ModalDialog {
       };
       dialog.show(detail.paraProps);
     } catch (err) {
-      console.warn('[StyleEditDialog] 문단 모양 열기 실패:', err);
+      log.warn('[StyleEditDialog] 문단 모양 열기 실패:', err);
     }
   }
 
@@ -267,7 +268,7 @@ export class StyleEditDialog extends ModalDialog {
       };
       dialog.show(detail.charProps);
     } catch (err) {
-      console.warn('[StyleEditDialog] 글자 모양 열기 실패:', err);
+      log.warn('[StyleEditDialog] 글자 모양 열기 실패:', err);
     }
   }
 
@@ -343,7 +344,7 @@ export class StyleEditDialog extends ModalDialog {
       this.onSave?.();
       return true;
     } catch (err) {
-      console.warn('[StyleEditDialog] 저장 실패:', err);
+      log.warn('[StyleEditDialog] 저장 실패:', err);
       return false;
     }
   }

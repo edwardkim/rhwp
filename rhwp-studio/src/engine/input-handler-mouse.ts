@@ -1,6 +1,7 @@
 /** input-handler mouse methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+import { log } from '../core/log.ts';
 import { clearHyperlinkHover, hyperlinkAtPointer, hoverHyperlink, rememberHyperlinkClick, followHyperlinkClick } from './input-handler-hyperlink';
 import { hyperlinkTarget } from '@/core/hyperlink';
 import type { CellPathEntry, CellPathLike, DocumentPosition, HitTestResult } from '@/core/types';
@@ -213,7 +214,7 @@ function finishTableHandleDrag(this: any, e: MouseEvent): void {
       },
     });
   } catch (err) {
-    console.warn('[InputHandler] scaleTableByPath 실패:', err);
+    log.warn('[InputHandler] scaleTableByPath 실패:', err);
   }
   // 한/글처럼 끝난 뒤에도 그 표를 개체로 고른 채 둔다(새 크기로 손잡이를 다시 그림).
   selectTableObject.call(this, { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, cellPath: ref.cellPath });
@@ -1577,7 +1578,7 @@ export function onClick(this: any, e: MouseEvent): void {
     // textarea에 포커스하여 키보드 입력 수신
     this.textarea.focus();
   } catch (err) {
-    console.warn('[InputHandler] hitTest 실패:', err);
+    log.warn('[InputHandler] hitTest 실패:', err);
   }
 }
 
@@ -2588,7 +2589,7 @@ export function finishLineEndpointDrag(this: any): void {
         }
       }
     } catch (err) {
-      console.warn('[InputHandler] 직선 끝점 이동 기록 실패:', err);
+      log.warn('[InputHandler] 직선 끝점 이동 기록 실패:', err);
     }
   }
   this.isLineEndpointDragging = false;

@@ -21,6 +21,7 @@
  *  └─────────────────────────────────────────────────┘
  */
 
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
@@ -289,7 +290,7 @@ export class StyleDialog extends ModalDialog {
       this.loadStyles();
       this.updateInfo();
     } catch (err) {
-      console.warn('[StyleDialog] 삭제 실패:', err);
+      log.warn('[StyleDialog] 삭제 실패:', err);
     }
   }
 

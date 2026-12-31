@@ -6,6 +6,7 @@
  * vite.config.ts define)가 반영되며, storage에 저장된 값이 있으면 그 값이
  * 우선한다.
  */
+import { log } from './log.ts';
 
 export interface ExtensionViewerSettings {
   disableExternalWebFonts: boolean;
@@ -120,7 +121,7 @@ async function readStorage(
       : await promiseStorageGet(storage, defaultStorageItems());
     return normalizeSettings(items);
   } catch (error) {
-    console.warn('[extension-settings] 확장 설정 로드 실패:', error);
+    log.warn('[extension-settings] 확장 설정 로드 실패:', error);
     return null;
   }
 }

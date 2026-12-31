@@ -1,5 +1,6 @@
 // 관계형: 클립보드 완료·취소와 객체 소유 주소를 검사하며 실물 px 좌표는 고정하지 않는다.
 // 주석 갱신: 2026-11-05 18:52 KST. 합성 API 계약이며 Native/fresh WASM 시각 수치는 비대상이다.
+import { log } from '../src/core/log.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -144,8 +145,8 @@ function fixture(keyboard: any, picture: any, tableObjectClipboardTarget: any, m
       : name === 'copySelectedObject' || name === 'cutSelectedObject' ? `private async ${name}(` : `${name}(`;
     const method = functionBodyFrom(source, signature).replace('private ', '');
     const code = stripTypeScriptTypes(`const holder = { ${method} };`);
-    handler[name] = new Function('_keyboard', '_picture', '_text', 'tableObjectClipboardTarget', 'navigator', 'document', 'window',
-      `${code} return holder.${name};`)(keyboardBoundary, picture, text, tableObjectClipboardTarget, navigatorBoundary, documentBoundary, { removeEventListener: noop });
+    handler[name] = new Function('_keyboard', '_picture', '_text', 'tableObjectClipboardTarget', 'navigator', 'document', 'window', 'log',
+      `${code} return holder.${name};`)(keyboardBoundary, picture, text, tableObjectClipboardTarget, navigatorBoundary, documentBoundary, { removeEventListener: noop }, log);
   }
   return {
     handler, state, calls, copyCalls, deleteCalls, primary, fallback, eventBus,

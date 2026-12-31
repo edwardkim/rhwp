@@ -1,3 +1,4 @@
+import { log } from '../../core/log.ts';
 import type { CommandDef } from '../types';
 import type { DocumentPosition } from '@/core/types';
 import { PageSetupDialog } from '@/ui/page-setup-dialog';
@@ -117,7 +118,7 @@ function insertHfField(
     (ih as any).afterEdit?.();
     (ih as any).updateCaret?.();
   } catch (e) {
-    console.warn('[page] 필드 삽입 실패:', e);
+    log.warn('[page] 필드 삽입 실패:', e);
   }
 }
 
@@ -186,7 +187,7 @@ function applyHfTemplate(
     });
     if (!applied) {
       // 적용되지 않았으면 HF 가 생겼다는 보장이 없다 → 편집 모드로 들어가지 않는다.
-      console.warn('[page] 마당 적용 실패: applyHfTemplate 가 ok:false 를 반환');
+      log.warn('[page] 마당 적용 실패: applyHfTemplate 가 ok:false 를 반환');
       (ih as any).afterEdit?.();
     } else {
       // 템플릿 적용 후 편집 모드로 진입. 마당 적용은 기존 HF 를 지우고 다시 만들므로
@@ -196,7 +197,7 @@ function applyHfTemplate(
       emitHeaderFooterModeChanged(services.eventBus, cursor);
     }
   } catch (e) {
-    console.warn('[page] 마당 적용 실패:', e);
+    log.warn('[page] 마당 적용 실패:', e);
     // 실패 경로 리프레시 — 성공 경로는 executeOperation 이 이미 afterEdit 로 갱신했으므로
     // 여기서 다시 부르지 않는다(성공 경로 이중 afterEdit 제거).
     (ih as any).afterEdit?.();
@@ -375,9 +376,9 @@ export const pageCommands: CommandDef[] = [
       // 스냅샷 예산만 소모돼 사용자의 진짜 undo 이력이 축출된다.
       try {
         const result = services.wasm.toggleHideHeaderFooter(pageIndex, isHeader);
-        console.log(`[page] ${isHeader ? '머리말' : '꼬리말'} 쪽 ${pageIndex} 감추기: ${result.hidden}`);
+        log.info(`[page] ${isHeader ? '머리말' : '꼬리말'} 쪽 ${pageIndex} 감추기: ${result.hidden}`);
       } catch (e) {
-        console.warn('[page] 감추기 토글 실패:', e);
+        log.warn('[page] 감추기 토글 실패:', e);
       }
       (ih as any).afterEdit?.();
       (ih as any).updateCaret?.();
@@ -404,7 +405,7 @@ export const pageCommands: CommandDef[] = [
         }
         services.eventBus.emit('document-changed');
       } catch (err) {
-        console.warn('[page:hide-current] 현재 쪽 감추기 실패:', err);
+        log.warn('[page:hide-current] 현재 쪽 감추기 실패:', err);
       }
     },
   },
@@ -466,7 +467,7 @@ export const pageCommands: CommandDef[] = [
           meta: { actionId: 'page:break', domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
       } catch (err) {
-        console.warn('[page:break] 쪽 나누기 실패:', err);
+        log.warn('[page:break] 쪽 나누기 실패:', err);
       }
     },
   },
@@ -498,7 +499,7 @@ export const pageCommands: CommandDef[] = [
           meta: { actionId: 'page:hide', domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
       } catch (err) {
-        console.warn('[page:hide] 감추기 실패:', err);
+        log.warn('[page:hide] 감추기 실패:', err);
       }
     },
   },
@@ -531,7 +532,7 @@ export const pageCommands: CommandDef[] = [
             meta: { actionId: 'page:column-break', domain: 'page', refresh: 'full', dirtyScope: 'document' },
           });
         } catch (err) {
-          console.warn('[page:column-break] 셀 단 나누기 실패:', err);
+          log.warn('[page:column-break] 셀 단 나누기 실패:', err);
         }
         return;
       }
@@ -553,7 +554,7 @@ export const pageCommands: CommandDef[] = [
           meta: { actionId: 'page:column-break', domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
       } catch (err) {
-        console.warn('[page:column-break] 단 나누기 실패:', err);
+        log.warn('[page:column-break] 단 나누기 실패:', err);
       }
     },
   },
@@ -582,7 +583,7 @@ export const pageCommands: CommandDef[] = [
           meta: { actionId: def.id, domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
       } catch (err) {
-        console.warn(`[${def.id}] 다단 설정 실패:`, err);
+        log.warn(`[${def.id}] 다단 설정 실패:`, err);
       }
     },
   })),
@@ -604,7 +605,7 @@ export const pageCommands: CommandDef[] = [
           },
           meta: { actionId: 'page:col-left', domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
-      } catch (err) { console.warn('[page:col-left]', err); }
+      } catch (err) { log.warn('[page:col-left]', err); }
     },
   },
   {
@@ -625,7 +626,7 @@ export const pageCommands: CommandDef[] = [
           },
           meta: { actionId: 'page:col-right', domain: 'page', refresh: 'full', dirtyScope: 'document' },
         });
-      } catch (err) { console.warn('[page:col-right]', err); }
+      } catch (err) { log.warn('[page:col-right]', err); }
     },
   },
   {

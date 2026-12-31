@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import type { WasmBridge } from './wasm-bridge';
 import type { SearchHit, DocumentPosition } from './types';
 
@@ -65,17 +66,17 @@ export function initRhwpDev(wasm: WasmBridge): void {
         return true;
       });
 
-      console.table(unique);
-      console.log(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
+      log.table(unique);
+      log.info(`[rhwpDev] showAllIds: ${unique.length} unique paragraph IDs across pages ${startPage}~${endPage - 1}`);
     },
 
     search(text: string, includeCells: boolean = false): SearchHit[] {
       const results = wasm.searchAllText(text, false, includeCells);
       if (results.length === 0) {
-        console.warn(`[rhwpDev] search("${text}"): not found`);
+        log.warn(`[rhwpDev] search("${text}"): not found`);
       } else {
-        console.log(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
-        console.table(results);
+        log.info(`[rhwpDev] search("${text}"): ${results.length} match(es)`);
+        log.table(results);
       }
       return results;
     },
@@ -102,7 +103,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
         }
       }
       if (nearest) {
-        console.log(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
+        log.info(`[rhwpDev] findNearest(${targetId}, page=${page}): closest paraIdx=${nearest.paraIdx} (${nearest.container}, distance=${nearest.distance}) "${nearest.text}"`);
       }
       return nearest;
     },
@@ -111,7 +112,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const select = options?.select ?? true;
       const ih = (window as any).__inputHandler;
       if (!ih || !ih.cursor) {
-        console.warn('[rhwpDev] inputHandler 미초기화 — 문서 로드 후 호출하세요. 사용 예시는 rhwpDev.help()로 확인.');
+        log.warn('[rhwpDev] inputHandler 미초기화 — 문서 로드 후 호출하세요. 사용 예시는 rhwpDev.help()로 확인.');
         return false;
       }
 
@@ -144,7 +145,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const containerLabel = hit.cellContext
         ? `cell[p${hit.cellContext.parentPara},c${hit.cellContext.ctrlIdx},i${hit.cellContext.cellIdx},cp${hit.cellContext.cellPara}]`
         : 'body';
-      console.log(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
+      log.info(`[rhwpDev] goto: sec=${hit.sec} para=${hit.para} offset=${hit.charOffset} length=${hit.length} (${containerLabel})`);
       return true;
     },
 
@@ -153,7 +154,7 @@ export function initRhwpDev(wasm: WasmBridge): void {
       const titleStyle = 'color:#2563eb;font-weight:bold;font-size:1.1em';
       const reset = 'color:inherit';
 
-      console.log(title +
+      log.info(title +
 `
 %c개요%c
 DEV 모드(vite dev server)에서 자동 로드되는 디버깅 헬퍼.
@@ -240,7 +241,7 @@ DEV 모드(vite dev server)에서 자동 로드되는 디버깅 헬퍼.
   };
 
   (window as any).rhwpDev = dev;
-  console.log(
+  log.info(
     '%c[rhwpDev]%c 개발자 도구 로드 — 사용 방법은 %crhwpDev.help()%c 참고',
     'color:#2563eb;font-weight:bold',
     'color:inherit',

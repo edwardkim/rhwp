@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { ModalDialog } from './dialog';
 import { appendSvgMarkup } from './dom-utils';
 import type { WasmBridge } from '@/core/wasm-bridge';
@@ -89,7 +90,7 @@ export class PageSetupDialog extends ModalDialog {
     try {
       this.pageDef = this.wasm.getPageDef(this.sectionIdx);
     } catch (err) {
-      console.warn('[PageSetupDialog] 편집 용지 설정을 읽지 못했습니다:', err);
+      log.warn('[PageSetupDialog] 편집 용지 설정을 읽지 못했습니다:', err);
       alert(i18nText('dialog.pageSetup.show.message'));
       restorePageSetupFocus(this.services);
       return;
@@ -291,7 +292,7 @@ export class PageSetupDialog extends ModalDialog {
         saved = this.wasm.setPageDef(this.sectionIdx, newDef).ok === true;
       } catch (error) {
         // Keep the form open when the document engine rejects the change.
-        console.warn('[PageSetupDialog] 용지 설정 적용 실패:', error);
+        log.warn('[PageSetupDialog] 용지 설정 적용 실패:', error);
         saved = false;
       }
     };

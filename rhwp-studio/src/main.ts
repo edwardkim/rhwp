@@ -1,3 +1,4 @@
+import { log, stopwatch } from './core/log.ts';
 import { installMemoMarkers } from '@/ui/memo-markers';
 import { DocumentOpenSession } from './core/document-open-session';
 import { waitForNextPaint } from './core/next-paint';
@@ -261,7 +262,7 @@ async function startDevelopmentRenderRuntime(): Promise<void> {
     );
   } catch (error) {
     // 개발 편의 기능 실패가 문서 편집기 초기화를 막으면 안 된다.
-    console.warn('[main] 개발용 렌더 코드 교체를 시작하지 못했습니다:', error);
+    log.warn('[main] 개발용 렌더 코드 교체를 시작하지 못했습니다:', error);
   }
 }
 
@@ -272,7 +273,7 @@ async function startDevelopmentRenderRuntime(): Promise<void> {
 const chromeModeRequest = resolveChromeModeRequest(window.location.search);
 const chromeMode = chromeModeRequest.mode;
 if (chromeModeRequest.unsupportedReason) {
-  console.warn(
+  log.warn(
     `[main] 지원하지 않는 chrome 값입니다: ${chromeModeRequest.requested}; full 프로파일을 사용합니다.`,
   );
 }
@@ -605,7 +606,7 @@ function prepareCanvasKitLocalFonts(fontNames: readonly string[] | undefined, re
       eventBus.emit('document-view-changed');
     }
   })().catch((error) => {
-    console.warn('[CanvasKit] 로컬 Typeface 준비 실패, 기본 fallback으로 계속 표시합니다:', error);
+    log.warn('[CanvasKit] 로컬 Typeface 준비 실패, 기본 fallback으로 계속 표시합니다:', error);
   });
 }
 
@@ -614,7 +615,7 @@ async function initialize(): Promise<void> {
   try {
     extensionViewerSettings = await loadExtensionViewerSettings();
     if (extensionViewerSettings.disableExternalWebFonts) {
-      console.info('[main] 외부 웹폰트 사용 안 함 옵션이 켜져 있습니다.');
+      log.info('[main] 외부 웹폰트 사용 안 함 옵션이 켜져 있습니다.');
     }
     msg.textContent = extensionViewerSettings.disableExternalWebFonts
       ? t('ui.main.xa9387159b')
@@ -664,12 +665,12 @@ async function initialize(): Promise<void> {
       renderProfile,
     };
     if (renderBackendRequest.unsupportedReason) {
-      console.warn(
+      log.warn(
         `[main] 지원하지 않는 renderer 값입니다: ${renderBackendRequest.requested}; Canvas2D를 사용합니다.`,
       );
     }
     if (canvaskitModeRequest.unsupportedReason) {
-      console.warn(
+      log.warn(
         `[main] 지원하지 않는 CanvasKit mode입니다: ${canvaskitModeRequest.requested}; default를 사용합니다.`,
       );
     }
@@ -732,7 +733,7 @@ async function initialize(): Promise<void> {
             await renderer.prepareLocalFonts(requiredFontFamilies);
           } catch (error) {
             // 로컬 권한이 만료됐거나 face 읽기에 실패해도 portable bundled face로 계속 연다.
-            console.warn(
+            log.warn(
               '[CanvasKit] 저장된 로컬 Typeface 사전 준비 실패, bundled fallback으로 계속합니다:',
               error,
             );
@@ -980,7 +981,7 @@ async function initialize(): Promise<void> {
           showLoadErrorUnlessCancelled(error);
         },
         notifyMultipleFiles(count) {
-          console.warn(`[pwa-file-handling] 여러 파일(${count}개)이 전달되어 첫 번째 파일만 엽니다.`);
+          log.warn(`[pwa-file-handling] 여러 파일(${count}개)이 전달되어 첫 번째 파일만 엽니다.`);
         },
       });
     }
@@ -1010,7 +1011,7 @@ async function initialize(): Promise<void> {
   } catch (error) {
     rendererInitializationError = error instanceof Error ? error.message : String(error);
     msg.textContent = t('ui.main.x4a2a8772a', { p1: String(error) });
-    console.error('[main] WASM 초기화 실패:', error);
+    log.error('[main] WASM 초기화 실패:', error);
   }
 }
 
@@ -1220,7 +1221,7 @@ function setupFileInput(): void {
           });
         }
       } catch {
-        console.warn('[drop] 이미지 디코딩 실패:', file.name);
+        log.warn('[drop] 이미지 디코딩 실패:', file.name);
         showToast({
           message: t('ui.main.imageUnreadable'),
           durationMs: 6000,
@@ -1408,7 +1409,7 @@ function setupEventListeners(): void {
       }
       return canvasView.refreshFontResources();
     }).catch(error => {
-      console.warn('[HostFonts] View refresh failed:', error);
+      log.warn('[HostFonts] View refresh failed:', error);
     });
   });
 
@@ -1447,7 +1448,7 @@ function setupEventListeners(): void {
       } else {
         eventBus.emit('document-view-changed');
       }
-    }).catch(error => console.warn('[LocalFonts] View refresh failed:', error));
+    }).catch(error => log.warn('[LocalFonts] View refresh failed:', error));
   });
 
   document.fonts.addEventListener('loadingdone', () => {
@@ -1580,7 +1581,7 @@ function applySavedZoomFitMode(mode: ZoomFitMode): void {
     });
     if (zoom !== null) vm.setZoom(zoom, CENTER_ZOOM_ANCHOR, mode);
   } catch (error) {
-    console.warn('[main] 저장된 맞춤 배율 복원 실패:', error);
+    log.warn('[main] 저장된 맞춤 배율 복원 실패:', error);
   }
 }
 
@@ -1627,7 +1628,7 @@ async function initializeDocument(
       ...(docInfo.fontSubstitutions ?? []).map(([, target]) => target),
     ])];
     lastAppliedLocalFontGeneration = null;
-    console.log('[initDoc] 1. 폰트 로딩 시작');
+    const sw = stopwatch('initDoc');
     await updateLoadProgress(55, t('ui.main.x00a242b22'), signal, msg);
     if (currentDocumentFonts.length) {
       await loadWebFonts(currentDocumentFonts, (loaded, total) => {
@@ -1636,14 +1637,12 @@ async function initializeDocument(
         msg.textContent = t('ui.main.x5dff20f66', { p1: String(fontPercent), p2: String(loaded), p3: String(total) });
       }, extensionViewerSettings);
     }
-    console.log('[initDoc] 2. 폰트 로딩 완료');
+    sw.lap('폰트 로딩');
     await updateLoadProgress(75, t('ui.main.xb8d867bb3'), signal, msg);
     totalSections = docInfo.sectionCount ?? 1;
     localizeText(sbSection(), 'ui.sbSection.text', { p1: 1, p2: totalSections });
     applySavedTextMarkSettings();
-    console.log('[initDoc] 3. inputHandler deactivate');
     inputHandler?.deactivate();
-    console.log('[initDoc] 4. canvasView loadDocument');
     await updateLoadProgress(82, t('ui.main.x47310f756'), signal, msg);
     if (!canvasView) throw new Error(t('ui.main.x6b8db90f6'));
     const savedZoomFitMode = userSettings.getViewSettings().zoomFitMode;
@@ -1652,13 +1651,12 @@ async function initializeDocument(
     // 쪽 크기를 알 수 있는 첫 시점이다 — 저장된 맞춤은 이 문서의 쪽으로 다시 계산한다.
     applySavedZoomFitMode(savedZoomFitMode);
     prepareCanvasKitLocalFonts(docInfo.fontsUsed);
-    console.log('[initDoc] 5. toolbar setEnabled');
+    sw.lap('문서 로드·배치');
     await updateLoadProgress(90, t('ui.main.x2f5a8a329'), signal, msg);
     toolbar?.setEnabled(true);
-    console.log('[initDoc] 6. toolbar initFontDropdown + initStyleDropdown');
     toolbar?.initFontDropdown(docInfo.fontsUsed);
     toolbar?.initStyleDropdown();
-    console.log('[initDoc] 7. 사전 검증 및 로컬 글꼴 확인');
+    sw.lap('툴바 초기화');
     await updateLoadProgress(94, t('ui.main.x657715a41'), signal, msg);
 
     // #177: HWPX 비표준 lineseg 감지 (진단 로그).
@@ -1669,31 +1667,32 @@ async function initializeDocument(
       if (wasm.getSourceFormat() === 'hwpx') {
         const report = wasm.getValidationWarnings();
         if (report.count > 0) {
-          console.log(`[validation] ${report.count} warnings — 그대로 보기 (#2527)`, report.summary);
+          log.info(`[validation] ${report.count} warnings — 그대로 보기 (#2527)`, report.summary);
         }
       } else if (wasm.getSourceFormat() === 'hml') {
         const metadata = wasm.getHmlOpenMetadata();
         if (metadata) showHmlImportWarning(metadata);
       }
     } catch (e) {
-      console.warn('[validation] 감지 실패 (치명적이지 않음):', e);
+      log.warn('[validation] 감지 실패 (치명적이지 않음):', e);
     }
 
     // 로컬 글꼴 감지 결과가 뷰를 갱신한 뒤에 캐럿을 연결해야 입력 포커스가 재설정과 경합하지 않는다.
-    console.log('[initDoc] 8. inputHandler activateWithCaretPosition');
+    sw.lap('사전 검증·로컬 글꼴');
     await updateLoadProgress(96, t('ui.main.x70b01c16e'), signal, msg);
     signal.throwIfAborted();
     inputHandler?.activateWithCaretPosition();
     // 최종 단계 뒤에는 비동기 작업이 없으므로 100% progress paint를 기다리지 않는다.
     if (msg) bindLocaleText(msg, renderDisplayName);
     pendingInitialization = null;
-    console.log('[initDoc] 9. 완료');
+    sw.lap('캐럿 연결');
+    sw.stop();
 
     // #2527: 자동 보정을 하지 않으므로 로드 직후 문서는 항상 clean.
     documentState.markClean('document-initialized');
   } catch (error) {
     signal.throwIfAborted();
-    console.error('[initDoc] 오류:', error);
+    log.error('[initDoc] 오류:', error);
     throw error;
   }
 }
@@ -1711,7 +1710,7 @@ async function promptLocalFontsIfNeeded(displayName: string): Promise<void> {
     // 호출한 문서 초기화가 이 결과로 공급·조판·뷰를 순서대로 준비한다.
     await detectLocalFonts({ force: true, candidateFamilies: candidates });
   } catch (error) {
-    console.warn('[local-fonts] %s 글꼴 확인 실패:', displayName, error);
+    log.warn('[local-fonts] %s 글꼴 확인 실패:', displayName, error);
   }
 }
 
@@ -1847,12 +1846,12 @@ function restoreViewAfterFailedOpen(): void {
     void withBusyCursor(document.documentElement, () => initializeDocument(
       wasm.getDocumentInfo(), () => wasm.fileName, signal, { suppressDialogs: true, preserveStatus: true },
     )).catch(error => {
-      if (!signal.aborted) console.warn('[main] 중단된 문서 초기화 복구 실패:', error);
+      if (!signal.aborted) log.warn('[main] 중단된 문서 초기화 복구 실패:', error);
     });
     return;
   }
   void canvasView.loadDocument().catch((error) => {
-    console.warn('[main] 열기 실패 후 이전 문서 뷰 복구 실패:', error);
+    log.warn('[main] 열기 실패 후 이전 문서 뷰 복구 실패:', error);
   });
 }
 
@@ -1949,7 +1948,7 @@ async function loadBytes(
         if (!options.skipRecent) {
           recentSubmenuExpanded = false;
           void addRecentDoc({ fileName, sourceFormat: next.sourceFormat, handle: fileHandle })
-            .catch(error => console.warn('[recent] 최근 문서 기록 실패:', error));
+            .catch(error => log.warn('[recent] 최근 문서 기록 실패:', error));
         }
         return;
       } catch (error) {
@@ -2023,7 +2022,7 @@ async function loadBytes(
           fileName: wasm.fileName,
           sourceFormat: wasm.getSourceFormat(),
           handle: fileHandle,
-        }).catch((err) => console.warn('[recent] 최근 문서 기록 실패:', err));
+        }).catch((err) => log.warn('[recent] 최근 문서 기록 실패:', err));
       }
 
       await autosaveManager.beginDocument(
@@ -2054,7 +2053,7 @@ async function renderRecentSubmenu(): Promise<void> {
   try {
     recents = await listRecentDocs();
   } catch (err) {
-    console.warn('[recent] 최근 문서 조회 실패:', err);
+    log.warn('[recent] 최근 문서 조회 실패:', err);
     return;
   }
 
@@ -2166,7 +2165,7 @@ async function offerAutosaveRecoveryIfIdle(): Promise<void> {
       showLoadErrorUnlessCancelled(error);
     }
   } catch (error) {
-    console.warn('[autosave] 복구 후보 확인 실패:', error);
+    log.warn('[autosave] 복구 후보 확인 실패:', error);
   }
 }
 
@@ -2230,7 +2229,7 @@ async function createNewDocument(): Promise<void> {
   } catch (error) {
     if (signal.aborted) return;
     msg.textContent = t('ui.main.xd402eb822', { p1: String(error) });
-    console.error('[main] 새 문서 생성 실패:', error);
+    log.error('[main] 새 문서 생성 실패:', error);
   } finally {
     finishDocumentOpen(signal);
   }
@@ -2322,7 +2321,7 @@ async function loadFromUrlParam(): Promise<void> {
 
   try {
     msg.textContent = t('ui.main.xada96047a');
-    console.log(`[loadFromUrlParam] ${fileUrl}`);
+    log.info(`[loadFromUrlParam] ${fileUrl}`);
 
     let response: Response;
 
@@ -2397,7 +2396,7 @@ function showFileUrlAccessGuidance(): void {
   const errMsg = t('message.fileUrlAccessRequired');
   const sb = sbMessage();
   if (sb) sb.textContent = t('ui.main.x119359d4f');
-  console.error('[main] file:// 로드 실패 — 파일 URL 액세스 미허용 (#1131)');
+  log.error('[main] file:// 로드 실패 — 파일 URL 액세스 미허용 (#1131)');
   showToast({
     message: errMsg,
     durationMs: 0, // 사용자가 읽고 직접 닫기
@@ -2425,7 +2424,7 @@ function showLoadError(error: unknown): void {
   const errMsg = t('ui.main.x926eaf58a', { p1: String(raw) });
   const sb = sbMessage();
   if (sb) sb.textContent = errMsg;
-  console.error('[main] 파일 로드 실패:', error);
+  log.error('[main] 파일 로드 실패:', error);
   restoreViewAfterFailedOpen();
   showToast({
     message: errMsg,
@@ -2538,7 +2537,7 @@ if (desktopTransport) {
     if (rendererInitialized) host.notifyReady();
     else host.notifyFailed();
   }).catch(error => {
-    console.error('[desktop] Studio initialization failed', error);
+    log.error('[desktop] Studio initialization failed', error);
     host.notifyFailed();
   });
 }
@@ -2554,7 +2553,7 @@ void initPromise.then(() => {
   // 호스트가 고른 플러그인만 가진다(`plugins.load('ai-assistant')` 로 직접 올릴 수는 있다).
   // 실패해도 편집기는 그대로 쓸 수 있어야 하므로 로그만 남긴다.
   if (__RHWP_AI__ && sidePanels && window.parent === window) {
-    plugins.load('ai-assistant').catch((error) => console.error('[main] AI 도우미 로드 실패', error));
+    plugins.load('ai-assistant').catch((error) => log.error('[main] AI 도우미 로드 실패', error));
   }
 });
 
