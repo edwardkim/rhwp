@@ -960,6 +960,9 @@ impl DocumentCore {
         for i in para_idx..fresh_end.min(self.document.sections[section_idx].paragraphs.len()) {
             self.reflow_paragraph(section_idx, i);
         }
+        if !did_split_for_table {
+            self.reflow_stale_lines_after_block_table(section_idx, fresh_end);
+        }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
         crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,

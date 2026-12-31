@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. 아래로 뻗은 표를 비켜 문단의 둘째 줄이 표 아래로 내려간 문서에 표를 넣었을 때, 넘친 줄이
+//! 주석 갱신 2026-12-31T23:44:33+09:00. 직전 파일 커밋 2026-12-31T23:26:08+09:00 (85cfc704cde29640d83f265931d959797fa2c912).
 //! 편집 화면과 다시 연 문서에서 한글과 같은 쪽에 놓이는지 본다. 기대값은 한글 2024 인쇄에서 잰 글줄 가운데다.
-//! 주석 갱신 2026-12-31T11:04:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -72,4 +72,47 @@ fn line_pushed_by_its_own_shape_keeps_the_stored_page_start() {
     let doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
     // 한글 2020 인쇄에서 이 표는 3쪽을 연다.
     assert_eq!(drawn_at(&doc, "시범운항 개요").0, 2);
+}
+
+/// #11139의 두 표 뒤에서 옛 12pt 줄 높이가 쌓이면 ‘채움 03’은 맞지만
+/// ‘채움 17’은 한글 2024 인쇄의 줄 중심 546.9px보다 약 140px 내려간다.
+#[test]
+fn inserted_tables_keep_later_fill_lines_at_the_reopened_position() {
+    let path = format!(
+        "{}/samples/issue3751/vpos_reset_midparagraph_fit.hwpx",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    for para in [0, 2] {
+        doc.create_table_native(0, para, 0, 2, 2).unwrap();
+    }
+    let hwp = HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    let hwpx = HwpDocument::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    let middle = |view: &HwpDocument| {
+        let layout: serde_json::Value =
+            serde_json::from_str(&view.get_page_text_layout_native(0).unwrap()).unwrap();
+        // 한글과 숫자가 별도 run으로 나올 수 있으므로 같은 본문 문단의 글을 잇는다.
+        let runs: Vec<_> = layout["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|run| run.get("parentParaIdx").is_none() && run["paraIdx"] == 19)
+            .collect();
+        let text: String = runs
+            .iter()
+            .map(|run| run["text"].as_str().unwrap())
+            .collect();
+        assert_eq!(text.trim(), "채움 17");
+        runs[0]["y"].as_f64().unwrap() + runs[0]["h"].as_f64().unwrap() / 2.0
+    };
+    let edited = middle(&doc);
+    for (stage, view) in [("편집", &doc), ("HWP", &hwp), ("HWPX", &hwpx)] {
+        assert_eq!(view.page_count(), 2, "{stage}");
+        let actual = middle(view);
+        assert!((actual - 546.9).abs() < 1.0, "{stage} 채움 17 {actual}px");
+        assert!(
+            (actual - edited).abs() < 1.0,
+            "{stage} {actual}px, 편집 {edited}px"
+        );
+    }
 }

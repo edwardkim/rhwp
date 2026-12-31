@@ -2386,6 +2386,57 @@ impl DocumentCore {
         )
     }
 
+    /// 새 자리차지 표 뒤의 본문은 재열기와 같은 글자 높이로 쌓는다.
+    /// 옛 글자 크기가 남은 연속 단일 줄만 다시 재고, 저장된 쪽 경계와
+    /// 여러 줄 문단의 되감김은 기존 세로 위치 계산에 맡긴다.
+    pub(super) fn reflow_stale_lines_after_block_table(
+        &mut self,
+        section_idx: usize,
+        start: usize,
+    ) {
+        let profile = self.document.layout_profile();
+        if !profile.hwpx_container() || !profile.hwpx_stored_layout() {
+            return;
+        }
+        let info = &self.document.doc_info;
+        let section = &mut self.document.sections[section_idx];
+        if section.section_def.cell_grid().is_some()
+            || !section
+                .paragraphs
+                .get(start)
+                .is_some_and(|para| Self::stored_plain_line_has_stale_text_height(para, info))
+        {
+            return;
+        }
+        let columns = Self::find_column_def_for_paragraph(&section.paragraphs, start);
+        if columns.column_count > 1 {
+            return;
+        }
+        let layout =
+            PageLayoutInfo::from_page_def(&section.section_def.page_def, &columns, self.dpi);
+        let width = layout
+            .column_areas
+            .first()
+            .map_or(layout.body_area.width, |area| area.width);
+        for para in &mut section.paragraphs[start..] {
+            if para.column_type != crate::model::paragraph::ColumnBreakType::None
+                || !Self::stored_plain_line_has_stale_text_height(para, info)
+            {
+                break;
+            }
+            let style = self.styles.para_styles.get(para.para_shape_id as usize);
+            let frame = ParagraphBox::body_for_style(width, style, self.dpi);
+            let mut trial = para.clone();
+            trial.replace_line_segs(Vec::new());
+            reflow_line_segs_in_stored_section(&mut trial, frame, &self.styles, self.dpi);
+            let [line] = trial.line_segs.as_mut_slice() else {
+                break;
+            };
+            line.vertical_pos = para.line_segs[0].vertical_pos;
+            para.replace_line_segs(trial.line_segs);
+        }
+    }
+
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.
     /// 텍스트 부분 높이는 실제 글꼴 테두리를 포함해 em보다 클 수 있으므로,
     /// 그 값만으로 정상 저장 줄을 무효화하지 않는다.
