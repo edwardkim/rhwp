@@ -38620,8 +38620,15 @@ mod row_cut_tests {
             cell.height = 9000;
         }
         let rows = row_minimums(&t, &[40.0, 40.0, 40.0]);
-        assert_eq!(rows[1], (vec![2, 1], true, true, Some(40.0), None));
-        assert!(!rows[0].1 && !rows[2].2);
+        // 선언 높이 120px 중 앞 행과 현재 행이 각 40px를 채워도 40px가 남는다.
+        assert_eq!(rows[1], (vec![2, 1], true, (true, true), Some(40.0), None));
+        assert!(!rows[0].1);
+        assert_eq!(rows[2].2, (false, false));
+
+        // 선언 높이가 80px이면 현재 행의 수용분까지 합산한 경우에만 모두 찬다.
+        t.cells[2].height = 6000;
+        let rows = row_minimums(&t, &[40.0, 40.0, 40.0]);
+        assert_eq!(rows[1].2, (true, false));
     }
 
     /// [Issue #2214 Stage 3] 실제 deferred insert 호출부가 edited cell만 제거하는지
