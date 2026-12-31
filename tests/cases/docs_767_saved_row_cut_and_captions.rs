@@ -1,7 +1,30 @@
 //! 관계형. 문서 #767·#629·#617·#723·#568·#51·#242·#630의 저장 되감김에서 나뉜 행, 한 칸 표와 캡션, 쪽 첫 문단 간격, 나눔 정렬 표, 각주 머리 문자, 그림 칸 높이를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:28+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #767 co2-policy-research-report.hwp: 전체 30쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 20쪽 99.99 / 99.99, 21쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 98.35(2쪽), fresh WASM 98.34(2쪽).
+//! #629 heritage-science-summary.hwp: 전체 15쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 3쪽 100.00 / 100.00, 12쪽 99.97 / 99.98.
+//!   전쪽 최저: Native 99.63(8쪽), fresh WASM 99.60(8쪽).
+//! #630 livestock-heritage-survey-proposal.hwp: 전체 34쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 91.52 / 91.65, 28쪽 99.89 / 99.87.
+//!   전쪽 최저: Native 91.52(1쪽), fresh WASM 91.65(1쪽).
+//! #617 vocational-curriculum-proposal.hwp: 전체 56쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 17쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.66(2쪽), fresh WASM 99.65(2쪽).
+//! #723 dual-use-technology-proposal.hwp: 전체 56쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 6쪽 99.61 / 99.60, 7쪽 97.95 / 97.91, 19쪽 95.88 / 95.52, 28쪽 99.67 / 99.66.
+//!   전쪽 최저: Native 95.88(19쪽), fresh WASM 95.52(19쪽).
+//! #568 regional-employment-survey-report.hwp: 전체 69쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 97.59 / 97.59, 24쪽 100.00 / 100.00, 26쪽 99.38 / 99.37.
+//!   전쪽 최저: Native 97.59(1쪽), fresh WASM 97.59(1쪽).
+//! #51 emergency-resource-survey-form.hwpx: 전체 26쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 6쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.17(3쪽), fresh WASM 99.17(3쪽).
+//! #242 manufacturing-supply-trend.hwpx: 전체 36쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 13쪽 100.00 / 100.00, 14쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.80(10쪽), fresh WASM 99.82(10쪽).
 //! 증거: mydocs/pr/assets/issue_767_saved_row_cut/{co2,heritage,curriculum,technology,employment,rescue,supply,livestock}/
 #![cfg(not(target_arch = "wasm32"))]
 

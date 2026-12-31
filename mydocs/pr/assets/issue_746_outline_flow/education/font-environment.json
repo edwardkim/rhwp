@@ -1,0 +1,169 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 10,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 9,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "Times New Roman",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 10,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "-윤고딕140",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "-윤고딕120",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 10,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕140",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕120",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-746-education",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕120",
+  "-윤고딕140",
+  "맑은"
+ ],
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림체": "GulimChe",
+  "맑은": "HCR Batang",
+  "맑은 고딕": "Malgun Gothic",
+  "신명조 간자": "NotoSansKR-Regular",
+  "한양신명조V": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "GulimChe",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

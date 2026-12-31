@@ -1,7 +1,15 @@
 //! 관계형·고정형. 문서 #386·#749·#593의 표가 채운 끝 쪽 뒤의 빈 쪽, 글자 테두리가 있는 가운데 제목의 끝 공백, 블록 기호의 전진폭, EMF 선 묶음 기록, 나뉜 표 뒤 새 쪽 글줄, 이어 온 도형 줄의 높이, WMF 자르기와 비트맵 원본을 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2026-12-31T15:09:24+09:00 (새 파일).
+//! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! #386 authority-delegation-table.hwp: 전체 5쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 4쪽 99.97 / 99.97, 5쪽 100.00 / 100.00.
+//!   전쪽 최저: Native 99.97(4쪽), fresh WASM 99.97(4쪽).
+//! #749 social-service-job-evaluation.hwp: 전체 23쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 1쪽 99.73 / 99.73, 2쪽 99.86 / 99.85, 3쪽 99.84 / 99.81.
+//!   전쪽 최저: Native 99.72(14쪽), fresh WASM 99.72(14쪽).
+//! #593 national-technology-planning-report.hwp: 전체 173쪽(한글 2020 인쇄본과 같음).
+//!   대상 쪽 Native / fresh WASM: 46쪽 99.95 / 99.95, 49쪽 99.98 / 99.98, 101쪽 100.00 / 99.99, 115쪽 96.54 / 96.62.
+//!   전쪽 최저: Native 96.54(115쪽), fresh WASM 96.62(115쪽).
 //! 증거: mydocs/pr/assets/issue_386_page_tail/{delegation,evaluation,planning}/
 #![cfg(not(target_arch = "wasm32"))]
 
