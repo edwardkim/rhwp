@@ -2284,8 +2284,16 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
   }
 
   void _editorChanged(NativeEditorController? editor) {
+    final availabilityChanged = (_editor == null) != (editor == null);
     _editor = editor;
     widget.onControllerChanged?.call(editor);
+    // The editor may detach during a child rebuild. Keep reading available
+    // while binding, but only advertise actions that can reach a controller.
+    if (availabilityChanged) {
+      scheduleMicrotask(() {
+        if (mounted && identical(_editor, editor)) setState(() {});
+      });
+    }
   }
 
   void _activatePagePoint(int page, double x, double y) {
@@ -2498,8 +2506,12 @@ class _NativePagedDocumentViewState extends State<NativePagedDocumentView>
                   document: widget.document,
                   pages: layout?.visiblePages ?? const {},
                   pageCount: _controller.pageCount,
-                  onActivate: widget.editable ? _activatePagePoint : null,
-                  onForm: widget.editable ? _changeForm : null,
+                  onActivate: widget.editable && _editor != null
+                      ? _activatePagePoint
+                      : null,
+                  onForm: widget.editable && _editor != null
+                      ? _changeForm
+                      : null,
                   onReveal: _revealSemantics,
                   onScroll: _scrollSemantics,
                 ),

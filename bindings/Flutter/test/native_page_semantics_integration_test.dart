@@ -87,7 +87,13 @@ void main() {
         )
         .firstOrNull;
     CheckedState? state() => box()?.flagsCollection.isChecked;
-    await pumpUntil(tester, () => state() == CheckedState.isTrue);
+    // A readable check box can arrive before the editor accepts input.
+    // Tap as soon as the action is advertised, without an arbitrary delay.
+    await pumpUntil(
+      tester,
+      () => box()?.getSemanticsData().hasAction(SemanticsAction.tap) == true,
+    );
+    expect(state(), CheckedState.isTrue);
     tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
       box()!.id,
       SemanticsAction.tap,
