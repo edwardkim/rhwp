@@ -1611,17 +1611,20 @@ impl TypesetEngine {
                 // vpos 가 앞 문단보다 되감기고 정확히 「바깥 위 + 높이 + 바깥 아래」이면 한/글은
                 // 표를 쪽 위(오프셋 없이)에, 글줄을 표 아래에 둔다(07612 59쪽 문단 318: 17771 =
                 // 285 + 17201 + 285, 오프셋 4228HU 는 쓰지 않음).
-                let lead_host = (host_tail.is_none()
-                    && st.current_items.is_empty()
-                    && st.current_height < 0.5
-                    && stored_page_opening_host_below_table(
-                        input.source.paragraph,
-                        para_idx
-                            .checked_sub(1)
-                            .and_then(|prev| input.source.paragraphs_all.get(prev)),
-                        table,
-                    ))
-                .then_some((0, input.source.paragraph.line_segs.len()));
+                let lead_host_offset =
+                    (host_tail.is_none() && st.current_items.is_empty() && st.current_height < 0.5)
+                        .then(|| {
+                            crate::renderer::float_placement::stored_empty_host_frame::stored_page_opening_host_below_table(
+                                input.source.paragraph,
+                                para_idx
+                                    .checked_sub(1)
+                                    .and_then(|prev| input.source.paragraphs_all.get(prev)),
+                                table,
+                            )
+                        })
+                        .flatten();
+                let lead_host =
+                    lead_host_offset.map(|_| (0, input.source.paragraph.line_segs.len()));
                 let host_tail = host_tail.or(lead_host);
                 let opens_page = st.current_items.is_empty() && st.current_height < 0.5;
                 let tail_opens_page = host_tail.is_some() && opens_page;
@@ -1640,7 +1643,10 @@ impl TypesetEngine {
                     // + 283, 세로 오프셋 4210HU 를 더하지 않음 — 한/글 2020 Print 표 위끝도 본문
                     // 위 + 3.8px). layout 이 문단 기준 오프셋을 다시 더하지 않게 확정 원점을 남긴다.
                     let outer_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
-                    let table_top = st.current_height + outer_top;
+                    // 저장 첫 줄이 오프셋까지 더한 상자 아래끝이면 새 쪽에서 오프셋이 살아 있다.
+                    let table_top = st.current_height
+                        + outer_top
+                        + hwpunit_to_px(lead_host_offset.unwrap_or(0), self.dpi);
                     st.record_paragraph_float_placement(
                         (para_idx, ctrl_idx),
                         crate::renderer::float_placement::ParagraphFloatPlacement {
@@ -1651,6 +1657,7 @@ impl TypesetEngine {
                             table_left: None,
                             table_top,
                             occupied_bottom: table_top
+                                + caption_extra
                                 + partial_height
                                 + hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi),
                         },
@@ -4226,48 +4233,6 @@ impl TypesetEngine {
         st.advance_flow_by(gap);
         st.record_stored_paragraph_flow_end(input.source.para_index, st.current_height);
     }
-}
-
-/// 새 쪽을 여는 표 호스트 문단의 저장 첫 줄이 쪽 위에 놓인 표 바깥 상자 바로 아래인가.
-/// 앞 문단보다 vpos 가 되감겨(쪽 경계) 있고, 첫 줄 vpos 가 표의 「바깥 위 + 높이 + 바깥 아래」와
-/// 정확히 같을 때만 참이다. 문단 기준 양수 오프셋 자리차지 표 하나만 가진 저장 문단에 한한다.
-fn stored_page_opening_host_below_table(
-    para: &crate::model::paragraph::Paragraph,
-    previous: Option<&crate::model::paragraph::Paragraph>,
-    table: &crate::model::table::Table,
-) -> bool {
-    use crate::model::paragraph::LineSeg;
-    let stored = |p: &crate::model::paragraph::Paragraph| {
-        !p.stored_text_partition_is_dirty()
-            && !p.cell_format_vpos_dirty
-            && !p.line_segs.is_empty()
-            && p.line_segs
-                .iter()
-                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
-    };
-    let Some(previous) = previous else {
-        return false;
-    };
-    if !stored(para)
-        || !stored(previous)
-        || para.controls.len() != 1
-        || table.common.treat_as_char
-        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
-        || crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset) <= 0
-        || !para
-            .line_segs
-            .windows(2)
-            .all(|w| w[1].vertical_pos > w[0].vertical_pos)
-    {
-        return false;
-    }
-    let first = i64::from(para.line_segs[0].vertical_pos);
-    let previous_last = i64::from(previous.line_segs.last().map_or(0, |seg| seg.vertical_pos));
-    first < previous_last
-        && first
-            == i64::from(table.outer_margin_top)
-                + i64::from(table.common.height)
-                + i64::from(table.outer_margin_bottom)
 }
 
 /// 공백만 든 host 의 저장 글줄이 이어진 쪽으로 되감겼을 때 다음 문단의 저장 원점(px).

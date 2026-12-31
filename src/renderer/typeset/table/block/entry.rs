@@ -12,6 +12,28 @@ use crate::renderer::typeset::{
 use super::{BlockTableInput, HostPlacementConstraint, SplitTableEntry};
 
 impl TypesetEngine {
+    /// 저장 줄만 앞 쪽에 남기고 새 쪽 위에서 함께 쌓이는 자리차지 표 묶음의 첫 문단.
+    /// 저장 조판을 그대로 쓰는 한 단 흐름에서만 원본 사다리를 근거로 삼는다.
+    pub(in crate::renderer::typeset) fn stored_relocated_stack_start(
+        &self,
+        st: &TypesetState,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        para_idx: usize,
+        table: &crate::model::table::Table,
+    ) -> Option<usize> {
+        (st.col_count == 1
+            && !st.profile.session_edited()
+            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            && !self.render_normalization.table_text_reflowed(table))
+        .then(|| {
+            crate::renderer::float_placement::stored_empty_host_frame::stored_relocated_table_stack(
+                paragraphs, para_idx,
+            )
+        })
+        .flatten()
+        .map(|(start, _)| start)
+    }
+
     /// 앞 문단 어울림 개체(`side_wrap_exclusions`)와 겹치는 문단 기준 자리차지 표의 배치.
     ///
     /// 표 바깥 상자의 위끝을 겹치는 어울림 상자 아래끝으로 내리고, host 글줄이 모두 그 위에
@@ -216,7 +238,18 @@ impl TypesetEngine {
                 input.para_start_height + input.fmt.spacing_before + height
                     > st.available_height() + 0.5
             });
-        if anchor_line_starts_next_page {
+        // 저장 줄만 앞 쪽 사다리에 남기고 표들이 새 쪽 위에서 함께 쌓이는 묶음은 첫 표부터
+        // 새 쪽에서 시작한다(문서 이슈 #890 111쪽).
+        let relocated_stack_starts_next_page = !st.current_items.is_empty()
+            && self.stored_relocated_stack_start(
+                st,
+                input.paragraphs_all,
+                input.para_idx,
+                input.table,
+            ) == Some(input.para_idx)
+            && input.para_start_height + input.ft.host_spacing.before + input.ft.effective_height
+                > st.available_height() + 0.5;
+        if anchor_line_starts_next_page || relocated_stack_starts_next_page {
             st.advance_column_or_new_page();
             input.para_start_height = st.current_height;
             input.budget_para_start_height = st.current_height;
@@ -2253,22 +2286,55 @@ impl TypesetEngine {
             // 스택 첫 표 배치 전에 걸려야 렌더 순서가 표→줄로 나온다.
             st.defer_host_line(Some(para_idx));
         }
-        let captioned_column_placement = self.query_captioned_column_rowbreak_placement(
-            st,
-            para,
-            table,
-            host_spacing_before,
-            ft.effective_height,
-            false,
-        );
-        let consumed_whole_anchor = self.query_stored_whole_flow_anchor(
-            st,
-            para_idx,
-            ctrl_idx,
-            para,
-            table,
-            ft.effective_height,
-        );
+        // 호스트 줄을 앞 쪽에 두고 넘어온 표 묶음은 새 쪽 위에서 바깥 상자끼리 쌓인다.
+        let relocated_stack_placement = self
+            .stored_relocated_stack_start(st, paragraphs_all, para_idx, table)
+            .and_then(|start| {
+                // 이 단이 묶음의 앞 표들로만 채워졌을 때만 저장 원점과 같은 자리다.
+                let stacked = st.current_items.len() == para_idx - start
+                    && st.current_items.iter().enumerate().all(|(index, item)| {
+                        matches!(item, PageItem::Table { para_index, .. }
+                        if *para_index == start + index)
+                    });
+                if !stacked || (start == para_idx && st.current_height > 0.5) {
+                    return None;
+                }
+                // 호스트의 공백 줄은 앞 쪽 사다리의 것이다. 새 쪽에서 표 뒤 글줄로 다시 내지 않는다.
+                st.mark_pre_emitted_host(para_idx);
+                let table_top =
+                    st.current_height + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                    anchor_y: st.current_height,
+                    stored_host_origin: None,
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top,
+                    occupied_bottom: table_top
+                        + ft.effective_height
+                        + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi),
+                })
+            });
+        let captioned_column_placement = self
+            .query_captioned_column_rowbreak_placement(
+                st,
+                para,
+                table,
+                host_spacing_before,
+                ft.effective_height,
+                false,
+            )
+            .filter(|_| relocated_stack_placement.is_none());
+        let consumed_whole_anchor = self
+            .query_stored_whole_flow_anchor(
+                st,
+                para_idx,
+                ctrl_idx,
+                para,
+                table,
+                ft.effective_height,
+            )
+            .or(relocated_stack_placement);
         // [#7687] 빈 공동 앵커 host 의 자리차지 표도 글이 있는 host 와 같은 visible float
         // 배치를 탄다. 그 배치는 표 원점에 바깥 위 여백을, 흐름 끝·배제 띠 끝에 바깥 아래
         // 여백을 스스로 더하므로 여기서는 표 상자 높이만 넘긴다.
@@ -2750,8 +2816,21 @@ impl TypesetEngine {
                 }
             })
             .or_else(|| {
+                // 저장 형식과 무관하게 같은 저장 줄 등식이 표 앞 띠의 소유를 증언한다. HWP5 에서
+                // 통째로 드는 표는 틈의 본문을 받는 흐름(#8859)이 같은 띠를 이미 소유하므로,
+                // 첫 조각의 예산이 띠를 빼야 하는 나뉘는 표에만 쓴다.
+                let splits_here = placement_para_start_height
+                    + hwpunit_to_px(
+                        crate::renderer::float_placement::signed_hwpunit(
+                            table.common.vertical_offset,
+                        ),
+                        self.dpi,
+                    )
+                    + whole_placement_height
+                    > st.available_height() + 0.5;
                 if st.profile.session_edited()
-                    || !st.profile.hwpx_stored_layout()
+                    || !(st.profile.hwpx_stored_layout()
+                        || (st.profile.hwp5_stored_pagination_layout() && splits_here))
                     || self.render_normalization.table_text_reflowed(table)
                 {
                     return None;
@@ -3256,15 +3335,17 @@ impl TypesetEngine {
         // Rows, caption and closing outer space must fit as one accepted frame.
         // Keep the existing source anchor when present; a missing source plan
         // uses sequential flow, rather than accepting the row declaration alone.
-        let captioned_frame = self.query_captioned_rowbreak_frame(
-            st,
-            para,
-            table,
-            host_spacing_before,
-            ft.effective_height,
-            resolved_host_placement,
-            false,
-        );
+        let captioned_frame = self
+            .query_captioned_rowbreak_frame(
+                st,
+                para,
+                table,
+                host_spacing_before,
+                ft.effective_height,
+                resolved_host_placement,
+                false,
+            )
+            .filter(|_| relocated_stack_placement.is_none());
         // Without an authenticated mid-column origin, the frame still rejects
         // a row-only fit, but cannot replace paint's original anchor contract.
         let resolved_host_placement = captioned_frame
@@ -3712,6 +3793,30 @@ impl TypesetEngine {
                     st.current_height, whole_fit_table_total, available,
                 );
             }
+            // 새 쪽을 여는 빈 호스트의 저장 줄이 표 바깥 상자 바로 아래에서 시작하고 다음 문단이
+            // 그 줄 끝 뒤에 저장돼 있으면, 앞 쪽에 남은 줄이 아니라 이 쪽에서 자리를 차지하는
+            // 줄이다. 그 저장 끝을 흐름에 넘긴다.
+            let host_line_below_opening_table = (st.current_items.is_empty()
+                && st.current_height < 0.5
+                && st.col_count == 1
+                && resolved_host_placement.is_none_or(|p| p.stored_host_origin.is_none())
+                && !st.profile.session_edited()
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !self.render_normalization.table_text_reflowed(table)
+                && !st.pre_emitted_host_paras.contains(&para_idx)
+                && !para_has_visible_text(para))
+            .then(|| {
+                let previous = paragraphs_all.get(para_idx.checked_sub(1)?);
+                crate::renderer::float_placement::stored_empty_host_frame::stored_page_opening_host_below_table(
+                    para, previous, table,
+                )
+                .filter(|offset| *offset == 0)?;
+                let last = para.line_segs.last()?;
+                let end = last.vertical_pos + last.line_height + last.line_spacing.max(0);
+                let next = paragraphs_all.get(para_idx + 1)?.line_segs.first()?;
+                (next.vertical_pos >= end).then(|| hwpunit_to_px(end, self.dpi))
+            })
+            .flatten();
             self.place_table_with_text(
                 st,
                 para_idx,
@@ -3728,6 +3833,38 @@ impl TypesetEngine {
             );
             if unreserved_flow_tail > 0.0 {
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+            }
+            if let Some(end) = host_line_below_opening_table {
+                // 표 뒤로 밀린 빈 호스트 줄은 표 바깥 상자 바로 아래에서 시작하고, 흐름은 그 줄
+                // 끝에서 잇는다. 넘어온 조각의 첫 통째 표와 같은 계약으로 표의 확정 원점과 바깥
+                // 아래 여백을 배치에 넘긴다.
+                if end > st.current_height + 0.5 {
+                    let outer_bottom =
+                        hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi);
+                    let table_top = hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+                    st.record_paragraph_float_placement(
+                        (para_idx, ctrl_idx),
+                        crate::renderer::float_placement::ParagraphFloatPlacement {
+                            flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                            anchor_y: 0.0,
+                            stored_host_origin: None,
+                            stored_successor_line_origin: None,
+                            table_left: None,
+                            table_top,
+                            occupied_bottom: hwpunit_to_px(
+                                para.line_segs[0].vertical_pos,
+                                self.dpi,
+                            ),
+                        },
+                    );
+                    st.record_float_pushed_line_spacing(para_idx, outer_bottom);
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line: 0,
+                        end_line: para.line_segs.len(),
+                    });
+                    st.align_flow_to(end);
+                }
             }
             return None;
         }

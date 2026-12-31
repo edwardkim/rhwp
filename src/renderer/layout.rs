@@ -16707,6 +16707,28 @@ impl LayoutEngine {
                             // 빈 host 전폭 어울림 표의 상단은 typeset 이 흐름에 예약한
                             // `세로 오프셋 + 위 바깥여백` 아래다.
                             y_offset + table_top
+                        } else if let Some(offset) = (self
+                            .profile
+                            .get()
+                            .hwp5_stored_pagination_layout()
+                            || self.profile.get().hwpx_stored_layout())
+                        .then(|| {
+                            crate::renderer::float_placement::stored_empty_host_frame::stored_page_closing_square_offset_hu(
+                                para,
+                                paragraphs.get(para_index + 1),
+                                t,
+                            )
+                        })
+                        .flatten()
+                        .filter(|_| {
+                            !self.profile.get().session_edited()
+                                && para_y_for_table > col_area.y + 0.5
+                        }) {
+                            y_offset
+                                + hwpunit_to_px(
+                                    offset + i32::from(t.outer_margin_top).max(0),
+                                    self.dpi,
+                                )
                         } else if let Some(om_top) = square_float_outer_margin_top_hu(t)
                             .filter(|_| !para_has_visible_text(para))
                         {

@@ -670,7 +670,8 @@ impl TypesetEngine {
         // 계산된 호스트 배치는 이미 현재 글줄의 점유 끝으로 인증됐다.
         // 저장 줄 전용 질의로 다시 거부하면 편집 후 호스트가 표 뒤에 중복 방출된다.
         // 빈 개체 앵커는 계산 줄이 있어도 별도 텍스트 공간을 소유하지 않는다.
-        let stored_empty_lead = st.profile.hwpx_stored_layout()
+        let stored_empty_lead = (st.profile.hwpx_stored_layout()
+            || st.profile.hwp5_stored_pagination_layout())
             && !st.profile.session_edited()
             && unconstrained_host_placement.is_some_and(|placement| {
                 placement.stored_host_origin.is_some()
