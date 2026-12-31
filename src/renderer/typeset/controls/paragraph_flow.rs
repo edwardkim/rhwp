@@ -1005,17 +1005,22 @@ fn stored_ladder_routes_around_block_table(
         + i64::from(table.outer_margin_bottom);
     let mut inside_band = false;
     let mut previous = host_top;
+    let mut previous_end = host_top;
     for paragraph in &paragraphs[host_index + 1..] {
-        for line in &paragraph.line_segs {
+        for (index, line) in paragraph.line_segs.iter().enumerate() {
             if crate::renderer::typeset::is_synthetic_line_seg(line) {
                 return true;
             }
             let top = i64::from(line.vertical_pos);
             if top < previous {
-                // 다음 저장 쪽으로 넘어갔다 — 이 쪽 안에서 띠 아래로 건너뛴 줄이 없었다.
-                return false;
+                // 다음 저장 쪽으로 넘어갔다 — 이 쪽 안에서 띠 아래로 건너뛴 줄이 없었다. 다만 같은 문단의
+                // 뒤 줄이 표가 없으면 이 쪽 띠 안에 들어갔을 줄이면, 표를 비켜 다음 쪽으로 간 것이다.
+                return index > 0
+                    && inside_band
+                    && previous_end + i64::from(line.line_height) <= band_bottom;
             }
             previous = top;
+            previous_end = top + i64::from(line.line_height) + i64::from(line.line_spacing);
             if top >= band_bottom {
                 return inside_band;
             }

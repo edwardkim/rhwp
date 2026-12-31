@@ -67,6 +67,7 @@ impl FormattedParagraph {
     /// 그려지므로, 저장 위치로 흐름을 되돌리지 못할 때는 이 높이까지 재야 표 아래의 줄이 다음 쪽으로 간다.
     pub(in crate::renderer::typeset) fn include_height_skipped_beside_float(
         &mut self,
+        previous: Option<&Paragraph>,
         para: &Paragraph,
         dpi: f64,
     ) -> bool {
@@ -83,7 +84,7 @@ impl FormattedParagraph {
         for (spacing, skipped) in self
             .line_spacings
             .iter_mut()
-            .zip(heights_skipped_between_lines(para))
+            .zip(heights_skipped_between_lines(previous, para))
         {
             let skipped = hwpunit_to_px(skipped, dpi);
             *spacing += skipped;

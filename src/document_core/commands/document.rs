@@ -1489,6 +1489,14 @@ impl DocumentCore {
                 // 스냅샷 — TopAndBottom 개체 host 의 저장 관례(개체-선행 vs
                 // lh-포함)를 lead = host_first − prev_last_end 로 판별하기 위한
                 // 사전 수집 (재구성 루프가 vpos 를 덮어쓰기 전).
+                // 문단마다 바로 앞 문단의 자리차지 표가 파일 좌표에서 끝나는 자리.
+                let previous_float_band_bottoms: Vec<Option<i32>> = (0..section.paragraphs.len())
+                    .map(|index| {
+                        crate::renderer::stored_float_anchor::float_table_band_bottom(
+                            section.paragraphs.get(index.checked_sub(1)?)?,
+                        )
+                    })
+                    .collect();
                 let orig_span: Vec<Option<(i32, i32)>> = section
                     .paragraphs
                     .iter()
@@ -1927,6 +1935,20 @@ impl DocumentCore {
                             line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                                 == 0
                         });
+                    // 앞 문단의 자리차지 표가 저장 쪽에서 차지한 아래끝. 표 아래에 남은 자리가 없으면 그 표를
+                    // 비킨 줄은 쪽 가운데의 줄 뒤에서도 다음 쪽 원점에 적힌다.
+                    let previous_float_bottom = pi
+                        .checked_sub(1)
+                        .filter(|_| {
+                            !was_reflowed
+                                && !para.stored_text_partition_dirty
+                                && para.line_segs.iter().all(|line| {
+                                    line.tag
+                                        & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                        == 0
+                                })
+                        })
+                        .and_then(|_| previous_float_band_bottoms[pi]);
                     // [#8894] 위 경계 간격이 이 문단의 앞 간격을 이미 담았으면 다시 더하지 않는다.
                     if reflowed_text_advances[pi].is_some() && !boundary_spacing_in_ladder {
                         running_vpos = running_vpos.saturating_add(
@@ -1981,6 +2003,17 @@ impl DocumentCore {
                             })
                         {
                             // 정상 저장 줄의 물리 경계를 합성 줄의 연속 축으로 지우지 않는다.
+                            inner_vpos = source_vpos;
+                            pending_float_band = None;
+                        }
+                        let passes_float_to_next_page = line_index > 0
+                            && source_vpos == 0
+                            && previous_float_bottom.is_some_and(|bottom| {
+                                previous_source_end.is_some_and(|end: i32| {
+                                    end > 0 && end.saturating_add(seg.line_height) <= bottom
+                                }) && bottom.saturating_add(seg.line_height) > body_height_hu
+                            });
+                        if passes_float_to_next_page {
                             inner_vpos = source_vpos;
                             pending_float_band = None;
                         }
