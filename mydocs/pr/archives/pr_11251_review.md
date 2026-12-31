@@ -26,7 +26,13 @@
 
 ### 정확한 code head의 GitHub Actions
 
-<!-- CI 완료 후 기록 -->
+기록 전환 head `72f37350c9`(코드 변경 없음). check-run 집계: 성공 10, 범위 외
+skip 24, 실패 0.
+
+| 실행 | 확인 결과 |
+| --- | --- |
+| [CI 52949229522](https://github.com/edwardkim/rhwp/actions/runs/52949229522) · [CodeQL 52949229300](https://github.com/edwardkim/rhwp/actions/runs/52949229300) · [Proptest 52949229411](https://github.com/edwardkim/rhwp/actions/runs/52949229411) · [Adapter inter-diff 52949229338](https://github.com/edwardkim/rhwp/actions/runs/52949229338) | 완료 success(문서 전용 — 대부분 범위 외 skip). |
+| CI Impact Policy Controller 52949224895 외 startup_failure 2건 | push 시각 이벤트 경합(비필수, 동명 성공 run 별도, 기지 현상). |
 
 ### 코드 검토 결과
 
