@@ -5,10 +5,36 @@
 use rhwp::document_core::DocumentCore;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 
-fn load() -> DocumentCore {
+fn source() -> Vec<u8> {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("samples/issue11261/labor_standards_comparative_study.hwp");
-    DocumentCore::from_bytes(&std::fs::read(path).expect("원본 읽기")).expect("문서 열기")
+    std::fs::read(path).expect("원본 읽기")
+}
+
+fn load() -> DocumentCore {
+    DocumentCore::from_bytes(&source()).expect("문서 열기")
+}
+
+/// 원본은 DocInfo를 압축하지 않으므로 글꼴 이름을 길이가 같은 다른 이름으로 바꿔 다시 연다.
+fn load_with_unknown_body_face() -> DocumentCore {
+    let utf16 =
+        |text: &str| -> Vec<u8> { text.encode_utf16().flat_map(u16::to_le_bytes).collect() };
+    let (from, to) = (utf16("휴먼명조"), utf16("뷁쀍뗽뷁"));
+    let mut bytes = source();
+    let mut at = 0;
+    let mut replaced = 0;
+    while let Some(found) = bytes[at..].windows(from.len()).position(|w| w == from) {
+        at += found;
+        bytes[at..at + to.len()].copy_from_slice(&to);
+        at += to.len();
+        replaced += 1;
+    }
+    assert!(replaced > 0, "글꼴 이름을 찾지 못했다");
+    let core = DocumentCore::from_bytes(&bytes).expect("글꼴 이름을 바꾼 문서 열기");
+    let faces = &core.document().doc_info.font_faces[0];
+    assert!(faces.iter().any(|font| font.name == "뷁쀍뗽뷁"));
+    assert!(faces.iter().all(|font| font.name != "휴먼명조"));
+    core
 }
 
 fn walk<'a>(node: &'a RenderNode, visit: &mut impl FnMut(&'a RenderNode)) {
@@ -112,36 +138,39 @@ fn bullet_and_plain_paragraphs_keep_their_stored_rows() {
 /// 다른 글자에서 나뉜다(-윤명조120을 쓴 보고서에서 세 줄 문단이 두 줄이 됐다).
 #[test]
 fn numbered_paragraphs_without_font_metrics_keep_their_stored_rows() {
-    let mut core = load();
-    let mut document = core.document().clone();
-    for font in document.doc_info.font_faces.iter_mut().flatten() {
-        font.name = "폭자료없는글꼴".to_string();
-        font.alt_name = None;
-        font.subst_font = None;
+    let core = load_with_unknown_body_face();
+    for (page, start) in [
+        (214, "VatukolaJointMiningCompany사건에서와같이"),
+        (241, "전문가위원회의권고에따라정부가즉시"),
+        (273, "17년전채택된현재의헌법이"),
+    ] {
+        let stored: Vec<String> = core
+            .document()
+            .sections
+            .iter()
+            .flat_map(|section| &section.paragraphs)
+            .filter(|para| para.line_segs.len() > 1)
+            .map(|para| {
+                para.text
+                    .chars()
+                    .zip(&para.char_offsets)
+                    .take_while(|(_, offset)| **offset < para.line_segs[1].text_start)
+                    .map(|(ch, _)| ch)
+                    .filter(|ch| !ch.is_whitespace())
+                    .collect()
+            })
+            .filter(|first: &String| first.starts_with(start))
+            .collect();
+        assert_eq!(stored.len(), 1, "{page}쪽 번호 문단: {stored:?}");
+        let lines = body_lines(&core, page);
+        let line = lines
+            .iter()
+            .find(|line| line.contains(start))
+            .unwrap_or_else(|| panic!("{page}쪽 「{start}」 줄: {lines:?}"));
+        assert!(
+            line.ends_with(&stored[0]),
+            "{page}쪽 저장 첫 줄 {}, 그린 줄 {line}",
+            stored[0]
+        );
     }
-    core.set_document(document);
-    let stored = core
-        .document()
-        .sections
-        .iter()
-        .flat_map(|section| &section.paragraphs)
-        .find(|para| para.text.starts_with("일 당사자의 단체협약 철회"))
-        .expect("번호 문단");
-    assert_eq!(stored.line_segs.len(), 2, "저장 줄 수");
-    let first: String = stored
-        .text
-        .chars()
-        .zip(&stored.char_offsets)
-        .take_while(|(_, offset)| **offset < stored.line_segs[1].text_start)
-        .map(|(ch, _)| ch)
-        .filter(|ch| !ch.is_whitespace())
-        .collect();
-    let lines: Vec<_> = (375..=377)
-        .flat_map(|page| body_lines(&core, page))
-        .collect();
-    let line = lines
-        .iter()
-        .find(|line| line.contains("일당사자의단체협약철회"))
-        .expect("번호 문단 첫 줄");
-    assert!(line.ends_with(&first), "저장 첫 줄 {first}, 그린 줄 {line}");
 }
