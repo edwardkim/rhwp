@@ -193,6 +193,10 @@ jobs:
             printf "| cache_exact_hit | \`%s\` |\n" "${CACHE_EXACT_HIT}"
             printf "| cache_save_eligible | \`%s\` |\n" "${CACHE_SAVE_ELIGIBLE}"
           } >> "${GITHUB_STEP_SUMMARY}"
+          # A~E 공용 키는 B에서 한 번만 갱신 필요성을 알린다. PR은 읽기 전용이다.
+          if [[ "$TARGET_GROUP" == integration-b && "$CACHE_EXACT_HIT" != true && "$CACHE_SAVE_ELIGIBLE" != true ]]; then
+            echo '::notice::No exact archive cache hit. Check the toolchain and lockfile before the next trusted cache seed (github_operations.md §10.1).'
+          fi
 
       # [#6251] lib는 별도 archive로, integration target은 B/C/D/E 네 archive에 시간 기준으로 배정해
       # compile/link 임계 경로를 병렬화한다. integration 목록은 파생 suite 준비 뒤

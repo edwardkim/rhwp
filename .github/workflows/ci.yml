@@ -1391,10 +1391,20 @@ jobs:
         run: df -h || true
 
       - name: Rust build cache
+        id: rust-cache
         uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-lint
           save-if: ${{ env.SEED_RUST_CACHE }}
+
+      - name: Report Rust dependency cache
+        env:
+          EXACT: ${{ steps.rust-cache.outputs.cache-hit || 'false' }}
+        run: |
+          printf 'Rust dependency cache · exact hit = %s · save eligible = %s\n' "$EXACT" "$SEED_RUST_CACHE" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$EXACT" != true && "$SEED_RUST_CACHE" != true ]]; then
+            echo '::notice::No exact Rust cache hit. Check the toolchain and lockfile before the next trusted cache seed (github_operations.md §10.1).'
+          fi
 
       - name: Disk space after Rust build cache restore
         if: ${{ always() }}
@@ -1691,10 +1701,20 @@ jobs:
       # Linux-cargo-* namespace 대신 Native Skia 전용 shared key를 사용한다.
       # PR은 읽기 전용이며 신뢰 브랜치의 명시적 수동 실행만 캐시를 저장한다.
       - name: Rust build cache
+        id: rust-cache
         uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2.9.3 이후 workspace root key 보정
         with:
           shared-key: ubuntu-24.04-native-skia
           save-if: ${{ env.SEED_RUST_CACHE }}
+
+      - name: Report Rust dependency cache
+        env:
+          EXACT: ${{ steps.rust-cache.outputs.cache-hit || 'false' }}
+        run: |
+          printf 'Rust dependency cache · exact hit = %s · save eligible = %s\n' "$EXACT" "$SEED_RUST_CACHE" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$EXACT" != true && "$SEED_RUST_CACHE" != true ]]; then
+            echo '::notice::No exact Rust cache hit. Check the toolchain and lockfile before the next trusted cache seed (github_operations.md §10.1).'
+          fi
 
       - name: Install native Skia runtime packages
         id: native-skia-runtime

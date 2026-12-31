@@ -806,6 +806,17 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn("if: ${{ always() }}", summary)
         self.assertIn("CACHE_SAVE_ELIGIBLE: ${{ env.SEED_RUST_CACHE }}", summary)
 
+    def test_cache_miss_is_advisory_and_only_b_reports_the_shared_archive_key(self) -> None:
+        for name in ("lint", "native-skia-tests"):
+            worker = job_body(self.ci, name)
+            self.assertIn("id: rust-cache", step_body(worker, "Rust build cache"))
+            report = step_body(worker, "Report Rust dependency cache")
+            self.assertIn("steps.rust-cache.outputs.cache-hit", report)
+            self.assertIn('if [[ "$EXACT" != true && "$SEED_RUST_CACHE" != true ]]', report)
+        report = step_body(self.builder, "Summarize test archive policy")
+        self.assertIn('if [[ "$TARGET_GROUP" == integration-b && "$CACHE_EXACT_HIT" != true '
+                      '&& "$CACHE_SAVE_ELIGIBLE" != true ]]', report)
+
     def test_trusted_manual_regression_is_the_only_rust_cache_writer(self) -> None:
         trusted = (
             "github.event_name == 'workflow_dispatch' && "
