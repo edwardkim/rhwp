@@ -93,7 +93,7 @@ test('#4121 HF snapshot command는 undo/redo 문맥과 선택 정책을 분리�
 
 test('#4121 HF 선택 삭제와 치환은 범위 API 한 호출과 선택 history를 사용한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const del = functionBodyFrom(handler, 'private deleteSelection(');
+  const del = functionBodyFrom(handler, 'public deleteSelection(');
   assert.match(del, /getNonEmptyHeaderFooterSelection\(\)/);
   assert.match(del, /replaceHeaderFooterSelection/);
   assert.match(handler, /replaceRangeInHeaderFooter\(/);

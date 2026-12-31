@@ -1,5 +1,5 @@
 import { log } from '../core/log.ts';
-import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
+import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, CellPathLike, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
 // [#2756] 셀 좌표 축 헬퍼는 command.ts 와 단일 정의를 공유한다(축 유도 복제 금지).
 import { cellAxisPath, cellPathForEdit, type FocusedCellCursorGeometry } from './command';
@@ -50,7 +50,8 @@ type PictureSelectionRef = {
 /** 커서 상태를 관리한다 */
 export class CursorState {
   private position: DocumentPosition = { sectionIndex: 0, paragraphIndex: 0, charOffset: 0 };
-  private rect: CursorRect | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public rect: CursorRect | null = null;
   /** [#3137] 직전 rect가 현재 공개 pagination의 exact/hit geometry에서 출발했는지 여부. */
   private focusedGeometryValid = false;
   /** fast path로 적용한 마지막 deferred mutation revision. exact 조회 뒤에는 null이다. */
