@@ -1,0 +1,40 @@
+{
+ "id": "hwp2020-print-767-employment",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕130",
+  "-윤명조240",
+  "HY순명조",
+  "HY태고딕"
+ ],
+ "substitutions": {
+  "-윤고딕130": "Haansoft Batang",
+  "-윤명조240": "Haansoft Batang",
+  "HY견명조": "HYMyeongJo-Extra",
+  "HY순명조": "Haansoft Batang",
+  "HY태고딕": "Haansoft Batang",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬바탕": "HCR Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "Gulim",
+  "GulimChe",
+  "HCR Batang",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "Haansoft Batang",
+  "Malgun Gothic"
+ ]
+}

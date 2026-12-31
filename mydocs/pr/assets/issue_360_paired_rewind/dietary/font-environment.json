@@ -1,0 +1,52 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 9,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "id": "hwp2020-print-360-dietary",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕130",
+  "신명조■얒a"
+ ],
+ "substitutions": {
+  "-윤고딕130": "Haansoft Batang",
+  "Arial Rounded MT Bold": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY각헤드라인M": "Haansoft Batang",
+  "HY견고딕": "HYGothic-Extra",
+  "HY그래픽M": "NotoSansKR-Regular",
+  "HY울릉도M": "HYwulM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "신명조 약자": "NotoSansKR-Regular",
+  "신명조■얒a": "Haansoft Batang",
+  "한양신명조V": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼옛체": "휴먼옛체"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조",
+  "휴먼옛체"
+ ]
+}
