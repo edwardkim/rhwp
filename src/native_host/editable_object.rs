@@ -524,38 +524,3 @@ impl NativeEditor {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::{NativeObjectAddress, NativePageObjectHit, NativePictureObjectAddress};
-    use crate::document_core::native_interaction::NativeCellPathEntry;
-
-    #[test]
-    fn picture_hit_only_exposes_a_body_address_for_a_body_picture() {
-        let mut picture = NativePictureObjectAddress {
-            section: 1,
-            paragraph: 2,
-            control: 3,
-            cell_path: Vec::new(),
-        };
-        let body = NativePageObjectHit::picture(Some(picture.clone()));
-        assert_eq!(
-            body.address,
-            Some(NativeObjectAddress {
-                section: 1,
-                paragraph: 2,
-                control: 3
-            })
-        );
-        assert_eq!(body.picture_address.as_ref(), Some(&picture));
-
-        picture.cell_path.push(NativeCellPathEntry {
-            control: 0,
-            cell: 1,
-            paragraph: 0,
-        });
-        let cell = NativePageObjectHit::picture(Some(picture.clone()));
-        assert_eq!(cell.address, None);
-        assert_eq!(cell.picture_address, Some(picture));
-    }
-}

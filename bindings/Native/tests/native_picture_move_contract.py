@@ -50,6 +50,15 @@ def run(library):
         def query(address):
             return accepted("pictureObject", page=0, address=address)["picture"]
 
+        def verify_picture_hit(picture, address):
+            bounds = picture["bounds"]
+            hit = accepted("editableObjectAt", page=0, x=bounds["x"] + bounds["width"] / 2,
+                           y=bounds["y"] + bounds["height"] / 2)
+            assert hit["pictureAddress"] == address, hit
+            # A cell-local control index must never be used as a body object index.
+            assert hit["address"] == (None if address.get("cellPath") else address), hit
+            assert hit["object"] is None, hit
+
         def command(name, **fields):
             return request("executeCommand", command={"command": name, **fields})
 
@@ -85,6 +94,7 @@ def run(library):
         change(command("updatePictureObject", picture=body, width=1500, height=750))
         original = query(body)
         assert original is not None and original["properties"]["treatAsChar"]
+        verify_picture_hit(original, body)
         target_point = at(point(2, 1))
         revision = dict(target)
         assert not move(body, (-20, target_point[1]))["ok"]
@@ -139,6 +149,7 @@ def run(library):
         assert query(body) is None
         source_picture = query(cell_source)
         assert source_picture is not None
+        verify_picture_hit(source_picture, cell_source)
         assert source_picture["canDelete"]
         change(command("deletePictureObject", picture=cell_source))
         assert query(cell_source) is None

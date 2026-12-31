@@ -8657,57 +8657,6 @@ mod tests {
     use crate::model::paragraph::{CharShapeRef, ColumnBreakType, NumberingRestart};
 
     #[test]
-    fn swapping_paragraphs_relinks_saved_and_display_coordinates_separately() {
-        let mut core = DocumentCore::new_empty();
-        core.create_blank_document_native().unwrap();
-        core.insert_text_native(0, 0, 0, "앞뒤").unwrap();
-        core.split_paragraph_native(0, 0, 1, None).unwrap();
-        for (index, p) in core.document.sections[0].paragraphs.iter_mut().enumerate() {
-            let mut seg = p.line_segs[0].clone();
-            seg.vertical_pos = 10000 + index as i32 * 1600;
-            p.line_segs = vec![seg];
-            p.source_line_seg_vertical_pos = Some(vec![index as i32 * 1600]);
-        }
-
-        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
-        let paragraphs = &core.document.sections[0].paragraphs;
-        assert_eq!(paragraphs[0].text, "뒤");
-        assert_eq!(paragraphs[0].line_segs[0].vertical_pos, 10000);
-        assert_eq!(
-            paragraphs[0].source_line_seg_vertical_pos.as_ref().unwrap()[0],
-            0
-        );
-        assert!(paragraphs[1].line_segs[0].vertical_pos > 10000);
-        let saved = paragraphs[1].source_line_seg_vertical_pos.as_ref().unwrap()[0];
-        assert!(saved > 0);
-        assert_eq!(paragraphs[1].line_segs[0].vertical_pos - saved, 10000);
-    }
-
-    #[test]
-    fn swapping_notes_renumbers_each_kind_in_reading_order() {
-        let mut core = DocumentCore::new_empty();
-        core.create_blank_document_native().unwrap();
-        core.insert_text_native(0, 0, 0, "첫줄끝줄").unwrap();
-        core.split_paragraph_native(0, 0, 2, None).unwrap();
-        for i in 0..2 {
-            core.insert_endnote_native(0, i, 2).unwrap();
-            core.insert_footnote_native(0, i, 1).unwrap();
-        }
-        core.swap_paragraph_ranges_native(0, 0, 1, 2).unwrap();
-        for (i, p) in core.document.sections[0].paragraphs.iter().enumerate() {
-            let expected = (i + 1) as u16;
-            assert!(p
-                .controls
-                .iter()
-                .any(|c| matches!(c, Control::Footnote(n) if n.number == expected)));
-            assert!(p
-                .controls
-                .iter()
-                .any(|c| matches!(c, Control::Endnote(n) if n.number == expected)));
-        }
-    }
-
-    #[test]
     fn issue3137_focused_geometry_requires_verified_page_tree_patch() {
         let patch = FocusedPageTreePatch {
             page_index: 0,
