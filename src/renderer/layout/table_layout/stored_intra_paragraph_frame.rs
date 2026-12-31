@@ -217,10 +217,18 @@ impl LayoutEngine {
     pub(crate) fn record_superseded_opening_frame(&self, table: &Table, superseded: bool) {
         let key = table as *const Table as usize;
         let mut frames = self.superseded_opening_frames.borrow_mut();
-        if superseded {
-            frames.insert(key);
+        let changed = if superseded {
+            frames.insert(key)
         } else {
-            frames.remove(&key);
+            frames.remove(&key)
+        };
+        drop(frames);
+        // 빈 첫 조각을 나눈 칸 유닛은 이 판정에 따라 달라지므로 다시 만들게 한다.
+        if changed {
+            let mut units = self.cell_units_cache.borrow_mut();
+            for cell in &table.cells {
+                units.remove(&(cell as *const Cell as usize));
+            }
         }
     }
 

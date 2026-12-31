@@ -1788,9 +1788,14 @@ impl TypesetEngine {
                                 + crate::renderer::typeset::MIN_TOP_KEEP_PX
                                 <= source_first_fragment_flow_bottom
                         });
-                    prepared
-                        .layout_engine
-                        .record_superseded_opening_frame(table, frame_closed_unshifted_page);
+                    // 편집으로 내려간 표는 저장 첫 조각이 지금 놓인 자리에서 쪽 끝을 지날 수 있다. 그 상자는
+                    // 옛 쪽에 남아 있던 자리일 뿐이라, 지금 쪽에 담을 행을 정하는 근거가 되지 않는다.
+                    let frame_passes_shifted_page_end =
+                        para.stored_flow_shifted && !placed_frame_fits;
+                    prepared.layout_engine.record_superseded_opening_frame(
+                        table,
+                        frame_closed_unshifted_page || frame_passes_shifted_page_end,
+                    );
                     (((anchor_px - actual_anchor).abs() <= 0.5
                         || ((anchor_px - host_line_anchor).abs() <= 0.5
                             && (st.profile.hwp5_stored_pagination_layout()
