@@ -7505,7 +7505,9 @@ fn stored_textless_float_box_origin(
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
         // 쪽을 넘긴 양수 오프셋 표는 오프셋을 버린다(#4068) — 저장 등식이 이 쪽의 상자가 아니다.
-        || table.common.vertical_offset != 0
+        // 음수 오프셋은 단 위로 나갈 수 없어 상자가 원점에서 시작한다(농어민 공익수당 보고서 66쪽:
+        // 오프셋 -430, 다음 줄 20943 = 0 + 283 + 20377 + 283, 한/글 2020 도 표를 원점에 둔다).
+        || signed_hwpunit(table.common.vertical_offset) > 0
         || table.common.height >= 0x8000_0000
     {
         return None;
@@ -7517,8 +7519,7 @@ fn stored_textless_float_box_origin(
     if next.stored_text_partition_is_dirty() || next.cell_format_vpos_dirty {
         return None;
     }
-    let frame = i64::from(table.common.vertical_offset)
-        + i64::from(table.outer_margin_top)
+    let frame = i64::from(table.outer_margin_top)
         + i64::from(table.common.height)
         + stored_empty_host_frame::stored_bottom_caption_hu(table)?
         + i64::from(table.outer_margin_bottom);
