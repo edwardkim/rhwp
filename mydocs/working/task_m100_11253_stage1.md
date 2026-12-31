@@ -133,3 +133,22 @@ rhwp-shared 패키지(별도 소유 범위).
 정리 66건+오염 복원+프레임워크 이행(86파일)으로 리뷰 단위가 크고, 레이어는
 UI 컴포넌트·구독 API·자체 e2e가 붙는 독립 증분이다. 파라미터 이름
 `rhwp-dev`만 여기서 예약해 둔다.
+
+## 7. C5 운영 보정 (2026-12-31 작업지시 3건)
+
+실사용 피드백(기본 로딩 콘솔에 stopwatch·전량 출력)으로 확정한 변경:
+
+1. **레이어 레벨 버튼의 localStorage 고정 함정 제거** — 버튼은 세션 한정,
+   고정 감지 시 '고정 해제' 버튼 노출. 영구 고정은 `rhwpLog.setLevel(level, true)`
+   명시 호출로만. (원인 실측: 사용 탭의 `rhwp:log-level`='debug' 고정)
+2. **dev 서버 기본 레벨 info → warn** — 기본 로딩 콘솔은 조용하게.
+   §4·§5의 "Vite dev=info" 기록은 이 결정으로 대체된다. Vite 밖(node 테스트)은
+   debug 유지(이행 전과 같은 전량 출력, 캡처 테스트 호환).
+3. **`?rhwp-dev=0~5` 숫자 다이얼** — 0=silent 1=error 2=warn 3=info 4=debug
+   **5=debug+디버깅 레이어**. `rhwp_dev` 언더스코어 표기 허용, `mode=dev`는
+   5(레이어)의 별칭. 우선순위: rhwp-dev 다이얼 > rhwp-log 이름 > localStorage >
+   기본값. 기존 `rhwp-dev=1`의 "레이어 열기" 의미는 5로 이동(1은 error 레벨).
+
+검증: tsc 0 · npm test 3,150/3,150(다이얼 해석 유닛 추가) · CDP e2e —
+다이얼 5/4/2/0·언더스코어·mode=dev·무매개변수, dev 기본 warn, debug 전환 시
+stopwatch 출력, 콘솔 오류 0 전부 PASS.

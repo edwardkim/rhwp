@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  getLogLevel, log, onLogEntry, setLogLevel, stopwatch, type LogEntry,
+  getLogLevel, log, logLevelFromDial, onLogEntry, setLogLevel, stopwatch, type LogEntry,
 } from '../src/core/log.ts';
 
 function withLevel<T>(level: Parameters<typeof setLogLevel>[0], run: () => T): T {
@@ -112,4 +112,18 @@ test('debug 레벨 stopwatch는 콘솔에도 총계를 낸다', () => {
     console.table = previousTable;
   }
   assert.ok(consoleLines.some((line) => line.includes('[stopwatch] 콘솔-구간 총')));
+});
+
+test('?rhwp-dev 숫자 다이얼 0~5가 레벨로 해석된다', () => {
+  assert.equal(logLevelFromDial('0'), 'silent');
+  assert.equal(logLevelFromDial('1'), 'error');
+  assert.equal(logLevelFromDial('2'), 'warn');
+  assert.equal(logLevelFromDial('3'), 'info');
+  assert.equal(logLevelFromDial('4'), 'debug');
+  assert.equal(logLevelFromDial('5'), 'debug'); // 5 = debug + 디버깅 레이어(main.ts 판정)
+  assert.equal(logLevelFromDial('6'), null);
+  assert.equal(logLevelFromDial('-1'), null);
+  assert.equal(logLevelFromDial('debug'), null);
+  assert.equal(logLevelFromDial(''), null);
+  assert.equal(logLevelFromDial(null), null);
 });

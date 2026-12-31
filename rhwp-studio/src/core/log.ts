@@ -10,8 +10,9 @@
  *
  * ## 전역 레벨
  * silent < error < warn < info < debug. 결정 우선순위:
- * URL `?rhwp-log=<level>` → `localStorage['rhwp:log-level']` → 기본값
- * (Vite DEV=info, 프로덕션=warn, 그 외 환경(node 테스트 등)=debug).
+ * URL `?rhwp-dev=<0~5>`(숫자 다이얼, 5=debug+레이어) → URL `?rhwp-log=<level>`
+ * → `localStorage['rhwp:log-level']` → 기본값
+ * (Vite dev·프로덕션=warn, 그 외 환경(node 테스트 등)=debug).
  * 런타임 전환: `window.rhwpLog.setLevel('debug')` (현장 debug 수집용).
  *
  * ## stopwatch — 개발모드 구간 성능 측정 토대
@@ -30,16 +31,30 @@ const ORDER: Record<LogLevel, number> = { silent: 0, error: 1, warn: 2, info: 3,
 
 const LEVEL_STORAGE_KEY = 'rhwp:log-level';
 const LEVEL_URL_PARAM = 'rhwp-log';
+/** 숫자 다이얼 매개변수: `?rhwp-dev=0~5`. 0=silent 1=error 2=warn 3=info
+ *  4=debug 5=debug+디버깅 레이어(레이어 표시는 main.ts가 판정). */
+const DIAL_URL_PARAM = 'rhwp-dev';
+const DIAL_LEVELS: LogLevel[] = ['silent', 'error', 'warn', 'info', 'debug', 'debug'];
 
 function isLogLevel(value: unknown): value is LogLevel {
   return typeof value === 'string' && value in ORDER;
 }
 
+/** `?rhwp-dev=N`(또는 `rhwp_dev`) 숫자 값 → 레벨. 범위 밖·비숫자는 null. */
+export function logLevelFromDial(value: string | null | undefined): LogLevel | null {
+  if (value == null || !/^[0-5]$/.test(value)) return null;
+  return DIAL_LEVELS[Number(value)];
+}
+
 function resolveInitialLevel(): LogLevel {
-  // 1) URL 쿼리 — 새로고침 한 번으로 바꾸는 임시 전환
+  // 1) URL 쿼리 — 새로고침 한 번으로 바꾸는 임시 전환.
+  //    숫자 다이얼(rhwp-dev)이 이름 지정(rhwp-log)보다 우선한다.
   try {
     if (typeof location !== 'undefined' && location.search) {
-      const fromUrl = new URLSearchParams(location.search).get(LEVEL_URL_PARAM);
+      const params = new URLSearchParams(location.search);
+      const fromDial = logLevelFromDial(params.get(DIAL_URL_PARAM) ?? params.get('rhwp_dev'));
+      if (fromDial) return fromDial;
+      const fromUrl = params.get(LEVEL_URL_PARAM);
       if (isLogLevel(fromUrl)) return fromUrl;
     }
   } catch { /* URL 접근 불가 환경(worker 일부) — 무시 */ }
@@ -56,8 +71,9 @@ function resolveInitialLevel(): LogLevel {
   //    구문 오류가 되기 때문이다.
   let mode: string | undefined;
   try { mode = process!.env!.NODE_ENV; } catch { mode = undefined; }
-  if (mode === 'production') return 'warn';
-  if (mode === 'development') return 'info';
+  // dev 서버도 warn — 기본 로딩 콘솔은 조용하게, 진단은 ?rhwp-dev=0~5·
+  // ?rhwp-log=이름·rhwpLog.setLevel()로 올린다(2026-12-31 작업지시).
+  if (mode === 'production' || mode === 'development') return 'warn';
   return 'debug'; // Vite 밖(node 테스트 등)은 이행 전과 같은 전량 출력
 }
 
