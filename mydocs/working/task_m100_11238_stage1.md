@@ -80,3 +80,24 @@
   캐시에 넣는 설계. canvas 소유권이 pool로 반환된 뒤라 수명 설계가 필요하다.
 
 증적: e2e 스크립트 4종(z1·z2·z2c·z2e)과 보고서를 `output/pr-review/11238/`에 보존.
+
+## 6. 후속 ⓐ 구현계획 — 초기 글꼴 리소스 전진의 쪽 단위화 (2026-12-31 승인 선택)
+
+정찰 보완: 그림은 이미 쪽 단위 이벤트(`document-page-invalidated` →
+`refreshInvalidatedPageForMutation`)가 있고, 전역 무효화의 진원은 **지연 글꼴 도착의
+`refreshFontResources()`**(canvas-view.ts:474) → `selectNextDocumentRevision(true)` →
+`invalidateDocument`(revision·resources 동시 전진) → decisionKey 교체다. 한편 WASM
+`screen_page_changes`(document_core/mod.rs:566)는 쪽별 세대 원장이라, 글꼴 재조판이
+쪽 세대를 **쪽 단위로** 올린다면 기존 `consumeScreenPageChanges` 장치에 접목할 수 있다
+(현재는 `previous.fonts !== canvasMetricFontGeneration` 가드가 글꼴 경로를 전역으로
+밀어낸다).
+
+| 단계 | 내용 | 산출 |
+| --- | --- | --- |
+| V1 | **분기 실측**: e2e로 열기 revision 토큰을 저장하고, 지연 글꼴 공급 완료 후 `getScreenPageChanges(token)` delta가 full인지 쪽 목록인지 확인. 두 차례 세대 전진 각각의 발화 이벤트(eventBus 구독 로깅)와 documentGeneration·canvasMetricFontGeneration 변화를 기록 | 판정 기록 |
+| V2 | **조건부 구현**: delta가 쪽 단위면 — 글꼴 refresh 경로에서 전역 invalidate 대신 ① rendererSession에 키 보존형 리소스 전진(identity에서 resources 성분을 쪽 무효화와 분리) ② fonts 가드를 "delta 소비 + 변경 쪽 pageKeys 갱신·deletePage·재그리기"로 완화. **delta가 full이면 중단·재승인**(WASM 글꼴 재조판의 쪽 세대 정밀화가 선행 과제로, 범위가 Rust로 확대) | 커밋 |
+| V3 | **반례**: 글꼴로 실제 변한 쪽은 반드시 재그리기(픽셀 변화 검증), 미변경 쪽은 재사용 시 픽셀 동일 | 테스트 |
+| V4 | **효과 재실측**: Z1 시나리오를 워밍업 없이 재실행 — 초기 재방문 miss 소멸(적중 2→6 수준) 기대. tsc·npm test·e2e 게이트 | 전후 비교표 |
+
+중단 조건: V1에서 delta full(쪽 단위 불성립), V3 반례 실패(변한 쪽 재사용), 기존
+테스트 회귀. 비범위: 그림 경로(이미 쪽 단위), 후속 ⓑ(지연 put), WASM 쪽 세대 변경.
