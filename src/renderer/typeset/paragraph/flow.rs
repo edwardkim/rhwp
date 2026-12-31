@@ -125,20 +125,24 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
         storage,
     )?;
 
-    if paragraph::try_absorb_rowbreak_guide_with_storage(
-        st,
-        prev_is_partial_table,
-        para,
-        paragraphs,
-        para_idx,
-        fmt.spacing_before,
-        dpi,
-        storage,
-    )? {
+    // 계산한 표 조각 뒤에서 이미 앞 간격을 확정한 줄은 이 단의 흐름을 차지한다.
+    // 다음 문단의 옛 저장 좌표가 되감겨도 그 줄을 안내 문단으로 숨기지 않는다.
+    let early_format = paragraph::spacing::confirmed_format(st, para_idx, fmt, paragraphs);
+    if early_format.is_none()
+        && paragraph::try_absorb_rowbreak_guide_with_storage(
+            st,
+            prev_is_partial_table,
+            para,
+            paragraphs,
+            para_idx,
+            fmt.spacing_before,
+            dpi,
+            storage,
+        )?
+    {
         return Ok(());
     }
 
-    let early_format = paragraph::spacing::confirmed_format(st, para_idx, fmt, paragraphs);
     let early_format = early_format.as_ref().unwrap_or(fmt);
     if paragraph::try_place_multicolumn_paragraph_with_storage(
         st, para_idx, para, fmt, dpi, storage,

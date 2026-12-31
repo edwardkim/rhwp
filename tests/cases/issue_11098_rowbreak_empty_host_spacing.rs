@@ -1,7 +1,9 @@
-//! 문단 위 간격이 큰 빈 문단의 표가, 첫 행이 들어갈 자리가 있는데도 통째로 다음 쪽으로 넘어갔다.
-//!
-//! 한글 2024는 표를 앞 줄 바로 아래에 놓고 행 사이에서 나눈다. 쪽수는 저장한 파일을 한글 2024로
-//! 인쇄한 값이다.
+//! 고정형·관계형 — 빈 문단에 놓인 표의 행 소속과 뒤 그림의 쪽, 저장 후 쪽수.
+//! 주석 갱신 2027-01-01T02:07:50+09:00. 직전 변경 179541a67c 2027-01-01T01:15:35+09:00.
+//! 2027-01-01 공개 비교 문서 rowbreak-empty-host.hwp, 한글 2024 인쇄본, 96 DPI, 2px raw.
+//! 총 2쪽 중 1·2쪽 모두 Native와 fresh WASM 100.00%로 두 경로의 최저값도 100.00%다.
+//! 근거는 mydocs/pr/assets/rowbreak-empty-host/rowbreak-empty-host-{native,wasm}-silhouette.tsv.
+//! 아래 편집 문서의 기대 쪽수는 별도로 한글 2024에서 인쇄한 결과다(#11114).
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -44,6 +46,19 @@ fn table_in_a_spaced_empty_paragraph_splits_between_rows() {
                 (Some("0..1".to_owned()), Some(format!("1..{row_count}"))),
                 "{row_count}행 {state}"
             );
+            // 2행이면 표 다음의 그림이 이어받기 쪽에 들어간다. 3·4행이면
+            // 그림 문단의 위 간격까지 들어가지 않아 다음 쪽을 연다.
+            let mut picture_pages = Vec::new();
+            for page in 0..3 {
+                let items = doc.dump_page_items(Some(page));
+                for line in items.lines() {
+                    if line.trim_start().starts_with("Shape ") && line.contains("pi=5 ") {
+                        picture_pages.push(page + 1);
+                    }
+                }
+            }
+            let picture_page = if row_count == 2 { 2 } else { 3 };
+            assert_eq!(picture_pages, [picture_page], "{row_count}행 {state}");
             assert_eq!(doc.page_count(), hangul_pages, "{row_count}행 {state}");
         }
     }
