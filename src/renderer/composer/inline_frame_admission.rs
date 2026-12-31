@@ -183,6 +183,7 @@ pub(crate) fn refresh_inline_table_row_boundaries(
         paragraph_box,
         styles,
         dpi,
+        false,
         &crate::storage::Unbounded,
     ) {
         Ok(changed) => changed,
@@ -195,6 +196,7 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     paragraph_box: &ParagraphBox,
     styles: &ResolvedStyleSet,
     dpi: f64,
+    only_narrowed: bool,
     storage: &S,
 ) -> Result<bool, S::Error> {
     use crate::model::style::Alignment;
@@ -259,14 +261,16 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     {
         return Ok(false);
     }
-    // 이 경로는 굵은 휴먼명조의 전진이 저장 때보다 좁아져 다음 글자가 앞 줄에 더 드는 문단을 맡는다.
+    // `only_narrowed` 는 굵은 휴먼명조의 전진이 저장 때보다 좁아져 다음 글자가 앞 줄에 더 드는 문단이다.
     // 처음 달라지는 경계가 저장보다 앞이면 저장한 줄이 넘친다는 뜻이므로 전진이 좁아진 결과가 아니다.
     // 한컴 2020 Print도 그런 문단은 저장한 줄을 그대로 쓴다(문서 #268 19·20쪽 `35.8%(1,171건)로`).
-    if rows
-        .iter()
-        .zip(&para.line_segs)
-        .find(|(new, old)| new.text_start != old.text_start)
-        .is_some_and(|(new, old)| new.text_start < old.text_start)
+    // 호환 세대를 되돌릴 때는 현재 줄이 저장한 줄이 아니므로 이 비교를 하지 않는다.
+    if only_narrowed
+        && rows
+            .iter()
+            .zip(&para.line_segs)
+            .find(|(new, old)| new.text_start != old.text_start)
+            .is_some_and(|(new, old)| new.text_start < old.text_start)
     {
         return Ok(false);
     }

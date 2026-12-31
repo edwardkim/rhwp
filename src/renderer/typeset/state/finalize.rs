@@ -29,6 +29,9 @@ fn stored_page_top_restart(prev: &Paragraph, curr: &Paragraph) -> bool {
 /// 두고 그 쪽을 인쇄한다. 줄 상자만 견주고 줄간격은 넣지 않으며, 표를 담은 빈 문단의 줄은 표
 /// 아래에 자리를 차지하지 않는다(한/글 2020 합성 표 인쇄: 줄 상자 1000HU 는 남은 자리 1010HU 에는
 /// 들고 990HU 에는 들지 않아 빈 쪽이 는다. 한 쪽 표와 쪽을 나눈 표가 같다).
+///
+/// 저장 줄이 쪽 첫 줄로 되감기지 않고 본문 안에서 끝나면 한/글이 그 줄을 표와 같은 쪽에 둔
+/// 기록이므로 빈 쪽을 남기지 않는다(한/글 2020: 문서 #576 319쪽 — 줄 69379+1100HU, 본문 71717HU).
 fn line_misses_room_below_table(para: &Paragraph, table_page: &PageContent) -> bool {
     let layout = &table_page.layout;
     let Some(column) = table_page.column_contents.last() else {
@@ -39,6 +42,10 @@ fn line_misses_room_below_table(para: &Paragraph, table_page: &PageContent) -> b
         .find(|line| !is_synthetic_line_seg(line) && line.line_height > 0)
         .is_some_and(|line| {
             let line_height = crate::renderer::hwpunit_to_px(line.line_height, layout.dpi);
+            let stored_top = crate::renderer::hwpunit_to_px(line.vertical_pos, layout.dpi);
+            if line.vertical_pos > 0 && stored_top + line_height <= layout.body_area.height {
+                return false;
+            }
             column.zone_y_offset + column.used_height + line_height > layout.body_area.height
         })
 }
