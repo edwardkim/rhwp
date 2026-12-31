@@ -770,7 +770,7 @@ export class InputHandler {
       const { address, page } = payload as { address: FormAddress; page: number };
       const entry = this.wasm.getFormControls().find(control => sameFormAddress(control.address, address));
       if (entry && !this.focusFormControl(entry, page, true)) {
-        console.warn(`[InputHandler] ${page + 1}쪽 양식 개체를 찾지 못함`);
+        log.warn(`[InputHandler] ${page + 1}쪽 양식 개체를 찾지 못함`);
       }
     });
     for (const name of ['zoom-level-display', 'document-changed', 'viewport-resize'] as const) {
@@ -7024,7 +7024,7 @@ export class InputHandler {
       press: ({ address, page, bounds, label }) => {
         const hit = this.wasm.getFormObjectAt(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
         if (hit.found) this.pressFormButton(hit, page, address);
-        else console.warn('[InputHandler] 단추를 찾지 못함:', label);
+        else log.warn('[InputHandler] 단추를 찾지 못함:', label);
       },
       reread: target => this.findFormControl(target.address, target.page),
       place: ({ page, bounds }) => {

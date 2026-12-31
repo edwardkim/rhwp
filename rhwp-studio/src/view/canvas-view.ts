@@ -259,7 +259,7 @@ export class CanvasView {
           },
         });
       },
-      onError: (error, page) => console.warn(`[CanvasView] ${page + 1}쪽 접근성 글 조회 실패:`, error),
+      onError: (error, page) => log.warn(`[CanvasView] ${page + 1}쪽 접근성 글 조회 실패:`, error),
     });
 
     this.unsubscribers.push(

@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import {
   ViewportDocumentClient,
   type ViewportPosition, type ViewportCursor, type ViewportEdit, type ViewportFrame, type ViewportPaintAck, type ViewportProgress,
@@ -89,7 +90,7 @@ export class ViewportDocumentView {
       limitationNote: limitations => limitations.some(value => !value.startsWith('geometry'))
         ? t('pageText.incomplete') : '',
       onError: (error, page) => {
-        if (!this.closed) console.warn(`[ViewportDocumentView] ${page + 1}쪽 접근성 글 조회 실패:`, error);
+        if (!this.closed) log.warn(`[ViewportDocumentView] ${page + 1}쪽 접근성 글 조회 실패:`, error);
       },
     });
     this.element.append(this.pageText.element, this.input, this.sentinel);
