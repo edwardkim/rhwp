@@ -1,5 +1,5 @@
 //! 관계형(글의 쪽 소속, 본문 상자 안 포함) — 이어받은 표 조각의 저장 되감김(#11203).
-//! 주석 갱신: 2026-12-31 09:12 KST
+//! 주석 갱신: 2026-12-31 14:41 KST. 105HU 변형의 문단과 표 경계 검사 추가.
 //!
 //! 측정일 2026-12-31, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
 //! 판정값 `silhouette_raw_match_percent`. 기준은 한컴 2020 11.0.0.9172 Print 다.
@@ -19,7 +19,8 @@
 //!
 //! `-rest-95`·`-rest-105` 는 14쪽에서 시작하는 24×2 표의 세로 오프셋만 줄여, 첫 조각의 넷째
 //! 행 아래에 남는 높이를 95HU·105HU 로 바꾼 합성 변형이다(원본 85HU). 각각 한컴 2020 으로
-//! 인쇄해 행이 나뉘는 쪽을 확인했다. 시각 일치율은 재지 않았다.
+//! 인쇄해 행이 나뉘는 쪽을 확인했다. 원 PR은 변형의 전쪽 점수를 재지 않았다.
+//! 105HU 전쪽 추가 대조는 mydocs/tech/investigations/integration_11194_11220_20261231/README.md 참조.
 //!
 //! 증거: `mydocs/pr/assets/issue_11203/{devel,native,wasm}/joint_research_guideline_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
@@ -107,6 +108,21 @@ fn the_opening_fragment_reserves_its_closing_line() {
             [tail_page],
             "{name}: 행의 끝 줄"
         );
+    }
+}
+
+/// 한컴 2020 Print에서 표 뒤에 두 줄을 더 담고 다음 쪽의 표가 한 행을 온전히 담는다.
+#[test]
+fn shifted_table_keeps_the_last_fitting_line_and_releases_the_next_stored_cut() {
+    let texts = page_texts(&load("joint_research_guideline-rest-105.hwp"));
+    assert_eq!(texts.len(), 27);
+    for (page, needle) in [
+        (18, "체결한전리실시허가계약임을이유로"),
+        (19, "해설제29조)."),
+        (19, "서연구개발업무를담당할경우,위탁개발계약에속한다."),
+        (20, "당사자한쪽은기술비밀성과의양도"),
+    ] {
+        assert_eq!(pages_with(&texts, needle), [page], "{needle}");
     }
 }
 

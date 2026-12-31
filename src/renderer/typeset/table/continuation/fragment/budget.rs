@@ -1759,9 +1759,18 @@ impl TypesetEngine {
                     // 앞 표가 저장된 조각 경계를 지나쳐 흐름이 실제로 달라진 때만 본다. 쪽 첫머리의
                     // 저장 좌표가 0 이 아닌 것만으로는 옛 기록이라 할 수 없다(대외원조 여론조사
                     // 14쪽 — 앞 쪽에 제목 한 줄이 더 담겼을 뿐 표는 저장 상자에서 나뉜다).
+                    // 이어진 문단으로 열린 쪽에는 독립된 원점이 없을 수 있다.
+                    // 저장 상자가 지난 쪽의 끝인지 판정할 때만 첫 줄의 원점을 보충한다.
                     let frame_closed_unshifted_page = st.flow_shifted_from_stored_pages.get()
                         && crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
-                            base,
+                            if base == 0 {
+                                crate::renderer::pagination::continued_opening_line_origin_hu(
+                                    &st.current_items,
+                                    input.source.paragraphs_all,
+                                )
+                            } else {
+                                base
+                            },
                             seg.vertical_pos
                                 .saturating_add(
                                     crate::renderer::float_placement::signed_hwpunit(

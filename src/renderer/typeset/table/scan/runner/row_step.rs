@@ -842,8 +842,10 @@ impl TypesetEngine {
                     <= avail_for_rows - consumed - cs_before + 0.5
             })
             .filter(|_| {
-                let follows_record =
-                    !is_continuation || consumed + cs_before + row_total > fragment_closing_avail;
+                // 예산 계산이 이미 폐기한 첫 조각의 저장 경계를 여기서 되살리지 않는다.
+                let follows_record = (!is_continuation
+                    && !layout_engine.opening_frame_is_superseded(table))
+                    || consumed + cs_before + row_total > fragment_closing_avail;
                 if !follows_record {
                     // 기록된 쪽 끝을 지나 행을 온전히 두므로 뒤 흐름이 저장 쪽 배치에서 밀린다.
                     st.set_flow_shifted_from_stored_pages(true);

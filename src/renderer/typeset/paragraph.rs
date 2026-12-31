@@ -443,6 +443,12 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 &line_scan_page,
                 dpi,
             );
+            // 앞 표가 저장 쪽 경계를 지나갔고 현재 문단의 좌표가 조각 원점보다
+            // 앞서면, 다음 표도 이미 지난 쪽 배치에 고정하지 않는다.
+            let shifted_past_anchor = st.flow_shifted_from_stored_pages.get()
+                && fragment_page_vpos_base
+                    .zip(para.line_segs.first())
+                    .is_some_and(|(base, first)| first.vertical_pos < base);
             let mut boundary = split::refine_split_boundary(
                 para,
                 fmt,
@@ -454,6 +460,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 hwp5_stored_pagination,
                 dpi,
                 vanished_reset_line,
+                shifted_past_anchor,
                 split::SplitBoundary {
                     end_line,
                     cumulative,
