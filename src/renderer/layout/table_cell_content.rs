@@ -1442,6 +1442,16 @@ impl LayoutEngine {
                             } else {
                                 pic_h
                             };
+                            // 그림자가 있는 그림은 번짐 범위까지가 줄 안의 상자다.
+                            let effect_frame = (pic.caption.is_none()
+                                && !self.profile.get().session_edited())
+                            .then(|| {
+                                crate::renderer::float_placement::stored_picture_effect_frame(
+                                    para, ctrl_idx, pic,
+                                )
+                            })
+                            .flatten()
+                            .map(|frame| frame.to_px(self.dpi));
                             // 글자처럼 취급한 그림은 자기 줄 안에서 문단 정렬을 따른다.
                             let pic_x = if pic.common.treat_as_char {
                                 let alignment = styles
@@ -1494,6 +1504,23 @@ impl LayoutEngine {
                                 content_top + hwpunit_to_px(line.vertical_pos, self.dpi)
                             } else {
                                 para_y - fit_h
+                            };
+
+                            let (pic_x, pic_y) = match effect_frame {
+                                Some(frame) => {
+                                    let spare =
+                                        (inner_area.x + inner_area.width - pic_x - pic_w).max(0.0);
+                                    let lead = (pic_x - inner_area.x).max(0.0);
+                                    let growth = frame.left + frame.right;
+                                    // 정렬이 남긴 좌우 여유에서 상자가 자란 폭만큼 덜어 낸다.
+                                    let lead = if lead + spare > 0.0 {
+                                        lead * ((lead + spare - growth).max(0.0) / (lead + spare))
+                                    } else {
+                                        0.0
+                                    };
+                                    (inner_area.x + lead + frame.left, pic_y + frame.top)
+                                }
+                                None => (pic_x, pic_y),
                             };
 
                             let bin_id = pic.image_attr.bin_data_id;

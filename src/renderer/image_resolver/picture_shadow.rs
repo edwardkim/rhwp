@@ -61,7 +61,9 @@ pub(crate) fn prepare_picture_shadow(
     let sample_scale = (255.0 / base_radius).min(1.0);
     let work_dpi = 96.0 * sample_scale;
     let radius = base_radius * sample_scale;
-    let pad = radius.ceil() as u32;
+    let ring = (shadow.border_outset_hu / 75.0 * sample_scale).round() as u32;
+    let blur_pad = radius.ceil() as u32;
+    let pad = blur_pad.checked_add(ring)?;
     let width = (frame.width * work_dpi / dpi).round().max(1.0) as u32;
     let height = (frame.height * work_dpi / dpi).round().max(1.0) as u32;
     let padded = [width.checked_add(2 * pad)?, height.checked_add(2 * pad)?];
@@ -78,7 +80,7 @@ pub(crate) fn prepare_picture_shadow(
     }
     let key = Conversion::PictureShadow {
         radius: radius.to_bits(),
-        dimensions: [width, height, pad],
+        dimensions: [width, height, pad, ring],
         crop: [crop.0, crop.1, crop.2, crop.3].map(f64::to_bits),
         rgb: shadow.rgb,
         opacity: opacity.to_bits(),
@@ -89,6 +91,17 @@ pub(crate) fn prepare_picture_shadow(
         let mut coverage = image::GrayImage::new(padded[0], padded[1]);
         for (x, y, rgba) in window.enumerate_pixels() {
             coverage.put_pixel(x + pad, y + pad, image::Luma([rgba[3]]));
+        }
+        // 틀 밖으로 자란 외곽선도 그림과 한 덩어리로 그림자를 드리운다.
+        if ring > 0 {
+            let inside = |v: u32, size: u32| (pad..pad + size).contains(&v);
+            for y in blur_pad..padded[1] - blur_pad {
+                for x in blur_pad..padded[0] - blur_pad {
+                    if !inside(x, width) || !inside(y, height) {
+                        coverage.put_pixel(x, y, image::Luma([255]));
+                    }
+                }
+            }
         }
         let alpha = if radius > 0.0 {
             image::imageops::blur(&coverage, (radius / 2.0) as f32)

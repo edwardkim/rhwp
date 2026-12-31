@@ -1,6 +1,7 @@
 //! 독립 한컴 Print 표본의 불투명 raster 압축 전달.
 //!
-//! 17/18/24/31색은 무손실, 32/256색은 JPEG 4:2:0으로 전달됐다.
+//! 32색부터 JPEG 4:2:0으로 전달됐다. 32색 미만은 모서리를 완화한 결과가 32색에
+//! 이르면 그 결과를 JPEG로, 아니면 무손실로 전달한다.
 //! 품질은 원본 폭에 대한 96dpi 인쇄 폭의 비율로 정해지며 Y 배율과 무관하다.
 //! 편집 원본을 바꾸지 않고 배치별 출력 payload만 만든다.
 
@@ -14,6 +15,9 @@ use crate::model::{image::ImageEffect, style::ImageFillMode};
 use crate::paint::{ResolvedImageKind, ResolvedImagePayload};
 use crate::renderer::print_raster::PrintRasterFrame;
 use crate::renderer::render_tree::{BoundingBox, ImageNode};
+
+/// 작은 아이콘은 완화한 색 수가 32를 넘어도 무손실이다(35×35는 무손실, 75×21은 JPEG).
+const LOSSLESS_ICON_PIXELS: u32 = 35 * 35;
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub(crate) enum PrintJpegTransfer {
@@ -597,7 +601,16 @@ fn encode_print_jpeg_window(
             // 변환 전 원본에서 큰 경계까지 세고 알파 검사는 모든 픽셀에서 유지한다.
             let mut colors = opaque_palette(&decoded)?;
             if colors.len() < 32 {
-                return None;
+                // 적은 색의 그림은 모서리를 완화한 결과의 색 수로 압축 방식을 정한다.
+                // 28색 742×583과 31색 557×48은 완화 뒤 32색을 넘어 JPEG로 전달됐다.
+                if width * height <= LOSSLESS_ICON_PIXELS {
+                    return None;
+                }
+                decoded = super::print_corner_smooth::smooth_corners(&decoded);
+                colors = opaque_palette(&decoded)?;
+                if colors.len() < 32 {
+                    return None;
+                }
             }
             let quality = if transfer != PrintJpegTransfer::Direct {
                 super::print_codec::quality_for_palette(quality, colors.len())
