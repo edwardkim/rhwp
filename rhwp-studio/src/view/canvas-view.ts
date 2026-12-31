@@ -864,9 +864,10 @@ export class CanvasView {
         continue;
       }
       // 그림 decode 재렌더만 남은 완성 직전 쪽은 분리를 한 fallback 창만큼 유예해,
-      // 완성되면 다음 패스에서 정상 put되게 한다(#11238 2라운드). 연속 스크롤
-      // 패스는 유예를 만들지 않아 스쳐 가는 쪽은 종전대로 즉시 취소·폐기된다.
-      if (!isScroll && this.canGraceDetach(pageIdx)) continue;
+      // 완성되면 다음 패스에서 정상 put되게 한다(#11238 2라운드). 쪽 이동도 scroll
+      // 이벤트로 전달되므로 패스 종류로는 점프와 스침을 구분할 수 없다 — 스쳐 가는
+      // 쪽의 범람은 동시 상한(2쪽)과 마감(1.6s)이 유계로 막는다.
+      if (this.canGraceDetach(pageIdx)) continue;
       this.graceDetaches?.delete(pageIdx);
       this.discardActivePageSurface(pageIdx);
     }
