@@ -1238,7 +1238,16 @@ impl DocumentCore {
                     }
                     changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
-                } else if source_table_frames && current_single_column && cell_grid.is_none() {
+                } else if source_table_frames
+                    && current_single_column
+                    && cell_grid.is_none()
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Table(_)))
+                {
+                    // 글머리 도형 문단은 굵은 휴먼명조가 좁아진 경우에만 조판 투영에서 다시 구한다.
+                    // 그 밖의 도형 문단은 저장한 줄 경계가 정본이다(문서 #268 20쪽).
                     // 가로 경계만 바뀌면 같은 쪽의 저장 세로 원점을 다시 계산하지 않는다.
                     crate::renderer::composer::refresh_inline_table_row_boundaries(
                         para,
