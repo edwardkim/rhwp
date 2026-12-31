@@ -10681,7 +10681,16 @@ impl LayoutEngine {
                 && !has_ole_shape_square_wrap
                 && runs_all_whitespace
                 && !completes_visible_stored_row
-                && !line_has_tac_control(composed, line_idx);
+                && !line_has_tac_control(composed, line_idx)
+                && !para.is_some_and(|p| {
+                    composed.lines.len() == p.line_segs.len()
+                        && crate::renderer::height_measurer::stored_empty_line_occupies_full_row(
+                            p,
+                            line_idx,
+                            col_area.width,
+                            self.dpi,
+                        )
+                });
             // 촘촘한 미주 수식 문단에는 다음 줄과 char_start가 같은 선행
             // 퇴화 LINE_SEG가 들어오는 경우가 있다. 해당 줄 자체에는 TAC가
             // 없으며, 한컴은 첫 수식 앞에 이 안내 줄 높이를 예약하지 않는다.

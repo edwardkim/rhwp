@@ -3705,15 +3705,21 @@ impl LayoutEngine {
         // entry-only owner 규칙을 Shape에 적용하면 뒤 fragment의
         // 잔여 TextBox가 통째로 사라진다(rowbreak p17).
         // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
+        // 저장 줄이 그대로 지나간 어울림 개체도 같다.
+        let passed_by_lines = self
+            .cell_passed_float_overhang(&cell.paragraphs, cp_idx, pctx.inner_area.width)
+            .is_some();
         let owns_overlay_anchor = pctx.start_line == 0
             && pctx.end_line > pctx.start_line
-            && (matches!(
-                shape.common().text_wrap,
-                crate::model::shape::TextWrap::InFrontOfText
-                    | crate::model::shape::TextWrap::BehindText
-            ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                shape.common(),
-            ));
+            && (passed_by_lines
+                || matches!(
+                    shape.common().text_wrap,
+                    crate::model::shape::TextWrap::InFrontOfText
+                        | crate::model::shape::TextWrap::BehindText
+                )
+                || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                    shape.common(),
+                ));
         // 흐름을 전진시키지 않는 겹침 개체는 첫 원본 줄에 속한다.
         // 존재하지 않는 높이 예약에 속한 것으로 처리하지 않는다.
         if !shape.common().treat_as_char
@@ -3896,7 +3902,11 @@ impl LayoutEngine {
                 shape.common().text_wrap,
                 crate::model::shape::TextWrap::TopAndBottom
             );
-            let mut shape_flow_h = self.cell_non_inline_control_flow_height(shape.common());
+            let mut shape_flow_h = if passed_by_lines {
+                0.0
+            } else {
+                self.cell_non_inline_control_flow_height(shape.common())
+            };
             if is_top_and_bottom_shape {
                 (*cursors.rendered_top_and_bottom_non_inline) = true;
                 shape_flow_h = 0.0;
@@ -4643,8 +4653,23 @@ impl LayoutEngine {
                     total += spacing_after;
                 }
                 if start < end {
-                    total += self.paragraph_cell_non_inline_controls_flow_height(&para.controls);
+                    total += if self
+                        .cell_passed_float_overhang(&cell.paragraphs, pi, inner_width)
+                        .is_some()
+                    {
+                        self.paragraph_top_and_bottom_non_inline_flow_height(&para.controls)
+                    } else {
+                        self.paragraph_cell_non_inline_controls_flow_height(&para.controls)
+                    };
                 }
+            }
+            // 줄을 밀지 않은 어울림 개체가 마지막 줄 아래로 내려간 몫은 칸의 끝을 가진 조각의 내용이다.
+            if last_visible_line.is_some_and(|(last_pi, _)| last_pi + 1 == cell.paragraphs.len()) {
+                total += (0..cell.paragraphs.len())
+                    .filter_map(|pi| {
+                        self.cell_passed_float_overhang(&cell.paragraphs, pi, inner_width)
+                    })
+                    .fold(0.0, f64::max);
             }
             // 문단 줄 범위는 mixed 자식 표의 유닛을 표현하지 않는다.
             // 예약한 같은 컷의 내용 높이를 세로 정렬에서도 소비해야 온전한

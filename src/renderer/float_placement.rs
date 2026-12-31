@@ -38,6 +38,8 @@ pub(crate) use stored_column_spacing::{
     edited_column_top_spacing_before, stored_column_top_spacing_before,
 };
 
+mod stored_passed_cell_float;
+pub(crate) use stored_passed_cell_float::stored_cell_passed_float_overhang_hu;
 mod stored_picture_stack;
 pub(crate) use stored_picture_stack::{
     picture_after_opening_stack, stored_picture_stack_before_host,

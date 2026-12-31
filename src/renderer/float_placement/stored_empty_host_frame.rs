@@ -887,7 +887,10 @@ pub(crate) fn stored_relocated_table_stack(
     }
     let successor = paragraphs.get(end)?;
     let restart = i64::from(stored_line(successor)?);
-    let tables: usize = paragraphs[start..end].iter().map(|p| p.controls.len()).sum();
+    let tables: usize = paragraphs[start..end]
+        .iter()
+        .map(|p| p.controls.len())
+        .sum();
     (tables > 1
         && successor.controls.is_empty()
         && successor.column_type == ColumnBreakType::None
