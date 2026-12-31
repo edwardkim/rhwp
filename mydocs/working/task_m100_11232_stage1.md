@@ -4,7 +4,7 @@
 
 ## 1. 배경과 정찰 결과
 
-[연구 제2장 §5B](../feedback/win31_write_file_cache_rhwp.md) 실측: `frame(1,2,1)` 호출 시
+연구 제2장 §5B(`mydocs/feedback/win31_write_file_cache_rhwp.md`, 2026-12-31 현재 로컬 미커밋 연구 문서) 실측: `frame(1,2,1)` 호출 시
 SVG 콜백 `[1,2]→[2,3]→[1,2]` 6회 — 이미 그린 쪽도 다시 그린다. 코드 정찰로 원인 두 겹을 확정했다.
 
 - **전부-아니면-전무 판정**: `ViewportDocumentOwner.canReuse`(owner.ts:105)는 retained의
