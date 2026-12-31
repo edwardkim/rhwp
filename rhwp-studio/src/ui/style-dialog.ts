@@ -43,10 +43,6 @@ const ALIGN_LABELS: Record<string, string> = {
   get center() { return t('dialog.style.label.x55b22e'); }, get distribute() { return t('dialog.style.label.x88b36c'); }, get split() { return t('dialog.style.label.xb68e8e'); },
 };
 
-const LS_TYPE_LABELS: Record<string, string> = {
-  Percent: '%', Fixed: 'pt', SpaceOnly: 'pt', Minimum: 'pt',
-};
-
 export class StyleDialog extends ModalDialog {
   private styleList!: HTMLDivElement;
   private infoPanel!: HTMLDivElement;

@@ -1430,7 +1430,7 @@ export class FragmentDeleteCommand implements EditCommand {
 
   constructor(
     private cursorBefore: DocumentPosition,
-    private cursorAfter: DocumentPosition,
+    _cursorAfter: DocumentPosition,
     private selection: { start: DocumentPosition; end: DocumentPosition; blockPhase: number | null },
     private sectionIdx: number,
     private startPara: number,

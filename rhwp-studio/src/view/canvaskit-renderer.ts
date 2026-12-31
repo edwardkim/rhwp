@@ -151,7 +151,7 @@ import {
   type StaticSvgPathLayer,
   type StaticSvgTextLayer,
 } from './static-svg-path-layers';
-import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveLocalFont, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
+import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
   hasHostFontProvider, loadRendererLocalFont, getHostFontState, type LocalFontRecord } from '@/core/local-fonts';
 import { hostFontStyle, positionedEquationFamilies } from '@/core/host-font-requests';
 import { canvasKitFontFaceData } from './canvaskit/sfnt-face';
@@ -1713,10 +1713,6 @@ export class CanvasKitLayerRenderer {
     return hasPageBackground;
   }
 
-  private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
-    return canvasKitCanvasSupportsGlyphRunReplay(canvas)
-      && this.glyphRunFonts.replayStatus(op, this.currentFontResources).replayable;
-  }
 
   private glyphRunReplayStatus(op: LayerGlyphRunOp, canvas: SkCanvas): LayerTextVariantReplayStatus {
     const status = this.glyphRunFonts.replayStatus(op, this.currentFontResources);
@@ -3187,7 +3183,7 @@ export class CanvasKitLayerRenderer {
   }
 
   private drawTiledImage(
-    canvas: SkCanvas,
+    _canvas: SkCanvas,
     bbox: LayerBounds,
     fillMode: string,
     tileWidth: number,

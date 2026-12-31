@@ -1502,7 +1502,6 @@ function setupEventListeners(): void {
   const noteGroup = document.querySelector('.tb-note-group') as HTMLElement | null;
   const defaultTbGroups = document.querySelectorAll('#icon-toolbar .tb-scroll-track > .tb-group:not(.tb-headerfooter-group):not(.tb-note-group):not(.tb-rotate-group), #icon-toolbar .tb-scroll-track > .tb-sep');
   const scrollContainer = document.getElementById('scroll-container');
-  const styleBar = document.getElementById('style-bar');
 
   const hfLiveStatus = document.getElementById('hf-edit-status-live');
   eventBus.on('headerFooterModeChanged', (payload) => {

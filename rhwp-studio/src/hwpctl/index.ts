@@ -83,7 +83,7 @@ export class HwpCtrl {
   }
 
   /** 원본 파일 형식에 맞게 HWP, HWPX 또는 HML로 내보내기 */
-  SaveAs(filename: string, format?: string, arg?: string): boolean {
+  SaveAs(filename: string, format?: string, _arg?: string): boolean {
     try {
       const sourceFormat = this.wasmDoc.getSourceFormat();
       // format 지정 우선, 없으면 출처 따름. HWPX/HML 직접 저장 활성화.
@@ -315,7 +315,7 @@ export class HwpCtrl {
   }
 
   /** 필드로 커서 이동 */
-  MoveToField(field: string, getText?: boolean, moveStart?: boolean, select?: boolean): boolean {
+  MoveToField(field: string, _getText?: boolean, _moveStart?: boolean, _select?: boolean): boolean {
     try {
       const fields = this.GetFieldList();
       const found = fields.find((f: any) => f.name === field);
@@ -363,7 +363,6 @@ export class HwpCtrl {
     try {
       switch (pos) {
         case 2: // 문서 끝
-          const pageCount = this.wasmDoc.pageCount();
           // 마지막 구역, 마지막 문단으로 이동
           this.cursorSection = 0;
           this.cursorPara = 0;

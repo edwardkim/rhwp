@@ -26,7 +26,6 @@ import {
 import type { PageViewSettingsChange } from '../../view/page-view-settings-change';
 
 import { t } from '../../i18n/index.ts';
-const PX_TO_MM = 25.4 / 96;
 const PAGE_GAP = 10;
 
 /** 메뉴·상태 표시줄·대화상자가 공유하는 현재 문서 맞춤 계산 입력을 만든다. */

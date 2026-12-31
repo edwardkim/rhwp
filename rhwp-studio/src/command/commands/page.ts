@@ -10,16 +10,6 @@ import { InsertFieldInHeaderFooterCommand, cellParagraphPosition, cellPathForEdi
 import { emitHeaderFooterModeChanged } from '@/engine/header-footer-mode';
 
 import { t } from '../../i18n/index.ts';
-function stub(id: string, label: string, icon?: string, shortcut?: string): CommandDef {
-  return {
-    id,
-    label,
-    icon,
-    shortcutLabel: shortcut,
-    canExecute: () => false,
-    execute() { /* TODO */ },
-  };
-}
 
 /**
  * 대상 좌표에 머리말/꼬리말이 없으면 만든다 (Task #3206).

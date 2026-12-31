@@ -182,7 +182,6 @@ export class PicturePropsDialog {
   private fillNoneRadio!: HTMLInputElement;
   private fillSolidRadio!: HTMLInputElement;
   private fillGradientRadio!: HTMLInputElement;
-  private fillImageCheck!: HTMLInputElement;
   private solidFaceColor!: HTMLInputElement;
   private solidPatColor!: HTMLInputElement;
   private solidPatternSelect!: HTMLSelectElement;
@@ -1143,7 +1142,6 @@ export class PicturePropsDialog {
     // ☐ 그림(B)
     const imgHdr = this.row();
     const imgLabel = this.checkboxLabel(i18nText('dialog.pictureProps.checkboxLabel.label.x1fc0dd'));
-    this.fillImageCheck = imgLabel.querySelector('input') as HTMLInputElement;
     imgHdr.appendChild(imgLabel);
     fillFs.appendChild(imgHdr);
 

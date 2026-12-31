@@ -200,7 +200,7 @@ function getHmlSaveContext(services: CommandServices) {
 }
 
 async function tryFileSystemSave(
-  services: CommandServices,
+  _services: CommandServices,
   format: SaveFormat,
   blob: Blob,
   suggestedName: string,

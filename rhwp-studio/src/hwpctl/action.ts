@@ -73,7 +73,7 @@ export class Action {
   }
 
   /** ParameterSet에 기본값 로드 */
-  GetDefault(set: ParameterSet): void {
+  GetDefault(_set: ParameterSet): void {
     // Wave별 구현에서 기본값 설정 추가
   }
 

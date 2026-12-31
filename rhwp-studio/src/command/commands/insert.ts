@@ -860,7 +860,7 @@ function absolutePropChangeIsInvertible(ref: PictureRef): boolean {
 
 /** 역연산이 참이면 커맨드로, 아니면 종전 스냅샷으로 기록한다. */
 function applyAbsolutePropChange(
-  services: import('../types').CommandServices,
+  _services: import('../types').CommandServices,
   ih: InputHandler,
   ref: PictureRef,
   operationType: string,

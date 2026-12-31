@@ -836,7 +836,7 @@ export class CursorState {
 
   /** NavResult를 DocumentPosition으로 변환하여 적용 */
   private applyNavResult(
-    currentSec: number,
+    _currentSec: number,
     result: { type: string; sec: number; para: number; charOffset: number; context: NavContextEntry[] },
   ): void {
     const ctx = result.context;

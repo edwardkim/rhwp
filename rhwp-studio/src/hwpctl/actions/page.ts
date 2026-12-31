@@ -73,18 +73,18 @@ function executeHeaderFooter(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
   }
 }
 
-function executeBreakSection(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+function executeBreakSection(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   // 구역 나누기: 현재 위치에서 새 구역 삽입
   console.warn('[hwpctl] BreakSection: 구역 나누기 미구현');
   return false;
 }
 
-function executeBreakColDef(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+function executeBreakColDef(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   console.warn('[hwpctl] BreakColDef: 단 정의 삽입 미구현');
   return false;
 }
 
-function executePageNumPos(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
+function executePageNumPos(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   console.warn('[hwpctl] PageNumPos: 쪽 번호 위치 미구현');
   return false;
 }

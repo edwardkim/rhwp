@@ -21,7 +21,6 @@ import {
 import type { DocumentPosition, CursorRect, CellBbox, CellPathLike, ControlPlace } from '@/core/types';
 import { atOtherSelectedField, controlPlaceOf, positionOfPlace, selectedFieldAt } from './control-place';
 import type { WasmBridge } from '@/core/wasm-bridge';
-import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { inlineOfficeClipboardImages, liftImagesToBlockLevel, needsRtfImageInlining } from './office-clipboard-images';
 import { pasteHwpJsonInCell } from './hwpjson-cell-paste';
 import { preferHtmlForCellPaste, unsupportedHwpJsonControls } from './hwpjson-paste-guard';

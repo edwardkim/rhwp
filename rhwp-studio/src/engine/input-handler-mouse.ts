@@ -483,7 +483,6 @@ export function onClick(this: any, e: MouseEvent): void {
     const cy = e.clientY - cr.top;
     const pi = this.virtualScroll.getPageAtPoint(cx, cy);
     const po = this.virtualScroll.getPageOffset(pi);
-    const pw = this.virtualScroll.getPageWidth(pi);
     const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
     const pageX = (cx - pl) / zoom;
     const pageY = (cy - po) / zoom;
@@ -591,7 +590,6 @@ export function onClick(this: any, e: MouseEvent): void {
         const cy = e.clientY - cr.top;
         const pi = this.virtualScroll.getPageAtPoint(cx, cy);
         const po = this.virtualScroll.getPageOffset(pi);
-        const pw = this.virtualScroll.getPageWidth(pi);
         const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
         const px = (cx - pl) / zoom;
         const py = (cy - po) / zoom;
@@ -674,7 +672,6 @@ export function onClick(this: any, e: MouseEvent): void {
           const cy = e.clientY - cr.top;
           const pi = this.virtualScroll.getPageAtPoint(cx, cy);
           const po = this.virtualScroll.getPageOffset(pi);
-          const pw = this.virtualScroll.getPageWidth(pi);
           const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
           const px = (cx - pl) / zoom;
           const py = (cy - po) / zoom;
@@ -813,7 +810,6 @@ export function onClick(this: any, e: MouseEvent): void {
               if (ref.type === 'line' && (dir === 'sw' || dir === 'ne')) {
                 const zoom = this.viewportManager.getZoom();
                 const po = this.virtualScroll.getPageOffset(picBbox.pageIndex);
-                const pw = this.virtualScroll.getPageWidth(picBbox.pageIndex);
                 const pl = this.virtualScroll.getPageLeftResolved(picBbox.pageIndex, sc.clientWidth);
                 this.isLineEndpointDragging = true;
                 // [Task #2759] 드래그 시작 시 원래 끝점(글로벌 HWPUNIT)을 캡처해 종료 시
@@ -840,7 +836,6 @@ export function onClick(this: any, e: MouseEvent): void {
                 // 회전 드래그 시작
                 const zoom = this.viewportManager.getZoom();
                 const po = this.virtualScroll.getPageOffset(picBbox.pageIndex);
-                const pw = this.virtualScroll.getPageWidth(picBbox.pageIndex);
                 const pl = this.virtualScroll.getPageLeftResolved(picBbox.pageIndex, sc.clientWidth);
                 // 도형 중심 (scroll-content 좌표)
                 const objCx = pl + (picBbox.x + picBbox.w / 2) * zoom;
@@ -899,7 +894,6 @@ export function onClick(this: any, e: MouseEvent): void {
             const cy = e.clientY - cr.top;
             const pi = this.virtualScroll.getPageAtPoint(cx, cy);
             const po = this.virtualScroll.getPageOffset(pi);
-            const pw = this.virtualScroll.getPageWidth(pi);
             const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
             const px = (cx - pl) / zoom;
             const py = (cy - po) / zoom;
@@ -975,7 +969,6 @@ export function onClick(this: any, e: MouseEvent): void {
               : { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci };
             cacheTableCellBboxes(this, ref, pageIdx, bboxes);
             const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-            const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
             const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
             const pageX = (contentX - pageLeft) / zoom;
             const pageY = (contentY - pageOffset) / zoom;
@@ -1042,7 +1035,6 @@ export function onClick(this: any, e: MouseEvent): void {
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
 
   // CSS 중앙 정렬 보정 (left:50%; transform:translateX(-50%))
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
 
   // 페이지 내 좌표 (줌 역산)
@@ -1615,7 +1607,6 @@ export function onDblClick(this: any, e: MouseEvent): void {
         const pageIdx = this.virtualScroll.getPageAtPoint(contentX, contentY);
         if (pageIdx >= 0) {
           const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-          const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
           const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, (sc as HTMLElement).clientWidth);
           const pageX = (contentX - pageLeft) / zoom;
           const pageY = (contentY - pageOffset) / zoom;
@@ -1740,7 +1731,6 @@ export function onContextMenu(this: any, e: MouseEvent): void {
   const contentY = e.clientY - contentRect.top;
   const pageIdx = this.virtualScroll.getPageAtPoint(contentX, contentY);
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
   const pageX = (contentX - pageLeft) / zoom;
   const pageY = (contentY - pageOffset) / zoom;
@@ -2013,7 +2003,6 @@ export function onMouseMove(this: any, e: MouseEvent): void {
       const cy = e.clientY - cr.top;
       const pi = this.virtualScroll.getPageAtPoint(cx, cy);
       const po = this.virtualScroll.getPageOffset(pi);
-      const pw = this.virtualScroll.getPageWidth(pi);
       const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
       const pageX = (cx - pl) / zoom;
       const pageY = (cy - po) / zoom;
@@ -2255,7 +2244,6 @@ export function onMouseMove(this: any, e: MouseEvent): void {
           const zoom = this.viewportManager.getZoom();
           const pi = this.virtualScroll.getPageAtPoint(x, y);
           const po = this.virtualScroll.getPageOffset(pi);
-          const pw = this.virtualScroll.getPageWidth(pi);
           const pl = this.virtualScroll.getPageLeftResolved(pi, scrollContent.clientWidth);
           const px = (x - pl) / zoom;
           const py = (y - po) / zoom;
@@ -2300,7 +2288,6 @@ export function onMouseMove(this: any, e: MouseEvent): void {
         const zoom = this.viewportManager.getZoom();
         const pi = this.virtualScroll.getPageAtPoint(x, y);
         const po = this.virtualScroll.getPageOffset(pi);
-        const pw = this.virtualScroll.getPageWidth(pi);
         const pl = this.virtualScroll.getPageLeftResolved(pi, scrollContent.clientWidth);
         const px = (x - pl) / zoom;
         const py = (y - po) / zoom;

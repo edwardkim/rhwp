@@ -25,7 +25,6 @@ import { isSameNestedTablePath } from '@/engine/table-bbox-cache';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { CellPathEntry, DocumentPosition } from '@/core/types';
 const inTable = (ctx: EditorContext) => ctx.inTable;
-const inTableOrCellSelection = (ctx: EditorContext) => ctx.inTable || ctx.inCellSelectionMode;
 const hasMultiCellSelection = (ctx: EditorContext) => ctx.hasMultiCellSelection;
 
 type CellRange = { startRow: number; startCol: number; endRow: number; endCol: number };
@@ -130,16 +129,6 @@ function isCellInRange(cell: { row: number; col: number }, range: CellRange): bo
     cell.col >= range.startCol && cell.col <= range.endCol;
 }
 
-function stub(id: string, label: string, icon?: string, shortcut?: string): CommandDef {
-  return {
-    id,
-    label,
-    icon,
-    shortcutLabel: shortcut,
-    canExecute: inTable,
-    execute() { /* TODO: 후속 타스크에서 구현 */ },
-  };
-}
 
 function blockCalcCommand(
   id: string,

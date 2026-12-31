@@ -165,7 +165,7 @@ export class CharShapeDialog {
 
   constructor(
     private wasm: WasmBridge,
-    private eventBus: EventBus,
+    _eventBus: EventBus,
   ) {}
 
   show(charProps: CharProperties): void {
