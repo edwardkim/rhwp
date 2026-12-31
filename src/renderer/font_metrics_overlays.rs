@@ -43,6 +43,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 준비한 경우의 전진은 앞선 native_pua_metrics가 소유하고,
         // 그 프로그램이 없을 때도 표시용 Unicode ►의 전각 폭을 빌리지 않는다.
         '\u{F02FC}' => Some(0.5),
+        // 작은 흰 삼각형. 도로교통법 벌점 규제영향분석(docs#327) 13쪽의 한컴 2020 Print는
+        // 문체부 바탕체 본문의 이 글자를 Haansoft Batang(1024/1024em)으로 공급한다.
+        '\u{F02F0}' => Some(1.0),
         // #10657: 독립 Hancom 2020 Print 및 한컴바탕 1.21 GID49213, 1024/1024.
         '\u{F00DA}' => Some(1.0),
         // 한컴 2020 Print(지방공기업 사업별예산제도 보고서 8·155쪽)는 가운뎃점으로 쓴

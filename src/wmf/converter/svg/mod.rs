@@ -4,6 +4,7 @@ mod node;
 mod saved_device_context;
 mod source_contract;
 mod source_rop_pair;
+pub(crate) use source_rop_pair::compose_png as compose_source_rop_png;
 mod ternary_raster_operator;
 mod text_advances;
 mod util;
