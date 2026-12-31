@@ -4052,8 +4052,23 @@ impl TypesetEngine {
             Some((height, cut)) => (Some(height), cut),
             None => (next_start_row_height_override, next_source_cut),
         };
-        if defer_terminal_advance && next_start_row_height_override.is_some() {
-            st.advance_column_or_new_page();
+        if defer_terminal_advance {
+            if next_start_row_height_override.is_some() {
+                st.advance_column_or_new_page();
+            } else if let Some(placement) = st
+                .paragraph_float_placements
+                .get(&(para_idx, ctrl_idx))
+                .copied()
+            {
+                // 넘길 꼬리가 없어 표가 이 조각에서 끝났다. 뒤 본문이 같은 쪽에서 이어지므로
+                // 끝 조각과 같은 표 영역을 비켜 가게 한다.
+                st.add_visible_float_exclusion(VisibleFloatExclusion {
+                    para_index: para_idx,
+                    table_index: Some(ctrl_idx),
+                    top: placement.table_top,
+                    bottom: placement.occupied_bottom,
+                });
+            }
         }
         #[cfg(not(target_arch = "wasm32"))]
         if std::env::var_os("RHWP_DIAG_ROW_TAIL").is_some() {
