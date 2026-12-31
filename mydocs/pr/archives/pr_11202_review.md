@@ -6,6 +6,8 @@
 
 원 PR 코드를 그대로 적용했다.
 
+[통합 PR #11246](https://github.com/edwardkim/rhwp/pull/11246) · [통합 검토와 CI](pr_11246_review.md)
+
 ## 접수 정보
 
 - [원 PR #11202](https://github.com/edwardkim/rhwp/pull/11202) · @planet6897 · 검토자 jangster77

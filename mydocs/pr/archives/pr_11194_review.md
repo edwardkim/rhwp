@@ -6,6 +6,8 @@
 
 보정 담당은 jangster77이다. 통합 적용 커밋 [e110b90fef](https://github.com/edwardkim/rhwp/commit/e110b90fef31370f67a48ad235d6389bb88d45e6)을 기준으로 검토했다.
 
+[통합 PR #11246](https://github.com/edwardkim/rhwp/pull/11246) · [통합 검토와 CI](pr_11246_review.md)
+
 ## 접수 정보
 
 - [원 PR #11194](https://github.com/edwardkim/rhwp/pull/11194) · @planet6897 · 검토자 jangster77

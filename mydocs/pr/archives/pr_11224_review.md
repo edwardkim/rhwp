@@ -6,6 +6,8 @@
 
 보정 담당은 jangster77이다. 통합 적용 커밋 [a4f8d520e9](https://github.com/edwardkim/rhwp/commit/a4f8d520e94afa7ed7f89308e8239701f40a11a2), [d6e4482434](https://github.com/edwardkim/rhwp/commit/d6e44824349d8e4f6cc84bd55f100750a1903a7d)을 기준으로 검토했다.
 
+[통합 PR #11246](https://github.com/edwardkim/rhwp/pull/11246) · [통합 검토와 CI](pr_11246_review.md)
+
 ## 접수 정보
 
 - [원 PR #11224](https://github.com/edwardkim/rhwp/pull/11224) · @turbobit · 검토자 jangster77
