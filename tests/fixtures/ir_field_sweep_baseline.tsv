@@ -196,6 +196,11 @@ hwp5rb	issue11068/18281413.hwp	sections[].paragraphs[].controls[].section_def.ra
 hwp5rb	issue11068/18281413.hwp	sections[].section_def.raw_ctrl_extra.len	2
 hwp5rb	issue11083/task_order.hwp	sections[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	issue11083/task_order.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	issue11226/line-shape-on-stored-line.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	1
+hwp5rb	issue11226/line-shape-on-stored-line.hwp	sections[].paragraphs[].controls[].children[][].img_dim[]	2
+hwp5rb	issue11226/line-shape-on-stored-line.hwp	sections[].paragraphs[].controls[].children[][].raw_picture_extra.len	1
+hwp5rb	issue11226/line-shape-on-stored-line.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	issue11226/line-shape-on-stored-line.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue11085/object-band-before-spacing.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	1
 hwp5rb	issue11085/object-band-before-spacing.hwp	sections[].paragraphs[].controls[].children[][].img_dim[]	2
 hwp5rb	issue11085/object-band-before-spacing.hwp	sections[].paragraphs[].controls[].children[][].raw_picture_extra.len	1
