@@ -133,8 +133,7 @@ fn docs_679_text_lines_stay_before_the_rewound_table_line() {
     let last = text
         .iter()
         .map(|(line, _)| *line)
-        .filter(|line| line.y < bottom(&area))
-        .last()
+        .rfind(|line| line.y < bottom(&area))
         .expect("line");
     assert!((last.y - first.y - px(1_980)).abs() < 0.5, "{last:?}");
     assert!(bottom(&last) <= bottom(&area), "{last:?}");
