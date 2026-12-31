@@ -333,7 +333,8 @@ export class InputHandler {
   public fieldMarker: FieldMarkerRenderer;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public selectionRenderer: SelectionRenderer;
-  private history: CommandHistory;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public history: CommandHistory;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public textarea: HTMLTextAreaElement;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -345,7 +346,8 @@ export class InputHandler {
   /** 마지막 셀 키 (눈금자 셀 bbox 중복 조회 방지) */
   private lastCellKey: string | null = null;
   /** [#4162] 선택 없이 지정한 글자 서식 — 다음 삽입 런에 적용 예약(캐럿 대기 글자 모양) */
-  private pendingCharShape: Partial<CharProperties> | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pendingCharShape: Partial<CharProperties> | null = null;
   /** pendingCharShape 를 예약·연장한 캐럿 위치. 여기서 벗어나면(진짜 이동) 예약을 버린다. */
   private pendingCharShapeAnchor: DocumentPosition | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -426,7 +428,8 @@ export class InputHandler {
   private deferredPaginationFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private deferredPaginationPending = false;
   private readonly deferredPaginationRunner: DeferredPaginationRunner;
-  private rawTextMutationEffects = new TextMutationEffectAccumulator();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public rawTextMutationEffects = new TextMutationEffectAccumulator();
   private pendingTextEditDamage: TextMutationEffects | null = null;
   /** 쪽/단 나누기 뒤 CanvasView의 새 page offset이 준비되면 캐럿을 다시 드러낸다. */
   private readonly caretLayoutReveal = new CaretLayoutReveal();
@@ -652,17 +655,25 @@ export class InputHandler {
   // IME 조합 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public isComposing = false;
-  private compositionAnchor: DocumentPosition | null = null;
-  private compositionLength = 0; // 문서에 삽입된 조합 텍스트 길이
-  private compositionBodyLogical = false;
-  private compositionAreaTextStart: number | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionLength = 0; // 문서에 삽입된 조합 텍스트 길이
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionBodyLogical = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionAreaTextStart: number | null = null;
   /** [#7489] 수정 모드에서 이번 조합이 덮어쓴 글자. null 이면 첫 조합 글자에서 정한다. */
-  private _compositionCovered: string | null = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionCovered: string | null = '';
   /** [#7489] 이번 조합이 덮기 직전 문단 조각. 조합 취소면 되살리고, 확정이면 기록에 넘긴다. */
-  private _compositionFragment: number | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionFragment: number | null = null;
   /** [#7489] 덮은 조합의 앵커가 누름틀 밖(빠져나온 끝 포함)인가. 덮을 글자를 정할 때 함께 정한다. */
-  private _compositionOutsideField = false;
-  private _lastCompositionText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionOutsideField = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _lastCompositionText = '';
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _lastComposedText = '';
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -678,7 +689,8 @@ export class InputHandler {
   } | null = null;
   private _capturingEarlyFollowup = false;
   /** HF 선택 위 IME는 선택 삭제와 최종 조합 문자열을 하나의 snapshot으로 기록한다. */
-  private headerFooterSelectionComposition = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public headerFooterSelectionComposition = false;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _pendingNavAfterIME: NavigationKeyInput | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -689,15 +701,21 @@ export class InputHandler {
   private _iosComposing = false;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _iosAnchor: DocumentPosition | null = null;
-  private _iosBeforePageIndex: number | undefined = undefined;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosBeforePageIndex: number | undefined = undefined;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _iosLength = 0;
-  private _iosPrevText = '';
-  private _iosCommittedText = '';
-  private _iosRequestedOffset: number | undefined;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosPrevText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosCommittedText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosRequestedOffset: number | undefined;
   private _iosInputTimer: any = null;
-  private _iosRequiresFullRefresh = false;
-  private _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosRequiresFullRefresh = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   private onClickBound: (e: MouseEvent) => void;
@@ -2303,7 +2321,8 @@ export class InputHandler {
   }
 
   /** 특수 키 처리 (Backspace, Enter, 화살표, Ctrl+Z/Y) */
-  private onKeyDown(e: KeyboardEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onKeyDown(e: KeyboardEvent): void {
     _keyboard.onKeyDown.call(this, e);
   }
 
@@ -3247,7 +3266,8 @@ export class InputHandler {
   }
 
   /** IME 조합 시작 전 선택 삭제를 최종 조합 문자열과 같은 snapshot에 묶는다. */
-  private beginHeaderFooterSelectionComposition(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public beginHeaderFooterSelectionComposition(): boolean {
     const started = this.replaceHeaderFooterSelection('', {
       operationType: 'replaceSelectionInHeaderFooter',
       restoreSelectionOnUndo: false,
@@ -3257,7 +3277,8 @@ export class InputHandler {
   }
 
   /** 조합 raw mutation이 끝난 뒤 snapshot의 redo 문맥을 최종 HF 캐럿으로 확정한다. */
-  private finishHeaderFooterSelectionComposition(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishHeaderFooterSelectionComposition(): boolean {
     if (!this.headerFooterSelectionComposition) return false;
     this.headerFooterSelectionComposition = false;
     const cmd = this.history.peekUndoTop();
@@ -3886,7 +3907,8 @@ export class InputHandler {
   }
 
   /** 위치에서 텍스트를 읽는다 (본문/셀 자동 분기) */
-  private getTextAt(pos: DocumentPosition, count: number): string {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getTextAt(pos: DocumentPosition, count: number): string {
     return _text.getTextAt.call(this, pos, count);
   }
 
@@ -3933,11 +3955,13 @@ export class InputHandler {
   }
 
   /** 위치에 텍스트를 삽입한다 (WASM 직접 호출, IME 조합용) */
-  private insertTextAtRaw(pos: DocumentPosition, text: string): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public insertTextAtRaw(pos: DocumentPosition, text: string): void {
     this.rawTextMutationEffects.add(_text.insertTextAtRaw.call(this, pos, text));
   }
 
-  private replaceTextAtRaw(pos: DocumentPosition, deleteCount: number, text: string): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public replaceTextAtRaw(pos: DocumentPosition, deleteCount: number, text: string): void {
     this.rawTextMutationEffects.add(
       _text.replaceTextAtRaw.call(this, pos, deleteCount, text),
     );
@@ -3949,7 +3973,8 @@ export class InputHandler {
   }
 
   /** textarea에 포커스를 설정한다 (iOS 호환) */
-  private focusTextarea(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public focusTextarea(): void {
     if (document.querySelector('.modal-overlay')) return;
     this.textarea.focus();
   }
@@ -4072,7 +4097,8 @@ export class InputHandler {
   }
 
   /** deferred mutation을 cursor lookup 전에 등록하고 flow 경계에서는 resumable job을 시작한다. */
-  private prepareTextMutationBeforeCursor(effects: TextMutationEffects): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public prepareTextMutationBeforeCursor(effects: TextMutationEffects): boolean {
     this.pendingTextEditDamage = effects;
     const hasTextMutation = effects.documentPaginationPending
       || effects.flowChanged
@@ -4125,11 +4151,13 @@ export class InputHandler {
     this.flushDeferredPaginationIfNeeded('resumable-fallback');
   }
 
-  private resetRawTextMutationEffects(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resetRawTextMutationEffects(): void {
     this.rawTextMutationEffects.clear();
   }
 
-  private consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
     const effects = this.rawTextMutationEffects.consume();
     if (!characterFormatApplied) return this.prepareTextMutationBeforeCursor(effects);
     // 글자 모양은 원문 치환 뒤에 적용된다. 치환 때 받은 캐럿과 조합 시작의 상자는
@@ -4183,7 +4211,8 @@ export class InputHandler {
   }
 
   /** raw IME/iOS 텍스트 입력처럼 command를 거치지 않는 경로의 갱신 라우터. */
-  private afterTextInputEdit(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public afterTextInputEdit(
     beforePos: DocumentPosition,
     afterPos: DocumentPosition,
     pageLocalOptions: PageLocalTextEditOptions = {},

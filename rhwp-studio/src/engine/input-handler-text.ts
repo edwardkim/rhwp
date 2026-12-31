@@ -37,6 +37,7 @@ import type { DocumentPosition } from '@/core/types';
 import { showConfirm } from '@/ui/confirm-dialog';
 import { tryConfirmDeleteHyperlink } from './input-handler-hyperlink-delete';
 import type { NavigationKeyInput } from './navigation-keymap';
+import type { InputHandler } from './input-handler.ts';
 
 /**
  * [#2548] WASM 삭제/조회 count 는 Rust `Paragraph::delete_text_at` 의 char(Unicode
@@ -66,7 +67,7 @@ function graphemes(s: string): string[] {
  * 수 없는 글자도 덮어쓰지 않는다. 머리말/꼬리말·각주는 글자를 읽는 API가 없어 삽입을 유지한다.
  * 조회가 실패해도 삽입한다.
  */
-function overwrittenTextAt(this: any, pos: DocumentPosition, text: string): string {
+function overwrittenTextAt(this: InputHandler, pos: DocumentPosition, text: string): string {
   if (this.insertMode !== false || !text) return '';
   if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return '';
   try {
@@ -125,7 +126,7 @@ function overwrittenTextAt(this: any, pos: DocumentPosition, text: string): stri
 
 
 function tryConfirmRemoveClickHereAtBoundary(
-  this: any,
+  this: InputHandler,
   pos: DocumentPosition,
   direction: 'backward' | 'forward',
 ): boolean {
@@ -149,7 +150,7 @@ function tryConfirmRemoveClickHereAtBoundary(
 }
 
 /** IME 조합 종료 후에도 현재 편집 모드의 키보드 처리 경로를 사용한다. */
-function processPendingNav(this: any, nav: NavigationKeyInput): boolean {
+function processPendingNav(this: InputHandler, nav: NavigationKeyInput): boolean {
   const key = nav.code || nav.key || '';
   // 조합 확정 Enter는 줄바꿈을 추가하지 않는다. 일반 keydown을 재생하지 않으므로
   // 이 경로에서 pagination barrier를 수행한다. 다른 탐색 키의 barrier는 onKeyDown이 맡는다.
@@ -173,7 +174,7 @@ function processPendingNav(this: any, nav: NavigationKeyInput): boolean {
 }
 
 function tryDeleteBodyFootnoteAtCursor(
-  this: any,
+  this: InputHandler,
   pos: DocumentPosition,
   direction: 'backward' | 'forward',
 ): boolean {
@@ -221,7 +222,7 @@ function tryDeleteBodyFootnoteAtCursor(
   }
 }
 
-export function handleBackspace(this: any, pos: DocumentPosition, inCell: boolean): void {
+export function handleBackspace(this: InputHandler, pos: DocumentPosition, inCell: boolean): void {
   if (this.isFormMode?.() && !this.canEditCurrentFormField?.()) return;
   // 머리말/꼬리말 편집 모드
   if (this.cursor.isInHeaderFooter()) {
@@ -293,7 +294,7 @@ export function handleBackspace(this: any, pos: DocumentPosition, inCell: boolea
   }
 }
 
-export function handleDelete(this: any, pos: DocumentPosition, inCell: boolean): void {
+export function handleDelete(this: InputHandler, pos: DocumentPosition, inCell: boolean): void {
   if (this.isFormMode?.() && !this.canEditCurrentFormField?.()) return;
   // 머리말/꼬리말 편집 모드
   if (this.cursor.isInHeaderFooter()) {
@@ -373,7 +374,7 @@ export function handleDelete(this: any, pos: DocumentPosition, inCell: boolean):
   }
 }
 
-function clearCellBlockLetterImeFollowup(this: any): void {
+function clearCellBlockLetterImeFollowup(this: InputHandler): void {
   this.textarea.value = '';
   this.isComposing = false;
   this.compositionAnchor = null;
@@ -386,7 +387,7 @@ function clearCellBlockLetterImeFollowup(this: any): void {
   this.resetRawTextMutationEffects();
 }
 
-export function onCompositionStart(this: any): void {
+export function onCompositionStart(this: InputHandler): void {
   this.compositionBodyLogical = false;
   if (this._cellBlockLetterImeGuard?.consume('compositionstart')) {
     clearCellBlockLetterImeFollowup.call(this);
@@ -473,7 +474,7 @@ function stillAtComposition(ih: any, anchor: DocumentPosition, length: number, t
     && ih.getTextAt(anchor, length) === text;
 }
 
-export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTextCommand | undefined {
+export function onCompositionEnd(this: InputHandler, event?: CompositionEvent): InsertTextCommand | undefined {
   if (this._cellBlockLetterImeGuard?.consume('compositionend', event?.data || this.textarea.value)) {
     clearCellBlockLetterImeFollowup.call(this);
     return;
@@ -501,9 +502,10 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTex
         const historyMatches = Boolean(expectedTop)
           && (!this.history?.peekUndoTop || this.history.peekUndoTop() === expectedTop);
         const isSnapshotFollowup = early.followupCommand instanceof SnapshotCommand;
+        // isSnapshotFollowup 가드로 non-null·SnapshotCommand 확정(변수 경유라 TS 내로잉 불가).
         const allowNoteSnapshotUpgrade = isSnapshotFollowup
-          && (early.followupCommand.type === 'snapshot:insertEndnote'
-            || early.followupCommand.type === 'snapshot:insertFootnote');
+          && ((early.followupCommand as SnapshotCommand).type === 'snapshot:insertEndnote'
+            || (early.followupCommand as SnapshotCommand).type === 'snapshot:insertFootnote');
         const isInsertFollowup = early.followupCommand instanceof InsertTextCommand;
         const supportedFollowup = early.followupCommand === null
           || isSnapshotFollowup
@@ -709,7 +711,7 @@ export function onCompositionEnd(this: any, event?: CompositionEvent): InsertTex
   return recordedBodyCommand;
 }
 
-export function getTextAt(this: any, pos: DocumentPosition, count: number): string {
+export function getTextAt(this: InputHandler, pos: DocumentPosition, count: number): string {
   try {
     if ((pos.cellPath?.length ?? 0) > 0 && pos.parentParaIndex !== undefined) {
       return this.wasm.getTextInCellByPath(pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), pos.charOffset, count);
@@ -724,7 +726,7 @@ export function getTextAt(this: any, pos: DocumentPosition, count: number): stri
 }
 
 /** iOS WebKit은 조합 이벤트 대신 마지막 문자소를 지우고 다시 넣는다. */
-function iosInsertCommand(this: any, anchor: DocumentPosition, text: string, requestedOffset = anchor.charOffset): EditCommand {
+function iosInsertCommand(this: InputHandler, anchor: DocumentPosition, text: string, requestedOffset = anchor.charOffset): EditCommand {
   if (this.cursor.isInHeaderFooter()) {
     const target = {
       sectionIdx: this.cursor.hfSectionIdx, isHeader: this.cursor.headerFooterMode === 'header',
@@ -743,7 +745,7 @@ function iosInsertCommand(this: any, anchor: DocumentPosition, text: string, req
 }
 
 /** 마지막 조합을 기록하고 WebKit 입력 버퍼를 새 편집 위치와 분리한다. */
-export function finishIOSInput(this: any): void {
+export function finishIOSInput(this: InputHandler): void {
   const anchor = this._iosAnchor;
   if (!anchor) return;
   const text = this._iosPrevText;
@@ -760,14 +762,15 @@ export function finishIOSInput(this: any): void {
 }
 
 /** 브라우저가 이미 확정한 앞 문자열까지 바꾼 경우에는 새 편집으로 기록한다. */
-function applyIOSBufferCorrection(this: any, value: string): void {
+function applyIOSBufferCorrection(this: InputHandler, value: string): void {
   const before = [...(this._iosCommittedText + this._iosPrevText)];
   const after = [...value];
   let common = 0;
   while (common < before.length && common < after.length && before[common] === after[common]) common++;
+  // any 시절 의미 보존: _iosAnchor 미설정 호출이면 즉시 TypeError였다.
   const anchor = {
-    ...this._iosAnchor,
-    charOffset: this._iosAnchor.charOffset - charCount(this._iosCommittedText) + common,
+    ...this._iosAnchor!,
+    charOffset: this._iosAnchor!.charOffset - charCount(this._iosCommittedText) + common,
   };
   const removed = before.slice(common).join('');
   const inserted = after.slice(common).join('');
@@ -791,7 +794,7 @@ function applyIOSBufferCorrection(this: any, value: string): void {
   });
 }
 
-export function onInput(this: any, e?: InputEvent, committed?: string): boolean {
+export function onInput(this: InputHandler, e?: InputEvent, committed?: string): boolean {
   if (!this.active) return false;
 
   if (this._cellBlockLetterImeGuard?.consume('input', this.textarea.value)) {
@@ -1104,7 +1107,7 @@ export function onInput(this: any, e?: InputEvent, committed?: string): boolean 
  *   에서 조기 확정된 1글자를 완성 음절로 승격할 수 있도록 앵커와 이력 커맨드를 보관한다.
  */
 export function finalizeCompositionBeforeCommand(
-  this: any,
+  this: InputHandler,
   opts?: { allowSyllableUpgrade?: boolean },
 ): boolean {
   if (!this.isComposing) return false;
@@ -1113,7 +1116,7 @@ export function finalizeCompositionBeforeCommand(
   const inFootnote = Boolean(this.cursor?.isInFootnote?.());
   const prevText = this._lastCompositionText || '';
   const canUpgrade = opts?.allowSyllableUpgrade === true
-    && Boolean(anchor)
+    && anchor != null
     && !this._isIOS
     && this.compositionLength === 1
     && !anchor.isTextBox
@@ -1154,7 +1157,7 @@ export function finalizeCompositionBeforeCommand(
  * 확정 텍스트를 현재 편집 문맥(본문·셀·글상자·머리말/꼬리말·각주)에 삽입하고
  * 실행 취소 이력에 기록한다. 조합 중이면 먼저 조합을 확정한 뒤 이어서 삽입한다.
  */
-export function insertCommittedText(this: any, text: string): boolean {
+export function insertCommittedText(this: InputHandler, text: string): boolean {
   if (!this.active || !text) return false;
   const wasComposing = finalizeCompositionBeforeCommand.call(this, { allowSyllableUpgrade: true });
   if (this._isIOS && this._iosAnchor) {
@@ -1190,7 +1193,7 @@ export function insertCommittedText(this: any, text: string): boolean {
 }
 
 /** 각주·미주의 일반 입력과 Tab은 같은 저장·히스토리 경로를 공유한다. */
-export function insertFootnoteText(this: any, text: string): boolean {
+export function insertFootnoteText(this: InputHandler, text: string): boolean {
   try {
     const target = {
       sectionIdx: this.cursor.fnSectionIdx, paraIdx: this.cursor.fnParaIdx, controlIdx: this.cursor.fnControlIdx,
@@ -1210,7 +1213,7 @@ export function insertFootnoteText(this: any, text: string): boolean {
   }
 }
 
-export function insertTextAtRaw(this: any, pos: DocumentPosition, text: string): TextMutationEffects {
+export function insertTextAtRaw(this: InputHandler, pos: DocumentPosition, text: string): TextMutationEffects {
   if (!this.canInsertTextInFormMode?.(pos)) return NO_TEXT_MUTATION_EFFECTS;
   // 머리말/꼬리말 편집 모드
   if (this.cursor.isInHeaderFooter()) {
@@ -1241,7 +1244,7 @@ export function insertTextAtRaw(this: any, pos: DocumentPosition, text: string):
 }
 
 export function replaceTextAtRaw(
-  this: any,
+  this: InputHandler,
   pos: DocumentPosition,
   deleteCount: number,
   text: string,
@@ -1303,7 +1306,7 @@ export function replaceTextAtRaw(
   return effects.consume();
 }
 
-export function deleteTextAt(this: any, pos: DocumentPosition, count: number): TextMutationEffects {
+export function deleteTextAt(this: InputHandler, pos: DocumentPosition, count: number): TextMutationEffects {
   if (!this.canDeleteTextInFormMode?.(pos, count)) return NO_TEXT_MUTATION_EFFECTS;
   // 머리말/꼬리말 편집 모드
   if (this.cursor.isInHeaderFooter()) {
