@@ -221,14 +221,15 @@ pub(crate) fn print_jpeg_payload(
 }
 
 /// 한컴 2020 Print는 아래쪽을 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
-/// JPEG의 그리기 영역은 전송 창에 맞추고 원래 그림의 클립은 그대로 유지한다.
+/// JPEG 전송 창과 가시 클립은 같은 장치 원점을 사용한다.
 pub(crate) fn print_bottom_cropped_bmp(
     image: &ImageNode,
     bbox: BoundingBox,
+    logical: BoundingBox,
     dpi: f64,
     frame: PrintRasterFrame,
     print_bmp_full_color: bool,
-) -> Option<(BoundingBox, ResolvedImagePayload)> {
+) -> Option<(BoundingBox, BoundingBox, ResolvedImagePayload)> {
     let (left, top, right, bottom) = image.crop?;
     let (reference_width, reference_height) = image.original_size_hu?;
     // #593 91·121쪽과 #360 23쪽의 두 축 자르기 끝은 60 HU 격자에 있으며
@@ -260,7 +261,7 @@ pub(crate) fn print_bottom_cropped_bmp(
         return None;
     }
     let plan = print_jpeg_plan(image, bbox, dpi, None, true, false)?;
-    let (rows, draw, device, quality) = if both_edges {
+    let (rows, draw, clip, device, quality) = if both_edges {
         // 저장 imgDim이 있으면 우선하고 없으면 노드가 보충한 75 HU/px를 쓴다.
         // 물리 밀도가 있거나 기준 크기가 다르거나 띠 전송이 필요하면 기존 경로에 맡긴다.
         if data.get(38..46) != Some(&[0; 8])
@@ -276,19 +277,23 @@ pub(crate) fn print_bottom_cropped_bmp(
             let grid = (f64::from(extent) / 60.0).round() * 60.0;
             (size * 7200.0 / dpi * grid / f64::from(end)).round()
         };
-        let width = full_hu(bbox.width, reference_width, right);
-        let height = full_hu(bbox.height, reference_height, bottom);
-        let draw = BoundingBox::new(bbox.x, bbox.y, width * dpi / 7200.0, height * dpi / 7200.0);
+        // 원본 HU는 종이 축을 적용하기 전의 조판 크기로 복원한다.
         let mut values = frame.values();
-        values[4] = (width / 12.0).round();
-        values[5] = (height / 12.0).round();
+        values[4] = (full_hu(logical.width, reference_width, right) / 12.0).round();
+        values[5] = (full_hu(logical.height, reference_height, bottom) / 12.0).round();
+        let device = PrintRasterFrame::from_values(values)?;
+        // 두 축을 잘라 전송한 경우 바깥 클립도 JPEG와 같은 장치 좌표를 쓴다.
+        // 첫 표본을 올림한 일반 그림 틀로 다시 자르면 맨 위 가로선이 사라진다.
+        let [pw, ph, l, t, w, h, r, b] = values;
+        let unit = |page: f64| (page / 100.0 + 1e-9).floor() / (page / 12.0).round() * dpi / 72.0;
+        let (sx, sy) = (unit(pw), unit(ph));
+        if !sx.is_finite() || !sy.is_finite() || sx <= 0.0 || sy <= 0.0 {
+            return None;
+        }
+        let draw = BoundingBox::new(l * sx, t * sy, w * sx, h * sy);
+        let clip = BoundingBox::new(l * sx, t * sy, (r - l) * sx, (b - t) * sy);
         let quality = super::print_codec::requested_quality(bbox.width * 72.0 / dpi, plan.width);
-        (
-            plan.height,
-            draw,
-            PrintRasterFrame::from_values(values)?,
-            quality,
-        )
+        (plan.height, draw, clip, device, quality)
     } else {
         let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
         let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
@@ -297,6 +302,7 @@ pub(crate) fn print_bottom_cropped_bmp(
         (
             rows,
             draw,
+            bbox,
             frame.with_draw_height_ratio(height_ratio)?,
             plan.quality,
         )
@@ -310,6 +316,7 @@ pub(crate) fn print_bottom_cropped_bmp(
     device.attach(&mut data);
     Some((
         draw,
+        clip,
         ResolvedImagePayload {
             data,
             mime: "image/jpeg",

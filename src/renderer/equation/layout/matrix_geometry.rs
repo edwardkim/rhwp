@@ -371,6 +371,10 @@ impl EqLayout {
                 gap
             } else if alignment_marks.get(index) == Some(&true) && left.width > 0.0 {
                 self.alignment_boundary_gap(&rows[index].0, &rows[index].1, fs)
+            } else if alignment_marks.get(index) == Some(&false)
+                && matches!(rows[index].0, EqNode::Empty)
+            {
+                self.indented_relation_gap(&rows[index].1, fs)
             } else {
                 0.0
             };

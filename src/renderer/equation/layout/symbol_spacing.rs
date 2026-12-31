@@ -214,6 +214,24 @@ impl EqLayout {
         )
     }
 
+    /// #으로 나눈 행에서 명시한 얇은 공백 뒤의 관계 기호는 왼쪽 여백도 소유한다.
+    /// 첫 유효 항의 자동 간격을 생략하는 row_children과 별개로 이 행의 원점에 한 번만 더한다.
+    pub(super) fn indented_relation_gap(&self, row: &EqNode, fs: f64) -> f64 {
+        if !self.uses_modern_hyhwpeq_commands() {
+            return 0.0;
+        }
+        let EqNode::Row(items) = row else {
+            return 0.0;
+        };
+        if !matches!(items.first(), Some(EqNode::Space(super::SpaceKind::Thin))) {
+            return 0.0;
+        }
+        self.operator_text(boundary_element(row, true))
+            .filter(|text| super::super::symbols::is_relation_symbol(text))
+            .and_then(|text| self.row_operator_metrics(text, fs))
+            .map_or(0.0, |(_, gap)| gap)
+    }
+
     pub(super) fn row_children(&self, nodes: &[EqNode], fs: f64) -> Vec<LayoutBox> {
         if self.legacy_equation || self.implicit_legacy_font {
             return super::legacy::row_children(self, nodes, fs);

@@ -894,16 +894,19 @@ impl LayerBuilder {
                     if let Some((full, payload)) = group_projection {
                         image_fill_clip = Some(frame);
                         vec![PaintOp::image(full, image.into_owned(), Some(payload))]
-                    } else if let Some((draw, payload)) = print_frame.and_then(|device_frame| {
-                        crate::renderer::image_resolver::print_bottom_cropped_bmp(
-                            &image,
-                            frame,
-                            self.layout_dpi,
-                            device_frame,
-                            self.print_bmp_full_color,
-                        )
-                    }) {
-                        image_fill_clip = Some(frame);
+                    } else if let Some((draw, clip, payload)) =
+                        print_frame.and_then(|device_frame| {
+                            crate::renderer::image_resolver::print_bottom_cropped_bmp(
+                                &image,
+                                frame,
+                                node.bbox,
+                                self.layout_dpi,
+                                device_frame,
+                                self.print_bmp_full_color,
+                            )
+                        })
+                    {
+                        image_fill_clip = Some(clip);
                         let mut image = image.with_data(None);
                         crate::renderer::image_resolver::normalize_resolved_image_window(
                             &mut image, &payload,

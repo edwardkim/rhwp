@@ -92,15 +92,9 @@ pub(super) fn draw_text_with_family(
                 .unwrap_or_default();
             face.set_size(font_size as f32);
             face.set_edging(font::Edging::AntiAlias);
-            // 수식용 글리프는 힌팅하지 않은 전진을 쓴다. 한글 설명은 본문 명조의
-            // 표본화를 유지한다. 한컴 인쇄에서도 분수의 한글과 연산자는 별도 글꼴이다.
-            // 그리스 기호 명령의 전진은 이미 원본 글꼴에서 구했다.
-            // 공개 이탤릭 글리프에는 본문과 같은 정수 표본화를 유지한다.
-            let greek = explicit_family.is_none()
-                && text
-                    .chars()
-                    .all(|ch| matches!(ch, '\u{1d6e2}'..='\u{1d71b}') && ch.is_alphabetic());
-            if !greek && !crate::renderer::equation::text_has_cjk(&text) {
+            // 수식 변수의 소수점 전진은 보존한다. 본문 명조를 지정한 상자와
+            // 원 글꼴이 없는 구형 구분 기호는 이미 정해진 위치에 본문처럼 그린다.
+            if !uses_text_sampling(fonts, &text, explicit_family) {
                 face.set_hinting(skia_safe::FontHinting::None);
                 face.set_subpixel(true);
             }
@@ -117,6 +111,34 @@ pub(super) fn draw_text_with_family(
     for (face, text, width) in runs {
         canvas.draw_str(&text, (draw_x as f32, baseline_y as f32), &face, &paint);
         draw_x += width;
+    }
+}
+
+fn uses_text_sampling(
+    fonts: &EquationFonts<'_>,
+    text: &str,
+    explicit_family: Option<&str>,
+) -> bool {
+    use crate::renderer::equation::{self, hancom_glyphs::LEGACY_FAMILY, CJK_EQUATION_FONT_FAMILY};
+
+    if equation::text_has_cjk(text) {
+        return true;
+    }
+    match explicit_family {
+        Some(CJK_EQUATION_FONT_FAMILY) => true,
+        Some(LEGACY_FAMILY) => match text {
+            "(" => !source_face_covers(fonts, LEGACY_FAMILY, '('),
+            ")" => !source_face_covers(fonts, LEGACY_FAMILY, ')'),
+            _ => false,
+        },
+        // 그리스 문자와 속이 빈 삼각형의 명령 전진은 원 글꼴에서 이미 구했다.
+        None => {
+            text == "△"
+                || text
+                    .chars()
+                    .all(|ch| matches!(ch, '\u{1d6e2}'..='\u{1d71b}') && ch.is_alphabetic())
+        }
+        _ => false,
     }
 }
 
