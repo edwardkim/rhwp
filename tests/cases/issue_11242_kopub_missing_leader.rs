@@ -1,10 +1,10 @@
 //! 관계형·고정형(전체 쪽수, 98% 이상 쪽의 ±2px 좌표). KoPub 글꼴에 없는 U+2024의 공급 글꼴과 폭을 검사한다 (#11242).
-//! 주석 갱신: 2026-12-31 17:21 KST (새 파일)
+//! 주석 갱신: 2026-12-31 18:06 KST (새 파일)
 //! 측정: 2026-12-31, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. `Native / fresh WASM` 순서다.
-//! - `kopub-missing-leader.hwpx`(전체 1쪽) 전쪽 최저 100.00 / @WASM@ (수정 전 Native 98.27)
+//! - `kopub-missing-leader.hwpx`(전체 1쪽) 전쪽 최저 100.00 / 100.00 (수정 전 Native 98.27)
 //!
-//! 증거: `mydocs/pr/assets/issue_11242/`
+//! 증거: `mydocs/pr/assets/issue_11241/`
 //!
 //! 견본은 KoPub돋움체·바탕체의 Light/Medium/Bold 여섯 줄이다. 기준 PDF는 한/글 2020(11.0.0.9172)으로
 //! Print했다. 인쇄본은 여섯 줄의 점 열두 개를 모두 Haansoft Batang으로 그리고, 15pt에서 3.51px 전진한다.
