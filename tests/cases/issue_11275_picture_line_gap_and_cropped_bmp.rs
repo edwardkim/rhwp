@@ -1,4 +1,28 @@
-//! 관계형·고정형.
+//! 관계형(그림 줄 뒤 문단의 저장 자리)·고정형(그림 창의 600 DPI 장치 좌표, 116쪽).
+//! 주석 갱신: 2027-01-01 04:34 KST
+//!
+//! 측정일 2027-01-01, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
+//! 판정값 `silhouette_raw_match_percent`. 기준은 한컴 2020 Print 다.
+//! 수정 전은 devel c2f5989a5f Native 다. 값은 수정 전 / Native / fresh WASM.
+//!
+//! - `samples/issue11275/forest_technology_trends_report.hwp`
+//!   ↔ `pdf/issue11275/forest_technology_trends_report-2020.pdf`(116쪽):
+//!   28쪽 81.78/99.88/99.86, 66쪽 97.55/98.89/98.90, 79쪽 95.71/99.63/99.65,
+//!   전쪽 최저 81.78/98.89/98.85.
+//! - `samples/docs562/postal-elderly-care-review.hwp`
+//!   ↔ `pdf/docs562/postal-elderly-care-review-2020.pdf`(86쪽):
+//!   59쪽 99.04/99.15/99.15,
+//!   전쪽 최저 98.45/98.45/98.45.
+//! - `samples/issue10577/ip_statistics_final_report.hwp`
+//!   ↔ `pdf/issue10577/ip_statistics_final_report-2020.pdf`(202쪽):
+//!   171쪽 98.58/98.58/98.60,
+//!   전쪽 최저 98.58/98.58/98.60.
+//! - `samples/issue8382/1490000-200800034_vietnam_labor_report-rhwp.hwpx`
+//!   ↔ `pdf/issue8382/1490000-200800034_vietnam_labor_report-rhwp-hwp2020.pdf`(123쪽):
+//!   26쪽 99.96/99.96/99.98, 33쪽 99.96/99.97/99.98, 96쪽 99.98/99.98/99.99,
+//!   전쪽 최저 98.55/98.55/98.56.
+//!
+//! 증거: `mydocs/pr/assets/issue_11275/{base,native,wasm}/<문서>_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
