@@ -37,3 +37,20 @@ silent 단계 노출, 디버깅 레이어 옵션 토글(URL 전용 유지), cont
 
 비고: 정적 모의 표시 검증에서 select 초기값은 기본값으로 보였는데, 모의 storage가
 promise형 get 미구현이어서다(값 반영 계약은 options 유닛이 storage mock으로 검증).
+
+## 5. 리뷰 보정 (/code-review high, 전체 diff)
+
+발견 1건(important) — 옵션 저장이 전체 키를 기록(normalizeCompleteSettings 백필·
+Firefox saveSettings 전 키 기록)하므로, **무관한 옵션 변경만으로 viewerLogLevel
+기본값 'warn'이 "저장된 명시값"이 되어** 사용자의 localStorage 고정
+(`rhwpLog.setLevel('debug', true)`)을 매 로드마다 덮는 결함.
+
+보정: 우선순위에서 확장 설정을 localStorage 아래로 조정 —
+**URL > 수동 setLevel > localStorage 고정 > 확장 설정 > 빌드 기본**.
+근거: localStorage 고정은 반드시 의도적 콘솔 호출로만 생기지만 옵션값은
+부수적으로 저장될 수 있다(저장 경로 구조). §1 S1·§2의 이전 우선순위 기록은
+이 보정으로 대체된다. applyExternalDefaultLevel이 'localStorage' 출처를
+불가침에 추가(log.ts 주석에 근거 명문화).
+
+재검증: tsc 0 · npm test 3,153/3,153 · CDP e2e 3단계 재실행 —
+설정 반영 debug / URL 우선 warn / **localStorage 고정 info 유지** PASS.

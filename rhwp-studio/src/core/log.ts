@@ -100,14 +100,17 @@ export function setLogLevel(level: LogLevel, persist = false): void {
 }
 
 /**
- * 확장 옵션 설정(#11268) 같은 **외부 기본값** 적용 — 사용자가 이 페이지에서
- * 명시적으로 고른 출처(URL 다이얼·?rhwp-log, setLogLevel 수동 호출)가 있으면
- * 덮지 않는다. localStorage 고정·빌드 기본은 덮는다(우선순위:
- * URL > 외부 설정 > localStorage > 빌드 기본). 적용 여부를 반환한다.
+ * 확장 옵션 설정(#11268) 같은 **외부 기본값** 적용 — 빌드 기본만 대체한다.
+ * 우선순위: URL 다이얼·?rhwp-log > setLogLevel 수동 > localStorage 고정 >
+ * **외부 설정** > 빌드 기본. localStorage 를 외부 설정보다 위에 두는 이유:
+ * localStorage 고정은 반드시 의도적 콘솔 호출(`rhwpLog.setLevel(level, true)`)로만
+ * 생기지만, 옵션 저장은 전체 키를 기록하므로 무관한 옵션 변경만으로도
+ * viewerLogLevel 기본값이 "저장된 값"이 될 수 있기 때문이다(#11269 리뷰).
+ * 적용 여부를 반환한다.
  */
 export function applyExternalDefaultLevel(level: LogLevel): boolean {
   if (!isLogLevel(level)) return false;
-  if (currentSource === 'url' || currentSource === 'manual') return false;
+  if (currentSource === 'url' || currentSource === 'manual' || currentSource === 'localStorage') return false;
   currentLevel = level;
   currentSource = 'external';
   return true;
