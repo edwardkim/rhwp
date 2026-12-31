@@ -670,7 +670,13 @@ impl LayoutEngine {
                 || cells
                     .iter()
                     .any(|cell| self.first_source_frame_owner(table, cell, styles).is_some());
-            let minimum = if declared > content && (source_minimum || carried.is_none()) {
+            // 선언이 내용 합과 같은 행도 한 번만 나뉘면 앞 쪽 경계에서 접힌 줄 간격만큼 남은
+            // 글줄보다 큰 상자를 이어받는다(문서 이슈 #347 12쪽 행 61: 선언 106.08 − 수용
+            // 49.04 = 57.04px, 남은 글줄 48.48px).
+            let unit = hwpunit_to_px(1, self.dpi);
+            let minimum = if (declared > content && (source_minimum || carried.is_none()))
+                || (carried.is_none() && (declared - content).abs() < unit)
+            {
                 (carried.unwrap_or(declared) - accepted).max(0.0)
             } else {
                 0.0

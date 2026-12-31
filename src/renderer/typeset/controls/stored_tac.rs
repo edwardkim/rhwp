@@ -827,40 +827,6 @@ pub(super) fn prepare(
             .map(|lines| (lines, false))
             .or_else(|| single_saved_object_line().map(|lines| (lines, true)));
         if let Some((lines, single_saved_line)) = owned_lines {
-            // 2024 단일 TAC의 앞 앵커 회수량은 일반 경로에서 후속 쪽 경계와 함께 소비한다.
-            // #10179: an independent page-number position control owns the
-            // short prefix even when the producer repeats the table height in
-            // both LineSeg records. The authenticated text-height ladder in
-            // stored_tac_lines already proves the prefix advance.
-            let numbered_prefix = page.profile.hwp5_stored_pagination_layout()
-                && matches!(
-                    para.controls.as_slice(),
-                    [Control::PageNumberPos(_), Control::Table(_)]
-                )
-                && lines.len() == 1
-                && lines[0].control == 1;
-            if page.profile.hangul2024_layout()
-                && lines.len() == 1
-                && lines[0].top > 0
-                && !numbered_prefix
-            {
-                // 표 높이가 반복돼도 제어 줄과 표 줄의 글자 모양·줄 간격을
-                // 따로 저장했다면 앞줄의 전진은 표 원점의 일부다. 앞줄의
-                // 글자 높이 + 간격 = 다음 원점은 stored_tac_lines가 확인했다.
-                // 압축된 줄(#10510)과 모양만 다른 빈 앵커(#10578)는 회수한다.
-                let separate_prefix = page.profile.hwp5_stored_pagination_layout()
-                    && para.text.is_empty()
-                    && matches!(para.line_segs.as_slice(), [prefix, object]
-                    if prefix.line_spacing > 0 && object.line_spacing > 0
-                        && prefix.line_spacing != object.line_spacing
-                        && para.char_shapes.windows(2).any(|pair| {
-                            pair[1].start_pos == object.text_start
-                                && pair[0].char_shape_id != pair[1].char_shape_id
-                        }));
-                if !separate_prefix {
-                    return None;
-                }
-            }
             let source_top = hwpunit_to_px(
                 para.source_line_seg_vertical_pos
                     .as_ref()
@@ -1235,7 +1201,18 @@ pub(super) fn prepare(
                 } else {
                     // 줄 소속을 보존한 일반 저장 TAC 계획도 기존 단 축과 실제 pen이
                     // 일치하면 그 축을 유지한다. 현재 흐름으로 밀린 계획은 인증하지 않는다.
+                    // 첫 쪽의 첫 저장 줄이 0축에서 시작하면 그 원점이 곧 단 원점이다. 앞 제어 줄
+                    // 아래에 놓인 표도 이 축을 후속 표에 넘긴다.
                     page.vpos_page_base
+                        .or_else(|| {
+                            (page.empty_column
+                                && page.current_height == 0.0
+                                && page.vpos_col_anchor == 0.0
+                                && page.vpos_lazy_base.is_none()
+                                && para.line_segs[0].vertical_pos == 0
+                                && lines[0].top > 0)
+                                .then_some(0)
+                        })
                         .filter(|_| (origin - saved_origin).abs() <= dpi / 7200.0)
                 };
                 let mut horizontal_pens = Vec::new();

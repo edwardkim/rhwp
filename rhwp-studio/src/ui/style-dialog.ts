@@ -21,6 +21,7 @@
  *  └─────────────────────────────────────────────────┘
  */
 
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandServices } from '@/command/types';
@@ -41,10 +42,6 @@ interface StyleEntry {
 const ALIGN_LABELS: Record<string, string> = {
   get justify() { return t('dialog.style.label'); }, get left() { return t('dialog.style.label.x8d60c4'); }, get right() { return t('dialog.style.label.x19b0fb'); },
   get center() { return t('dialog.style.label.x55b22e'); }, get distribute() { return t('dialog.style.label.x88b36c'); }, get split() { return t('dialog.style.label.xb68e8e'); },
-};
-
-const LS_TYPE_LABELS: Record<string, string> = {
-  Percent: '%', Fixed: 'pt', SpaceOnly: 'pt', Minimum: 'pt',
 };
 
 export class StyleDialog extends ModalDialog {
@@ -293,7 +290,7 @@ export class StyleDialog extends ModalDialog {
       this.loadStyles();
       this.updateInfo();
     } catch (err) {
-      console.warn('[StyleDialog] 삭제 실패:', err);
+      log.warn('[StyleDialog] 삭제 실패:', err);
     }
   }
 

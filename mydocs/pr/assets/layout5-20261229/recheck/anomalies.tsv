@@ -1,0 +1,17 @@
+revision	doc	pageCount	emptyPageCount	offCanvasCount	textOverlapCount	overflowCount	overlapCount	storedLineEscapeCount
+final96	word	1	0	0	0	0	0	0
+final96	fire	16	0	0	0	0	0	0
+final96	fire2	16	0	0	0	0	0	0
+final96	art	78	1	0	0	10	0	0
+final96	prop	25	0	0	0	0	0	0
+final96	pic	65	0	0	0	4	0	0
+final96	ord	128	4	0	0	17	0	0
+final96	camb	165	0	0	0	8	0	0
+devel96	word	2	0	0	0	0	0	0
+devel96	fire	16	0	0	0	0	0	0
+devel96	fire2	16	0	0	0	0	0	0
+devel96	art	78	1	0	0	10	0	0
+devel96	prop	25	0	0	0	0	0	0
+devel96	pic	65	0	0	0	4	0	0
+devel96	ord	128	4	0	0	19	0	0
+devel96	camb	165	0	0	0	8	0	0

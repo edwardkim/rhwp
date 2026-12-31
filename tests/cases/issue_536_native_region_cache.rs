@@ -1,5 +1,6 @@
 //! 관계형·고정형: 합성 PageLayerTree와 new_blank 문서의 crop 동등성, 고정 타일 겹침, LRU 용량·무효화 계약.
-//! 주석 갱신: 2026-11-07T12:39:55+09:00; 직전 파일 커밋: 2026-11-06T18:07:14+09:00 (0d70e975806ef52eca1506b960f80a23dd0f9aa5).
+//! 주석 갱신: 2026-12-31T02:55:00+09:00; 직전 파일 변경 커밋: 2026-12-27T12:38:16+09:00 (fb38aa042176cb6b665aaebe01aa1f724626fdfb).
+//! (#11205 추가 검사도 합성 LRU 계약이며 실물 시각 측정은 비해당이다.)
 //! 실물 페이지의 조판 좌표를 고정하는 검사가 아니므로 이 assertion의 raw 시각 측정값은 비해당이다.
 //! 합성 알고리즘 계약과 별도의 Native/fresh WASM 실물 검증을 구분한다.
 //! 근거: mydocs/pr/assets/seo_rii_20261030/README.md.
@@ -12,7 +13,7 @@ use rhwp::document_core::native_interaction::{NativeTextPosition, NativeTextSele
 use rhwp::native_host::editor::NativeEditor;
 use rhwp::native_host::region_cache::{
     DEFAULT_REGION_CACHE_BYTES, MAX_REGION_CACHE_BYTES, MAX_REGION_CACHE_ENTRIES,
-    MAX_TILE_CACHE_ENTRIES,
+    MAX_REGION_CACHE_PAGE_ENTRIES, MAX_TILE_CACHE_ENTRIES,
 };
 use rhwp::native_host::{NativeDocumentSession, NativeFrame, NativeHostError};
 use rhwp::paint::{
@@ -1264,6 +1265,7 @@ fn distinct_pages_keep_their_own_exact_full_page_crops_on_warm_round_trips() {
 
 #[test]
 fn entry_cap_evicts_the_least_recently_used_scale_after_a_successful_hit() {
+    // 기본 예산에서 유도 상한은 역사적 값 4와 같다(#11205).
     assert_eq!(MAX_REGION_CACHE_ENTRIES, 4);
     let session = session(false);
     let scales = [0.125, 0.25, 0.375, 0.5, 0.625];
@@ -2205,6 +2207,67 @@ fn native_tiles_keep_page_and_exact_scale_keys_separate() {
     assert_eq!(stats.tile_replays, 3);
     assert_eq!(stats.tile_misses, 3);
     assert_eq!(stats.tile_hits, 2);
+}
+
+#[test]
+fn eviction_cause_counters_split_entry_cap_budget_and_clear() {
+    // (#11205 X1) 축출 원인 분리: 기본 예산의 5번째 소형 스케일은 EntryCap,
+    // 예산 축소 후 재적재의 초과분은 Budget, 한도 변경의 전체 축출은 합계만(Clear).
+    let session = session(false);
+    let scales = [0.125, 0.25, 0.375, 0.5, 0.625];
+    for scale in scales {
+        session.render_region(0, request(), scale).unwrap();
+    }
+    let filled = session.region_cache_stats();
+    assert_eq!(filled.evictions, 1);
+    assert_eq!(filled.evictions_entry_cap, 1);
+    assert_eq!(filled.evictions_budget, 0);
+    assert_eq!(filled.evictions_allocation_guard, 0);
+
+    // 한도 변경은 전체 축출(Clear): 합계는 보유 4건만큼 늘고 원인 카운터는 불변.
+    let full_page = page_bytes(&session, 0, 1.0);
+    session
+        .set_region_cache_limit(full_page + full_page / 2)
+        .unwrap();
+    let cleared = session.region_cache_stats();
+    assert_eq!(cleared.evictions, filled.evictions + 4);
+    assert_eq!(cleared.evictions_entry_cap, 1);
+    assert_eq!(cleared.evictions_budget, 0);
+
+    // 쪽 1.5장 예산에서 전체 스케일 두 장을 적재하면 바이트가 먼저 제약된다
+    // (유도 상한은 바닥값 4 유지 — count 1 < 4 이므로 EntryCap 경로가 아니다).
+    session.render_region(0, request(), 1.0).unwrap();
+    session.render_region(0, request(), 0.999).unwrap();
+    let budget_bound = session.region_cache_stats();
+    assert_eq!(budget_bound.entries, 1);
+    assert_eq!(budget_bound.evictions_budget, 1);
+    assert_eq!(budget_bound.evictions_entry_cap, 1);
+    assert_eq!(budget_bound.evictions, cleared.evictions + 1);
+}
+
+#[test]
+fn page_entry_cap_scales_with_budget_and_keeps_output_contract() {
+    // (#11205 X3) 24 MiB 예산에서 유도 상한(12)이 5개 소형 스케일을 전부 보관해
+    // 재방문이 적중한다. 기본 예산의 역사적 상한 4와 최대값 16 경계도 고정한다.
+    assert_eq!(MAX_REGION_CACHE_PAGE_ENTRIES, 16);
+    let session = session(false);
+    session.set_region_cache_limit(24 * 1024 * 1024).unwrap();
+    let scales = [0.125, 0.25, 0.375, 0.5, 0.625];
+    let mut references = Vec::new();
+    for scale in scales {
+        references.push((scale, session.render_region(0, request(), scale).unwrap()));
+    }
+    let filled = session.region_cache_stats();
+    assert_eq!(filled.entries, 5);
+    assert_eq!(filled.evictions, 0);
+    for (scale, reference) in &references {
+        let revisit = session.render_region(0, request(), *scale).unwrap();
+        assert_eq!(revisit.pixels.bytes, reference.pixels.bytes);
+    }
+    let revisited = session.region_cache_stats();
+    assert_eq!(revisited.hits, 5);
+    assert_eq!(revisited.evictions, 0);
+    assert_eq!(revisited.entries, 5);
 }
 
 #[test]

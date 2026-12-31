@@ -632,11 +632,11 @@ pub(crate) fn resolve_styles_with_environment(
                                 },
                             )
                         });
-                    // 한컴 2024 Print의 한양신명조→굴림 대체는 실제 굴림 잉크를
+                    // 한컴 2020·2024 Print의 한양신명조→굴림 대체는 실제 굴림 잉크를
                     // 쓰되 숫자는 원본 반각으로 전진한다. 같은 원본에 굴림을
                     // 직접 선언한 대조군의 숫자는 굴림 자체 전진을 사용한다.
+                    // 저장 버전과 무관하다(docs#369: 12.0 저장본 11쪽의 `제4조`·`6개월`).
                     if lang == 1
-                        && profile.hangul2024_layout()
                         && profile.hwpx_stored_layout()
                         && !profile.session_edited()
                         && preserve_source_metrics
@@ -921,6 +921,7 @@ pub(crate) fn resolve_styles_with_environment(
                     shape.use_font_space,
                     &style.font_families,
                     &style.font_families_original_glyph_metric_face,
+                    style.metric_face_for_lang(1),
                     style.bold,
                     style.italic,
                 );
@@ -981,7 +982,23 @@ pub(crate) fn resolve_styles_with_environment(
             // 한글의 전진이 줄어든다. 실제 원본 프로그램을 쓰는 경우는 제외한다.
             // 저장한 줄 전체를 옛 전진으로 재현할 수 있는지는 조판할 때 확인한다.
             if cs.source_hft_for_lang(0) {
+                // 영문 글꼴도 대체하면서 원본 폭을 유지하도록 지정한 환경에서는
+                // 저장 줄의 차이를 한글 굵기만의 변화로 단정할 수 없다.
+                let latin_id = shape.font_ids[1];
+                let keep_latin_metrics = environment.is_some_and(|env| {
+                    document
+                        .doc_info
+                        .font_faces
+                        .get(1)
+                        .and_then(|fonts| fonts.get(latin_id as usize))
+                        .is_some_and(|latin| {
+                            env.replacement_for(&latin.name, 1, latin_id)
+                                .is_some_and(|target| target != latin.name)
+                                && env.preserves_source_metrics_for_slot(&latin.name, 1, latin_id)
+                        })
+                });
                 cs.legacy_bold_candidate = cs.bold
+                    && !keep_latin_metrics
                     && !cs.italic
                     && !document.provenance.hwpx_lineage
                     && cs.metric_face_for_lang(0)
@@ -1267,6 +1284,7 @@ fn resolved_space_advance_em(
     use_font_space: bool,
     families: &[String],
     original_glyph_faces: &[Option<String>],
+    latin_metric_face: Option<&str>,
     bold: bool,
     italic: bool,
 ) -> Option<f64> {
@@ -1285,6 +1303,10 @@ fn resolved_space_advance_em(
                     crate::renderer::font_metrics_data::declared_original_glyph_advance_em(
                         face, bold, italic, ' ',
                     )
+                })
+                .or_else(|| {
+                    latin_metric_face
+                        .and_then(crate::renderer::font_metrics_data::legacy_hft_space_advance_em)
                 })
                 .or_else(|| {
                     families
@@ -1501,6 +1523,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         cs.use_font_space,
         &font_families,
         &font_families_original_glyph_metric_face,
+        font_families_metric_face[1].as_deref(),
         cs.bold,
         cs.italic,
     );

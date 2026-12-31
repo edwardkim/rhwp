@@ -5,6 +5,7 @@
  * 글꼴 목록을 조회한다. 저장된 감지 결과는 재사용하되, 새 목록 조회는
  * 사용자 승인 흐름에서만 호출하도록 API를 분리한다.
  */
+import { log } from './log.ts';
 import { HostFontSource, type HostFontProvider, type HostFontOptions, type HostFontReference, type HostFontData } from './host-font-provider.ts';
 import {
   normalizeFontAlias, normalizeFontNames, emptySfntFontNames, byteRangeAvailable,
@@ -888,7 +889,7 @@ export async function detectLocalFonts(options: DetectLocalFontsOptions = {}): P
   for (const name of checkedFamilies) automaticallyCheckedProgramNames.add(normalizeFontAlias(name));
   storageLoaded = true;
   await writeStoredSnapshot(snapshot);
-  console.log(`[LocalFonts] ${cachedFontRecords.length}개 로컬 글꼴 감지됨 (${snapshot.source})`);
+  log.info(`[LocalFonts] ${cachedFontRecords.length}개 로컬 글꼴 감지됨 (${snapshot.source})`);
   return getLocalFonts({ includeRegistered: options.includeRegistered });
 }
 
@@ -1025,7 +1026,7 @@ async function readLocalFontBytesBatch(records: readonly LocalFontRecord[]): Pro
     }));
   } catch (error) {
     // 이미 승인된 글꼴을 다시 읽지 못해도 기본 Typeface fallback으로 계속 렌더한다.
-    console.warn('[LocalFonts] CanvasKit용 SFNT 바이트 일괄 조회 실패:', error);
+    log.warn('[LocalFonts] CanvasKit용 SFNT 바이트 일괄 조회 실패:', error);
   }
   return bytesByPostscriptName;
 }

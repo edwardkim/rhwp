@@ -25,7 +25,7 @@ export class MenuBar {
 
   constructor(
     private container: HTMLElement,
-    private eventBus: EventBus,
+    _eventBus: EventBus,
     private dispatcher: CommandDispatcher,
     registry: CommandRegistry,
     options: MenuBarOptions = {},

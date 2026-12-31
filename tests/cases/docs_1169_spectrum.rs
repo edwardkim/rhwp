@@ -1,9 +1,12 @@
 //! 관계형·고정형 회귀 — 5G 주파수 공급 보도자료의 첫 쪽 표 경계와 기호 뒤 줄바꿈
-//! 주석 갱신 2026-12-31 05:48:53 KST (Asia/Seoul). 직전 수정 b447c5f278 (2026-12-18 21:36:29 KST).
-//! c28c1d7b6e, samples/docs1169/spectrum.hwp, 한컴 2024 Print pdf/docs1169/spectrum-2024.pdf.
-//! visual_sweep.py --silhouette-only --compat 2024 --dpi 96, 보정 전 2px 실루엣 Native / fresh WASM.
-//! 총 5쪽, 1쪽 99.96/99.95%, 2쪽 99.82/99.82%, 4쪽 99.86/99.86%, 전쪽 최저 99.82/99.82%.
-//! mydocs/pr/assets/integration_11148_11193_20261230/extra/spectrum/ 아래 경로별 TSV와 대조 이미지.
+//! 주석 갱신 2026-12-31 01:54 KST. 직전 파일 변경은 2026-12-18T21:36:29+09:00의 b447c5f278이다.
+//! 2026-12-30~31 코드 792070911e, visual_sweep.py --silhouette-only --compat 2024, 96 DPI,
+//! 보정 전 2px 실루엣(silhouette_raw_match_percent), Native / fresh WASM 순서다.
+//! 기준 pdf/docs1169/spectrum-2024.pdf(한글 2024 13.0.0.4225 Print).
+//! 1쪽 99.87% / 99.88%, 전체 5쪽 최저 96.64%(3쪽) / 96.42%(3쪽).
+//! 3쪽은 인쇄 서버에 HCI Poppy 가 없어 셋째 줄의 줄바꿈이 다르다. 그 글꼴로 인쇄한
+//! spectrum-2024-build564.pdf 와는 같은 쪽이 99.86%(Native)다.
+//! 증거 mydocs/pr/assets/docs1251/{native,wasm}/ 의 TSV 와 PNG.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
@@ -45,11 +48,12 @@ fn text(n: &RenderNode) -> String {
 }
 
 #[test]
-fn terminal_table_spacing_is_consumed_once_after_anchor_reclaim() {
+fn terminal_table_spacing_is_consumed_once_below_the_control_line() {
     let doc = load();
     assert_eq!(doc.page_count(), 5);
     let page = doc.build_page_render_tree(0).unwrap();
     let c = column(&page.root).unwrap();
+    let release = table(c, 0);
     let date = table(c, 1);
     let contacts = table(c, 2);
     let title = table(c, 4);
@@ -59,6 +63,13 @@ fn terminal_table_spacing_is_consumed_once_after_anchor_reclaim() {
     // 저장 줄의 원점 차이는 4740 - 600 HU다. 같은 위 여백을 쓰는 두 표는
     // 한컴 인쇄본에서 아래 변과 위 변을 공유하며 다음 제목은 표 밖에 놓인다.
     let paragraphs = &doc.document().sections[0].paragraphs;
+    // 첫 표는 쪽 번호 제어 줄 아래 저장 원점(60 HU)에 놓이고, 둘째 표는 같은 축에서
+    // 음수 줄간격을 한 번만 소비해 첫 표의 아래 변에 붙는다(인쇄본 161.9 / 161.6px).
+    let first = paragraphs[0].line_segs[1].vertical_pos;
+    assert_eq!(first, 60);
+    let origin = |t: &RenderNode, vpos: i32| t.bbox.y - f64::from(vpos + 283) * 96.0 / 7200.0;
+    assert!((origin(release, first) - c.bbox.y).abs() < 0.1);
+    assert!((origin(date, paragraphs[1].line_segs[0].vertical_pos) - c.bbox.y).abs() < 0.1);
     let step = paragraphs[2].line_segs[0].vertical_pos - paragraphs[1].line_segs[0].vertical_pos;
     assert_eq!(step, 4740 - 600);
     assert!((contacts.bbox.y - date.bbox.y - f64::from(step) * 96.0 / 7200.0).abs() < 0.1);
@@ -110,6 +121,42 @@ fn mixed_weight_body_reflows_at_the_printed_word_boundaries() {
             assert!(
                 content[i + 1].trim_start().starts_with(start),
                 "{content:?}"
+            );
+        }
+    }
+}
+
+/// 4225 인쇄 환경처럼 영문 슬롯의 원 글꼴을 대체하되 저장 폭을 유지하면
+/// 휴먼명조의 굵기 차이만으로 줄 끝을 당기지 않는다.
+#[test]
+fn substituted_latin_with_preserved_metrics_keeps_fitting_source_rows() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    let mut doc = load();
+    let env = FontEnvironment::from_json(
+        r#"{"id":"latin-fallback","preserveSourceMetrics":true,"substitutions":{"HCI Poppy":"Gulim"},"trueTypeFaces":["Gulim"]}"#,
+    )
+    .unwrap();
+    doc.set_font_environment(Some(env)).unwrap();
+    assert_eq!(doc.page_count(), 5);
+    for (page_index, para_index) in [(1, 19), (2, 32), (3, 63)] {
+        let page = doc.build_page_render_tree(page_index).unwrap();
+        let rows = lines(column(&page.root).unwrap(), para_index);
+        let para = &doc.document().sections[0].paragraphs[para_index];
+        assert_eq!(rows.len(), para.line_segs.len());
+        let mut chars = para.text.chars();
+        for (i, row) in rows.iter().enumerate() {
+            let expected: String = match para.line_segs.get(i + 1) {
+                Some(next) => chars
+                    .by_ref()
+                    .take((next.text_start - para.line_segs[i].text_start) as usize)
+                    .collect(),
+                None => chars.by_ref().collect(),
+            };
+            assert_eq!(
+                text(row).trim(),
+                expected.trim(),
+                "문단 {para_index} 줄 {i}"
             );
         }
     }

@@ -90,7 +90,7 @@ impl TypesetEngine {
         let reflow_minimum =
             layout_engine.reflow_row_physical_minimum(table, r, mt.row_heights[r], None, styles);
         let continuing_reflow_minimum =
-            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, styles);
+            layout_engine.row_has_continuing_reflow_minimum(table, r, &mt.row_heights, 0.0, styles);
         let row_start = if r == cursor_row { start_cut } else { &[] };
         // 미래 문단의 자식 표가 현재 글줄 컷의 물리 최소 소유를 지우지 않는다.
         // 같은 물리 예산으로 실제 선택한 유닛만 분류하며 개체 viewport는 제외한다.
@@ -342,6 +342,21 @@ impl TypesetEngine {
                     let source_blank_rest = v.reflow_blank_avail_for_rows.map_or(rest, |height| {
                         rest.min((height - consumed - cs_before).max(0.0))
                     });
+                    // 바로 앞에서 새로 시작한 병합 칸들이 남은 띠에 안 여백조차 둘 수 없으면
+                    // 그 칸들이 시작한 행부터 통째로 다음 쪽에서 연다.
+                    if let Some(first) = layout_engine.unopened_spanning_rows_start(
+                        table,
+                        (cursor_row, r),
+                        cut_row_h,
+                        source_blank_rest,
+                        styles,
+                    ) {
+                        for row in first..r {
+                            consumed -= cut_row_h[row] + if row > cursor_row { cs } else { 0.0 };
+                        }
+                        end_row = first;
+                        return false;
+                    }
                     if probe.fully_consumed
                         && visible_height <= source_blank_rest + 0.5
                         && layout_engine
@@ -362,6 +377,24 @@ impl TypesetEngine {
                         consumed += cs_before + source_blank_rest;
                         end_row = r + 1;
                         end_row_height_override = Some(source_blank_rest);
+                        // 이 행에서 끝나는 병합 칸의 되감긴 빈 줄은 묶음 상자를 닫은 뒤에도 다음
+                        // 조각이 잇는다. 행 컷은 병합 칸의 남은 줄을 담지 못하므로 묶음 컷으로 넘긴다.
+                        let (b_start, b_end, _) = mt.row_block_for(r);
+                        if b_end == end_row && b_start < r && b_start > cursor_row {
+                            if let Some(cut) = layout_engine.stored_block_closing_reset_cut(
+                                table,
+                                (b_start, b_end),
+                                0.0,
+                                styles,
+                            ) {
+                                split_block_start = Some(b_start);
+                                split_end_cut = cut;
+                                split_end_limit =
+                                    (b_start..r).map(|row| cut_row_h[row] + cs).sum::<f64>()
+                                        + source_blank_rest;
+                                split_end_reserved = 0.0;
+                            }
+                        }
                         if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                             eprintln!(
                                 "DIAG_SCAN SOURCE_BAND_CLOSE r={} physical={:.6} visible={:.6}",
@@ -679,8 +712,23 @@ impl TypesetEngine {
                 end_row = r;
                 return false;
             }
+            // 첫 조각에서 글줄이 여럿인 온전한 행도 닫는 선을 넘으면 행 안을 가른다. 이 조각 예산이
+            // 표의 바깥 아래 여백을 이미 예약했고 저장된 조각 상자가 아닐 때만이다 — 저장 상자는
+            // 한/글이 이미 닫은 선이라 다시 덜지 않는다. 한 줄 행은 가를 자리가 없어 종전 판정을
+            // 따른다(한/글 2020: 국제공동연구 가이드라인 14쪽 24×2 표의 여섯 줄 행 4 — 남은 높이가
+            // 85HU 면 끝 줄을 15쪽으로 넘긴다. 표의 세로 오프셋만 줄여 95HU 로 만들어도 넘기고,
+            // 105HU·125HU 면 행을 온전히 둔다). 한/글이 닫는 선을 넘는 행을 그대로 두는 예가 있는
+            // 이어받은 조각(물류정책기본법 개정안 13쪽 표)과 셀 간격이 있는 표(편람 159쪽 40×2
+            // 표)는 제외한다.
+            let opening_text_row = !is_continuation
+                && r > cursor_row
+                && !v.budget_is_stored_frame
+                && v.unreserved_outer_bottom <= 0.0
+                && table.cell_spacing == 0
+                && !rowspan_touched[r]
+                && layout_engine.row_has_multiple_cut_units(table, r, styles);
             let avail_for_rows = if r + 1 < row_count
-                && (!row_start_cut.is_empty() || blank_spacer_row)
+                && (!row_start_cut.is_empty() || blank_spacer_row || opening_text_row)
                 && mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
@@ -689,7 +737,14 @@ impl TypesetEngine {
                 && consumed + cs_before + row_total <= avail_for_rows
                 && consumed + cs_before + row_total > fragment_closing_avail
             {
-                fragment_closing_avail.max(consumed + cs_before)
+                let closing = fragment_closing_avail.max(consumed + cs_before);
+                if opening_text_row {
+                    // 컷은 1px 이내의 초과를 반올림으로 받아들인다. 닫는 선을 그보다 적게 넘은
+                    // 행도 끝 줄을 넘기도록 예산을 행 상자보다 1px 작게 둔다.
+                    closing.min(consumed + cs_before + row_total - 1.0)
+                } else {
+                    closing
+                }
             } else {
                 avail_for_rows
             };
@@ -702,6 +757,7 @@ impl TypesetEngine {
                 opening_source_frame,
                 mid_source_frame,
                 whole_row_fits,
+                passes_stored_page_end,
             } = table::scan::source_frame::SourceFrameQuery {
                 row: &row_query,
                 row_start_cut,
@@ -756,6 +812,11 @@ impl TypesetEngine {
             // 잇는다(1480000 30·38·43·57쪽: 2줄 행의 둘째 줄 vpos=0, 한/글 2020 PDF 는
             // 둘째 줄을 다음 쪽 첫머리에 둔다. 기록이 없는 표 15·18 은 쪽 끝 행을 가르지
             // 않는다). 행이 쪽 중간에 오면 기록을 따르지 않는다.
+            // 이어받은 조각에서는 행 상자가 비끝 조각 닫는 선을 넘을 때만 기록을 따른다. 앞
+            // 쪽에서 조각이 달라졌으면 뒤 조각의 기록은 옛 쪽 배치의 것이라, 행이 닫는 선
+            // 안에 들면 한/글은 행을 가르지 않는다(한/글 2020: 국제공동연구 가이드라인 10쪽
+            // 30×2 표 행 22 — 상자 아래로 13px 가 남고 저장 줄은 둘째 줄에서 되감긴다).
+            // 첫 조각의 기록은 표 개체의 저장 높이와 같은 배치라 종전 판정을 따른다.
             let rest_after_whole_row = avail_for_rows - consumed - cs_before - row_total;
             // 온전한 행 상자 판정이 반올림 차로 떨어져도, 행의 모든 셀 내용(안 여백 포함)이
             // 남은 밴드에 들면 아래 행내 분할은 모든 줄을 이 쪽에 둔다 — 행 전체를 둔다는
@@ -779,6 +840,17 @@ impl TypesetEngine {
             .filter(|cut| {
                 layout_engine.row_cut_content_height(table, r, &[], cut, styles)
                     <= avail_for_rows - consumed - cs_before + 0.5
+            })
+            .filter(|_| {
+                // 예산 계산이 이미 폐기한 첫 조각의 저장 경계를 여기서 되살리지 않는다.
+                let follows_record = (!is_continuation
+                    && !layout_engine.opening_frame_is_superseded(table))
+                    || consumed + cs_before + row_total > fragment_closing_avail;
+                if !follows_record {
+                    // 기록된 쪽 끝을 지나 행을 온전히 두므로 뒤 흐름이 저장 쪽 배치에서 밀린다.
+                    st.set_flow_shifted_from_stored_pages(true);
+                }
+                follows_record
             });
             if let Some(cut) = stored_restart_page_cut {
                 // 잘린 끝 행 상자는 남은 쪽 공간이 아니라 공통 상자(max(선언, 컷 내용))다.
@@ -801,6 +873,9 @@ impl TypesetEngine {
             }
             if whole_row_fits {
                 // 행 전체가 예산 안에 들어감.
+                if passes_stored_page_end {
+                    st.set_flow_shifted_from_stored_pages(true);
+                }
                 bleed_absorbed_row_height = None;
                 consumed += cs_before + row_total;
                 r += 1;
@@ -2221,7 +2296,7 @@ impl TypesetEngine {
                         (avail_for_rows - consumed - cs_before).max(0.0),
                         owns_plain_row_frame,
                         !v.has_table_footnotes
-                            && !st.profile.session_edited()
+                            && (!st.profile.session_edited() || table.cells_keep_file_lines())
                             && !self.render_normalization.table_text_reflowed(table),
                     )
                 })
@@ -2766,11 +2841,22 @@ impl TypesetEngine {
             if accepted_height > 0.0 {
                 let available = (avail_for_rows - consumed_before_row - cs_before).max(0.0);
                 // 일반 칸의 독립 최소 또는 계속되는 병합 칸의 최소가 빈 띠를
-                // 소유한다. 내용이 큰 것만으로 쪽 하단까지 늘리지 않는다.
+                // 소유한다. 내용이 큰 것만으로 쪽 하단까지 늘리지 않는다. 이 조각의
+                // 내용이 병합 칸의 선언을 넘으면 그 칸도 빈 띠를 소유하지 않는다
+                // (한/글 2020: 화장품법 규제영향분석서 17쪽 — 4행 병합 칸 25455HU,
+                // 첫 행 내용 56111HU, 조각은 마지막 글줄과 안 여백에서 닫힌다).
+                let continuing_reflow_minimum = continuing_reflow_minimum
+                    && layout_engine.row_has_continuing_reflow_minimum(
+                        table,
+                        scan_start_row,
+                        &mt.row_heights,
+                        accepted_height,
+                        styles,
+                    );
                 let minimum = if continuing_reflow_minimum {
                     available.max(reflow_minimum.unwrap_or(0.0))
                 } else {
-                    reflow_minimum.unwrap_or(available)
+                    reflow_minimum.unwrap_or(accepted_height)
                 };
                 let remaining = if scan_start_row == cursor_row {
                     start_row_height_override.unwrap_or(minimum)

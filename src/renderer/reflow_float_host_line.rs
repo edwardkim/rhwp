@@ -9,6 +9,12 @@ use super::composer::ComposedParagraph;
 use super::float_placement::{is_non_flow_decoration, is_para_topbottom_float, signed_hwpunit};
 use super::style_resolver::{ResolvedParaStyle, ResolvedStyleSet};
 
+/// 워드 문서의 줄 규칙으로 조판하는가. 호환 대상이 MS 워드여도 레이아웃 호환 플래그가 없는
+/// HWP5는 줄 높이처럼 빈 앵커 줄도 한/글 규칙을 따른다(#8582, #11105).
+fn uses_word_line_rules(styles: &ResolvedStyleSet) -> bool {
+    styles.word_line_factors.is_some()
+}
+
 /// 저장 줄이 없는 부동 개체 앵커도 문단의 빈 글자 줄은 소유한다.
 /// 파서가 만든 LineSeg는 어울림 안내 줄의 저장 증거가 아니다. 실제 저장된
 /// 줄은 기존 사다리/안내 줄 경로에 남기고, 재조판 앵커의 글꼴·줄간격만 공유한다.
@@ -95,7 +101,7 @@ fn word_compat_topbottom_band_host_metrics(
     para_style: Option<&ResolvedParaStyle>,
     dpi: f64,
 ) -> Option<(f64, f64, f64)> {
-    if !styles.word_compat_target
+    if !uses_word_line_rules(styles)
         || !para.text.trim().is_empty()
         || para.controls.is_empty()
         || !super::para_has_no_stored_line_segs(para)
@@ -178,7 +184,7 @@ pub(crate) fn hwp_topbottom_band_host_metrics(
     para_style: Option<&ResolvedParaStyle>,
     dpi: f64,
 ) -> Option<(f64, f64, f64)> {
-    if styles.word_compat_target
+    if uses_word_line_rules(styles)
         || !para.text.trim().is_empty()
         || para.controls.is_empty()
         || !super::para_has_no_stored_line_segs(para)
@@ -320,7 +326,7 @@ pub(crate) fn trailing_advance(
     // 음수 오프셋 표는 host 원점 위로 올라가 재조판 표 상자 계약(오프셋 ≥ 0) 밖이다.
     let owns_line = signed_hwpunit(table.common.vertical_offset) >= 0
         && para.controls.iter().any(is_non_flow_decoration);
-    let word_compat = styles.word_compat_target;
+    let word_compat = uses_word_line_rules(styles);
     if !line_has_own_extent(para, style) && !owns_line && !word_compat {
         return Some(0.0);
     }

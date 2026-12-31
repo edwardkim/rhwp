@@ -2,10 +2,10 @@ import { decodeViewportHostImage } from './viewport-document-images.ts';
 import type { ViewportHelperCount } from './viewport-font-preparation';
 import type { DocumentExportArtifact } from './export-content-loss';
 import type {
-  ViewportCommand, ViewportCursor, ViewportEdit, ViewportFrame, ViewportProgress,
+  ViewportCommand, ViewportCursor, ViewportEdit, ViewportFrame, ViewportPaintAck, ViewportProgress,
   ViewportRequest, ViewportResponse, ViewportResult, ViewportRendering, ViewportReplacement, ViewportFont, ViewportFontReply, ViewportImageReply,
 } from './viewport-document-protocol';
-export type { ViewportFont, ViewportRendering, ViewportCursor, ViewportEdit, ViewportFrame, ViewportPosition, ViewportProgress } from './viewport-document-protocol';
+export type { ViewportFont, ViewportRendering, ViewportCursor, ViewportEdit, ViewportFrame, ViewportPaintAck, ViewportPosition, ViewportProgress } from './viewport-document-protocol';
 
 interface RequestListener {
   resolve: (value: ViewportResult) => void;
@@ -88,8 +88,8 @@ export class ViewportDocumentClient {
     }, [owned.buffer]);
   }
 
-  view(pageIndex: number): Promise<ViewportFrame> {
-    return this.request({ type: 'view', pageIndex });
+  view(pageIndex: number, retained?: ViewportPaintAck): Promise<ViewportFrame> {
+    return this.request({ type: 'view', pageIndex, retained });
   }
 
   hitTest(frame: ViewportFrame, pageIndex: number, x: number, y: number): Promise<ViewportCursor> {
@@ -100,12 +100,7 @@ export class ViewportDocumentClient {
     });
   }
 
-  edit(pageIndex: number, edit: ViewportEdit | ViewportEdit[], displayed?: ViewportFrame, includeNext = true): Promise<ViewportFrame> {
-    const retained = displayed && {
-      revision: displayed.revision,
-      layoutRevision: displayed.layoutRevision,
-      pageIndexes: displayed.pages.map(page => page.info.pageIndex),
-    };
+  edit(pageIndex: number, edit: ViewportEdit | ViewportEdit[], retained?: ViewportPaintAck, includeNext = true): Promise<ViewportFrame> {
     return this.request({ type: 'edit', pageIndex, edits: Array.isArray(edit) ? edit : [edit], retained, includeNext });
   }
 

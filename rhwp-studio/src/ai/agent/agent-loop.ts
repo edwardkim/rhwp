@@ -90,7 +90,7 @@ export async function runAgent(
   signal: AbortSignal,
   callbacks: AgentCallbacks = {},
 ): Promise<AgentRunResult> {
-  const { provider, session } = options;
+  const { session } = options;
   const maxRounds = options.maxToolRounds ?? MAX_TOOL_ROUNDS;
   const boundaryId = options.createBoundaryId();
   const note = replyLanguageNote(userText);

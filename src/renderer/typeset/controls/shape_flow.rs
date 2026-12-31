@@ -278,6 +278,28 @@ pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize
     stored(prev) && stored(own) && own.vertical_pos < prev.vertical_pos
 }
 
+/// 글자처럼 취급한 그림·도형이 문단의 첫 줄을 혼자 차지하면 그 줄 높이(px).
+pub(super) fn own_first_line_height_px(para: &Paragraph, ctrl_idx: usize, dpi: f64) -> Option<f64> {
+    let inline = |control: &Control| match control {
+        Control::Table(table) => table.common.treat_as_char,
+        Control::Picture(picture) => picture.common.treat_as_char,
+        Control::Shape(shape) => shape.common().treat_as_char,
+        _ => false,
+    };
+    let row = |index| crate::renderer::layout::control_line_seg_index(para, index);
+    if matches!(para.controls.get(ctrl_idx)?, Control::Table(_))
+        || !inline(&para.controls[ctrl_idx])
+        || row(ctrl_idx) != Some(0)
+        || (0..para.controls.len()).any(|index| {
+            index != ctrl_idx && inline(&para.controls[index]) && row(index) == Some(0)
+        })
+    {
+        return None;
+    }
+    let line = para.line_segs.first()?;
+    Some(hwpunit_to_px(line.line_height, dpi))
+}
+
 /// 현재 쪽이 아직 앵커 줄 **앞** 줄의 쪽인가 — 이 문단의 앞 줄 개체가 있고 앵커 줄
 /// 이후의 개체는 아직 없다. 같은 줄의 다른 개체가 먼저 다음 쪽을 열었으면 그 쪽은
 /// 떠나는 쪽이 아니다(156719599: 같은 줄 TAC 표가 먼저 2쪽에 놓인다).

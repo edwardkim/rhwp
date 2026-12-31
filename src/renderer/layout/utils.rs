@@ -91,6 +91,16 @@ pub(crate) fn picture_caption_span(
     (frame_x - left, frame_width + extra.max(0.0))
 }
 
+/// 아래 캡션이 캡션 간격을 재는 그림 아래끝.
+///
+/// 한/글은 틀이 아니라 안쪽 여백을 뺀 그림에서 캡션 간격을 잰다(문서 #644 4·13쪽: 틀의
+/// 네 여백 283HU, 캡션 간격 850HU. 한글 2020 인쇄본의 캡션 기준선은 틀 아래끝에서 잰
+/// 자리보다 283HU 위다). 가로 구간은 [`picture_caption_span`]이 같은 여백을 뺀다.
+pub(crate) fn picture_caption_base_y(picture: &Picture, frame_y: f64, frame_height: f64) -> f64 {
+    let [_, _, _, bottom] = picture_content_inset(picture).unwrap_or_default();
+    frame_y + frame_height * (1.0 - bottom)
+}
+
 /// Picture의 렌더 표시 크기(HWPUNIT)를 반환한다.
 ///
 /// 일부 HWP5 그림은 `CommonObjAttr.width/height`보다

@@ -1,0 +1,21 @@
+{
+ "id": "hwp2020-print-644-plan",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial Narrow": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY중고딕": "HYGothic-Medium",
+  "굴림": "Gulim",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HYGothic-Extra",
+  "HYGothic-Medium",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

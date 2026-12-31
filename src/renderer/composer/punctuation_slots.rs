@@ -138,11 +138,16 @@ fn slot(
         && ch.is_ascii_punctuation()
         && program_has_punctuation(inherited) == Some(false)
         && program_has_punctuation(1) == Some(true);
-    // HWP5 한자 뒤 ASCII 괄호는 앞 한자의 프로그램을 상속하지 않는다.
-    // 독립 Print의 궁서/굴림/바탕 등 같은 크기 대조에서 영문 슬롯을 확인했다.
+    // HWP5 한자·일본어·기호 뒤 ASCII 구두점은 앞 글자의 프로그램을 상속하지 않는다.
+    // 한자 뒤는 독립 Print의 궁서/굴림/바탕 등 같은 크기 대조에서, 일본어와 기호(㎒ □ → ① ※)
+    // 뒤는 일곱 슬롯에 서로 다른 글꼴을 둔 합성 입력(`samples/lang_slot/gen_lang_slot_probe.py`)의
+    // 한컴 2020·2024 Print에서 구두점 8자가 모두 영문 슬롯으로 그려지는 것을 확인했다.
     // 일반 한글 뒤 구두점의 기존 프로그램 계약과 HWP3 cmap 공급 규칙은 유지한다.
-    let hanja_latin_punctuation =
-        !styles.source_hwp3_native && inherited == 2 && ch.is_ascii_punctuation();
+    // 일본어·기호와 영문의 글꼴 프로그램이 같으면 어느 슬롯이든 같은 출력이므로 글줄을 나누지 않는다.
+    let foreign_latin_punctuation = !styles.source_hwp3_native
+        && ch.is_ascii_punctuation()
+        && (inherited == 2
+            || matches!(inherited, 3 | 5) && !style.slots_share_program(inherited, 1));
     // HWP3는 글꼴 유형 표기가 없는 원본도 사용한다. 독립 2020 Print는
     // 같은 영문 원본의 구두점 폭을 쓰며, 확인한 글리프만 해당 슬롯에 둔다.
     let uses_hft_source = |slot| {
@@ -164,7 +169,7 @@ fn slot(
                     && declared_original_glyph_advance_em(face, style.bold, style.italic, ch)
                         .is_some()
             });
-    if supplied_latin_punctuation || hanja_latin_punctuation || measured_latin_punctuation {
+    if supplied_latin_punctuation || foreign_latin_punctuation || measured_latin_punctuation {
         1
     } else if style.explicit_latin_slot && super::is_latin_slot_punct(ch) {
         1

@@ -70,6 +70,8 @@ impl TypesetEngine {
         let start_row_height_override = input.start.start_row_height_override;
         let start_cut = &input.start.start_cut;
         let row_cursor_is_nested = input.row_cursor_is_nested;
+        let unit_cut_start = (!start_cut_is_block && !row_cursor_is_nested)
+            .then_some((cursor_row, start_cut.as_slice()));
         let FragmentBudget {
             caption_extra,
             host_before_overhead,
@@ -1858,6 +1860,14 @@ impl TypesetEngine {
                             .then(|| st.table_flow_successor(para_idx, input.source.paragraphs_all))
                             .flatten()
                             .and_then(|(_, next)| {
+                                if let Some(gap) = layout_engine.moved_text_terminal_successor_gap(
+                                    input.source.paragraph,
+                                    next,
+                                    table,
+                                    styles,
+                                ) {
+                                    return Some(gap + terminal_flow_outer_bottom);
+                                }
                                 let fragment_bottom =
                                     st.inline_flow_column().y + st.current_height + occupied;
                                 layout_engine
@@ -1867,6 +1877,7 @@ impl TypesetEngine {
                                         table,
                                         &st.inline_flow_column(),
                                         fragment_bottom,
+                                        unit_cut_start,
                                         styles,
                                     )
                                     .or_else(|| {
@@ -1887,6 +1898,7 @@ impl TypesetEngine {
                                                         &st.inline_flow_column(),
                                                         fragment_bottom
                                                             + terminal_flow_outer_bottom,
+                                                        unit_cut_start,
                                                         styles,
                                                     )
                                             })
@@ -2330,7 +2342,9 @@ impl TypesetEngine {
             && !end_box_is_span_line_cut
             && end_row > cursor_row
             && table_footnotes.is_empty()
-            && (!st.profile.session_edited() || budget.stored_partial_frame_height.is_some())
+            && (!st.profile.session_edited()
+                || budget.stored_partial_frame_height.is_some()
+                || row_geometry_table.cells_keep_file_lines())
             && mt.allows_row_break_split()
             && (row_geometry_table.cells.iter().any(|cell| {
                 cell.row_span > 1
@@ -2785,7 +2799,44 @@ impl TypesetEngine {
             Some(partial_height.max(remaining.min(capacity)))
         })
         .flatten();
-        if let Some(height) = source_single_cell_band {
+        // 칸 정렬이 있는 한 칸 표의 중간 조각도 같은 원장을 쓴다. 저장 높이에서 앞 상자들을 뺀
+        // 나머지가 쪽 끝까지의 상자보다 작으면 상자는 그 나머지로 닫힌다(문서 이슈 #866 108쪽:
+        // 아래 여백을 1px 씩 줄인 한/글 2020 인쇄본에서 앞 두 상자가 1px 씩 커질 때 이 상자는
+        // 2px 씩 짧아진다).
+        let remaining_cell_band = (source_single_cell_band.is_none()
+            && single_cell_fragment_shape
+            && is_continuation
+            && split_block_start.is_none()
+            && split_end_limit > 0.0
+            && source_frame_band == 0.0
+            && end_row_height_override.is_none()
+            && !st.profile.session_edited()
+            && !self.render_normalization.table_text_reflowed(table)
+            && table_footnotes.is_empty()
+            && table.cells.first().is_some_and(|cell| {
+                layout_engine.aligned_single_cell_cut_splits_nested_tables(
+                    cell,
+                    table,
+                    styles,
+                    start_cut,
+                    &split_end_cut,
+                )
+            }))
+        .then(|| {
+            let cell_height = i32::try_from(table.cells.first()?.height).ok()?;
+            let physical_top = fragment_placement.map_or(fragment_top, |p| p.table_top);
+            let capacity = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+                table,
+                st.available_height(),
+                self.dpi,
+            ) - physical_top;
+            let remaining =
+                hwpunit_to_px(cell_height, self.dpi) - continuation.single_cell_box_sum_px;
+            (remaining < capacity - 0.5).then(|| partial_height.max(remaining).min(capacity))
+        })
+        .flatten();
+        let single_cell_band = source_single_cell_band.or(remaining_cell_band);
+        if let Some(height) = single_cell_band {
             partial_height = height;
             end_row_height_override = Some(height);
         }
@@ -3089,7 +3140,7 @@ impl TypesetEngine {
             && start_cut.is_empty()
             && split_end_cut.len() == 1
             && layout_engine.native_stored_table_has_cross_paragraph_frames(table);
-        let single_cell_box_height = if let Some(height) = source_single_cell_band {
+        let single_cell_box_height = if let Some(height) = single_cell_band {
             Some(height)
         } else if declared_opening_frame {
             Some(partial_height)
@@ -3163,14 +3214,25 @@ impl TypesetEngine {
                 .then(|| st.table_flow_successor(para_idx, input.source.paragraphs_all))
                 .flatten()
                 .and_then(|(_, next)| {
-                    layout_engine.native_text_frame_terminal_successor_gap(
-                        input.source.paragraph,
-                        next,
-                        table,
-                        &st.inline_flow_column(),
-                        st.inline_flow_column().y + st.current_height,
-                        styles,
-                    )
+                    layout_engine
+                        .moved_text_terminal_successor_gap(
+                            input.source.paragraph,
+                            next,
+                            table,
+                            styles,
+                        )
+                        .map(|gap| gap + terminal_flow_outer_bottom)
+                        .or_else(|| {
+                            layout_engine.native_text_frame_terminal_successor_gap(
+                                input.source.paragraph,
+                                next,
+                                table,
+                                &st.inline_flow_column(),
+                                st.inline_flow_column().y + st.current_height,
+                                unit_cut_start,
+                                styles,
+                            )
+                        })
                 });
             st.advance_flow_by(
                 terminal_successor_gap.unwrap_or(host_spacing_after_only + terminal_host_spacing),

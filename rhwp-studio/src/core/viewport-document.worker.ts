@@ -147,7 +147,7 @@ async function dispatch(command: ViewportCommand, view: number): Promise<Viewpor
         });
         // FontFace.load, helper preparation, or image conversion may still be running.
         // They check this view's signal before registering resources or painting again.
-        return await Promise.race([publish(command.pageIndex, true, view, undefined, controller.signal), aborted]);
+        return await Promise.race([publish(command.pageIndex, true, view, command.retained, controller.signal), aborted]);
       } finally {
         if (interrupt) controller.signal.removeEventListener('abort', interrupt);
         activeView = undefined;

@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import type { ViewportFont } from './viewport-document-protocol';
 
 /** An unavailable binary face leaves the system/fallback font available to Canvas. */
@@ -9,7 +10,7 @@ export async function installViewportFontFace(font: ViewportFont, fontSet: Pick<
   } catch (error) {
     signal?.throwIfAborted();
     if (!(error instanceof DOMException) || (error.name !== 'SyntaxError' && error.name !== 'NetworkError')) throw error;
-    console.warn('[ViewportFonts] 글꼴 프로그램 로드 실패:', font.family, font.postscriptName ?? '', error.message);
+    log.warn('[ViewportFonts] 글꼴 프로그램 로드 실패:', font.family, font.postscriptName ?? '', error.message);
     return;
   }
   signal?.throwIfAborted();

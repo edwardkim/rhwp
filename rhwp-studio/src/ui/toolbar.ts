@@ -45,7 +45,6 @@ export class Toolbar {
   private btnSizeDown: HTMLButtonElement;
   private charfxDropdown: HTMLElement;
   private charfxBtn: HTMLButtonElement;
-  private charfxIcon: HTMLElement;
   private charfxMenu: HTMLElement;
   private lsSelect: HTMLSelectElement;
   private btnLsUp: HTMLButtonElement;
@@ -53,7 +52,6 @@ export class Toolbar {
   private fontLang: HTMLSelectElement;
   private alignButtons: Array<{ button: HTMLButtonElement; alignment: string }> = [];
 
-  private enabled = false;
   private styleDropdownInitialized = false;
   private styleMenu: HTMLElement | null = null;
   private styleMenuIndex = 0;
@@ -88,7 +86,6 @@ export class Toolbar {
     this.btnSizeDown = container.querySelector('#btn-size-down')!;
     this.charfxDropdown = container.querySelector('#charfx-dropdown')!;
     this.charfxBtn = container.querySelector('#btn-charfx')!;
-    this.charfxIcon = container.querySelector('#charfx-icon')!;
     this.charfxMenu = container.querySelector('#charfx-menu')!;
     this.lsSelect = container.querySelector('#linespacing-select')!;
     this.btnLsUp = container.querySelector('#btn-ls-up')!;
@@ -783,7 +780,6 @@ export class Toolbar {
 
   /** 문서 로드 상태에 따라 활성화/비활성화 */
   setEnabled(enabled: boolean): void {
-    this.enabled = enabled;
     if (!enabled) this.closeStyleMenu();
     const opacity = enabled ? '1' : '0.5';
     this.container.style.opacity = opacity;

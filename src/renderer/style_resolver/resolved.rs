@@ -455,6 +455,36 @@ impl ResolvedCharStyle {
             self.ratio
         }
     }
+
+    /// 두 언어 슬롯의 글꼴 프로그램, 폭 표, 크기, 자간, 장평, 위치가 모두 같은가.
+    /// 참이면 어느 슬롯으로 두어도 같은 글자가 같은 자리에 놓인다.
+    pub(crate) fn slots_share_program(&self, a: usize, b: usize) -> bool {
+        fn same<T: PartialEq>(values: &[T], a: usize, b: usize) -> bool {
+            values.get(a) == values.get(b)
+        }
+        same(&self.font_families, a, b)
+            && same(&self.font_families_metric_trusted, a, b)
+            && same(&self.font_families_glyph_fallback_advance_explicit, a, b)
+            && same(&self.font_families_hft_hangul, a, b)
+            && same(&self.font_families_source_hft, a, b)
+            && same(&self.font_families_source_hft_substitute, a, b)
+            && same(&self.font_families_source_ttf, a, b)
+            && same(&self.fallback_heavy_faces, a, b)
+            && same(&self.font_families_primary_program, a, b)
+            && same(&self.font_families_verified_hft_bold_tracking, a, b)
+            && same(&self.font_families_hft_print_frame, a, b)
+            && same(&self.font_families_print_text_device_frame, a, b)
+            && same(&self.font_families_source_dc_frame, a, b)
+            && same(&self.font_families_preserve_glyph_ink, a, b)
+            && same(&self.font_families_natural_program_metrics, a, b)
+            && same(&self.font_families_hft_fullwidth_dot, a, b)
+            && same(&self.font_families_metric_face, a, b)
+            && same(&self.font_families_original_glyph_metric_face, a, b)
+            && same(&self.font_sizes, a, b)
+            && same(&self.font_positions, a, b)
+            && same(&self.letter_spacings, a, b)
+            && same(&self.ratios, a, b)
+    }
 }
 
 /// 해소된 문단 스타일 (ParaShape → 렌더링용)

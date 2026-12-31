@@ -359,7 +359,7 @@ export const formatCommands: CommandDef[] = [
           }
         } catch { /* ignore */ }
       }
-      dialog.onApply = (nid, restartMode, startNum) => {
+      dialog.onApply = (nid, restartMode, _startNum) => {
         if (nid === 0) {
           // "(없음)": 번호 해제
           ih.applyParaPropsAtCursor({ headType: 'None', numberingId: 0 });
@@ -386,7 +386,7 @@ export const formatCommands: CommandDef[] = [
     id: 'format:bullet-shape',
     get label() { return t('command.format.bulletShape.label'); },
     canExecute: (ctx) => ctx.hasDocument,
-    execute(services) {
+    execute(_services) {
       // 글머리표 버튼의 팝업을 프로그래밍적으로 열기
       const btn = document.getElementById('tb-bullet');
       if (btn) btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));

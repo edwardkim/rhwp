@@ -3978,6 +3978,35 @@ impl LayoutEngine {
         (top >= column.y && bottom <= column.y + column.height + 0.5).then_some(top)
     }
 
+    /// 편집으로 옮긴 문단이 나뉜 표의 끝 조각 뒤에 올 때의 간격. 옮긴 줄의 저장 위치로는 한/글이 놓은 자리를
+    /// 알 수 없다. 한/글은 글 없는 문단의 자리차지 표가 나뉘면 다음 글줄을 표 바깥 여백 아래에 바로 붙이고
+    /// 두 문단의 간격을 더하지 않으므로, 뒤 문단이 스스로 더할 위 간격만큼 미리 뺀다.
+    pub(crate) fn moved_text_terminal_successor_gap(
+        &self,
+        host: &Paragraph,
+        next: &Paragraph,
+        table: &crate::model::table::Table,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if !(next.stored_flow_shifted || self.profile.get().session_edited())
+            || para_has_visible_text(host)
+            || !matches!(host.controls.as_slice(), [Control::Table(_)])
+            || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            || !next
+                .controls
+                .iter()
+                .all(crate::model::control::Control::is_treat_as_char_object)
+            || next.column_type != crate::model::paragraph::ColumnBreakType::None
+        {
+            return None;
+        }
+        let before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)?
+            .spacing_before;
+        Some(-before)
+    }
+
     /// A successor in the terminal stored frame owns the distance from its box.
     /// Host paragraph spacing belongs to the original anchor and must not be
     /// appended again over that successor's independently stored line box.
@@ -3988,6 +4017,7 @@ impl LayoutEngine {
         table: &crate::model::table::Table,
         column: &LayoutRect,
         fragment_bottom: f64,
+        unit_cut_start: Option<(usize, &[usize])>,
         styles: &ResolvedStyleSet,
     ) -> Option<f64> {
         if let Some(gap) = self.text_host_terminal_successor_gap(
@@ -4049,8 +4079,39 @@ impl LayoutEngine {
                 .para_styles
                 .get(host.para_shape_id as usize)
                 .is_some_and(|style| style.spacing_after > 0.0);
+        // 마지막 저장 조각의 끝(되감긴 셀 줄 끝 + 안 여백)이 다음 문단의 저장 줄 자리와
+        // 같으면, 그 줄은 조각 바로 아래에 놓이고 문단 위 간격은 표에 흡수된다. 앞쪽에 줄이 더
+        // 들어가 조각이 짧아져도 이 관계는 그대로다(문서 #851 24쪽: 18720 + 800 + 282 = 19802).
+        let closed_by_successor_line = self.profile.get().hwp5_stored_pagination_layout()
+            && !self.profile.get().session_edited()
+            && table.caption.is_none()
+            && table.outer_margin_top == 0
+            && table.outer_margin_bottom == 0
+            && matches!(table.cells.as_slice(), [cell] if !cell.dirty_flag
+            && cell.paragraphs.iter().all(|para| {
+                para.controls.is_empty()
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+            })
+            && cell
+                .paragraphs
+                .iter()
+                .flat_map(|para| para.line_segs.iter())
+                .zip(cell.paragraphs.iter().flat_map(|para| para.line_segs.iter()).skip(1))
+                .any(|(line, following)| following.vertical_pos < line.vertical_pos)
+            && cell
+                .paragraphs
+                .last()
+                .and_then(|para| para.line_segs.last())
+                .zip(next.line_segs.first())
+                .is_some_and(|(line, successor)| {
+                    i64::from(line.vertical_pos)
+                        + i64::from(line.line_height)
+                        + i64::from(cell.effective_vertical_padding_hu(&table.padding))
+                        == i64::from(successor.vertical_pos)
+                }));
         if !fragment_bottom.is_finite()
-            || !(original_plain_frame || legacy_text_frame)
+            || !(original_plain_frame || legacy_text_frame || closed_by_successor_line)
             || para_has_visible_text(host)
             || !matches!(host.controls.as_slice(), [Control::Table(_)])
             || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
@@ -4059,6 +4120,8 @@ impl LayoutEngine {
             || host.cell_format_vpos_dirty
             || next.stored_text_partition_is_dirty()
             || next.cell_format_vpos_dirty
+            // 편집으로 옮긴 문단의 줄 위치는 한/글이 끝 조각 뒤에 놓은 자리가 아니다.
+            || next.stored_flow_shifted
             // 글자처럼 개체는 다음 문단 자기 저장 줄 안에 놓여 그 줄의 원점을 바꾸지 않는다
             // (1790387 57쪽: 글자처럼 표 문단 pi238 vpos 15555 = 앞 표 끝 조각 아래 + 바깥 아래 여백).
             || !next
@@ -4087,6 +4150,12 @@ impl LayoutEngine {
             .para_styles
             .get(next.para_shape_id as usize)?
             .spacing_before;
+        if closed_by_successor_line && next_line.vertical_pos < host_line.vertical_pos {
+            return Some(-next_before);
+        }
+        if !(original_plain_frame || legacy_text_frame) {
+            return None;
+        }
         // A natural successor after the host's saved coordinate rewind owns
         // its source origin even without paragraph spacing. The object's
         // positive anchor offset belongs to the opening fragment; it cannot
@@ -4125,26 +4194,48 @@ impl LayoutEngine {
         // 종료 프레임이 첫 프레임보다 길면 다음 저장 원점은 호스트보다 클 수 있다.
         // 첫 상자의 닫힘뿐 아니라 마지막 줄·셀 패딩·표 바깥여백도 후속 원점을
         // 정확히 닫는 경우에만 같은 프레임으로 인정한다.
-        let declared_terminal_frame = declared_opening_frame
-            && table.cells.first().is_some_and(|cell| {
-                cell.paragraphs
-                    .last()
-                    .and_then(|para| para.line_segs.last())
-                    .is_some_and(|line| {
-                        let next_before_hu =
-                            (next_before / hwpunit_to_px(1, self.dpi)).round() as i64;
-                        i64::from(line.vertical_pos)
-                            + i64::from(line.line_height)
-                            + i64::from(cell.effective_vertical_padding_hu(&table.padding))
-                            + i64::from(table.outer_margin_top)
-                            + i64::from(table.outer_margin_bottom)
-                            == i64::from(next_line.vertical_pos) - next_before_hu
-                    })
-            });
+        let last_line_closes_at_successor = table.cells.first().is_some_and(|cell| {
+            cell.paragraphs
+                .last()
+                .and_then(|para| para.line_segs.last())
+                .is_some_and(|line| {
+                    let next_before_hu = (next_before / hwpunit_to_px(1, self.dpi)).round() as i64;
+                    i64::from(line.vertical_pos)
+                        + i64::from(line.line_height)
+                        + i64::from(cell.effective_vertical_padding_hu(&table.padding))
+                        + i64::from(table.outer_margin_top)
+                        + i64::from(table.outer_margin_bottom)
+                        == i64::from(next_line.vertical_pos) - next_before_hu
+                })
+        });
+        let declared_terminal_frame = declared_opening_frame && last_line_closes_at_successor;
+        // 한 칸 표의 저장된 끝 줄·패딩·바깥여백이 뒤 문단의 저장 원점에서 정확히 닫히면, 앞
+        // 조각의 컷이 저장된 줄과 달라도 그 원점은 이 표의 끝을 증언한다(한/글 2020: 144쪽
+        // 연구보고서 44쪽 — 앞 쪽이 한 줄 더 담아도 「제5조」는 저장 원점에 있다).
+        let single_cell_closes =
+            table.row_count == 1 && table.cells.len() == 1 && last_line_closes_at_successor;
+        // 앞 조각이 표의 마지막 저장 쪽 경계를 지나쳐 그만큼 내용을 더 담았으면, 뒤 문단의 저장
+        // 원점은 더 많은 내용이 남았을 때의 것이라 이 조각의 하단을 증언하지 않는다. 남는
+        // 거리를 빈 띠로 넣지 않는다(한/글 2020: 국제공동연구 가이드라인 18쪽 — 표 끝 384px 뒤
+        // 문단을 저장 원점 487px 로 내리지 않는다). 지나친 내용이 아닌 거리는 저장 원점을
+        // 따른다(직업능력개발훈련 제안서 10쪽 — 표 끝에서 17px 아래).
+        let gap_is_passed_content = || {
+            !single_cell_closes
+                && unit_cut_start.is_some_and(|(row, cut)| {
+                    self.terminal_gap_is_passed_stored_content(
+                        table,
+                        row,
+                        cut,
+                        hwpunit_to_px(gap_hu, self.dpi),
+                        styles,
+                    )
+                })
+        };
         ((next_line.vertical_pos < host_line.vertical_pos || declared_terminal_frame)
             && gap_hu >= 0
-            && fragment_bottom <= column.y + column.height)
-            .then(|| hwpunit_to_px(gap_hu, self.dpi))
+            && fragment_bottom <= column.y + column.height
+            && (gap_hu == 0 || !gap_is_passed_content()))
+        .then(|| hwpunit_to_px(gap_hu, self.dpi))
     }
 
     /// 글자가 있는 호스트도, 호스트 글줄이 모두 표 위에서 끝나는 문단 기준 자리차지 표라면 표의
@@ -9121,6 +9212,16 @@ impl LayoutEngine {
                     HorzRelTo::Para | HorzRelTo::Column
                 )
             {
+                // 문단 기준이면 자리차지·어울림 표와 같이 문단 안쪽(왼쪽·오른쪽 여백을 뺀
+                // 영역)이 원점이다(문서 이슈 #654 113쪽: 왼쪽 여백 500HU = 6.67px).
+                let (area_x, area_w) = if table.common.horz_rel_to == HorzRelTo::Para {
+                    (
+                        area_x + host_margin_left,
+                        (area_w - host_margin_left - host_margin_right).max(0.0),
+                    )
+                } else {
+                    (area_x, area_w)
+                };
                 let offset =
                     hwpunit_to_px(signed_hwpunit(table.common.horizontal_offset), self.dpi);
                 return match table
@@ -12822,9 +12923,9 @@ impl LayoutEngine {
                 || self.native_child_has_stored_frame_boundary(nested_table, actx.styles))
             .then_some(mixed_nested_split.as_ref())
             .flatten();
-            let nested_header_split = nested_split
-                .cloned()
-                .map(|split| self.with_nested_header_reservation(nested_table, split, actx.styles));
+            let nested_header_split = nested_split.cloned().map(|split| {
+                self.with_nested_header_reservation(nested_table, split, actx.styles, false)
+            });
             let nested_split = nested_header_split.as_ref();
             let unrestricted_reflow_block = reflow_block_origin.is_some()
                 && crate::renderer::float_placement::unrestricted_cell_float(&nested_table.common);
@@ -18505,6 +18606,20 @@ impl LayoutEngine {
             .fold(0.0, f64::max)
     }
 
+    /// 이 행에 행 안에서 가를 수 있는(유닛이 둘 이상인) 단일 행 셀이 있는가.
+    pub(crate) fn row_has_multiple_cut_units(
+        &self,
+        table: &crate::model::table::Table,
+        row: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        table.cells.iter().any(|cell| {
+            cell.row as usize == row
+                && cell.row_span == 1
+                && self.cell_units(cell, table, styles).len() > 1
+        })
+    }
+
     /// 블록 컷의 내용 경계가 완전한 행 사이에 있는지 원본 유닛으로 확인한다.
     /// 걸침 셀의 내용이 남거나 다음 행 안에 저장 쪽 경계가 있으면 정규화하지 않는다.
     pub(crate) fn row_block_cut_is_complete_row_boundary(
@@ -19546,11 +19661,12 @@ impl LayoutEngine {
             && cell.col == 0
             && cell.row_span == 1
             && cell.col_span == 1
-            // 원본 HWP5에 저장 줄이 전혀 없는 셀도 현재 조판한 유닛만
+            // 원본에 저장 줄이 전혀 없는 셀도 현재 조판한 유닛만
             // 소유한다. 부모가 픽셀 높이로 다시 나누면 자식의 줄 서수와
             // 달라져 이어지는 조각에서 같은 내용이 다시 그려진다.
             && (self.render_normalization.borrow().table_text_reflowed(child)
-                || (self.profile.get().hwp5_stored_pagination_layout()
+                || ((self.profile.get().hwp5_stored_pagination_layout()
+ || self.profile.get().hwpx_stored_layout())
                     && cell
                         .paragraphs
                         .iter()
@@ -21555,9 +21671,21 @@ impl LayoutEngine {
                         }
                     }
                 }
+                // 표가 딸린 문단도 글이 있는 줄의 줄간격은 다음 줄로 가는 전진이다. 그 줄에서
+                // 조각이 닫히면 일반 글줄처럼 상자에서 뺀다(문서 #668 250쪽).
+                let following_line_advance = if include_trailing_ls
+                    && line.runs.iter().any(|run| {
+                        run.text
+                            .chars()
+                            .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{fffc}')
+                    }) {
+                    ls.max(0.0)
+                } else {
+                    0.0
+                };
                 units.push(CellUnit {
                     height: lh,
-                    following_line_advance: 0.0,
+                    following_line_advance,
                     reflowed_line_slot: false,
                     hard_break_before,
                     stored_frame_break_before: stored_frame_break_before(li),
@@ -21628,15 +21756,16 @@ impl LayoutEngine {
                 _ => None,
             };
             let target_h = if stored_before_visible_host.is_some()
+                || comp.reflowed_lines_hold_inline_tables(p)
                 || (!text_reflowed
                     && !self.profile.get().session_edited()
-                    && ((self.profile.get().hwp5_stored_pagination_layout()
-                        && crate::renderer::float_placement::stored_line_holds_inline_table(p))
-                        || ((self.profile.get().hwp5_stored_pagination_layout()
-                            || self.profile.get().hwpx_stored_layout())
-                            && crate::renderer::float_placement::stored_text_lines_hold_inline_tables(p))))
-            {
-                // 표를 품은 저장 줄 상자가 이미 표 바깥 상자를 소유한다.
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && (crate::renderer::float_placement::stored_line_holds_inline_table(p)
+                        || crate::renderer::float_placement::stored_text_lines_hold_inline_tables(
+                            p,
+                        ))) {
+                // 표를 품은 저장 줄 또는 재조판한 줄이 이미 표 바깥 상자를 소유한다.
                 0.0
             } else if let Some(frame) = stored_float_frame {
                 // 위에서 이미 계상한 호스트 줄과 float의 겹치는 예약을 뺀다.
@@ -27558,6 +27687,78 @@ impl LayoutEngine {
         )
     }
 
+    /// 표의 마지막 저장 쪽 경계와 지금 끝 조각의 시작 사이에 있는 내용이 `gap_px` 인가. 앞 조각이
+    /// 그 경계를 지나쳐 내용을 더 담았으면, 뒤 문단의 저장 원점까지 남는 거리는 지나친 줄과 행의
+    /// 높이다. `start_cut` 은 `start_row` 의 행별 유닛 컷이고, 비면 행 처음에서 이어진 것이다.
+    fn terminal_gap_is_passed_stored_content(
+        &self,
+        table: &crate::model::table::Table,
+        start_row: usize,
+        start_cut: &[usize],
+        gap_px: f64,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let row_cells = |row: usize| {
+            let mut cells: Vec<_> = table
+                .cells
+                .iter()
+                .filter(|cell| cell.row as usize == row && cell.row_span == 1)
+                .collect();
+            cells.sort_by_key(|cell| cell.col);
+            cells
+        };
+        let starts_at_cut = !start_cut.is_empty();
+        if starts_at_cut && row_cells(start_row).len() != start_cut.len() {
+            return false;
+        }
+        let mut content = 0.0;
+        let mut padding = 0.0;
+        for row in (0..start_row + usize::from(starts_at_cut)).rev() {
+            let mut passed: f64 = 0.0;
+            let mut row_padding = 0;
+            let mut break_found = false;
+            let mut whole: f64 = 0.0;
+            for (index, cell) in row_cells(row).into_iter().enumerate() {
+                let units = self.cell_units(cell, table, styles);
+                let end = if row == start_row {
+                    start_cut[index]
+                } else {
+                    units.len()
+                };
+                let is_break =
+                    |unit: &CellUnit| unit.hard_break_before || unit.stored_frame_break_before;
+                // 이 조각이 저장 경계에서 시작했거나 안에 품고 있으면 지나친 것이 아니다.
+                if row == start_row && units.iter().skip(end.max(1)).any(is_break) {
+                    return false;
+                }
+                let height = |from: usize| -> f64 {
+                    units
+                        .iter()
+                        .take(end)
+                        .skip(from)
+                        .map(|unit| unit.height)
+                        .sum()
+                };
+                whole = whole.max(height(0));
+                row_padding = row_padding.max(cell.effective_vertical_padding_hu(&table.padding));
+                if let Some(at) = (1..end.min(units.len()))
+                    .rev()
+                    .find(|&at| is_break(&units[at]))
+                {
+                    break_found = true;
+                    passed = passed.max(height(at));
+                }
+            }
+            padding += hwpunit_to_px(row_padding, self.dpi);
+            if break_found {
+                content += passed;
+                return gap_px >= content - 1.0 && gap_px <= content + padding + 1.0;
+            }
+            content += whole;
+        }
+        false
+    }
+
     /// Return the complete source-owned frame beginning at `start_cut` when it
     /// ends at an explicit stored vpos-frame reset.  Unlike a numeric overflow
     /// allowance, this exposes the exact CellUnit boundary that the source
@@ -30162,10 +30363,13 @@ impl LayoutEngine {
             table.layout_page_break(),
             crate::model::table::TablePageBreak::RowBreak
         ) && !table.common.treat_as_char;
+        // 표의 저장 첫 조각이 옛 쪽 끝에서 닫힌 상자이면 그 뒤 재시작도 모두 옛 쪽 배치의
+        // 기록이다. 표 예산이 버린 상자를 줄 재시작으로 되살리지 않는다.
         let source_frames_are_current = !self
             .render_normalization
             .borrow()
-            .table_text_reflowed(table);
+            .table_text_reflowed(table)
+            && !self.opening_frame_is_superseded(table);
         for (i, cell) in row_cells.iter().enumerate() {
             // Parallel cells own their padding independently. A short sibling
             // with larger padding must not shorten this cell's content band.
@@ -31972,6 +32176,63 @@ impl LayoutEngine {
                 .line_segs
                 .windows(2)
                 .all(|lines| lines[0].text_start < lines[1].text_start)
+    }
+
+    /// 저장 줄이 첫 조각을 처음부터 끝까지 이어 채우고 다음 문단이 새 프레임의 첫 슬롯에서
+    /// 시작하면, 그 문단 사이가 저장된 쪽 경계다. 다음 줄이 이 조각에 더 들어가지 않을 때만
+    /// 쓴다. 문단 간격까지 되감으면 이미 이 조각에 놓인 여러 줄이 다음 쪽으로 넘어간다
+    /// (문서 #668 250쪽: 한 글자씩 든 문단 12개, 중첩 표 아래 두 줄 뒤의 되감김).
+    pub(super) fn stored_frame_ends_between_paragraphs(
+        &self,
+        table: &crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+        units: &[CellUnit],
+        next: usize,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        if !(self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().hwpx_stored_layout())
+            || self.profile.get().session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            || next == 0
+        {
+            return false;
+        }
+        let stored_line = |unit: &CellUnit| {
+            let para = cell.paragraphs.get(unit.para_idx)?;
+            // 다음 조각의 첫 유닛은 새 쪽 첫 줄에 놓인 중첩 표의 첫 행일 수 있다.
+            if para.stored_text_partition_is_dirty()
+                || unit.nested_row.is_some_and(|row| row > 0)
+                || unit.mixed_nested_fragment
+                || unit.vis_end != unit.vis_start + 1
+            {
+                return None;
+            }
+            para.line_segs.get(unit.vis_start).filter(|line| {
+                line.line_height > 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            })
+        };
+        let mut end = 0;
+        for unit in &units[..next] {
+            let Some(line) = stored_line(unit)
+                .filter(|line| line.vertical_pos >= end)
+                .filter(|_| unit.nested_row.is_none())
+            else {
+                return false;
+            };
+            end = line.vertical_pos + line.line_height;
+        }
+        units[next].hard_break_before
+            && stored_line(&units[next]).is_some_and(|line| line.vertical_pos == 0)
+            && cell
+                .paragraphs
+                .get(units[next - 1].para_idx)
+                .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                .is_some_and(|style| !style.keep_with_next)
     }
 
     fn rewind_rowbreak_orphan_before_hard_break(
@@ -36010,8 +36271,8 @@ impl LayoutEngine {
             // 이미 나뉜 행이 새 쪽의 원본 빈 줄 하나로 끝나면 그 줄에도 셀 여백이 있다.
             // 빈 줄 때문에 새 쪽을 만들거나 앞 조각의 수용 범위를 바꾸지는 않는다.
             let closes_reset_line = end_cut.is_empty()
-                && su == 1
-                && self.reset_line_closes_nested_cell(table, cell, &units);
+                && ((su == 1 && self.reset_line_closes_nested_cell(table, cell, &units))
+                    || self.reset_line_closes_text_cell(table, cell, &units, su));
             let pad_cell = if is_whole_row || has_visible_cut || owns_line_box || closes_reset_line
             {
                 // 각 물리 조각이 실제 paint에서 쓰는 안 여백이다.

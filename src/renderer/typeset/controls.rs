@@ -345,7 +345,24 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
         && table.common.treat_as_char
         && crate::renderer::layout::control_line_seg_index(para, ctrl_idx).is_some();
     let needs_advance = if stored_owner {
-        shape_flow::anchor_line_rewinds_to_next_page(para, ctrl_idx)
+        let next_page = if para.stored_flow_shifted {
+            // 밀린 문단의 표 줄은 앞 줄 아래 남은 자리에 들어가지 않을 때 다음 쪽에서 시작한다.
+            // 첫 줄을 이룬 그림·도형의 높이는 이때까지 흐름에 더해지지 않았다.
+            crate::renderer::layout::control_line_seg_index(para, ctrl_idx)
+                .and_then(|line| para.line_segs.get(line).map(|seg| (line, seg)))
+                .is_some_and(|(line, seg)| {
+                    let above = (0..ctrl_idx)
+                        .filter(|_| line == 1)
+                        .find_map(|index| shape_flow::own_first_line_height_px(para, index, dpi))
+                        .unwrap_or(0.0);
+                    let height = crate::renderer::hwpunit_to_px(seg.line_height, dpi);
+                    st.table_host_shape_page().current_height + above + height
+                        > st.available_height() + 0.5
+                })
+        } else {
+            shape_flow::anchor_line_rewinds_to_next_page(para, ctrl_idx)
+        };
+        next_page
             && shape_flow::page_still_holds_lines_before_anchor(
                 para_idx,
                 para,
@@ -358,6 +375,17 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
             table,
             order_pos,
             st.table_control_page().has_items,
+            dpi,
+        ) && !super::stored_terminal_tac_reset_prefix(
+            // 문서 #727 3쪽: 앞줄이 이 쪽 저장 위치에 그대로 놓이면 표 배치가 앞줄을 먼저
+            // 소비한 뒤 넘긴다. 여기서 먼저 넘기면 앞줄이 소유한 꼬리말과 새 쪽 번호까지
+            // 다음 쪽부터 적용된다.
+            para,
+            1,
+            st.profile,
+            st.current_height,
+            st.vpos_page_base.or(st.vpos_lazy_base),
+            st.vpos_col_anchor,
             dpi,
         )
     };
@@ -742,6 +770,16 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
             )
             && st.layout.body_area.y + st.current_height + extra <= st.layout.page_height + 0.5
     });
+    // 편집으로 밀린 문단의 첫 줄을 이룬 개체는 그 줄이 남은 자리에 들어가지 않으면 다음 쪽에서 시작한다.
+    if para.stored_flow_shifted
+        && flow.tac_separate_line_h.is_none()
+        && shape_flow::own_first_line_height_px(para, ctrl_idx, dpi).is_some_and(|height| {
+            let page = st.table_host_shape_page();
+            page.has_items && page.current_height + height > st.available_height() + 0.5
+        })
+    {
+        st.advance_column_or_new_page_with_storage(storage)?;
+    }
     while !spills_to_leaving_page
         && flow.needs_advance(
             shape_flow::TableHostShapePage {
@@ -982,6 +1020,21 @@ pub(super) fn try_place_stored_tac_paragraph(
         matches!(control, Control::Table(table)
             if engine.render_normalization.inline_host_frame_expanded(table))
     }) {
+        return false;
+    }
+    // 쪽을 거의 채운 뒤 저장 줄이 되돌아가면 한글이 이 표를 다음 쪽에 둔 자리다. 편집 화면에서는 앞 줄의 흐름이
+    // 조금 줄어 표가 남은 자리에 들어갈 수 있으므로, 옮기지 않은 문단은 일반 표 경로가 그 경계에서 넘긴다.
+    if st.profile.session_edited()
+        && st.col_count == 1
+        && !st.current_items.is_empty()
+        && !paragraphs[..=para_idx]
+            .iter()
+            .rev()
+            .take(2)
+            .any(|near| near.stored_flow_shifted)
+        && st.current_height >= st.available_height() * super::STORED_VPOS_REWIND_MIN_FILL
+        && super::stored_vpos_rewinds(super::preceding_stored_vpos(paragraphs, para_idx), para)
+    {
         return false;
     }
     let source_frame = st.stored_tac_line_frame(para, paragraphs.get(para_idx + 1), styles);

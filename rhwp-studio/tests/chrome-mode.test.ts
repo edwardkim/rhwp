@@ -153,7 +153,7 @@ test('embed에서는 메뉴·도구막대·단축키·팔레트 어느 경로로
   assert.match(dispatcherSource, /return this\.dispatchWithResult\(commandId, params\)\.ok;/);
   assert.match(
     dispatcherSource,
-    /if \(!def\) \{\n\s*console\.warn\([^)]*\);\n\s*return \{ ok: false, reason: 'unregistered' \};\n\s*\}/,
+    /if \(!def\) \{\n\s*log\.warn\([^)]*\);\n\s*return \{ ok: false, reason: 'unregistered' \};\n\s*\}/,
   );
 });
 

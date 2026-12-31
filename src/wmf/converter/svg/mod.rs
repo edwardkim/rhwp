@@ -181,7 +181,13 @@ impl SVGPlayer {
                 .is_some_and(|clip| clip.is_complex());
         if !print_ignores_clip {
             if let Some(reference) = self.reference_current_clip() {
-                element = element.set("clip-path", reference);
+                // 클립은 장치 좌표의 영역이다. 요소 자신의 `transform`에 함께 돌거나 뒤집히지
+                // 않게 바깥 묶음에 건다(문서 #668: 세로로 돌린 축 제목이 첫 글자만 남았다).
+                element = if element.attr("transform").is_some() {
+                    Node::new("g").set("clip-path", reference).add(element)
+                } else {
+                    element.set("clip-path", reference)
+                };
             }
         }
 
@@ -1518,9 +1524,35 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn pie(mut self, record_number: usize, record: META_PIE) -> Result<Self, PlayError> {
-        let brush = self.selected_brush();
-        let stroke = Stroke::from(brush.clone());
-        let fill = match Fill::from(brush.clone()) {
+        let (rx, ry) = (
+            rect_half_extent(record.left_rect, record.right_rect),
+            rect_half_extent(record.top_rect, record.bottom_rect),
+        );
+        if rx == 0 || ry == 0 {
+            info!(%rx, %ry, "META_PIE is skipped because rx or ry is zero.");
+            return Ok(self);
+        }
+        let center = PointS {
+            x: record.left_rect.saturating_add(rx),
+            y: record.top_rect.saturating_add(ry),
+        };
+        let [center, radial1, radial2] = [
+            center,
+            PointS {
+                x: record.x_radial1,
+                y: record.y_radial1,
+            },
+            PointS {
+                x: record.x_radial2,
+                y: record.y_radial2,
+            },
+        ]
+        .map(|point| {
+            let point = self.context_current.point_s_to_absolute_point(&point);
+            self.context_current = self.context_current.clone().extend_window(&point);
+            point
+        });
+        let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1528,62 +1560,20 @@ impl crate::wmf::converter::Player for SVGPlayer {
             }
             Fill::Value { value } => value,
         };
-        let fill_rule = self.context_current.poly_fill_rule();
-        let (rx, ry) = (
-            rect_half_extent(record.left_rect, record.right_rect),
-            rect_half_extent(record.top_rect, record.bottom_rect),
+        let data = pie_outline(
+            &center,
+            (
+                f64::from(self.device_len(rx, false)).abs(),
+                f64::from(self.device_len(ry, true)).abs(),
+            ),
+            &radial1,
+            &radial2,
         );
-        let (center_x, center_y) = (
-            record.left_rect.saturating_add(rx),
-            record.top_rect.saturating_add(ry),
-        );
-
-        let ellipse = Node::new("ellipse")
+        let path = Node::new("path")
             .set("fill", fill.as_str())
-            .set("fill-rule", fill_rule.as_str())
-            .set("cx", center_x)
-            .set("cy", center_y)
-            .set("rx", rx)
-            .set("ry", ry);
-        let ellipse = stroke.set_props(ellipse);
-
-        let stroke = self.selected_stroke();
-        let p1 = {
-            let point = self.context_current.point_s_to_absolute_point(&PointS {
-                x: record.x_radial1,
-                y: record.y_radial1,
-            });
-
-            self.context_current = self.context_current.extend_window(&point);
-            point
-        };
-        let center = {
-            let point = self.context_current.point_s_to_absolute_point(&PointS {
-                x: center_x,
-                y: center_y,
-            });
-            self.context_current = self.context_current.extend_window(&point);
-            point
-        };
-        let p2 = {
-            let point = self.context_current.point_s_to_absolute_point(&PointS {
-                x: record.x_radial2,
-                y: record.y_radial2,
-            });
-
-            self.context_current = self.context_current.extend_window(&point);
-            point
-        };
-
-        let data = Data::new()
-            .move_to(format!("{} {}", p1.x, p1.y))
-            .line_to(format!("{} {}", center.x, center.y))
-            .line_to(format!("{} {}", p2.x, p2.y));
-        let path = Node::new("path").set("fill", "none").set("d", data);
-        let path = stroke.set_props(path);
-
-        self.context_current = self.context_current.drawing_position(p2);
-        self.push_vector(record_number, ellipse);
+            .set("fill-rule", self.context_current.poly_fill_rule().as_str())
+            .set("d", data);
+        let path = self.selected_stroke().set_props(path);
         self.push_vector(record_number, path);
 
         Ok(self)
@@ -2792,6 +2782,30 @@ fn parse_attr_i32(s: &str, attr: &str) -> Option<i32> {
     let val_start = start + needle.len();
     let val_end = s[val_start..].find('"')?;
     s[val_start..val_start + val_end].parse().ok()
+}
+
+/// 부채꼴의 윤곽. 두 방사점은 타원 위의 점이 아니라 중심에서 본 방향이고, 호는 첫 방향에서
+/// 둘째 방향까지 반시계로 돈다. 두 방향이 같으면 타원 전체다.
+fn pie_outline(center: &PointS, (rx, ry): (f64, f64), from: &PointS, to: &PointS) -> String {
+    let (cx, cy) = (f64::from(center.x), f64::from(center.y));
+    let angle =
+        |point: &PointS| ((f64::from(point.y) - cy) / ry).atan2((f64::from(point.x) - cx) / rx);
+    let on_ellipse =
+        |angle: f64| format!("{:.2} {:.2}", cx + rx * angle.cos(), cy + ry * angle.sin());
+    let (start, end) = (angle(from), angle(to));
+    // 장치의 y축은 아래로 자라므로 화면의 반시계 방향은 각이 줄어드는 쪽이다.
+    let sweep = (start - end).rem_euclid(core::f64::consts::TAU);
+    if sweep < 1e-9 {
+        let opposite = on_ellipse(start + core::f64::consts::PI);
+        let start = on_ellipse(start);
+        return format!("M {start} A {rx} {ry} 0 1 0 {opposite} A {rx} {ry} 0 1 0 {start} Z");
+    }
+    let large = u8::from(sweep > core::f64::consts::PI);
+    format!(
+        "M {cx} {cy} L {} A {rx} {ry} 0 {large} 0 {} Z",
+        on_ellipse(start),
+        on_ellipse(end)
+    )
 }
 
 /// [fuzz] 사각형 두 변 사이 반지름 `(to - from) / 2`. 파일의 `i16` 끝값에서 뺄셈이 넘치지 않게

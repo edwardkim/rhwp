@@ -1,3 +1,4 @@
+import { log } from './log.ts';
 import { t } from '../i18n/index.ts';
 export const CONTENT_LOSS_SCHEMA_VERSION = 1 as const;
 
@@ -163,7 +164,7 @@ function notifyContentLossAfterCommit(
     notify(report);
   } catch {
     // 저장은 이미 성공하고 상태도 commit됐다. 부가 알림 실패로 저장 성공을 되돌리지 않는다.
-    console.warn('[content-loss] 저장 후 내용 손실 알림 표시에 실패했습니다.');
+    log.warn('[content-loss] 저장 후 내용 손실 알림 표시에 실패했습니다.');
   }
 }
 

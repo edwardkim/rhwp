@@ -154,6 +154,28 @@ impl TypesetEngine {
                     }
                 }
             }
+            // 앞 쪽에서 상자를 닫은 병합 행 묶음은 되감긴 빈 줄 상자만 남긴다. 묶음 컷을 행 컷으로
+            // 읽으면 이미 차지한 행 높이를 다시 세어 뒤 행을 다음 쪽으로 민다(문서 이슈 #347 17쪽).
+            if r == v.cursor_row && v.start_cut_is_block {
+                let (b_start, b_end, _) = mt.row_block_for(r);
+                if let Some(height) = (b_start == r && b_end - b_start > 1)
+                    .then(|| {
+                        layout_engine.carried_block_closing_reset_height(
+                            table,
+                            (b_start, b_end),
+                            start_cut,
+                            styles,
+                        )
+                    })
+                    .flatten()
+                    .filter(|height| progress.scan.consumed + height <= v.avail_for_rows)
+                {
+                    progress.scan.consumed += height;
+                    progress.r = b_end;
+                    progress.scan.end_row = b_end;
+                    continue;
+                }
+            }
             // 넘겨받은 물리 잔여도 현재 예산에 들어갈 때만 통째로 수용한다.
             // 더 큰 잔여는 일반 컷 스캔에서 내용과 함께 여러 조각으로 나눈다.
             if r == v.cursor_row {

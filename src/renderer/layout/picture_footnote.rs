@@ -102,6 +102,29 @@ pub(super) fn emitted_text_line_top(
     })
 }
 
+/// 단 위끝 `column_top`부터 `line_top`까지에 `height`가 들어가고, `line_top` 바로 위 그만큼이 비어 있는가. 그
+/// 줄보다 위에서 시작한 글줄·표·그림의 아래 끝이 그 자리에 들어오면 비어 있지 않다.
+pub(super) fn has_room_above(
+    children: &[RenderNode],
+    column_top: f64,
+    line_top: f64,
+    height: f64,
+) -> bool {
+    let room_top = line_top - height;
+    room_top >= column_top - 0.5
+        && children
+            .iter()
+            .filter(|node| {
+                matches!(
+                    node.node_type,
+                    RenderNodeType::TextLine(_)
+                        | RenderNodeType::Table(_)
+                        | RenderNodeType::Image(_)
+                ) && node.bbox.y < line_top - 0.5
+            })
+            .all(|node| node.bbox.y + node.bbox.height <= room_top + 1.0)
+}
+
 /// #8480 각주 자동 번호 슬롯의 공백 한 칸으로는 실제 번호·장식의 폭을 잴 수 없다.
 /// 첫 제어의 원문 구간 안에서만 표시 문자열을 펼쳐 재조판하고, 동일한 물리 줄의
 /// 문자 경계만 가져온다. 원본 자동 번호와 세로 메트릭은 조합·출력에 그대로 넘긴다.
@@ -772,7 +795,12 @@ impl LayoutEngine {
                     span_w,
                     (pic_y - caption_top_offset).max(container.y),
                 ),
-                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
+                CaptionDirection::Bottom => (
+                    span_x,
+                    span_w,
+                    super::utils::picture_caption_base_y(picture, pic_y, pic_height)
+                        + caption_spacing,
+                ),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {
@@ -1124,7 +1152,12 @@ impl LayoutEngine {
             );
             let (cap_x, cap_w, cap_y) = match caption.direction {
                 CaptionDirection::Top => (span_x, span_w, base_y + margin_top),
-                CaptionDirection::Bottom => (span_x, span_w, pic_y + pic_height + caption_spacing),
+                CaptionDirection::Bottom => (
+                    span_x,
+                    span_w,
+                    super::utils::picture_caption_base_y(picture, pic_y, pic_height)
+                        + caption_spacing,
+                ),
                 CaptionDirection::Left | CaptionDirection::Right => {
                     let cw = hwpunit_to_px(caption.width as i32, self.dpi);
                     let cx = if caption.direction == CaptionDirection::Left {
@@ -1143,7 +1176,13 @@ impl LayoutEngine {
                 }
             };
 
-            content_bottom = content_bottom.max(cap_y + caption_height);
+            // 흐름은 안쪽 여백을 포함한 틀 아래끝에서 캡션 띠를 예약한다.
+            let band_y = if caption.direction == CaptionDirection::Bottom {
+                pic_y + pic_height + caption_spacing
+            } else {
+                cap_y
+            };
+            content_bottom = content_bottom.max(band_y + caption_height);
             let cell_ctx = super::CellContext {
                 in_textbox: false,
                 parent_para_index: para_index,

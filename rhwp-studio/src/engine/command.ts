@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type {
   DeferredCellTextMutationResult,
   DeferredFocusedPagePatch,
@@ -1430,7 +1431,7 @@ export class FragmentDeleteCommand implements EditCommand {
 
   constructor(
     private cursorBefore: DocumentPosition,
-    private cursorAfter: DocumentPosition,
+    _cursorAfter: DocumentPosition,
     private selection: { start: DocumentPosition; end: DocumentPosition; blockPhase: number | null },
     private sectionIdx: number,
     private startPara: number,
@@ -3173,7 +3174,7 @@ export class SetCellBorderFillCommand implements EditCommand {
       try {
         this.rollback(wasm, cellBefores, zoneBefores, zoneBeforeId, lenBefore, dirtyBefore, mutated, borderPaintUndoIds);
       } catch (rollbackError) {
-        console.error(`${this.type} 실패 롤백도 실패:`, rollbackError);
+        log.error(`${this.type} 실패 롤백도 실패:`, rollbackError);
       }
       throw applyError;
     }

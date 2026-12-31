@@ -17,9 +17,15 @@
   "badgeTooltipWithInfo": {
     "message": "$TITLE$ ($PAGES$쪽) $SIZE$",
     "placeholders": {
-      "title": { "content": "$1" },
-      "pages": { "content": "$2" },
-      "size": { "content": "$3" }
+      "title": {
+        "content": "$1"
+      },
+      "pages": {
+        "content": "$2"
+      },
+      "size": {
+        "content": "$3"
+      }
     }
   },
   "optionsTitle": {
@@ -51,5 +57,20 @@
   },
   "optionsPrivacy": {
     "message": "파일은 서버로 전송되지 않으며, 모든 처리는 브라우저 내에서 이루어집니다."
+  },
+  "optionsViewerLogLevel": {
+    "message": "뷰어 디버깅 로그 수준"
+  },
+  "optionsViewerLogLevelDesc": {
+    "message": "뷰어 콘솔(F12)에 출력할 진단 로그의 상세 정도입니다. 문제 신고 시 ‘디버그’로 올리면 더 자세한 기록이 남습니다."
+  },
+  "optionsViewerLogLevelWarn": {
+    "message": "기본(경고만)"
+  },
+  "optionsViewerLogLevelInfo": {
+    "message": "자세히"
+  },
+  "optionsViewerLogLevelDebug": {
+    "message": "디버그"
   }
 }

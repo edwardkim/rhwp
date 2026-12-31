@@ -1559,7 +1559,8 @@ impl LayoutEngine {
         }
         let nested_h = self.calc_nested_table_height(nested_table, styles);
         let stored_line_holds_table = !self.profile.get().session_edited()
-            && self.profile.get().hwp5_stored_pagination_layout()
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
             && !self
                 .render_normalization
                 .borrow()
@@ -2039,6 +2040,11 @@ impl LayoutEngine {
             } else {
                 None
             };
+            let cursor_split_owns_header = mixed_nested_split.is_none()
+                && nested_cursor_split.is_some()
+                && pctx.cut_units.is_some_and(|range| {
+                    self.cursor_split_owns_repeated_header(cell, table, styles, range, cp_idx)
+                });
             let split_info = split_info.map(|mut split| {
                 if let (Some((row, height)), Some(cut)) =
                     (remaining_child_row, split.recursive_cut.as_ref())
@@ -2054,7 +2060,12 @@ impl LayoutEngine {
                         }
                     }
                 }
-                self.with_nested_header_reservation(nested_table, split, styles)
+                self.with_nested_header_reservation(
+                    nested_table,
+                    split,
+                    styles,
+                    cursor_split_owns_header,
+                )
             });
             let split_ref = split_info.as_ref().filter(|s| {
                 s.start_row > 0
@@ -5349,7 +5360,17 @@ impl LayoutEngine {
                     && pre_emitted_host_height <= 0.0
                     && (y_start - col_area.y).abs() <= 0.5
             })
-            .unwrap_or(0.0)
+            .unwrap_or_else(|| {
+                if !is_continuation && start_cut.is_empty() && enclosing_cell_ctx.is_none() {
+                    crate::renderer::float_placement::page_anchored_square_first_fragment_advance_px(
+                        table,
+                        y_start - col_area.y,
+                        self.dpi,
+                    )
+                } else {
+                    0.0
+                }
+            })
         };
         // [#2287 후속/1.hwpx p28] 같은 단의 직전 흐름 표와의 미세 겹침 방지
         // 안전망: 자리차지 표의 v_off/outer 흐름 미가산(#2097 반증 기록 축 —
@@ -5482,8 +5503,7 @@ impl LayoutEngine {
                 // 위 여백 1.84 = 448.1(Print 447.65).
                 let line_floor_spacing_before = (para_index > 0
                     && (self.profile.get().hwp5_stored_pagination_layout()
-                        || self.profile.get().hwpx_stored_layout())
-                    && !self.profile.get().session_edited())
+                        || self.profile.get().hwpx_stored_layout()))
                 .then(|| {
                     let previous = paragraphs.get(para_index - 1)?;
                     let host = paragraphs.get(para_index)?;
@@ -6191,9 +6211,15 @@ impl LayoutEngine {
                     last
                 }
             });
-            if let Some(last) =
-                last_row.filter(|r| *r < row_count && !measured_owns_block_row(measured_table, *r))
-            {
+            // 저장 블록 장부가 행 상자를 넘겨도 블록이 끝나는 조각의 마지막 행은 scan이 본문
+            // 바닥에서 닫은 높이를 쓴다. 장부에는 다음 조각에 남길 몫이 없다(문서 #668 251쪽).
+            let closes_continued_block =
+                start_cut_is_block && !start_cut.is_empty() && end_cut.is_empty();
+            if let Some(last) = last_row.filter(|r| {
+                *r < row_count
+                    && (!measured_owns_block_row(measured_table, *r)
+                        || (closes_continued_block && limit < row_heights[*r]))
+            }) {
                 row_heights[last] = limit.max(0.0);
             }
         }
@@ -6440,6 +6466,17 @@ impl LayoutEngine {
             let pinned_height = (box_bottom - y_start)
                 .max(0.0)
                 .min(source_content_height.unwrap_or(f64::INFINITY));
+            // 저장 칸 높이의 나머지로 닫은 중간 조각은 예산이 정한 그 상자를 그대로 그린다.
+            let pinned_height = end_row_height_override
+                .filter(|_| {
+                    is_continuation
+                        && table.cells.first().is_some_and(|cell| {
+                            self.aligned_single_cell_cut_splits_nested_tables(
+                                cell, table, styles, start_cut, end_cut,
+                            )
+                        })
+                })
+                .map_or(pinned_height, |height| pinned_height.min(height));
             // 호환성 투영은 떠 있는 그림의 세로 묶음을 독립적인 인라인 개체로 바꿀 수 있다.
             // 그 합성 줄 지오메트리는 저장된 전쪽 프레임이 아니다(issue2004 5쪽: PDF 끝은 1023px이 아닌 약 931px).
             // 1×1 표 모양만으로 프레임 소유를 추정하지 않고 같은 컷의 줄 출처를 소비한다.
@@ -6727,7 +6764,7 @@ impl LayoutEngine {
                     || owns_repeat_grid_terminal_band
                     // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
                     // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
-                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, styles)
+                    || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, 0.0, styles)
                         || self.reflow_row_physical_minimum(table, row, resolved_row_heights[row], Some(end_cut), styles).is_some_and(
                             |minimum| end_row_height_override.is_some_and(|height| height <= minimum + 0.5),
                         ))
@@ -10067,14 +10104,29 @@ impl LayoutEngine {
                     && other.row <= cell.row
                     && cell.row < other.row + other.row_span
             });
+            // 쪽에 바로 놓인 한 칸 표의 중간 조각도 같다. 앞뒤 경계가 모두 중첩 표를 나누면 한/글은 이
+            // 조각에 놓인 내용을 상자 안에서 칸 정렬로 놓는다(문서 이슈 #866 107쪽: 여분 8.6px, 내용이
+            // 4.4px 아래). 다른 칸 안에 든 한 칸 표의 조각은 부모 컷이 상자를 정하므로 위 붙임이다
+            // (`table_giant_cell_overfill` 43쪽 · `18098267_nested_fragment_origin` 2쪽 인쇄본).
+            // 첫 조각과 마지막 조각은 저장된 첫 줄 자리와 내용으로 닫는 상자를 그대로 쓴다.
+            let single_cell = !in_row_block
+                && enclosing_cell_ctx.is_none()
+                && table.row_count == 1
+                && table.col_count == 1;
             if effective_align == VerticalAlign::Top
                 && cell.vertical_align != VerticalAlign::Top
-                && (in_row_block || table.col_count > 1)
+                && (in_row_block || table.col_count > 1 || single_cell)
                 && (is_in_split_row || is_rowbreak_straddle)
                 && cut_units.is_some_and(|(start, end)| {
                     let units = self.cell_units(cell, table, styles);
-                    Self::cut_boundary_splits_nested_table(&units, start)
-                        || Self::cut_boundary_splits_nested_table(&units, end)
+                    let opens = Self::cut_boundary_splits_nested_table(&units, start);
+                    let closes = Self::cut_boundary_splits_nested_table(&units, end);
+                    // 여러 열은 한쪽 컷으로도 정렬한다. 독립 한 칸 표만 양쪽 컷이 필요하다.
+                    if !single_cell {
+                        opens || closes
+                    } else {
+                        opens && closes
+                    }
                 })
             {
                 let inner_top = cell_y + pad_top;
@@ -10095,16 +10147,36 @@ impl LayoutEngine {
                     overflows |= child.bbox.y + child.bbox.height > inner_bottom + 0.5;
                 }
                 // 조판이 이 조각 내용 높이를 계상하지 못한 경로(창 합성 등, 0)는 근거가 없으므로
-                // 위 붙임 그대로 둔다(4889 2쪽 · 6790 1쪽 · 1949 102쪽 정본은 위 붙임).
+                // 위 붙임 그대로 둔다(6790 1쪽 · 1949 102쪽 정본은 위 붙임).
                 if content_top.is_finite()
                     && !overflows
                     && content_top >= inner_top - 0.5
-                    && centered_content_height > 0.5
+                    && (centered_content_height > 0.5 || single_cell)
                 {
                     // 내용 높이는 조판이 계상한 높이(끝 줄간격 포함)와 실제로 그린 범위(문단 기준
                     // 오프셋으로 내려간 중첩 표 포함) 중 큰 쪽이다. 어느 한쪽만 쓰면 다른 쪽이
                     // 빠뜨린 몫만큼 내용을 더 내린다(5884: 계상 = 안쪽 높이 → 0).
-                    let content_height = centered_content_height.max(content_bottom - inner_top);
+                    // 한 칸 표의 중간 조각은 나뉜 중첩 표의 아래 바깥 여백까지가 내용이다.
+                    let closing_margin = cut_units
+                        .filter(|_| single_cell)
+                        .and_then(|(_, end)| {
+                            let units = self.cell_units(cell, table, styles);
+                            let host = units.get(end.checked_sub(1)?)?.para_idx;
+                            cell.paragraphs
+                                .get(host)?
+                                .controls
+                                .iter()
+                                .find_map(|control| match control {
+                                    Control::Table(nested) => Some(hwpunit_to_px(
+                                        i32::from(nested.outer_margin_bottom),
+                                        self.dpi,
+                                    )),
+                                    _ => None,
+                                })
+                        })
+                        .unwrap_or(0.0);
+                    let content_height =
+                        centered_content_height.max(content_bottom + closing_margin - inner_top);
                     let slack = (inner_bottom - inner_top - content_height).max(0.0);
                     let dy = match cell.vertical_align {
                         VerticalAlign::Center => slack / 2.0,

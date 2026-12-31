@@ -40,7 +40,7 @@ test('공용 헬퍼는 실패를 삼키지 않고 false 로 알려 다이얼로�
   const helperSrc = src('src/ui/dialog-apply.ts');
   const helper = helperSrc.slice(helperSrc.indexOf('export function applyThroughRouter'));
   assert.match(helper, /return true;/, '성공 시 true');
-  assert.match(helper, /catch \(err\) \{[\s\S]*console\.warn[\s\S]*return false;/, '실패 시 경고 + false');
+  assert.match(helper, /catch \(err\) \{[\s\S]*log\.warn[\s\S]*return false;/, '실패 시 경고 + false');
   assert.match(helper, /kind: 'snapshot'/, 'snapshot 으로 라우팅');
   assert.match(helper, /fallback\(\)/, 'services 미주입 fallback 유지');
   // ModalDialog 계약: onConfirm 이 false 를 반환하면 닫지 않는다. 이 전제가 깨지면

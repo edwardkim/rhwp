@@ -258,7 +258,7 @@ pub(super) fn measure(
                     let next_spacing_before = next_para
                         .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
                         .map_or(0.0, |style| style.spacing_before);
-                    // 저장 사다리는 2022 계열 조판이다. 한글 2024 에뮬레이션은 앵커 줄을 회수하므로
+                    // 저장 사다리는 2022 계열 조판이다. 한글 2024 조판에서는 뒤 간격의
                     // 저장 닫힘을 근거로 쓰지 않는다(아래 경계 helper 의 `!hangul2024_layout` 과 같다).
                     let full_spacing = !profile.hangul2024_layout()
                         && crate::renderer::composer::tac_next_line_full_spacing(
@@ -407,7 +407,6 @@ pub(super) fn measure(
     // 흐름에 둔 것이다. 이때 앞 줄도 이 문단의 흐름으로 센다([#9698] 2016 본예산 교육자료 10쪽 문단 110: 앵커 줄
     // 0 + 1100 + 660 = 표 줄 1760, 표 줄까지만 세면 뒤 문단이 23.5px 위에서 시작한다).
     if tac_seg_total > 0.0
-        && !profile.hangul2024_layout()
         && !profile.session_edited()
         && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
         && !crate::renderer::para_has_composed_object_rows(para)
@@ -439,7 +438,12 @@ pub(super) fn measure(
     }
     let cap = if tac_seg_total > 0.0 {
         let is_col_top = height_before < 1.0;
-        let effective_sb = if is_col_top { 0.0 } else { fmt.spacing_before };
+        // 편집한 문서는 쪽 맨 위에서도 앞 간격을 남기므로 상한에도 센다.
+        let effective_sb = if is_col_top && !profile.session_edited() {
+            0.0
+        } else {
+            fmt.spacing_before
+        };
         let outer_top: f64 = para
             .controls
             .iter()
@@ -457,7 +461,14 @@ pub(super) fn measure(
         } else {
             outer_top
         };
-        let owned_row_total = effective_sb + outer_top + tac_seg_total;
+        // 편집 중에는 뒤 문단의 저장 위치로 흐름을 맞추지 않는 자리가 있어, 배치가 더하는 문단 아래 간격을
+        // 여기서도 센다.
+        let spacing_after = if profile.session_edited() {
+            fmt.spacing_after
+        } else {
+            0.0
+        };
+        let owned_row_total = effective_sb + outer_top + tac_seg_total + spacing_after;
         if has_owned_rowbreak_tac_frame {
             owned_row_total
         } else {
@@ -524,10 +535,12 @@ pub(super) fn measure(
     let stored_column_top_spacing_before = if height_before >= 1.0 {
         fmt.spacing_before
     } else if (profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
-        && crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
-            para, next_para, styles, dpi,
-        )
+        && (profile.session_edited()
+            || crate::renderer::stored_page_origin::stored_first_margin_is_page_relative(
+                para, next_para, styles, dpi,
+            ))
     {
+        // 편집으로 옮긴 문단은 저장 위치로 알 수 없지만, 한/글은 쪽 맨 위에서도 앞 간격을 남긴다.
         fmt.spacing_before
     } else {
         0.0
@@ -619,9 +632,8 @@ pub(super) fn measure(
     };
     // 선불식 할부거래업자 주요정보 3쪽의 저장 앵커는 1500+1200 HU를
     // 차지하고, 표와 제어 줄의 끝은 다음 문단의 9464 HU에 닫힌다.
-    // 2024 호환의 앵커 회수와 편집한 문단의 흐름을 이 저장값으로 대체하지 않는다.
+    // 편집한 문단의 흐름을 이 저장값으로 대체하지 않는다.
     let cap = if profile.hwp5_stored_pagination_layout()
-        && !profile.hangul2024_layout()
         && !profile.session_edited()
         && tac_count == 1
         && tac_owned_lines.as_slice() == [1]

@@ -1,4 +1,5 @@
 /** Host-owned metadata and bytes. No paths, browser permissions or persistence. */
+import { log } from './log.ts';
 export interface HostFontFace {
   id: string;
   family: string;
@@ -122,7 +123,7 @@ export class HostFontSource {
     this.provider = provider;
     this.invalidate();
     // An unsubscribe callback cannot invalidate the replacement provider.
-    try { off?.(); } catch (error) { console.warn('[HostFonts] Unsubscribe failed:', error); }
+    try { off?.(); } catch (error) { log.warn('[HostFonts] Unsubscribe failed:', error); }
     if (provider) {
       try {
         const unsubscribe = provider.subscribe(() => {

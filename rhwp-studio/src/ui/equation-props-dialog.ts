@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { EquationProperties, NoteControlRef } from '@/core/types';
@@ -96,7 +97,7 @@ export class EquationPropertiesDialog {
         ? this.wasm.getNoteEquationProperties(noteRef)
         : this.wasm.getEquationProperties(sec, para, ci, cellIdx, cellParaIdx);
     } catch (err) {
-      console.warn('[EquationProperties] 수식 속성 가져오기 실패:', err);
+      log.warn('[EquationProperties] 수식 속성 가져오기 실패:', err);
       return;
     }
 
@@ -379,7 +380,7 @@ export class EquationPropertiesDialog {
           this.eventBus.emit('document-changed');
         }
       } catch (err) {
-        console.warn('[EquationProperties] 수식 속성 설정 실패:', err);
+        log.warn('[EquationProperties] 수식 속성 설정 실패:', err);
       }
     }
     this.hide();

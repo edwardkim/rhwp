@@ -1,0 +1,9 @@
+mydocs/orders/20261231.md
+mydocs/pr/archives/pr_11235_review.md
+mydocs/working/task_m100_11232_stage1.md
+rhwp-studio/src/core/viewport-document-client.ts
+rhwp-studio/src/core/viewport-document-owner.ts
+rhwp-studio/src/core/viewport-document-protocol.ts
+rhwp-studio/src/core/viewport-document.worker.ts
+rhwp-studio/src/view/viewport-document-view.ts
+rhwp-studio/tests/viewport-document.test.ts

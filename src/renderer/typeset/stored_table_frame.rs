@@ -97,3 +97,19 @@ pub(super) fn table_declared_object_covers_cell_row_frames(
             });
     declared_row_geometry.is_some_and(|height| height <= declared_object_height + 0.5)
 }
+
+/// 저장 좌표의 이 끝이, 흐름이 밀리기 전 쪽의 바닥에서 닫힌 자리인가.
+///
+/// 저장 좌표는 쪽 본문 위끝이 0 이다. 앞 내용이 저장 때와 다른 자리에서 끝나면 지금 쪽은 저장
+/// 좌표의 중간(`vpos_base > 0`)에서 시작한다. 밀리지 않은 저장 좌표에서 이 끝 뒤로 다음 줄
+/// (`next_height`)이 본문에 들어가지 않으면, 그 끝은 옛 쪽 배치의 쪽 끝이고 지금 쪽의 경계가
+/// 아니다. 지금 흐름에 자리가 남는지는 부르는 쪽이 함께 확인한다.
+pub(in crate::renderer::typeset) fn stored_end_closed_unshifted_page(
+    vpos_base: i32,
+    stored_end_hu: i32,
+    next_height: f64,
+    body_height: f64,
+    dpi: f64,
+) -> bool {
+    vpos_base > 0 && crate::renderer::hwpunit_to_px(stored_end_hu, dpi) + next_height > body_height
+}

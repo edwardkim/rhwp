@@ -190,6 +190,22 @@ fn operator(node: &EqNode) -> Option<&str> {
 }
 
 pub(super) fn row_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<LayoutBox> {
+    let mut boxes = operator_children(layout, nodes, fs);
+    if layout.implicit_nested_fraction {
+        for index in 1..boxes.len() {
+            let gap = super::implicit_nested_fraction::leading_gap(nodes, index, &boxes, fs);
+            if gap > 0.0 {
+                let mut value = boxes[index].clone();
+                let (width, height, baseline) = (value.width, value.height, value.baseline);
+                value.x = gap;
+                boxes[index] = row(fs, gap + width, height, baseline, vec![value]);
+            }
+        }
+    }
+    boxes
+}
+
+fn operator_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<LayoutBox> {
     nodes
         .iter()
         .enumerate()
@@ -247,15 +263,34 @@ pub(super) fn root(mut value: LayoutBox, fs: f64, dpi: f64) -> LayoutBox {
     )
 }
 
+fn owns_fraction(value: &LayoutBox) -> bool {
+    match &value.kind {
+        LayoutKind::Fraction { .. } => true,
+        LayoutKind::Row(items) => items.iter().any(owns_fraction),
+        LayoutKind::Color { body, .. } | LayoutKind::FontStyle { body, .. } => owns_fraction(body),
+        _ => false,
+    }
+}
+
 pub(super) fn fraction(mut numer: LayoutBox, mut denom: LayoutBox, fs: f64) -> LayoutBox {
     let (line_height, line_baseline) = line_frame(fs);
-    let height = fs * 2.34;
-    let baseline = height * 0.67;
+    // 겹분수의 분자·분모는 자기 논리 프레임을 그대로 차지한다. 글줄은 한 줄 프레임이다.
+    let frame = |value: &LayoutBox| {
+        if owns_fraction(value) {
+            (value.height, value.baseline)
+        } else {
+            (line_height, line_baseline)
+        }
+    };
+    let ((numer_height, numer_baseline), (denom_height, denom_baseline)) =
+        (frame(&numer), frame(&denom));
+    let height = numer_height + denom_height - fs * 0.06;
+    let baseline = numer_height + fs * 0.3678;
     let width = numer.width.max(denom.width) + fs * 5.0 / 6.0;
     numer.x = (width - numer.width) / 2.0;
     denom.x = (width - denom.width) / 2.0;
-    numer.y = line_baseline - numer.baseline;
-    denom.y = height - line_height + line_baseline - denom.baseline;
+    numer.y = numer_baseline - numer.baseline;
+    denom.y = height - denom_height + denom_baseline - denom.baseline;
     LayoutBox {
         font_size: fs,
         x: 0.0,

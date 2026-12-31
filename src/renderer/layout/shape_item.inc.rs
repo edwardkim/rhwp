@@ -67,6 +67,81 @@ fn stored_successor_clears_object_band(
         .any(|origin| origin + unit >= band && (consumed - origin).abs() <= unit)
 }
 
+/// `first` 뒤에 방금 그린 그림을 같은 문단의 앞 자리차지 그림 아래로 내릴 거리(px).
+///
+/// 겹침을 허용하지 않는 문단 기준 자리차지 그림은 서로의 띠를 비켜 선다. 저장 오프셋이
+/// 같은 자리를 가리켜도 한/글은 뒤 그림을 앞 그림 바로 아래에 놓는다. 문서 #806 47~64쪽
+/// 문단 675: 그림 37장의 저장 오프셋이 모두 0 이하인데 인쇄본은 쪽마다 두 장을 본문 위끝과
+/// 그 424.7px 아래에 놓는다. 앞 그림이 없는 쪽이거나 가로로 비켜 있으면 0 이다.
+fn coanchored_picture_stack_shift(
+    children: &[RenderNode],
+    first: usize,
+    para: &Paragraph,
+    section_index: usize,
+    para_index: usize,
+    control_index: usize,
+    dpi: f64,
+) -> f64 {
+    let stacks = |ci: usize| match para.controls.get(ci) {
+        Some(Control::Picture(pic))
+            if !pic.common.treat_as_char
+                && !pic.common.allow_overlap
+                && pic.caption.is_none()
+                && pic.common.text_wrap == TextWrap::TopAndBottom
+                && pic.common.vert_rel_to == VertRelTo::Para =>
+        {
+            Some(pic)
+        }
+        _ => None,
+    };
+    let owner = |node: &RenderNode| match &node.node_type {
+        RenderNodeType::Image(image)
+            if image.section_index == Some(section_index)
+                && image.para_index == Some(para_index) =>
+        {
+            image.control_index
+        }
+        _ => None,
+    };
+    let Some(current) = stacks(control_index) else {
+        return 0.0;
+    };
+    let Some(own) = children[first..]
+        .iter()
+        .find(|node| owner(node) == Some(control_index))
+        .map(|node| &node.bbox)
+    else {
+        return 0.0;
+    };
+    let top = own.y - hwpunit_to_px(i32::from(current.common.margin.top), dpi);
+    let bottom = own.y + own.height;
+    // 컨트롤 순서는 세로 위치 순서와 다를 수 있다. 띄어 놓은 두 그림 사이의
+    // 빈 공간은 점유하지 않는다. 한 그림을 피한 뒤 다음 그림과 겹치면 다시 내린다.
+    let mut bands: Vec<_> = children[..first]
+        .iter()
+        .filter_map(|node| {
+            let sibling = stacks(owner(node).filter(|ci| *ci < control_index)?)?;
+            let overlaps = node.bbox.x < own.x + own.width - 0.5
+                && own.x < node.bbox.x + node.bbox.width - 0.5;
+            let end = node.bbox.y
+                + node.bbox.height
+                + hwpunit_to_px(i32::from(sibling.common.margin.bottom), dpi);
+            overlaps.then_some((node.bbox.y, end))
+        })
+        .collect();
+    bands.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+    let mut shift = 0.0;
+    for (start, end) in bands {
+        if start + 0.5 >= bottom + shift {
+            break;
+        }
+        if top + shift + 0.5 < end {
+            shift = end - top;
+        }
+    }
+    shift
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -390,15 +465,35 @@ impl LayoutEngine {
                             // 시점 형상이다 — 셀 편집으로 앞 문단(표 host)이 자라면
                             // gap 은 이미 소비된 공간이라, 그림을 gap 안(base 위)으로
                             // 올리면 커진 표 하단에 겹친다(셀 Enter 재현: 그림이
-                            // 표 하단 위에 그려짐).
-                            let vpos_accounts_for_height = !self.profile.get().session_edited()
-                                && crate::renderer::stored_gap_holds_own_topbottom_object(
+                            // 표 하단 위에 그려짐). 그래서 편집 중에는 배치한 글줄
+                            // 위에 그림이 들어갈 자리가 실제로 비어 있을 때만 쓴다.
+                            // 조판은 편집 중에도 그림 높이를 더하지 않으므로, 여기서
+                            // 버리면 그림이 자기 글줄과 뒤 글을 덮는다.
+                            let picture_height =
+                                hwpunit_to_px(pic.common.height as i32, self.dpi);
+                            let vpos_accounts_for_height =
+                                crate::renderer::stored_gap_holds_own_topbottom_object(
                                     paragraphs,
                                     para_index,
                                     &pic.common,
-                                    hwpunit_to_px(pic.common.height as i32, self.dpi),
+                                    picture_height,
                                     self.dpi,
-                                );
+                                ) && (!self.profile.get().session_edited()
+                                    || picture_footnote::has_room_above(
+                                        &col_node.children,
+                                        col_area.y,
+                                        // 빈 문단은 글줄을 그리지 않으므로 문단 시작에서 잰다.
+                                        picture_footnote::emitted_text_line_top(
+                                            &col_node.children,
+                                            page_content.section_index,
+                                            para_index,
+                                            0,
+                                        )
+                                        .unwrap_or_else(|| {
+                                            pic_y + para_style.map_or(0.0, |s| s.spacing_before)
+                                        }),
+                                        picture_height,
+                                    ));
                             // [#5715] #1079 gap 휴리스틱은 그 gap 이 **현재 쪽에 물리적으로
                             // 실재**할 때만 유효하다. 쪽 리셋 뒤 유령 사다리(앞 lineage 의
                             // vpos 65410 이 리셋 0-기저 쪽에 섞임)가 만든 가짜 gap 이면
@@ -414,7 +509,9 @@ impl LayoutEngine {
                             // 36661. 같은 문단의 앞 개체(표)까지 gap 에 든 형상(1490000-200800034
                             // pi1090 표 뒤 그림)은 종전대로 앞 개체가 진행시킨 흐름 뒤에 둔다.
                             let own_line_below_band = vpos_accounts_for_height
-                                && paragraphs[para_index]
+                                && (super::composer::shifted_picture_top(paragraphs, para_index)
+                                    .is_some()
+                                || paragraphs[para_index]
                                     .line_segs
                                     .first()
                                     .map(|s| s.vertical_pos)
@@ -430,7 +527,7 @@ impl LayoutEngine {
                                             .saturating_add(pic.common.margin.bottom as i32);
                                         hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
                                             <= 0.5
-                                    });
+                                    }));
                             // 같은 문단의 앞 자리차지 표가 이 쪽에서 문단 원점을 열었으면 저장 gap 은
                             // 표 띠와 그림 띠를 함께 담는다. 문단 원점은 gap 의 윗변이므로 host 저장
                             // 줄 윗변은 원점 + (저장 줄 − 앞 흐름 끝)이다. 그림 상자 바닥은 그 줄
@@ -568,7 +665,8 @@ impl LayoutEngine {
                                     .max(0.0),
                                 height: col_area.height - (pic_y - col_area.y),
                             };
-                            let picture_placement = self.layout_body_picture(
+                            let first_picture_node = col_node.children.len();
+                            let mut picture_placement = self.layout_body_picture(
                                 tree,
                                 col_node,
                                 pic,
@@ -592,6 +690,26 @@ impl LayoutEngine {
                                     .filter(|_| vpos_accounts_for_height)
                                     .map(|line_y| line_y - coanchored_excess),
                             );
+                            // 같은 문단에 함께 걸린 자리차지 그림이 겹치면 뒤 그림은 앞 그림 아래에 선다.
+                            // 쪽 나눔은 이미 두 그림의 높이를 더해 쪽을 채우므로 배치도 같은 스택을 쓴다.
+                            if stored_picture.is_none() && !vpos_accounts_for_height {
+                                let dy = coanchored_picture_stack_shift(
+                                    &col_node.children,
+                                    first_picture_node,
+                                    para,
+                                    page_content.section_index,
+                                    para_index,
+                                    control_index,
+                                    self.dpi,
+                                );
+                                if dy > 0.0 {
+                                    for node in &mut col_node.children[first_picture_node..] {
+                                        Self::translate_subtree_y(node, dy);
+                                    }
+                                    picture_placement.flow_end += dy;
+                                    picture_placement.content_bottom += dy;
+                                }
+                            }
                             result_y = picture_placement.flow_end;
                             if let Some(line_y) =
                                 stored_gap_line_y.filter(|_| vpos_accounts_for_height)
@@ -754,6 +872,15 @@ impl LayoutEngine {
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
                                 } else if !has_visible_text
+                                    // 그림 아래에 이미 그린 글줄은 흐름에 들어 있다.
+                                    && !(own_line_below_band
+                                        && picture_footnote::emitted_text_line_top(
+                                            &col_node.children,
+                                            page_content.section_index,
+                                            para_index,
+                                            0,
+                                        )
+                                        .is_some())
                                     // 표가 뒤 저장 줄에 놓이면 앞 줄의 전진은 표 배치가 저장 줄
                                     // 차이로 더한다. 앞 줄 상자에는 표 높이가 들어 있기도 하다.
                                     && !((self.profile.get().hwp5_stored_pagination_layout()

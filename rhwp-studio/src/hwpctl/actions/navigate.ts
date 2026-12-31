@@ -2,6 +2,7 @@
  * Wave 4: 이동/선택 Action executors
  * MoveLeft, MoveRight, MoveUp, MoveDown, SelectAll
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -62,7 +63,7 @@ function executeMoveDown(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
 function executeSelectAll(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   // 전체 선택: 커서를 문서 시작/끝으로 설정
   ctrl.SetPos(0, 0, 0);
-  console.warn('[hwpctl] SelectAll: 커서를 문서 시작으로 이동 (선택 범위는 미구현)');
+  log.warn('[hwpctl] SelectAll: 커서를 문서 시작으로 이동 (선택 범위는 미구현)');
   return true;
 }
 

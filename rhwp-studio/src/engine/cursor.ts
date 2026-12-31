@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type { DocumentPosition, CursorRect, LineInfo, CellPathEntry, NavContextEntry, CellBbox, CellInfo } from '@/core/types';
 import type { WasmBridge } from '@/core/wasm-bridge';
 // [#2756] 셀 좌표 축 헬퍼는 command.ts 와 단일 정의를 공유한다(축 유도 복제 금지).
@@ -780,7 +781,7 @@ export class CursorState {
         pos.sectionIndex, parentPara, JSON.stringify(cellPath), pos.charOffset, delta,
       );
     } catch (e) {
-      console.warn('[CursorState] getHorizontalTableStep 실패:', e);
+      log.warn('[CursorState] getHorizontalTableStep 실패:', e);
       return false;
     }
     if (!step.moved || step.parentParaIndex === undefined || !step.cellPath || step.charOffset === undefined) {
@@ -836,7 +837,7 @@ export class CursorState {
 
   /** NavResult를 DocumentPosition으로 변환하여 적용 */
   private applyNavResult(
-    currentSec: number,
+    _currentSec: number,
     result: { type: string; sec: number; para: number; charOffset: number; context: NavContextEntry[] },
   ): void {
     const ctx = result.context;
@@ -1016,7 +1017,7 @@ export class CursorState {
       // preferredX 저장 (다음 연속 이동에 재사용)
       this.preferredX = this.atLineEnd ? (this.rect?.x ?? result.x) : result.preferredX;
     } catch (e) {
-      console.warn('[CursorState] moveVertical 실패:', e);
+      log.warn('[CursorState] moveVertical 실패:', e);
     }
   }
 
@@ -1043,7 +1044,7 @@ export class CursorState {
       if (visualRect) this.rect = visualRect;
       else this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToLineStart 실패:', e);
+      log.warn('[CursorState] moveToLineStart 실패:', e);
     }
   }
 
@@ -1067,7 +1068,7 @@ export class CursorState {
       if (visualRect) this.rect = visualRect;
       else this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToLineEnd 실패:', e);
+      log.warn('[CursorState] moveToLineEnd 실패:', e);
     }
   }
 
@@ -1154,14 +1155,14 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToDocumentEnd 실패:', e);
+      log.warn('[CursorState] moveToDocumentEnd 실패:', e);
     }
   }
 
   // ─── 문단 단위 이동 (Ctrl+↑/↓) ────────────────────────
 
   /** 이전/다음 문단 시작으로 이동 (direction: -1=이전, +1=다음).
-   *  한컴 표준 정합 — 본문은 현재 구역 내 문단 이동 (구역 경계 영역 영역 인접 구역 이동).
+   *  한컴 표준 정합 — 본문은 현재 구역 내 문단 이동 (구역 경계에서는 인접 구역으로 이동).
    *  표 셀 내부는 cellParaIndex 이동 (셀 내부 문단 경계). */
   moveToParagraphBoundary(direction: -1 | 1): void {
     this.preferredX = null;
@@ -1200,7 +1201,7 @@ export class CursorState {
           this.updateRect();
         }
       } catch (e) {
-        console.warn('[CursorState] moveToParagraphBoundary (cell) 실패:', e);
+        log.warn('[CursorState] moveToParagraphBoundary (cell) 실패:', e);
       }
       return;
     }
@@ -1242,7 +1243,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToParagraphBoundary 실패:', e);
+      log.warn('[CursorState] moveToParagraphBoundary 실패:', e);
     }
   }
 
@@ -1287,7 +1288,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToWordBoundary 실패:', e);
+      log.warn('[CursorState] moveToWordBoundary 실패:', e);
     }
   }
 
@@ -1325,7 +1326,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToWordBoundaryInCell 실패:', e);
+      log.warn('[CursorState] moveToWordBoundaryInCell 실패:', e);
       this.moveHorizontal(direction);
     }
   }
@@ -1384,7 +1385,7 @@ export class CursorState {
       this.moveToCellByIndex(sec, ppi!, ci, cellPath, nextCellIdx, 'start');
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToCellNext 실패:', e);
+      log.warn('[CursorState] moveToCellNext 실패:', e);
     }
   }
 
@@ -1412,7 +1413,7 @@ export class CursorState {
       this.moveToCellByIndex(sec, ppi!, ci, cellPath, prevCellIdx, 'end');
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToCellPrev 실패:', e);
+      log.warn('[CursorState] moveToCellPrev 실패:', e);
     }
   }
 
@@ -1504,7 +1505,7 @@ export class CursorState {
       this.moveTo(atCpi(lastCpi, lastLen));
       return true;
     } catch (e) {
-      console.warn('[CursorState] selectAllInCell 실패:', e);
+      log.warn('[CursorState] selectAllInCell 실패:', e);
       // false는 상위 단축키에서 본문 전체 선택으로 이어진다. 잘못된 셀은 확장하지 않는다.
       throw e;
     }
@@ -1593,7 +1594,7 @@ export class CursorState {
       if (this.rect && this.position.cursorRect &&
           this.rect.pageIndex !== this.position.cursorRect.pageIndex) {
         if (strict) throw new Error('복구한 커서 페이지를 확인할 수 없습니다.');
-        console.warn('[CursorState] 캐럿 페이지 불일치 (WASM=%d, hitTest=%d) → hitTest 폴백',
+        log.warn('[CursorState] 캐럿 페이지 불일치 (WASM=%d, hitTest=%d) → hitTest 폴백',
           this.rect.pageIndex, this.position.cursorRect.pageIndex);
         this.rect = { ...this.position.cursorRect };
       }
@@ -1605,7 +1606,7 @@ export class CursorState {
       // getCursorRect 실패 시 hitTest에서 전달된 cursorRect 폴백
       const pos = this.position;
       if (pos.cursorRect) {
-        console.warn('[CursorState] updateRect 실패 → hitTest 폴백 pos=(%d,%d,%d) cell=(%s,%s,%s,%s):',
+        log.warn('[CursorState] updateRect 실패 → hitTest 폴백 pos=(%d,%d,%d) cell=(%s,%s,%s,%s):',
           pos.sectionIndex, pos.paragraphIndex, pos.charOffset,
           pos.parentParaIndex, pos.controlIndex, pos.cellIndex, pos.cellParaIndex, e);
         this.rect = { ...pos.cursorRect };
@@ -1613,7 +1614,7 @@ export class CursorState {
         // 인라인 컨트롤 위치 건너뛰기는 정상 동작 (조판부호 감추기 모드)
         const msg = String(e);
         if (!msg.includes('인라인 컨트롤 위치')) {
-          console.warn('[CursorState] updateRect 실패 → rect=null pos=(%d,%d,%d) cell=(%s,%s,%s,%s):',
+          log.warn('[CursorState] updateRect 실패 → rect=null pos=(%d,%d,%d) cell=(%s,%s,%s,%s):',
             pos.sectionIndex, pos.paragraphIndex, pos.charOffset,
             pos.parentParaIndex, pos.controlIndex, pos.cellIndex, pos.cellParaIndex, e);
         }
@@ -1649,7 +1650,7 @@ export class CursorState {
       this._cellSelectionReason = reason;
       return true;
     } catch (e) {
-      console.warn('[CursorState] enterCellSelectionMode 실패:', e);
+      log.warn('[CursorState] enterCellSelectionMode 실패:', e);
       return false;
     }
   }
@@ -1837,7 +1838,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] expandSelection 실패:', e);
+      log.warn('[CursorState] expandSelection 실패:', e);
     }
   }
 
@@ -2395,7 +2396,7 @@ export class CursorState {
         this._hfPreviewPage,
       );
     } catch (e) {
-      console.warn('[CursorState] selectAllInHeaderFooter 실패:', e);
+      log.warn('[CursorState] selectAllInHeaderFooter 실패:', e);
       return false;
     }
   }
@@ -2467,7 +2468,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToWordBoundaryInHf 실패:', e);
+      log.warn('[CursorState] moveToWordBoundaryInHf 실패:', e);
     }
   }
 
@@ -2496,7 +2497,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToParagraphBoundaryInHf 실패:', e);
+      log.warn('[CursorState] moveToParagraphBoundaryInHf 실패:', e);
     }
   }
 
@@ -2522,7 +2523,7 @@ export class CursorState {
       }
       this.updateRect();
     } catch (e) {
-      console.warn('[CursorState] moveToHeaderFooterBoundary 실패:', e);
+      log.warn('[CursorState] moveToHeaderFooterBoundary 실패:', e);
     }
   }
 

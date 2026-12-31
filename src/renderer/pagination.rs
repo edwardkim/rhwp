@@ -1257,6 +1257,63 @@ pub struct ParagraphOrigin {
 }
 crate::storage::clone_copy!(ParagraphOrigin);
 
+/// 단 첫머리가 문단 중간의 이어진 글줄일 때 그 글줄의 저장 자리.
+///
+/// 저장 쪽 첫 줄이 앞쪽으로 당겨지면 이 단의 저장 사다리는 0이 아닌 자리에서 시작한다. 뒤따르는
+/// 개체의 저장 원점은 이 값에서 재야 하며, 측정과 배치가 같은 값을 소비한다(문서 #851 23쪽).
+pub(crate) fn continued_opening_line_origin_hu(
+    items: &[PageItem],
+    paragraphs: &[Paragraph],
+) -> i32 {
+    let Some(PageItem::PartialParagraph {
+        para_index,
+        start_line,
+        ..
+    }) = items.first()
+    else {
+        return 0;
+    };
+    if *start_line == 0 {
+        return 0;
+    }
+    paragraphs
+        .get(*para_index)
+        .filter(|para| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)
+        .and_then(|para| para.line_segs.get(*start_line))
+        .filter(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        })
+        .map_or(0, |line| line.vertical_pos.max(0))
+}
+
+/// 이어진 글줄로 연 단이 저장 쪽 경계를 지나 다음 저장 쪽의 문단까지 받아들였는지.
+///
+/// 앞쪽으로 당겨진 만큼 자리가 남으면 저장 쪽 나눔이 단 가운데로 들어온다. 그 뒤 개체의 저장
+/// 원점은 이 단이 아니라 다음 저장 쪽에서 잰 값이다(문서 #851 31쪽).
+pub(crate) fn continued_column_crosses_stored_page(
+    items: &[PageItem],
+    paragraphs: &[Paragraph],
+) -> bool {
+    let mut previous = continued_opening_line_origin_hu(items, paragraphs);
+    if previous <= 0 {
+        return false;
+    }
+    items.iter().skip(1).any(|item| {
+        let PageItem::FullParagraph { para_index } = item else {
+            return false;
+        };
+        let Some(line) = paragraphs
+            .get(*para_index)
+            .and_then(|para| para.line_segs.first())
+        else {
+            return false;
+        };
+        let rewinds = line.vertical_pos < previous;
+        previous = line.vertical_pos;
+        rewinds
+    })
+}
+
 /// 한 단(Column)에 배치될 콘텐츠
 #[derive(Debug, Clone)]
 pub struct ColumnContent {
