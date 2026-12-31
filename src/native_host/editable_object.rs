@@ -287,7 +287,19 @@ fn top_object(
                 ))
             })
         }
-        N::Table(_) | N::FootnoteArea | N::TextBox | N::FormObject(_) => {
+        N::Table(_) => {
+            // Keep the table opaque to lower layers. Only pictures have a
+            // cell-local address that the editor can use without a body index.
+            return inside.then(|| {
+                let picture = crate::renderer::paint_order::children(node)
+                    .rev()
+                    .find_map(|child| top_object(core, child, x, y))
+                    .and_then(|hit| hit.picture_address)
+                    .filter(|address| !address.cell_path.is_empty());
+                NativePageObjectHit::picture(picture)
+            });
+        }
+        N::FootnoteArea | N::TextBox | N::FormObject(_) => {
             return inside.then(NativePageObjectHit::default)
         }
         N::Path(s) if s.control_index.is_some() => {

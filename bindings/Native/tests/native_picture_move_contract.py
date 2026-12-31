@@ -150,6 +150,9 @@ def run(library):
         source_picture = query(cell_source)
         assert source_picture is not None
         verify_picture_hit(source_picture, cell_source)
+        other_x, other_y = at(second)
+        other = accepted("editableObjectAt", page=0, x=other_x, y=other_y)
+        assert other["pictureAddress"] is None and other["address"] is None and other["object"] is None, other
         assert source_picture["canDelete"]
         change(command("deletePictureObject", picture=cell_source))
         assert query(cell_source) is None
@@ -159,6 +162,7 @@ def run(library):
         cell_moved = change(move(cell_source, at(last)))["movedPicture"]
         assert cell_moved["cellPath"] == second["cellPath"], cell_moved
         assert query(cell_source) is None and query(cell_moved)["properties"] == source_picture["properties"]
+        verify_picture_hit(query(cell_moved), cell_moved)
         verify_original(cell_moved)
         change(accepted("undo"))
         assert query(cell_source) == source_picture
