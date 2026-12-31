@@ -2929,11 +2929,10 @@ fn measure_scalar_advance<'a>(
             });
         // 본문에 직접 적은 상자 그리기 글자다. `kopub_symbol_advances` 는 한컴 PUA 의 표시
         // 대체와 갈리지 않아 이 블록을 뺐으므로, 원문이 그 글자일 때만 여기서 폭을 정한다.
-        let original_glyph_em = original_glyph_em.or_else(|| {
-            (!source_hft && chars[i] == c)
-                .then(|| kopub_box_drawing_em(css_primary_face(measured_family), c))
-                .flatten()
-        });
+        let kopub_direct_em = (original_glyph_em.is_none() && !source_hft && chars[i] == c)
+            .then(|| kopub_box_drawing_em(css_primary_face(measured_family), c))
+            .flatten();
+        let original_glyph_em = original_glyph_em.or(kopub_direct_em);
         // 기호 슬롯의 HFT 는 표시용 TTF 가 아니라 원 프로그램의 기호 묶음이 전진을 정한다.
         let hft_symbol_advance = (original_glyph_em.is_none()
             && source_hft
@@ -3250,6 +3249,8 @@ fn measure_scalar_advance<'a>(
             // [#11058, #8153] 원문 기호가 이미 전진을 정한 경우, 표시용 문자에
             // 대한 대체 글꼴의 폭으로 덮어쓰지 않는다. 직접 입력한 문자는 그대로 잰다.
             && (chars[i] == c || implicit_symbol_em.is_none())
+            // 인쇄본에서 확인한 KoPub 괘선·블록 기호의 전진은 표시 체인의 다음 글꼴이 바꾸지 않는다.
+            && kopub_direct_em.is_none()
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot
