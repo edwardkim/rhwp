@@ -22330,7 +22330,13 @@ impl LayoutEngine {
                 ) {
                     tac_h
                 } else if nested_h > 0.0 {
-                    nested_h + reflow_host_line + self.cell_object_trailing_spacing(p, styles, is_last_para || reflow_line_below)
+                    nested_h
+                        + reflow_host_line
+                        + self.cell_object_trailing_spacing(
+                            p,
+                            styles,
+                            is_last_para || reflow_line_below,
+                        )
                 } else if crate::renderer::para_has_no_stored_line_segs(p)
                     && source_controls.iter().all(|ctrl| {
                         matches!(ctrl, Control::Table(t)
@@ -22347,7 +22353,13 @@ impl LayoutEngine {
                 // 측정·부분 배치에서 쓰는 같은 간격을 한 번 계상한다.
                 // 조각 끝의 이송 간격 제외는 nested_atom_invisible_tail이
                 // 이 유닛과 실제 표 상자의 차이로 판정한다.
-                nested_h + reflow_host_line + self.cell_object_trailing_spacing(p, styles, is_last_para || reflow_line_below)
+                nested_h
+                    + reflow_host_line
+                    + self.cell_object_trailing_spacing(
+                        p,
+                        styles,
+                        is_last_para || reflow_line_below,
+                    )
             } else if crate::renderer::para_has_no_stored_line_segs(p)
                 && source_controls.iter().all(|ctrl| {
                     matches!(ctrl, Control::Table(t)
@@ -38564,7 +38576,12 @@ mod row_cut_tests {
                                 .map(|cell| cell.col)
                                 .collect::<Vec<_>>(),
                             eng.row_has_prior_rowspan_cover(t, r),
-                            eng.row_has_continuing_reflow_minimum(t, r, heights, &styles),
+                            (
+                                eng.row_has_continuing_reflow_minimum(t, r, heights, 0.0, &styles),
+                                eng.row_has_continuing_reflow_minimum(
+                                    t, r, heights, height, &styles,
+                                ),
+                            ),
                             eng.reflow_row_physical_minimum(t, r, height, None, &styles),
                             eng.reflow_row_physical_minimum(t, r, height, Some(&[]), &styles),
                         )

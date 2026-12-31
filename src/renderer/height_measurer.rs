@@ -6846,10 +6846,7 @@ let body_height=match nested_body_heights
                         + hwpunit_to_px(1, self.dpi) * table.inner_cell_spacing_hu(span) as f64;
                     if needed > available {
                         row_heights[end - 1] += needed - available;
-                        if stale_recomposed_rows.is_empty() {
-                            stale_recomposed_rows = storage.filled(row_count, false)?;
-                        }
-                        stale_recomposed_rows[end - 1] = true;
+                        expanded_stored_cell = true;
                     }
                 }
             }

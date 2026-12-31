@@ -189,7 +189,10 @@ fn padded_sparse_text_rows(table: &Table) -> Option<Vec<i32>> {
 
 /// 저장된 본체 또는 본체를 단독으로 담은 줄의 높이와 칸 경계를 대조한다.
 pub(crate) fn sparse_text_rows_at_height(table: &Table, height: u32) -> Option<Vec<i32>> {
-    close_sparse_rows(solve_sparse_text_rows(table)?, f64::from(i32::try_from(height).ok()?))
+    close_sparse_rows(
+        solve_sparse_text_rows(table)?,
+        f64::from(i32::try_from(height).ok()?),
+    )
 }
 
 fn close_sparse_rows(mut rows: Vec<f64>, target: f64) -> Option<Vec<i32>> {

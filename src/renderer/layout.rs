@@ -9991,7 +9991,7 @@ impl LayoutEngine {
                     || self.profile.get().hwp5_stored_pagination_layout()
                     || self.profile.get().hwp3_native_layout())
                     && !self.profile.get().session_edited()
-                    && paragraphs.get(*para_index).is_some_and(|first| {
+                    && paragraphs.get(para_index).is_some_and(|first| {
                         stored_first_margin_is_page_relative(
                             first, paragraphs.get(para_index + 1), styles, self.dpi,
                         )
