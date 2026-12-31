@@ -312,19 +312,21 @@ impl DocumentCore {
         let (old_indent, new_indent) = self.para_shape_indents(old_psid, new_psid);
 
         for (sec_idx, para_idx) in body_targets {
+            let mut previous_shape = new_psid;
             if let Some(para) = self
                 .document
                 .sections
                 .get_mut(sec_idx)
                 .and_then(|s| s.paragraphs.get_mut(para_idx))
             {
+                previous_shape = para.para_shape_id;
                 if style_type == 0 && para.para_shape_id == old_psid {
                     para.para_shape_id = new_psid;
                     restamp_indentation(&mut para.line_segs, old_indent, new_indent);
                 }
                 para.replace_style_char_shape_preserving_overrides(old_csid, new_csid);
             }
-            self.reflow_body_paragraph(sec_idx, para_idx);
+            self.reflow_body_paragraph(sec_idx, para_idx, previous_shape);
             if let Some(section) = self.document.sections.get_mut(sec_idx) {
                 section.raw_stream = None;
             }
