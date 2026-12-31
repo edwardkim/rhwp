@@ -128,6 +128,39 @@ test('다른 쪽의 본문 편집이 대기 중인 입력 프레임을 앞지르
   assert.equal(view.pendingTextEditRefreshes.size, 0);
 });
 
+test('유예 분리 자격은 보류 재렌더 단독 사유·상한·마감으로 판정한다 (#11238)', async () => {
+  const { view } = await fixture();
+  const jobs = new Set<number>();
+  view.pageRenderer.hasPendingReRender = (page: number) => jobs.has(page);
+  view.pageRenderer.isPageSurfaceCompleteExceptPendingReRender = () => true;
+  const keys = new Map<number, string>([[0, 'k0'], [1, 'k1'], [2, 'k2']]);
+  view.canvasPool = {
+    getCanvas: (page: number) => keys.has(page)
+      ? { dataset: { rhwpSurfaceCacheLookupKey: keys.get(page) } } : null,
+  };
+  // 보류 작업 없음 → 자격 없음(기존 폐기 경로)
+  assert.equal(view.canGraceDetach(0), false);
+  jobs.add(0).add(1).add(2);
+  // 키 없는 캔버스 → 자격 없음
+  keys.delete(2);
+  assert.equal(view.canGraceDetach(2), false);
+  // 자격 성립 + 상한 2쪽
+  assert.equal(view.canGraceDetach(0), true);
+  assert.equal(view.canGraceDetach(1), true);
+  keys.set(2, 'k2');
+  assert.equal(view.canGraceDetach(2), false);
+  // 유예 중에는 재질의가 마감만 본다(작업이 끝나 보류가 사라져도 마감 전이면 유지)
+  jobs.delete(0);
+  assert.equal(view.canGraceDetach(0), true);
+  // 마감 경과 → 자격 상실(호출부가 폐기)
+  view.graceDetaches.set(1, performance.now() - 1);
+  assert.equal(view.canGraceDetach(1), false);
+  // 오버레이 미완성 → 자격 없음
+  view.graceDetaches.clear();
+  view.pageRenderer.isPageSurfaceCompleteExceptPendingReRender = () => false;
+  assert.equal(view.canGraceDetach(2), false);
+});
+
 test('변경 범위를 확정할 수 없거나 화면 조건이 바뀌면 전체 갱신한다', async () => {
   for (const boundary of ['full', 'old', 'document', 'font', 'size', 'count', 'print', 'metrics',
     'image', 'zoom', 'view', 'missing-page', 'unknown', 'layout', 'renderer']) {
