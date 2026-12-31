@@ -117,7 +117,7 @@ test('되돌리기·다시실행은 셀 블록을 해제하지 않고 통과한�
 
 test('셀 블록 내용 지우기는 스냅샷으로 기록하고 지우기 전 블록을 함께 싣는다', () => {
   const ih = codeOnly(source('src/engine/input-handler.ts'));
-  const fn = functionBodyFrom(ih, 'private clearSelectedCellBlock()');
+  const fn = functionBodyFrom(ih, 'public clearSelectedCellBlock()');
 
   assert.match(fn, /kind: 'snapshot'/,
     '내용 지우기는 문단·서식·인라인 컨트롤까지 지우므로 스냅샷이어야 한다(#3230 분류)');

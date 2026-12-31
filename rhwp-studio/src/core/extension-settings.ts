@@ -6,10 +6,21 @@
  * vite.config.ts define)가 반영되며, storage에 저장된 값이 있으면 그 값이
  * 우선한다.
  */
-import { log } from './log.ts';
+import { log, type LogLevel } from './log.ts';
+
+/** 옵션 페이지가 노출하는 뷰어 로그 수준(#11268) — silent는 지원 저해로 제외. */
+export type ViewerLogLevel = Extract<LogLevel, 'warn' | 'info' | 'debug'>;
+
+const VIEWER_LOG_LEVELS: readonly ViewerLogLevel[] = ['warn', 'info', 'debug'];
+
+export function isViewerLogLevel(value: unknown): value is ViewerLogLevel {
+  return typeof value === 'string' && (VIEWER_LOG_LEVELS as readonly string[]).includes(value);
+}
 
 export interface ExtensionViewerSettings {
   disableExternalWebFonts: boolean;
+  /** 미설정(undefined)이면 log.ts의 기존 결정(URL·localStorage·빌드 기본)을 그대로 둔다. */
+  viewerLogLevel?: ViewerLogLevel;
 }
 
 function buildTimeDisableExternalWebFonts(): boolean {
@@ -29,6 +40,7 @@ type StorageItems = Record<string, unknown>;
 function defaultStorageItems(): StorageItems {
   return {
     disableExternalWebFonts: defaultSettings().disableExternalWebFonts,
+    viewerLogLevel: null,
   };
 }
 
@@ -107,6 +119,7 @@ async function promiseStorageGet(storage: StorageAreaLike, defaults: StorageItem
 function normalizeSettings(value: StorageItems): ExtensionViewerSettings {
   return {
     disableExternalWebFonts: value.disableExternalWebFonts === true,
+    ...(isViewerLogLevel(value.viewerLogLevel) ? { viewerLogLevel: value.viewerLogLevel } : {}),
   };
 }
 

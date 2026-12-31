@@ -51,6 +51,7 @@ test('missing sync keys recover per-key values from the local backup', async () 
     showBadges: false,
     hoverPreview: false,
     disableExternalWebFonts: true,
+    viewerLogLevel: 'info',
   };
   const env = createChromeStorageMock({
     sync: { showBadges: true },

@@ -285,7 +285,7 @@ test('#4121 HF 키보드는 Shift 선택과 Esc 2단계를 제공한다', () => 
 
 test('#4121 HF overlay는 visible page마다 코어 기하를 조회한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const update = functionBodyFrom(handler, 'private updateSelection()');
+  const update = functionBodyFrom(handler, 'public updateSelection()');
   assert.match(update, /getHeaderFooterSelectionOrdered\(\)/);
   assert.match(update, /getVisiblePages\(/);
   assert.match(update, /getSelectionRectsInHeaderFooter\(/);
