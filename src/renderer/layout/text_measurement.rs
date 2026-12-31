@@ -1693,13 +1693,21 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
 /// U+254C 이후는 글리프가 없어 대체 글꼴의 폭에 맡긴다.
 /// 문서 #749 3쪽 머리글 `요┃약`(24px·장평 75%)의 한컴 2020 Print 는 `┃` 를 KoPub돋움체
 /// Bold 로 그리고 16.13px(0.90em) 뒤에서 다음 글자를 시작한다.
+///
+/// 블록 기호(U+2580–259F)는 `▒` 말고는 글리프가 없어 한컴바탕이 1024/1024em 으로 그린다.
+/// 같은 문서 1쪽 `▍연구책임`의 `▍` 는 Haansoft Batang CID 글꼴이고 자간 −3% 를 뺀 전진이 1em 이다.
 fn kopub_box_drawing_em(primary_name: &str, c: char) -> Option<f64> {
-    (matches!(c, '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}')
-        && matches!(
-            KoPubFamily::from_primary(primary_name),
-            Some(KoPubFamily::Dotum | KoPubFamily::Batang)
-        ))
-    .then_some(0.9)
+    let em = match c {
+        '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}' => 0.9,
+        '\u{2592}' => return None,
+        '\u{2580}'..='\u{259F}' => 1.0,
+        _ => return None,
+    };
+    matches!(
+        KoPubFamily::from_primary(primary_name),
+        Some(KoPubFamily::Dotum | KoPubFamily::Batang)
+    )
+    .then_some(em)
 }
 
 /// [#8099] KoPub 계열의 한자·전각 기호 전진폭(1000em 기준). 한글 전진폭(돋움 872 ·
