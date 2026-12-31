@@ -125,3 +125,39 @@ fn mixed_weight_body_reflows_at_the_printed_word_boundaries() {
         }
     }
 }
+
+/// 4225 인쇄 환경처럼 영문 슬롯의 원 글꼴을 대체하되 저장 폭을 유지하면
+/// 휴먼명조의 굵기 차이만으로 줄 끝을 당기지 않는다.
+#[test]
+fn substituted_latin_with_preserved_metrics_keeps_fitting_source_rows() {
+    use rhwp::renderer::font_environment::FontEnvironment;
+
+    let mut doc = load();
+    let env = FontEnvironment::from_json(
+        r#"{"id":"latin-fallback","preserveSourceMetrics":true,"substitutions":{"HCI Poppy":"Gulim"},"trueTypeFaces":["Gulim"]}"#,
+    )
+    .unwrap();
+    doc.set_font_environment(Some(env)).unwrap();
+    assert_eq!(doc.page_count(), 5);
+    for (page_index, para_index) in [(1, 19), (2, 32), (3, 63)] {
+        let page = doc.build_page_render_tree(page_index).unwrap();
+        let rows = lines(column(&page.root).unwrap(), para_index);
+        let para = &doc.document().sections[0].paragraphs[para_index];
+        assert_eq!(rows.len(), para.line_segs.len());
+        let mut chars = para.text.chars();
+        for (i, row) in rows.iter().enumerate() {
+            let expected: String = match para.line_segs.get(i + 1) {
+                Some(next) => chars
+                    .by_ref()
+                    .take((next.text_start - para.line_segs[i].text_start) as usize)
+                    .collect(),
+                None => chars.by_ref().collect(),
+            };
+            assert_eq!(
+                text(row).trim(),
+                expected.trim(),
+                "문단 {para_index} 줄 {i}"
+            );
+        }
+    }
+}

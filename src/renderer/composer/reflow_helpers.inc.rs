@@ -949,11 +949,27 @@ pub(crate) fn stored_rows_are_stale_with_storage<S: crate::storage::Storage>(
                 // 일반 본문도 저장된 각 줄이 원래 폭에 들어가면 단어 경계를 유지한다.
                 // 통계청 2024work 6쪽의 '원천자료'는 다음 줄 첫 단어다.
                 let dpi = styles.resolved_dpi.unwrap_or(crate::renderer::DEFAULT_DPI);
-                frame.exclusions.is_empty()
-                    && composed.lines.iter().zip(&para.line_segs).all(|(line, seg)| {
-                        estimate_composed_line_width(line, styles)
-                            <= crate::renderer::hwpunit_to_px(seg.segment_width, dpi)
-                    })
+                let mut fits = frame.exclusions.is_empty();
+                for (i, (line, seg)) in composed.lines.iter().zip(&para.line_segs).enumerate() {
+                    if !fits {
+                        break;
+                    }
+                    // 자동 줄 끝의 단어 구분용 공백은 다음 단어와 함께 넘어가지 않는다.
+                    // 저장 위치와 실제 문자열은 유지하고 본문 폭 검사에서만 한 칸을 뺀다.
+                    let mut width = estimate_composed_line_width_with_storage(line, styles, storage)?;
+                    let limit = crate::renderer::hwpunit_to_px(seg.segment_width, dpi);
+                    if width > limit && !line.has_line_break && i + 1 < composed.lines.len() {
+                        if let Some(run) = line.runs.last() {
+                            let text = effective_text_for_metrics(run);
+                            if let Some(visible) = text.strip_suffix(' ') {
+                                let ts = run.try_text_style(styles, storage)?;
+                                width -= estimate_text_width(text, &ts) - estimate_text_width(visible, &ts);
+                            }
+                        }
+                    }
+                    fits = width <= limit;
+                }
+                fits
             } else {
                 line_breaking::is_footnote_text_host(para)
             };

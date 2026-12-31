@@ -982,7 +982,23 @@ pub(crate) fn resolve_styles_with_environment(
             // 한글의 전진이 줄어든다. 실제 원본 프로그램을 쓰는 경우는 제외한다.
             // 저장한 줄 전체를 옛 전진으로 재현할 수 있는지는 조판할 때 확인한다.
             if cs.source_hft_for_lang(0) {
+                // 영문 글꼴도 대체하면서 원본 폭을 유지하도록 지정한 환경에서는
+                // 저장 줄의 차이를 한글 굵기만의 변화로 단정할 수 없다.
+                let latin_id = shape.font_ids[1];
+                let keep_latin_metrics = environment.is_some_and(|env| {
+                    document
+                        .doc_info
+                        .font_faces
+                        .get(1)
+                        .and_then(|fonts| fonts.get(latin_id as usize))
+                        .is_some_and(|latin| {
+                            env.replacement_for(&latin.name, 1, latin_id)
+                                .is_some_and(|target| target != latin.name)
+                                && env.preserves_source_metrics_for_slot(&latin.name, 1, latin_id)
+                        })
+                });
                 cs.legacy_bold_candidate = cs.bold
+                    && !keep_latin_metrics
                     && !cs.italic
                     && !document.provenance.hwpx_lineage
                     && cs.metric_face_for_lang(0)
