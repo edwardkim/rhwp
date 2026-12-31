@@ -55,3 +55,30 @@
   신규 공개 멤버는 해당 모듈 상태·헬퍼로 수렴할 것.
 - any가 숨긴 타입 결손(이번 ShapeProperties류)이 파일마다 소수 나올 것으로
   예상 — 각각 Rust 방출처 대조로 실재 정합만 허용(발명 금지).
+
+## 6. F2 완료 실측 (2027-01-01)
+
+`this: any` **127→0건**. 파일별 커밋(각 tsc 0·npm test 3,153 녹색):
+
+| 파일 | 함수 | 신규 공개 멤버 | any가 숨긴 실재 정합(대표) |
+| --- | --- | --- | --- |
+| connector(F1) | 7 | 12 | ShapeProperties.scInstId/instanceId(Rust 방출 대조) |
+| table | 17 | 27 | tableRef.path(#7189)·pendingEnterCellHit·controlIdx 레거시 폴백 보존 |
+| picture | 24 | 10+2 | ControlLayoutItem x1~y2·cellPath, resizeTransformJournal·rotationAngle·dropXY, expando 선언, multiRefs type 좁힘 |
+| mouse | 28 | 56+1 | findPictureAtClick 반환을 모듈 정본 타입으로, connectorStartRef 필드명 교정(index), hyperlinkHover expando |
+| keyboard | 30 | 37+2 | CursorState.rect 공개, findNearestControlBackward 반환 실재(place류 forward 전용 → Partial 합류) |
+| text | 20 | 28+1 | focusTextarea(DeleteHost), _iosAnchor 단언, Boolean→!= null 내로잉형 |
+| table-relocate | 1 | 0 | — |
+
+- 공개 멤버 누적 약 180(중복 제외, 전부 `@internal sibling 계약(#11259)` 마커).
+  다른 클래스 3건 포함(TableObjectRenderer.layer·CursorState.rect·
+  tableBboxFetchFailures는 TableBboxCacheHost 구조 요구).
+- 동작 보존 규칙 준수: strict null 노출 지점은 `?.` 금지, `!` 단언으로 any 시절
+  의미(널이면 throw) 유지. 가드 확정 지점만 국소 단언·캐스트(각 주석).
+- 화이트박스 추출 테스트 ~17파일의 private 서명 문자열 갱신. 오치환 1건
+  (style-dialog 동명 멤버) 즉시 복원 — 치환 전 대상 파일 검증 교훈.
+- 최종 게이트: tsc 0 · npm test 3,153/3,153 · **edit-pipeline e2e 49/49** ·
+  renderer-contract 계약 로드 통과 · studio build OK · connector-midpoint e2e.
+  textbox-picture-ops-1273의 FAIL 1은 변경 제외 상태에서도 동일한 기존 현상.
+
+F3(래퍼 직접 import 전환·진짜 미사용 식별)·F4(플래그 상시화)는 후속 PR.
