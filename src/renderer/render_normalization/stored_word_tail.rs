@@ -608,7 +608,7 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     if refresh_markers && uses_resupplied_bold_human(&paragraph, styles) {
                         changed |= crate::storage::optional(
                             crate::renderer::composer::refresh_inline_table_row_boundaries_with_storage(
-                                &mut paragraph, &box_, styles, dpi, storage,
+                                &mut paragraph, &box_, styles, dpi, true, storage,
                             ),
                             failure,
                         )?;
