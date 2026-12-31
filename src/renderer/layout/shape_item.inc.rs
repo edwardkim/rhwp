@@ -1208,7 +1208,33 @@ impl LayoutEngine {
                         // 저장 줄이 자기 개체 띠 아래에 이미 놓였으면 개체는 문단 원점에서 시작하고
                         // 띠를 다시 더하지 않는다(문서 #879 43쪽: 줄 20805 = 앞 문단 끝 1980 +
                         // 오프셋 150 + 차트 18675, 한/글 2020 Print 는 차트를 앞 줄 바로 아래에 그린다).
+                        // 첫 줄이 앞 문단의 줄 높이 + 줄간격 + 문단 간격 바로 다음 자리이면 개체가
+                        // 그 줄을 밀지 않았다. 이때 앞 글줄과의 틈은 줄간격이지 개체 띠가 아니므로
+                        // 개체는 그 줄 위끝에 둔다(제2기 지역사회복지계획 3쪽: 앞 줄 0 + 3200 + 3200 =
+                        // 앵커 줄 6400, 높이 300HU 가로 막대. 한/글 2020 은 막대를 6400 에 그린다).
+                        let line_follows_previous = para_index
+                            .checked_sub(1)
+                            .and_then(|index| paragraphs.get(index))
+                            .and_then(|previous| {
+                                let last = previous.line_segs.last()?;
+                                let first = para.line_segs.first()?;
+                                let style = |p: &Paragraph| {
+                                    styles.para_styles.get(p.para_shape_id as usize)
+                                };
+                                let spacing = style(previous).map_or(0.0, |s| s.spacing_after)
+                                    + style(para).map_or(0.0, |s| s.spacing_before);
+                                let advance = i64::from(first.vertical_pos)
+                                    - i64::from(last.vertical_pos)
+                                    - i64::from(last.line_height)
+                                    - i64::from(last.line_spacing);
+                                Some(
+                                    (advance - i64::from(px_to_hwpunit(spacing, self.dpi))).abs()
+                                        <= 1,
+                                )
+                            })
+                            .unwrap_or(false);
                         let own_line_band = (!self.profile.get().session_edited()
+                            && !line_follows_previous
                             && para.controls.len() == 1)
                             .then(|| {
                                 let line = para.line_segs.first()?.vertical_pos;
