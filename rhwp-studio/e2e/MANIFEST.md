@@ -99,6 +99,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `plain-text-paste-over-selection-undo.test.mjs` | 상시 | active | 고른 글 위에 서식 없는 글을 붙인 뒤 되돌리기 한 번에 고른 글까지 복원(본문·표 칸) | 새 빈 문서 | 수동 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `word-move-inline-objects.test.mjs` | 상시 | active | 글자처럼 취급한 그림이 있는 문단에서 Ctrl+←/→·Ctrl+Backspace/Delete 가 단어 경계를 지킴(본문·표 칸) | 새 빈 문서 | 수동 | 멈추는 자리는 한/글 2022 실측값 |
 | `deleted-object-caret.test.mjs` | 상시 | active | 마우스로 고른 그림을 지우거나 그 위에 붙인 뒤 캐럿이 그림이 있던 자리에 남음·undo/redo(본문·표 칸·표 안의 표) | 새 빈 문서 | 수동 | 자리는 한/글 2022 실측값, 합성 paste 이벤트 |
+| `paste-paragraphs-with-object.test.mjs` | 상시 | active | 첫 문단에 표나 그림이 든 여러 문단을 골라 복사해 본문에 붙이면 문단이 모두 들어감·캐럿·undo/redo | 새 빈 문서 | 수동 | 합성 copy·paste 이벤트, OS 클립보드 미사용 |
 | `hwpjson-paste-in-cell-issue7943.test.mjs` | 상시 | active | #7943 표 칸 안에 한글 클립보드(문서 모델 주석이 든 HTML)를 붙이면 그 칸에 들어가고 캐럿이 칸에 남음·undo | — | npm e2e:issue-7943 | 합성 paste 이벤트, OS 클립보드 미사용 |
 | `hwpjson-paste-in-cell-styles-issue7944.test.mjs` | 상시 | active | #7944 한글 클립보드의 글자 모양·정렬·딸린 표가 본문 표·안쪽 표의 칸에 그대로 들어감·고른 글 위에 붙이기·undo/redo | — | 수동 | 한/글 2022 클립보드 문서모델 fixture, 합성 paste 이벤트 |
 | `paste-invisible-text-color.test.mjs` | 상시 | active | 외부 HTML 붙여넣기에서 흰 종이에 안 보이는 기본 글자색·어두운 배경 제거, 명시한 유채색 보존 | 새 빈 문서 | npm e2e:paste-invisible-text-color | 합성 paste 이벤트, OS 클립보드 미사용 |

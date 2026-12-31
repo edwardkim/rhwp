@@ -1594,6 +1594,9 @@ impl DocumentCore {
     ///
     /// 클립보드에 컨트롤이 없으면 `{"ok":false}` 반환.
     /// 반환값: JSON `{"ok":true,"paraIdx":<idx>,"controlIdx":0}`
+    ///
+    /// 여러 문단을 복사했으면 `paste_internal_logical_native` 로 모두 붙이고 그 결과를 돌려준다.
+    /// 이때는 `controlIdx` 대신 붙인 끝 자리 `charOffset` 이 있다.
     pub fn paste_control_native(
         &mut self,
         section_idx: usize,
@@ -1606,8 +1609,11 @@ impl DocumentCore {
             .is_some_and(|clipboard| clipboard.copied_table_text_reflowed);
         // 클립보드에서 컨트롤 문단 확인
         let mut clip_para = match &self.clipboard {
-            Some(c) => match c.paragraphs.first() {
-                Some(p) if !p.controls.is_empty() => p.clone(),
+            Some(c) => match c.paragraphs.as_slice() {
+                [only] if !only.controls.is_empty() => only.clone(),
+                [first, ..] if !first.controls.is_empty() => {
+                    return self.paste_internal_logical_native(section_idx, para_idx, char_offset);
+                }
                 _ => return Ok("{\"ok\":false,\"error\":\"no control in clipboard\"}".to_string()),
             },
             None => return Ok("{\"ok\":false,\"error\":\"clipboard empty\"}".to_string()),

@@ -2449,6 +2449,11 @@ export function onPaste(this: any, e: ClipboardEvent): void {
         const p = this.cursor.getPosition();
         const result = wasm.pasteControl(p.sectionIndex, p.paragraphIndex, p.charOffset);
         const parsed = JSON.parse(result);
+        // 여러 문단을 복사했으면 코어가 글과 같은 길로 모두 붙이고 끝 자리를 돌려준다.
+        if (parsed.ok && parsed.charOffset !== undefined) {
+          this.pastedFieldEndOutsidePending = parsed.containsField === true;
+          return positionAfterPasteResult(p, parsed);
+        }
         if (parsed.ok) {
           const newParaIdx = (parsed.paraIdx ?? p.paragraphIndex) + 1;
           return {

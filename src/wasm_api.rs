@@ -11190,7 +11190,8 @@ impl HwpDocument {
 
     /// 내부 클립보드의 컨트롤 객체를 캐럿 위치에 붙여넣는다.
     ///
-    /// 반환값: JSON `{"ok":true,"paraIdx":<idx>,"controlIdx":0}`
+    /// 반환값: JSON `{"ok":true,"paraIdx":<idx>,"controlIdx":0}`.
+    /// 여러 문단을 복사했으면 모두 붙이고 `pasteInternal` 과 같은 JSON 을 돌려준다.
     #[wasm_bindgen(js_name = pasteControl)]
     pub fn paste_control(
         &mut self,
