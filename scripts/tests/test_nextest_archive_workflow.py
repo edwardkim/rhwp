@@ -788,6 +788,26 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, expected, result.stderr)
 
+    def test_archive_build_timing_is_observational(self) -> None:
+        import sys
+
+        self.assertIn("--timings", step_body(self.builder, "Build default-feature test archive"))
+        step = step_body(self.builder, "Log integration binary build times")
+        script = textwrap.dedent(step.split("python3 - <<'PY'\n", 1)[1].split("          PY", 1)[0])
+        with tempfile.TemporaryDirectory() as tmp:
+            report = Path(tmp) / "target/cargo-timings/cargo-timing.html"
+            report.parent.mkdir(parents=True)
+            unit = {"name": "rhwp", "target": ' test "sample" (test)', "duration": 4.25}
+            units = [unit, dict(unit, name="dep"), dict(unit, target="lib")]
+            for content in ("const UNIT_DATA = " + json.dumps(units) + ";", "unknown schema"):
+                report.write_text(content)
+                log = subprocess.check_output([sys.executable, "-c", script], cwd=tmp, text=True)
+                if content.startswith("const"):
+                    self.assertEqual(log.splitlines()[0], "[build-cost] sample 4.250s")
+                    self.assertIn("measured: 1", log)
+                else:
+                    self.assertIn("::warning::", log)
+
     def test_builder_summary_exposes_policy_and_cache_state(self) -> None:
         self.assertIn("id: rust-cache", self.builder)
         summary = step_body(self.builder, "Summarize test archive policy")

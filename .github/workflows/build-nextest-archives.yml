@@ -268,6 +268,7 @@ jobs:
           fi
 
           cargo nextest list \
+            --timings \
             --package rhwp \
             --cargo-profile "${{ inputs.cargo_profile }}" \
             "${cargo_target_args[@]}" \
@@ -280,6 +281,31 @@ jobs:
           printf '%s\n' "$runnable" > archive-expected-total.txt
           echo "archive=${{ inputs.archive_label }} expected_runnable=${runnable}"
           echo "expected=${runnable}" >> "$GITHUB_OUTPUT"
+
+      # 시간 자료는 관찰 전용이다. Cargo HTML을 실행하지 않고 JSON 배열만 읽는다.
+      - name: Log integration binary build times
+        if: inputs.target_group != 'lib'
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          from pathlib import Path
+
+          try:
+              report = Path("target/cargo-timings/cargo-timing.html").read_text()
+              data = report.split("const UNIT_DATA = ", 1)[1]
+              units, _ = json.JSONDecoder().raw_decode(data)
+              measured = 0
+              for unit in units:
+                  target = re.fullmatch(r' test "([A-Za-z0-9_-]+)" [(]test[)]', unit["target"])
+                  if unit["name"] == "rhwp" and target:
+                      seconds = float(unit["duration"])
+                      print(f"[build-cost] {target[1]} {seconds:.3f}s")
+                      measured += 1
+              print(f"Cargo integration units measured: {measured}")
+          except (OSError, IndexError, ValueError, TypeError, KeyError):
+              print("::warning::Cargo timing data unavailable. Test selection and results are unaffected.")
+          PY
 
       - name: Run Archive A library tests in the build checkout
         id: lib-tests
