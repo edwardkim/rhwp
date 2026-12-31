@@ -467,6 +467,10 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 농업직업교육 보고서 248쪽의 U+2024와 labor-survey-2022h1 15쪽의
         // U+2027은 독립 한컴 Print에서 모두 한컴바탕의 자연 전진을 사용한다.
         ("BatangChe", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // 같은 BatangChe face(51d9a8d4…c9d8)에는 U+2223도 없다. 기상 복사 관측 지침(docs#31)
+        // 10쪽의 한컴 2020 Print는 바탕체 사이의 `∣`만 Haansoft Batang CID 글꼴로 그리고
+        // 11pt에서 11.03pt(1024/1024em) 전진한다.
+        ("BatangChe", 1024, false, false, '\u{2223}') => Some("Haansoft Batang"),
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),

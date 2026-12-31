@@ -31,6 +31,8 @@ pub struct StretchDIBits {
     pub y_dest: i32,
     pub cx_dest: i32,
     pub cy_dest: i32,
+    /// 원본 창 [xSrc, ySrc, cxSrc, cySrc].
+    pub source: [i32; 4],
     /// MS-EMF 2.3.1.7의 BitBltRasterOperation.
     pub raster_operation: u32,
     /// BITMAPINFO 섹션 바이트 (BITMAPINFOHEADER + 팔레트).
@@ -168,7 +170,7 @@ pub fn parse(payload: &[u8]) -> Result<StretchDIBits, Error> {
     };
     let x_dest = read_i32(&payload[16..20]);
     let y_dest = read_i32(&payload[20..24]);
-    // xSrc, ySrc, cxSrc, cySrc 사용 안 함(단계 13 범위 외).
+    let source = [24, 28, 32, 36].map(|at| read_i32(&payload[at..at + 4]));
     let off_bmi = read_u32(&payload[40..44]) as usize;
     let cb_bmi = read_u32(&payload[44..48]) as usize;
     let off_bits = read_u32(&payload[48..52]) as usize;
@@ -186,6 +188,7 @@ pub fn parse(payload: &[u8]) -> Result<StretchDIBits, Error> {
         y_dest,
         cx_dest,
         cy_dest,
+        source,
         raster_operation,
         bmi: bmi.to_vec(),
         bits: bits.to_vec(),
