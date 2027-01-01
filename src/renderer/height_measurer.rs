@@ -6795,40 +6795,39 @@ let body_height=match nested_body_heights
         // Measurement and paint consume the same independently closed saved
         // row boxes, before any declared-height fitting can redistribute them.
         let mut retain_stored_fitting = false;
-        let stored_rows =
-            if self.is_hwp3_variant || self.render_normalization.table_text_reflowed(table) {
-                None
-            } else if merged_text_rewrapped
-                || (self.session_edited && !table.cells_keep_file_lines())
-            {
-                // 병합 칸에서 줄을 다시 나눈 행은 새 높이를 쓴다. 표 밖만 편집해
-                // 저장 줄이 그대로라면 배치와 같은 원본 행 경계를 사용한다.
-                // 원본 격자의 합을 검증한 뒤에만, 글줄이 늘어난 칸이 덮지 않는
-                // 행의 높이를 보존한다. 높이 0인 행도 격자에 포함한다 (#9566).
-                if self.is_native_hwp5 && (recomposed_rows.is_empty() || merged_text_rewrapped) {
-                    use super::float_placement::{sparse_text_rows, SparseTextRows};
-                    match sparse_text_rows(table) {
-                        Some(SparseTextRows::Closed(rows)) => Some(rows),
-                        Some(SparseTextRows::Overfull) => {
-                            // 다른 문단의 편집으로 다시 측정해도 이 표의 저장 줄은
-                            // 그대로다. 행 경계를 덮어쓰지 않고 기존 축소 판정에 맡긴다.
-                            retain_stored_fitting = merged_text && recomposed_rows.is_empty();
-                            None
-                        }
-                        None => None,
+        let stored_rows = if self.is_hwp3_variant
+            || self.render_normalization.table_text_reflowed(table)
+        {
+            None
+        } else if merged_text_rewrapped || (self.session_edited && !table.cells_keep_file_lines()) {
+            // 병합 칸에서 줄을 다시 나눈 행은 새 높이를 쓴다. 표 밖만 편집해
+            // 저장 줄이 그대로라면 배치와 같은 원본 행 경계를 사용한다.
+            // 원본 격자의 합을 검증한 뒤에만, 글줄이 늘어난 칸이 덮지 않는
+            // 행의 높이를 보존한다. 높이 0인 행도 격자에 포함한다 (#9566).
+            if self.is_native_hwp5 && (recomposed_rows.is_empty() || merged_text_rewrapped) {
+                use super::float_placement::{sparse_text_rows, SparseTextRows};
+                match sparse_text_rows(table) {
+                    Some(SparseTextRows::Closed(rows)) => Some(rows),
+                    Some(SparseTextRows::Overfull) => {
+                        // 다른 문단의 편집으로 다시 측정해도 이 표의 저장 줄은
+                        // 그대로다. 행 경계를 덮어쓰지 않고 기존 축소 판정에 맡긴다.
+                        retain_stored_fitting = merged_text && recomposed_rows.is_empty();
+                        None
                     }
-                } else {
-                    None
+                    None => None,
                 }
             } else {
-                super::float_placement::stored_complete_row_frame_heights(
-                    table,
-                    styles,
-                    stored,
-                    self.hwpx_stored_layout,
-                )
-                .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
-            };
+                None
+            }
+        } else {
+            super::float_placement::stored_complete_row_frame_heights(
+                table,
+                styles,
+                stored,
+                self.hwpx_stored_layout,
+            )
+            .or_else(|| super::float_placement::stored_plain_object_row_frame_heights(table))
+        };
         if let Some(rows) = &stored_rows {
             if !recomposed_rows.is_empty() {
                 // 줄이 바뀐 행만 내용과 여백으로 계산한 높이를 유지한다.
