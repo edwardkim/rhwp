@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. 쪽 끝에 걸린 「나눔」 표에서, 글이 남은 높이에 들어가는 행을 한글처럼 그 쪽에 두고 들어가지
 //! 않는 행부터 다음 쪽으로 보내는지 본다. 기대값은 같은 문서를 한글 2024로 인쇄한 쪽과 글줄 가운데다.
-//! 주석 갱신 2027-01-02T02:02:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-02T07:13:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -426,4 +426,23 @@ fn rest_of_a_blank_row_continues_on_the_next_page() {
     rules.dedup();
     assert_eq!(rules.len(), 2, "2쪽 가로 괘선 {rules:?}");
     assert!((rules[0] - 39.5).abs() < 1.6 && (rules[1] - 77.5).abs() < 1.6);
+}
+
+/// 첫 문단에 표를 넣으면 세로 간격을 둔 표의 마지막 칸이 쪽 끝을 조금 넘는다. 한글은 칸의 마지막 줄을 2쪽으로
+/// 보낸다. 저장한 표 높이는 첫 조각의 높이라 남은 쪽에 들어가지만, 다시 열어도 그 줄은 2쪽에 있어야 한다.
+#[test]
+fn a_table_below_its_distance_stays_divided_after_reopening() {
+    let mut doc = read("samples/docs1299/1326793.hwpx");
+    doc.create_table_ex_native(0, 0, 1, 1, 1, true, Some(&[3000]), Some(&[1000]))
+        .unwrap();
+    let hwp = HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    let hwpx = HwpDocument::from_bytes(&doc.export_hwpx_native().unwrap()).unwrap();
+    for (screen, doc) in [
+        ("편집 화면", &doc),
+        ("HWP로 다시 열기", &hwp),
+        ("HWPX로 다시 열기", &hwpx),
+    ] {
+        assert_eq!(doc.page_count(), 2, "{screen}");
+        assert_eq!(drawn_at(doc, 1, "적용한 것으로").0, 2, "{screen}");
+    }
 }

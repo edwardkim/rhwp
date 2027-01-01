@@ -3623,8 +3623,12 @@ impl TypesetEngine {
             && (unplaced_offset == 0.0
                 || next_line_opens_above_table
                 || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
-                || st.current_height - advanced_in_host + unplaced_offset + declared_object_total
-                    <= available);
+                // 칸 안에 쪽 경계를 기록한 표의 선언 높이는 첫 조각의 높이라 통째 수용의 근거가 아니다.
+                || (!crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table)
+                    && st.current_height - advanced_in_host
+                        + unplaced_offset
+                        + declared_object_total
+                        <= available));
         let unplaced_whole_fits = legacy_whole_fits
             && (st.current_height + unplaced_offset + whole_fit_table_total <= available
                 || fits_after_overlay_shapes
