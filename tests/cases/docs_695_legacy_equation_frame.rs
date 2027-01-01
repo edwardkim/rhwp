@@ -1,5 +1,5 @@
 //! 고정형·관계형. 문서 #695의 글꼴 이름 없는 옛 수식이 저장된 폭·높이에 맞춰 놓이는지 검사한다.
-//! 주석 갱신 2026-12-31T13:37:25+09:00 (새 파일).
+//! 주석 갱신 2027-01-01T12:42:31+09:00 (텍스트 등호와 두 획 경로를 같은 순서로 점검).
 //! 고정형은 전체 쪽수와 8·10쪽(한글 2020 인쇄본)·45쪽(한글 2024 인쇄본) 글자 원점(±2px)이고, 저장 상자와의 관계·첨자 소속·내용 보존은 관계형이다.
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! import-price-demand-interim-report.hwp: 전체 13쪽(한글 2020 인쇄본과 같음).
@@ -39,6 +39,49 @@ fn numbers(value: &str) -> Vec<f64> {
         .collect()
 }
 
+/// 구형 글꼴에 등호가 없으면 한컴 인쇄의 두 가로획이 한 path에 들어간다.
+/// 획이 하나뿐이거나 길이·두께·간격이 다른 도형은 등호로 세지 않는다.
+fn outlined_equals(node: roxmltree::Node<'_, '_>) -> Option<(f64, f64, f64)> {
+    use svgtypes::PathSegment::{ClosePath, LineTo, MoveTo};
+    let mut segments = svgtypes::PathParser::from(node.attribute("d")?);
+    let mut bar = || {
+        let MoveTo {
+            abs: true,
+            x: left,
+            y: top,
+        } = segments.next()?.ok()?
+        else {
+            return None;
+        };
+        let mut line = || match segments.next()?.ok()? {
+            LineTo { abs: true, x, y } => Some((x, y)),
+            _ => None,
+        };
+        let (right, y) = line()?;
+        let (x, bottom) = line()?;
+        if y != top
+            || x != right
+            || line()? != (left, bottom)
+            || !matches!(segments.next()?, Ok(ClosePath { .. }))
+        {
+            return None;
+        }
+        Some((left, right, top, bottom))
+    };
+    let (left, right, top, bottom) = bar()?;
+    let (l, r, t, b) = bar()?;
+    let em = (right - left) / 0.75;
+    let near = |a: f64, expected: f64| (a - expected * em).abs() < 0.001;
+    (segments.next().is_none()
+        && left == l
+        && right == r
+        && em > 0.0
+        && near(bottom - top, 0.048)
+        && near(b - t, 0.048)
+        && near(t - top, 0.190))
+    .then_some((left - 0.128 * em, top + 0.469 * em, em))
+}
+
 /// 한 쪽의 수식마다 실제로 그린 글자의 원점을 그린 순서대로 모은다.
 fn equations(core: &DocumentCore, page: u32) -> Vec<Vec<Glyph>> {
     let svg = core.render_page_svg_native(page - 1).expect("svg");
@@ -56,8 +99,8 @@ fn equations(core: &DocumentCore, page: u32) -> Vec<Vec<Glyph>> {
         };
         let glyphs: Vec<Glyph> = group
             .children()
-            .filter(|n| n.has_tag_name("text"))
-            .map(|node| {
+            .filter(|n| n.has_tag_name("text") || n.has_tag_name("path"))
+            .filter_map(|node| {
                 let at = |name| {
                     node.attribute(name)
                         .and_then(|v| v.parse::<f64>().ok())
@@ -74,12 +117,21 @@ fn equations(core: &DocumentCore, page: u32) -> Vec<Vec<Glyph>> {
                     }
                 });
                 let (x, y) = shift.unwrap_or((at("x"), at("y")));
-                Glyph {
+                if node.has_tag_name("path") {
+                    let (dx, dy, size) = outlined_equals(node)?;
+                    return Some(Glyph {
+                        text: "=".into(),
+                        x: origin[0] + x + dx,
+                        y: origin[1] + y + dy,
+                        size,
+                    });
+                }
+                Some(Glyph {
                     text: node.text().unwrap_or_default().to_owned(),
                     x: origin[0] + x,
                     y: origin[1] + y,
                     size: at("font-size"),
-                }
+                })
             })
             .collect();
         if glyphs.len() > 1 {
@@ -228,6 +280,11 @@ fn docs_695_second_spaced_subscript_keeps_the_rest_of_the_equation() {
             .unwrap_or_else(|| panic!("{name} 없음"));
         assert_eq!(spelled(glyphs), format!("CH{name}={value}"));
         let (first, base) = (&glyphs[1], &glyphs[0]);
+        let equals = &glyphs[5];
+        assert!(
+            (equals.size - base.size).abs() < 0.1 && (equals.y - base.y).abs() < 0.1,
+            "{equals:?} {base:?}"
+        );
         assert!(first.y > base.y && first.size < base.size);
         for glyph in &glyphs[2..5] {
             assert!((glyph.y - first.y).abs() < 0.1 && (glyph.size - first.size).abs() < 0.1);
