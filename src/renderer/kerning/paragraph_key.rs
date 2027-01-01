@@ -67,28 +67,42 @@ impl Hash for KerningParagraphCacheKey<'_> {
         self.text.hash(state);
         self.boundaries.hash(state);
         self.positions.len().hash(state);
-        for bits in self.position_bits() {
-            bits.hash(state);
+        // 256바이트 단위로 스택에 모아 해시 함수 호출을 줄인다.
+        // 위치는 부호가 다른 0과 NaN도 구분하도록 비트 그대로 처리한다.
+        let (positions, remaining) = self.positions.as_chunks::<32>();
+        for block in positions {
+            u64::hash_slice(&block.map(f64::to_bits), state);
+        }
+        for value in remaining {
+            value.to_bits().hash(state);
         }
         self.styles.len().hash(state);
-        // 단일 서식 문단에서는 같은 값을 글자 수만큼 해시할 필요가 없다.
-        // 길이는 위에서 기록하고, 적중 여부는 전체 입력 비교로 판정한다.
-        let hash_style = |(slot, requested, size, ratio): (ExactFontSlot, bool, u64, u64),
-                          state: &mut H| {
-            // char_shape_id는 u32이므로 요청 비트와 한 단어에 넣어도 손실이 없다.
-            ((u64::from(slot.char_shape_id) << 1) | u64::from(requested)).hash(state);
-            slot.language_index.hash(state);
-            size.hash(state);
-            ratio.hash(state);
+        let mut iter = self.style_bits();
+        let Some(first) = iter.next() else { return };
+        let uniform = iter.all(|bits| bits == first);
+        uniform.hash(state);
+        // 단일 서식은 한 번만 기록한다. 적중 여부는 항상 전체 입력으로 판정한다.
+        let styles = if uniform {
+            &self.styles[..1]
+        } else {
+            &self.styles[..]
         };
-        let mut styles = self.style_bits();
-        if let Some(first) = styles.next() {
-            hash_style(first, state);
-            if !styles.all(|bits| bits == first) {
-                for bits in self.style_bits().skip(1) {
-                    hash_style(bits, state);
-                }
-            }
+        // 구조체 패딩을 읽지 않고 서식 8개를 256바이트로 묶는다.
+        // u32 서식 ID와 요청 비트를 한 단어에 담아도 정보 손실이 없다.
+        let encode = |s: KerningParagraphScalarStyle| {
+            [
+                (u64::from(s.slot.char_shape_id) << 1) | u64::from(s.requested),
+                s.slot.language_index as u64,
+                s.effective_font_size_px.to_bits(),
+                s.width_ratio.to_bits(),
+            ]
+        };
+        let (chunks, tail) = styles.as_chunks::<8>();
+        for chunk in chunks {
+            u64::hash_slice(chunk.map(encode).as_flattened(), state);
+        }
+        for style in tail {
+            u64::hash_slice(&encode(*style), state);
         }
     }
 }
@@ -173,5 +187,48 @@ mod tests {
         assert_eq!(map.get(&make([a, a, a], nan)), Some(&2));
         assert_eq!(map.get(&make([a, a, b], nan)), None);
         assert_eq!(map.get(&make([a, b, a], nan + 1)), None);
+    }
+
+    #[test]
+    fn borrowed_lookup_handles_full_blocks_and_tails() {
+        let style = KerningParagraphScalarStyle {
+            slot: ExactFontSlot::new(0, 0),
+            requested: true,
+            effective_font_size_px: 12.0,
+            width_ratio: 1.0,
+        };
+        for n in [0, 1, 7, 8, 9, 15, 16, 30, 31, 32, 33, 4095, 4096] {
+            let text = "가".repeat(n);
+            let boundaries = vec![false; n + 1];
+            for alternating in [false, true] {
+                let mut positions = vec![0.0; n + 1];
+                let mut styles = vec![style; n];
+                if alternating {
+                    for item in styles.iter_mut().skip(1).step_by(2) {
+                        item.slot = ExactFontSlot::new(1, 1);
+                    }
+                }
+                let key =
+                    KerningParagraphCacheKey::borrowed(&text, &positions, &styles, &boundaries);
+                let map = std::collections::HashMap::from([(key.into_owned(), 1)]);
+                let lookup = |p: &[f64], s: &[KerningParagraphScalarStyle]| {
+                    map.get(&KerningParagraphCacheKey::borrowed(
+                        &text,
+                        p,
+                        s,
+                        &boundaries,
+                    ))
+                    .copied()
+                };
+                assert_eq!(lookup(&positions, &styles), Some(1));
+                positions[n] = -0.0;
+                assert_eq!(lookup(&positions, &styles), None);
+                positions[n] = 0.0;
+                if let Some(last) = styles.last_mut() {
+                    last.requested = false;
+                    assert_eq!(lookup(&positions, &styles), None);
+                }
+            }
+        }
     }
 }
