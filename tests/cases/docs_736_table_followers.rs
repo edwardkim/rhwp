@@ -1,10 +1,10 @@
 //! 관계형·고정형. 문서 #736의 첫 줄 표 뒤 본문 위치와, 나뉜 표의 끝 조각 뒤에 오는 표의 위치를 검사한다.
-//! 주석 갱신 @STAMP@
+//! 주석 갱신 2027-01-01T15:31:29+09:00
 //! 관계형은 표와 뒤 글·제목과 표의 순서이고, 고정형은 한글 2020 인쇄본의 글·괘선 자리(±2px)와 쪽수다.
 //! 측정 2027-01-01, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! 기준 pdf/docs736/government-organization-law-study-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 7쪽.
-//!   Native / fresh WASM: @TARGET@.
-//!   전쪽 최저 @MIN@.
+//!   Native / fresh WASM: 1쪽 99.68 / 99.71, 6쪽 99.98 / 100.00.
+//!   전쪽 최저 Native 99.68, fresh WASM 99.71.
 //! 입력은 114쪽 정부조직법제 연구보고서의 3·67~72쪽 문단을 잘라 한글 2020으로 저장한 HWP다.
 //! 증거: mydocs/pr/assets/issue_736_table_followers/
 #![cfg(not(target_arch = "wasm32"))]
@@ -81,7 +81,7 @@ fn with_line(
     check(text, line, *cell);
 }
 
-/// 문단의 첫 줄에 앵커된 표 뒤의 글은 저장된 첫 줄 전진만큼만 내려간다.
+/// 쪽 첫머리 빈 문단의 표가 빈 줄 전진보다 짧으면, 다음 글은 저장된 줄 위치에서 시작한다.
 #[test]
 fn docs_736_text_after_the_opening_table_keeps_the_stored_advance() {
     let core = open();
