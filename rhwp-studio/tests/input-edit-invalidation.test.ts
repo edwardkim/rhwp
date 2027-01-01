@@ -1,5 +1,5 @@
 import test from 'node:test';
-import { engineMemberSource } from './support/source-guard.ts';
+import { engineMemberSource, engineMembersCorpus } from './support/source-guard.ts';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -123,12 +123,12 @@ test('IME 조합 caret은 매 갱신마다 anchor의 현재 위치를 다시 조
   const textSource = readFileSync(new URL('../src/engine/input-handler-text.ts', import.meta.url), 'utf8');
 
   assert.doesNotMatch(
-    inputHandlerSource,
+    engineMembersCorpus(),
     /compositionAnchorRect/,
     '조합 anchor 좌표는 캐시하지 않는다 — 캐시가 있으면 무효화를 잊는 호출부가 재발할 수 있다',
   );
   assert.match(
-    inputHandlerSource,
+    engineMemberSource('updateCaret').text,
     /let startRect: CursorRect;\s*if \(this\.cursor\.isInHeaderFooter\(\)\) \{[\s\S]*?this\.wasm\.getCursorRectInCell\(/,
     '조합 caret 갱신마다 anchor의 exact 위치를 다시 조회해야 한다(캐시 히트 분기가 없어야 함)',
   );
