@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,7 +20,8 @@ const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = (path: string): string => readFileSync(join(rootDir, path), 'utf8');
 
 function paraChangedEmitBlock(): string {
-  const ih = source('src/engine/input-handler.ts');
+  // #11291 R3: 발행 블록은 input-handler-caret.ts 의 emitCursorFormatState 안에 있다.
+  const ih = engineMemberSource('emitCursorFormatState').text;
   const start = ih.indexOf('// 문단 속성 (눈금자 마커용) + 스타일');
   assert.notEqual(start, -1, '문단 속성 발행 블록을 찾지 못했다');
   const end = ih.indexOf("this.eventBus.emit('cursor-para-changed'", start);
