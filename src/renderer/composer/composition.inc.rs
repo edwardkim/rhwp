@@ -490,6 +490,7 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
     };
 
     if let Some(styles) = metric_styles {
+        wrapped_right_tab::settle(&mut composed, para, styles);
         equation_line_metrics::try_refresh_equation_rows(&mut composed, para, styles, storage)?;
         empty_line_metrics::refresh_with_storage(&mut composed, para, styles, storage)?;
         inline_picture_metrics::refresh_picture_rows_with_storage(

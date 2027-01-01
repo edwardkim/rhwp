@@ -1,5 +1,9 @@
 use crate::wmf::imports::*;
 
+mod joined_outlines;
+mod joined_scanlines;
+pub(super) use joined_outlines::join_repeated_outlines;
+pub(super) use joined_scanlines::join_bitmap_scanlines;
 mod shared_bitmaps;
 pub(super) use shared_bitmaps::share_repeated_bitmaps;
 

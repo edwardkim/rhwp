@@ -10117,9 +10117,37 @@ impl LayoutEngine {
             // 뒤 항목에서 다시 lazy 원점을 추측하기 전에 같은 측정 원점으로 시작한다.
             y_offset = col_area.y + origin.flow_start;
         }
+        let opening_line_follows_page_band = col_content.start_height == 0.0
+            && !col_content.endnote_flow
+            && !self.profile.get().session_edited()
+            && (col_anchor_y - col_area.y).abs() <= 0.5
+            && (self.profile.get().hwp5_stored_pagination_layout()
+                || self.profile.get().hwpx_stored_layout())
+            && matches!(first_flow_item, Some(PageItem::FullParagraph { para_index })
+            if paragraphs.get(*para_index).is_some_and(|para| {
+                let paper = LayoutRect {
+                    x: 0.0,
+                    y: 0.0,
+                    width: layout.page_width,
+                    height: layout.page_height,
+                };
+                super::stored_page_origin::stored_opening_line_follows_page_band(
+                    para,
+                    &super::float_placement::ObjectPlacementFrame {
+                        container: col_area,
+                        column: col_area,
+                        body: &layout.body_area,
+                        paper: &paper,
+                        paragraph_y: col_area.y,
+                        alignment: crate::model::style::Alignment::Left,
+                        dpi: self.dpi,
+                        page_number: self.current_page_number.get(),
+                    },
+                )
+            }));
         let vpos_page_base_init: Option<i32> = if let Some(origin) = measured_first_origin {
             Some(origin.source_vpos_base)
-        } else if has_absolute_page_frame {
+        } else if has_absolute_page_frame || opening_line_follows_page_band {
             Some(0)
         } else {
             opening_tac_origin
@@ -17020,6 +17048,17 @@ impl LayoutEngine {
                             // square_anchor_y 가 이미 정합 처리하므로 여기 오지 않는다.
                             // 음수 오프셋은 실측이 없어 종전(무시) 동작을 유지한다.
                             para_y_for_table + hwpunit_to_px(visible_square_offset_hu, self.dpi)
+                        } else if crate::renderer::float_placement::square_table_starts_below_inline_line(
+                            para, t,
+                        ) {
+                            // 글자처럼 취급한 형제 표의 줄 아래에서 시작하는 어울림 표는 문단 윗변에서
+                            // 오프셋과 바깥 위 여백만큼 내려간다(문서 #812 8쪽).
+                            para_y_for_table
+                                + hwpunit_to_px(
+                                    signed_hwpunit(t.common.vertical_offset)
+                                        + i32::from(t.outer_margin_top).max(0),
+                                    self.dpi,
+                                )
                         } else if tac_detached_line_shift > 0.0 {
                             y_offset + tac_detached_line_shift
                         // The typesetter's inline placement already includes the
@@ -21566,7 +21605,30 @@ impl LayoutEngine {
                 && repeat_fragment_outer_margin
                 && !computed_fragment_flow_end_consumed
             {
-                if let Some(Control::Table(table)) = para.controls.get(control_index) {
+                // 확정 배치의 점유 끝은 바깥 아래 여백까지 담는다. 그 끝이 뒤 문단의 저장 줄 자리면
+                // 여백을 또 더하지 않는다(문서 #812 8쪽: 156.45 + 1.88 + 1.88px = 12016HU).
+                let successor_starts_here = resolved_fragment_flow_end_consumed
+                    && paragraphs
+                        .get(para_index + 1)
+                        .filter(|next| {
+                            !next.stored_text_partition_is_dirty() && !next.cell_format_vpos_dirty
+                        })
+                        .and_then(|next| {
+                            let before = styles
+                                .para_styles
+                                .get(next.para_shape_id as usize)?
+                                .spacing_before;
+                            Some(
+                                hwpunit_to_px(next.line_segs.first()?.vertical_pos, self.dpi)
+                                    - before,
+                            )
+                        })
+                        .is_some_and(|origin| (col_area.y + origin - y_offset).abs() < 0.05);
+                if let Some(Control::Table(table)) = para
+                    .controls
+                    .get(control_index)
+                    .filter(|_| !successor_starts_here)
+                {
                     y_offset += hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
                 }
             }

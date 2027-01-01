@@ -7724,6 +7724,12 @@ pub(crate) fn stored_table_column_origin(
     if super::stored_page_origin::stored_first_margin_is_page_relative(para, next, styles, dpi) {
         return Some(0);
     }
+    // 쪽 맨 위 표의 상자 바로 아래에 저장된 기준 줄은 본문 위끝에서 잰 자리다(문서 #744 84쪽).
+    if next.is_some_and(|next| {
+        stored_empty_host_frame::page_top_table_host_line_advance_hu(para, next).is_some()
+    }) {
+        return Some(0);
+    }
     if has_host_line && super::composer::stored_tac_host_frame(para).is_none() {
         placement
             .and_then(|placement| placement.stored_host_origin)
@@ -9157,6 +9163,7 @@ pub(crate) fn stored_picture_next_page_placement(
     frame: StoredColumnFrame,
     preceding_reset: Option<usize>,
     actual_host_flow_y: f64,
+    host_spacing_before: f64,
     available_height: f64,
     dpi: f64,
 ) -> Option<(ParagraphFloatPlacement, usize)> {
@@ -9222,7 +9229,10 @@ pub(crate) fn stored_picture_next_page_placement(
         || offset < 0.0
         || frame_height <= 0
         || bottom > available_height
-        || (actual_host_flow_y - host_y).abs() > dpi / 7200.0
+        // 흐름 시작은 문단 위끝이고 저장 줄은 앞 간격 뒤에 있다(문서 #744 113쪽: 앞 간격 1500HU).
+        || [0.0, host_spacing_before]
+            .iter()
+            .all(|before| (actual_host_flow_y + before - host_y).abs() > dpi / 7200.0)
         || host_y + offset + bottom <= available_height
     {
         return None;
@@ -11757,6 +11767,24 @@ fn stored_picture_per_line(para: &Paragraph) -> bool {
         && line == para.line_segs.len()
 }
 
+/// 글자처럼 취급한 도형이 제 저장 줄 안에 드는가. 그런 도형은 글자처럼 줄을 따라 옮겨질 뿐이다
+/// (문서 #812 4쪽: 2단 목록의 줄마다 글머리 원이 하나씩 있다).
+fn stored_line_holds_inline_shape(para: &Paragraph, control: usize) -> bool {
+    let Some(Control::Shape(shape)) = para.controls.get(control) else {
+        return false;
+    };
+    let common = shape.common();
+    common.treat_as_char
+        && super::layout::control_line_seg_index(para, control)
+            .and_then(|line| para.line_segs.get(line))
+            .is_some_and(|line| {
+                i64::from(common.height)
+                    + i64::from(common.margin.top)
+                    + i64::from(common.margin.bottom)
+                    <= i64::from(line.line_height)
+            })
+}
+
 pub(crate) fn stored_single_column_cell_flow(
     paragraphs: &[Paragraph],
     section_column_spacing_hu: i32,
@@ -11827,6 +11855,9 @@ pub(crate) fn stored_single_column_cell_flow(
                 continue;
             }
             if pictures_per_line && matches!(control, Control::Picture(_)) {
+                continue;
+            }
+            if multi_column && stored_line_holds_inline_shape(para, ci) {
                 continue;
             }
             let Control::ColumnDef(columns) = control else {
@@ -14968,6 +14999,8 @@ pub(crate) fn stored_empty_anchor_band_host_line_advance_hu(
             .flatten()
     });
     stored_anchor_band_host_line_from_ladder(para, control_index, next_vpos)
+        .or_else(|| stored_empty_host_frame::stacked_table_host_line_advance_hu(para, next_para?))
+        .or_else(|| stored_empty_host_frame::page_top_table_host_line_advance_hu(para, next_para?))
 }
 
 /// 빈 앵커의 저장 줄이 자기 자리차지 표의 바깥 상자 아래끝이나 그 아래에서 시작하는가.
@@ -16784,6 +16817,26 @@ pub(crate) fn first_line_below_own_picture_band(
                     == Some(line.vertical_pos)
         })
         .then_some(line.vertical_pos)
+}
+
+/// 글자 없는 문단에서 글자처럼 취급한 형제 개체의 줄 아래로 오프셋이 내려간 문단 기준 어울림 표.
+pub(crate) fn square_table_starts_below_inline_line(para: &Paragraph, table: &Table) -> bool {
+    let inline_line = para
+        .controls
+        .iter()
+        .any(|control| matches!(control, Control::Table(t) if t.common.treat_as_char));
+    let line_height = para.line_segs.first().map_or(0, |line| line.line_height);
+    inline_line
+        && !para
+            .text
+            .chars()
+            .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace())
+        && !table.common.treat_as_char
+        && matches!(table.common.text_wrap, TextWrap::Square)
+        && matches!(table.common.vert_rel_to, VertRelTo::Para)
+        && matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+        && line_height > 0
+        && signed_hwpunit(table.common.vertical_offset) >= line_height
 }
 
 #[cfg(test)]

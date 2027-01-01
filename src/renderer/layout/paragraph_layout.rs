@@ -5151,6 +5151,8 @@ impl LayoutEngine {
         // 저장 머리말의 한 줄에 표만 있고 표가 줄 높이에 영향을 주지 않으면
         // 저장 기준선에 표 높이의 85% 지점을 맞춘다. 한/글 2020에서 같은
         // 1행 표의 호스트 줄을 1000→1400 HU로 바꾸면 괘선과 글자가 함께 내려간다.
+        // 바깥 여백이 있으면 여백까지 담은 상자의 85% 지점이 기준선에 온다(문서 #641 머리말:
+        // 줄 기준선 850, 표 380 + 여백 140×2 → 850 - 660×0.85 + 140 = 429HU, 인쇄본 괘선 427HU).
         let header_table_baseline = match (para.controls.as_slice(), para.line_segs.as_slice()) {
             ([Control::Table(table)], [line])
                 if matches!(col_node.node_type, RenderNodeType::Header)
@@ -5161,8 +5163,6 @@ impl LayoutEngine {
                     && !table.common.affect_line_spacing
                     && table.row_count == 1
                     && table.caption.is_none()
-                    && table.outer_margin_top == 0
-                    && table.outer_margin_bottom == 0
                     && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                         == 0
                     && line.baseline_distance > 0
@@ -5826,7 +5826,10 @@ impl LayoutEngine {
                     .then(|| self.tac_line_owner_frame(para, &inline_tables, *ctrl_idx))
                     .flatten();
                 let tbl_y = header_table_baseline
-                    .map(|baseline| current_y + (baseline - tbl_h * 0.85).max(0.0))
+                    .map(|baseline| {
+                        let top = hwpunit_to_px(i32::from(tbl.outer_margin_top), self.dpi);
+                        current_y + (baseline - (top + tbl_h + om_bottom) * 0.85).max(0.0) + top
+                    })
                     .or(stored_outer_top)
                     .or_else(|| {
                         line_owner.map(|(owner_h, owner_om_top)| {

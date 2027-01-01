@@ -267,6 +267,8 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // NanumMyeongjo.ttf a21faae8…9f25의 Regular cmap 결측. 광주 서식의
             // 독립 2020 Print에서는 이 글자만 한컴바탕이 공급한다.
             ("NanumMyeongjo", 1024, false, false) if ch == '\u{2024}' => return Some(false),
+            // 나눔고딕 Regular·Bold cmap 의 결측이다. U+2024 의 공급자는 문서 #812 36쪽 Print 로 확인했다.
+            ("NanumGothic", 1000, _, false) if ch == '\u{2024}' => return Some(false),
             // malgun.ttf 7a183cf1…192f regular의 실제 cmap 결측.
             ("Malgun Gothic", 2048, _, false) if ch == '\u{2024}' => return Some(false),
             ("HumanMyeongJo", 1024, false, false) => return Some(false),

@@ -368,6 +368,10 @@ impl TypesetEngine {
                                     },
                                     preceding_frame.map(|(reset, _)| reset - para_idx - 1),
                                     deferral_host_y,
+                                    styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0.0, |style| style.spacing_before),
                                     st.available_height(),
                                     self.dpi,
                                 )

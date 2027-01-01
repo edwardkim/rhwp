@@ -1728,6 +1728,11 @@ impl TypesetEngine {
                 crate::model::table::TablePageBreak::RowBreak
             )
             && (row_count > 1
+                // 한 칸 표의 저장 줄이 개체 높이에서 되감기면 그 높이가 첫 조각의 상자다
+                // (문서 #812 12쪽).
+                || crate::renderer::stored_float_anchor::stored_single_cell_continues_past_object(
+                    table,
+                )
                 || input
                     .source
                     .paragraphs_all
@@ -2068,8 +2073,14 @@ impl TypesetEngine {
                     })
                 })
             });
-        let source_first_fragment_row_end =
-            saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
+        // 한 칸 표의 글이 첫 조각 상자를 넘어 이어지면 그 상자 안에서 끝나는 행이 없다.
+        let single_cell_continues = row_count == 1
+            && crate::renderer::stored_float_anchor::stored_single_cell_continues_past_object(
+                table,
+            );
+        let source_first_fragment_row_end = saved_first_fragment_source_frame
+            .filter(|_| !single_cell_continues)
+            .and_then(|(frame_height, _)| {
                 nearest_saved_rowbreak_frame_row_end(
                     frame_height,
                     cut_row_h,
@@ -2538,6 +2549,16 @@ impl TypesetEngine {
                 && frame_height <= avail_for_rows
                 && stored_row_owns_only_text_lines(table, row_end))
             .then_some(frame_height)
+        });
+        // 남은 쪽에 표 전체가 든다고 재어도 저장 글이 상자 끝에서 새 쪽으로 되감기면 그 줄에서 나눈다
+        // (문서 #812 12쪽: 남은 자리 566.3px, 표 565.5px, 저장 상자 544.2px).
+        let accepted_source_frame_limit = accepted_source_frame_limit.or_else(|| {
+            saved_first_fragment_source_frame
+                .filter(|_| {
+                    single_cell_continues
+                        && cut_row_h.iter().take(row_count).sum::<f64>() <= avail_for_rows + 0.5
+                })
+                .map(|(frame_height, _)| frame_height)
         });
         let avail_for_rows =
             accepted_source_frame_limit.map_or(avail_for_rows, |height| avail_for_rows.min(height));

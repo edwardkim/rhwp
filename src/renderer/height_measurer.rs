@@ -6297,6 +6297,20 @@ let body_height=match nested_body_heights
                 } else {
                     required_height
                 };
+                // 여러 쪽에 나뉘어 저장된 한 칸 표의 내용은 쪽별 글 높이를 모두 더한 만큼이다. 줄에 실리지
+                // 않는 안쪽 표의 자리는 저장 줄 사이에만 있어 줄 높이 합에서 빠진다.
+                let required_height = if !self.session_edited
+                    && (self.is_native_hwp5 || self.hwpx_stored_layout)
+                    && !self.render_normalization.cell_frame_reflowed(table, cell)
+                {
+                    crate::renderer::stored_float_anchor::stored_single_cell_frames_extent_hu(table)
+                        .and_then(|extent| i32::try_from(extent).ok())
+                        .map_or(required_height, |extent| {
+                            required_height.max(hwpunit_to_px(extent, self.dpi) + total_pad)
+                        })
+                } else {
+                    required_height
+                };
                 let required_height = coincident_source_height(cell).unwrap_or(required_height);
                 let required_height = if recomposed_stale_cell {
                     required_height.max(para_flow_heights.iter().sum::<f64>() + total_pad)

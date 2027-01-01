@@ -4395,9 +4395,23 @@ impl LayoutEngine {
             inner_area.height,
             self.dpi,
         );
+        // 쪽에 놓인 독립 가로 글상자의 저장 줄이 지금 글자 폭으로 넘치면 다시 나눈다.
+        let overflowing_rows = |para: &Paragraph| {
+            text_direction == 0
+                && !matrix_positioned
+                && !parent_treat_as_char
+                && sa.group_level == 0
+                && self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && text_box.paint_clip.is_none()
+                && textbox_reflow::stored_rows_overflow(para, inner_area.width, styles, self.dpi)
+        };
         let reflow_matrix_paragraph = |para: &Paragraph| {
             if !matrix_textbox_lines_need_reflow(para) {
                 return false;
+            }
+            if overflowing_rows(para) {
+                return true;
             }
             match matrix_scope {
                 MatrixTextboxReflow::None => false,
@@ -4598,7 +4612,7 @@ impl LayoutEngine {
         // 일부만 다시 나누면 감추기 제어가 있는 문단만 옛 폭의 저장 줄로 남는다.
         // 축소·높이 초과는 이 전용 경로보다 먼저 처리하던 순서를 유지한다.
         let reflows_matrix_lines = match matrix_scope {
-            MatrixTextboxReflow::None => false,
+            MatrixTextboxReflow::None => text_box.paragraphs.iter().any(overflowing_rows),
             MatrixTextboxReflow::All => text_box.paragraphs.iter().any(reflow_matrix_paragraph),
             MatrixTextboxReflow::ExpandedGroup
             | MatrixTextboxReflow::WiderParagraphs
@@ -4906,6 +4920,14 @@ impl LayoutEngine {
             .iter()
             .all(|p| p.line_segs.is_empty());
 
+        // 넘친 줄을 다시 나눈 아래 정렬 글상자는 줄이 늘어도 마지막 줄을 상자 아래에 맞춘다.
+        // 한/글 인쇄는 늘어난 첫 줄을 상자 위로 올려 찍고 상자에서 자르지 않는다
+        // (문서 #744 102쪽 장 제목).
+        let refolded_rows_rise = text_box.vertical_align
+            == crate::model::table::VerticalAlign::Bottom
+            && reflowed_textbox_paragraphs.is_some()
+            && text_box.paragraphs.iter().any(overflowing_rows);
+
         // 세로 정렬: 전체 콘텐츠 높이를 계산하여 center/bottom 오프셋 적용
         let mut content_height_for_align = 0.0f64;
         let mut vert_offset = {
@@ -5029,7 +5051,12 @@ impl LayoutEngine {
                     if align_by_laid_out_flow {
                         0.0
                     } else {
-                        let free_space = (inner_area.height - total_content_height).max(0.0);
+                        let free_space = inner_area.height - total_content_height;
+                        let free_space = if refolded_rows_rise {
+                            free_space
+                        } else {
+                            free_space.max(0.0)
+                        };
                         match text_box.vertical_align {
                             VerticalAlign::Center => free_space / 2.0,
                             VerticalAlign::Bottom => free_space,
@@ -6171,7 +6198,12 @@ impl LayoutEngine {
                         .height
                         .max(height - margin_top - margin_bottom);
                 }
-                Self::settle_textbox_clip(&mut textbox_node, shape_node.bbox);
+                let mut print_bounds = shape_node.bbox;
+                if refolded_rows_rise && vert_offset < 0.0 {
+                    print_bounds.y += vert_offset;
+                    print_bounds.height -= vert_offset;
+                }
+                Self::settle_textbox_clip(&mut textbox_node, print_bounds);
             }
             shape_node.children.push(textbox_node);
         }

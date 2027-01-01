@@ -1129,6 +1129,13 @@ impl LayerBuilder {
                                     self.layout_dpi,
                                     payload,
                                 );
+                                super::metafile_print::place_vector_replay(
+                                    &image,
+                                    node.bbox,
+                                    self.layout_dpi,
+                                    self.metafile_catalogue.as_deref(),
+                                    payload,
+                                );
                                 super::metafile_print::place_monochrome_tiles(
                                     &image,
                                     node.bbox,

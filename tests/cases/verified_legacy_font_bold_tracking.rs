@@ -152,10 +152,10 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
 
 /// 신원 없이 빌려 온 표시 글꼴은 전진을 소유하지 않아 확인된 선언의 굵기 전진 0.05em이 남는다.
 /// 폭은 인쇄 장치 격자로 반올림되어 0.1px 안에서 비교한다.
-/// 문서 #879 의 신명 태명조·양재 본목각M 이 이 경우다.
+/// 문서 #879 의 신명 태명조·양재 본목각M, 문서 #641 의 양재 다운명조M 이 이 경우다.
 #[test]
 fn display_font_without_identity_keeps_the_declared_tracking() {
-    for source in ["신명 태명조", "양재 본목각M"] {
+    for source in ["신명 태명조", "양재 본목각M", "양재 다운명조M"] {
         let width = |bold| {
             let node = render_supplied(source, 2, "Display Only", CFF, "가 가", 1800, bold, false);
             let RenderNodeType::TextRun(run) = &node.node_type else {

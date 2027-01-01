@@ -93,6 +93,55 @@ pub(super) fn stored_rows_leave_room(
     }
 }
 
+/// 저장된 줄의 글이 빈칸을 줄여도 지금 폭에 들어가지 않는가.
+///
+/// 저장 줄은 그때의 글자 폭으로 들어간 만큼만 담는다. 문단 모양의 빈칸 최솟값까지 줄여도
+/// 넘치면 다른 글자 폭으로 나눈 줄이고, 한/글 인쇄는 글자를 눌러 담지 않고 다시 나눈다
+/// (문서 #744 102쪽 장 제목: 저장 두 줄을 세 줄로 찍는다).
+pub(super) fn stored_rows_overflow(
+    paragraph: &Paragraph,
+    available_width: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    if paragraph.line_segs.len() < 2
+        || !paragraph.controls.is_empty()
+        || paragraph.text.contains(['\n', '\r', '\t'])
+        || paragraph.stored_text_partition_is_dirty()
+        || paragraph.cell_format_vpos_dirty
+        || paragraph.line_segs.iter().any(|row| row.column_start != 0)
+    {
+        return false;
+    }
+    let style = styles.para_styles.get(paragraph.para_shape_id as usize);
+    let frame = ParagraphBox::content_for_style(available_width, style, dpi);
+    if !frame.is_usable() {
+        return false;
+    }
+    let width = hwpunit_to_px(frame.width_hwp(), dpi);
+    let shrink = style.map_or(0.0, |style| f64::from(style.condense_min_space) / 100.0);
+    compose_paragraph_in_context(paragraph, styles)
+        .lines
+        .iter()
+        .any(|line| {
+            let mut visible = line.clone();
+            while let Some(run) = visible.runs.last_mut() {
+                run.text.truncate(run.text.trim_end_matches(' ').len());
+                if !run.text.is_empty() {
+                    break;
+                }
+                visible.runs.pop();
+            }
+            let mut solid = visible.clone();
+            for run in &mut solid.runs {
+                run.text.retain(|c| c != ' ');
+            }
+            let glyphs = estimate_composed_line_width(&solid, styles);
+            let spaces = (estimate_composed_line_width(&visible, styles) - glyphs).max(0.0);
+            glyphs + spaces * (1.0 - shrink) > width
+        })
+}
+
 // 줄 수가 그대로인 경우 현재 안쪽 폭에서 계산한 글줄 경계만 반영한다.
 // 저장 줄의 세로 기준선과 안 여백을 함께 바꾸면 글상자와 부모의 높이가 어긋난다.
 pub(super) fn refold_preserving_row_geometry(
