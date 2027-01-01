@@ -932,6 +932,29 @@ jobs:
           printf 'source_sha %s\nsha256 %s\n' "$native_sha" "$native_digest" \
             > output/render-diff-build/native-build.txt
 
+      # Prepare tools while CI builds WASM. Select the pinned browser only
+      # after the installed-Chrome font contract and protected documents.
+      - name: Setup Node.js
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Install Studio dependencies
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: npm ci
+
+      - name: Download pinned Chromium
+        id: pinned_chromium
+        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
+        working-directory: rhwp-studio
+        run: |
+          browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
+          browser_path=$(realpath "$browser_path")
+          test -x "$browser_path"
+          echo "path=$browser_path" >> "$GITHUB_OUTPUT"
+
       - name: Build WASM package
         id: wasm_product_build
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
@@ -954,9 +977,16 @@ jobs:
             # Preserve enough of the 45-minute job budget for a full fallback
             # build and the actual visual gates after slow checkout/setup.
             remaining=$((2700 - ($(date +%s) - ${RHWP_RENDER_JOB_STARTED_AT:-0}) - 1200))
-            if (( remaining > 720 )); then remaining=720; fi
-            if (( remaining > 0 )) && python3 scripts/ci_render_build_cache.py shared-wasm --wait-seconds "$remaining"; then
-              exit 0
+            if (( remaining > 0 )); then
+              echo "Shared WASM budget: ${remaining}s (1200s reserved for fallback and gates)"
+              # Bound API calls, transfer and verification as well as polling.
+              if timeout "${remaining}s" python3 scripts/ci_render_build_cache.py shared-wasm --wait-seconds "$remaining"; then
+                exit 0
+              else
+                echo "Shared WASM unavailable (exit $?). Building locally."
+              fi
+            else
+              echo "No shared WASM budget left. Building locally."
             fi
           fi
           unset GH_TOKEN
@@ -974,17 +1004,6 @@ jobs:
             ~/.cargo/git
             target
           key: ${{ steps.render_diff_cargo_cache_restore.outputs.cache-primary-key }}
-
-      - name: Setup Node.js
-        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22'
-
-      - name: Install Studio dependencies
-        if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
-        working-directory: rhwp-studio
-        run: npm ci
 
       # 글꼴 등록 계약은 설치 Chrome의 정상 sandbox로 실행한다.
       # 실제 Render Diff의 고정 Chromium과 캡처 조건은 아래에서 별도로 준비한다.
@@ -1013,13 +1032,13 @@ jobs:
           "$python" scripts/visual_sweep_contributor.py \
             --rhwp-bin "$RHWP_RENDER_DIFF_RHWP_BIN" --wasm-pkg pkg --public-webfonts --out output/render-diff-protected
 
-      - name: Install Chromium
+      - name: Select pinned Chromium
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
-        working-directory: rhwp-studio
+        env:
+          BROWSER_PATH: ${{ steps.pinned_chromium.outputs.path }}
         run: |
-          browser_path=$(npx @puppeteer/browsers install chromium@"${RHWP_CHROMIUM_BUILD_ID}" --path .cache/puppeteer --format '{{path}}' | tail -n 1)
-          browser_path=$(realpath "$browser_path")
-          echo "CHROME_PATH=$browser_path" >> "$GITHUB_ENV"
+          test -x "$BROWSER_PATH"
+          echo "CHROME_PATH=$BROWSER_PATH" >> "$GITHUB_ENV"
 
       - name: Check render diff script syntax
         if: ${{ steps.pdf-raster-runtime.outputs.available == 'true' }}
