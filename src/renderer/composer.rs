@@ -92,6 +92,8 @@ pub struct ComposedTextRun {
     pub literal_soft_hyphen: bool,
     /// 원문 U+2007 리터럴의 숫자 폭 공백 계약이다.
     pub literal_figure_space: bool,
+    /// 이 런의 묶음 빈칸이 제어문자가 아닌 원문 U+00A0 글자이다.
+    pub literal_nb_space: bool,
     /// 혼자 남은 하위 서로게이트에서 온 `□` 이다. 그리되 전진하지 않는다.
     pub unpaired_low_surrogate: bool,
     /// 텍스트 조각
@@ -119,7 +121,7 @@ pub struct ComposedTextRun {
     /// 새 줄 구성의 글자 메트릭 출처. 저장 줄의 원래 전진과 구분한다.
     pub regenerated_font_metrics: bool,
 }
-crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, unpaired_low_surrogate, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
+crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, literal_nb_space, unpaired_low_surrogate, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
 
 impl ComposedTextRun {
     /// Copy owned text through the caller's storage policy; metadata is scalar.
@@ -179,6 +181,9 @@ impl ComposedTextRun {
         if self.literal_figure_space {
             style.literal_figure_space_em =
                 styles.literal_figure_space_em(self.char_style_id, self.lang_index);
+        }
+        if self.literal_nb_space {
+            style.literal_nb_space_em = styles.literal_nb_space_em(self.char_style_id);
         }
         Ok(style)
     }

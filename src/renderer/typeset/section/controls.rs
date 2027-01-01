@@ -913,42 +913,49 @@ impl TypesetEngine {
                                 // 띠가 줄 상자 아래에서 시작하는 글 없는 host 는 줄이 띠 위에
                                 // 따로 있다 — 다음 문단은 문단 시작 + 오프셋 + 띠에서 시작한다
                                 // (배치 `layout_shape_item` 과 같은 판정).
-                                let band_end_above_line = (pic.caption.is_none()
-                                    && (crate::renderer::textless_host_line_above_topbottom_float(
-                                        paragraphs,
-                                        para_idx,
-                                        &pic.common,
-                                    ) || (!st.profile.session_edited()
-                                        && (st.profile.hwp5_stored_pagination_layout()
-                                            || st.profile.hwpx_stored_layout())
-                                        && crate::renderer::stored_text_host_line_above_topbottom_float(
-                                            para,
-                                            paragraphs.get(para_idx + 1),
-                                            &pic.common,
-                                            host_spacing_before,
-                                            paragraphs
-                                                .get(para_idx + 1)
-                                                .and_then(|next| {
-                                                    styles
-                                                        .para_styles
-                                                        .get(next.para_shape_id as usize)
-                                                })
-                                                .map_or(0.0, |style| style.spacing_before),
-                                            self.dpi,
-                                        )))
+                                let absorbed_next_spacing = (pic.caption.is_none()
                                     && (st.pages.len(), st.current_column)
                                         == (picture_host_origin.0, picture_host_origin.1))
                                     .then(|| {
-                                        picture_host_origin.2
-                                            + hwpunit_to_px(
-                                                crate::renderer::float_placement::signed_hwpunit(
-                                                    pic.common.vertical_offset,
-                                                ),
-                                                self.dpi,
-                                            )
-                                            + h
-                                            + mb
-                                    });
+                                        if crate::renderer::textless_host_line_above_topbottom_float(
+                                            paragraphs,
+                                            para_idx,
+                                            &pic.common,
+                                        ) {
+                                            return Some(0.0);
+                                        }
+                                        if st.profile.session_edited()
+                                            || !(st.profile.hwp5_stored_pagination_layout()
+                                                || st.profile.hwpx_stored_layout())
+                                        {
+                                            return None;
+                                        }
+                                        let next = paragraphs.get(para_idx + 1);
+                                        crate::renderer::stored_text_host_line_above_topbottom_float(
+                                            para,
+                                            next,
+                                            &pic.common,
+                                            host_spacing_before,
+                                            next.and_then(|next| {
+                                                styles.para_styles.get(next.para_shape_id as usize)
+                                            })
+                                            .map_or(0.0, |style| style.spacing_before),
+                                            self.dpi,
+                                        )
+                                    })
+                                    .flatten();
+                                let band_end_above_line = absorbed_next_spacing.map(|absorbed| {
+                                    picture_host_origin.2
+                                        + hwpunit_to_px(
+                                            crate::renderer::float_placement::signed_hwpunit(
+                                                pic.common.vertical_offset,
+                                            ),
+                                            self.dpi,
+                                        )
+                                        + h
+                                        + mb
+                                        - absorbed
+                                });
                                 // 음수 오프셋으로 문단 위끝 위에 걸친 몫은 흐름을 밀지 않는다
                                 // (빈 host 위에 통째로 올라간 머리 배너는 0 — 다음 문단 저장 vpos 가
                                 // host 줄 바로 뒤다, `topbottom_picture_overhang_above_para_px`).

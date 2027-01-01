@@ -1,0 +1,14 @@
+{
+ "id": "hwp2020-print-510-forms",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "굴림": "Gulim",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum"
+ ]
+}

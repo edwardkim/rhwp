@@ -2043,6 +2043,7 @@ impl DocumentCore {
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks())
+                .with_print_zoom(self.document.print_zoom())
                 .with_pdf_pictures(pdf_pictures);
             Ok(builder.build_with_print_footer(
                 tree,

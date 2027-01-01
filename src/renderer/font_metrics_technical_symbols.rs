@@ -243,6 +243,17 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
     {
         return Some(false);
     }
+    // H2HDRM.TTF e50c7200…f831, HYWULM.TTF b6e5c595…, HYWULB.TTF c48939f1… 의 cmap 에도
+    // U+2981 이 없다. 독립 한컴 2020 Print(문서 #783 23·33쪽)는 HBATANG 글리프로 찍고
+    // 1em 뒤에서 다음 글자를 시작한다.
+    if ch == '\u{2981}'
+        && metric.em_size == 1024
+        && !metric.bold
+        && !metric.italic
+        && matches!(metric.name, "HYHeadLine-Medium" | "HYwulM" | "HYwulB")
+    {
+        return Some(false);
+    }
     // 같은 등록 프로그램의 cmap 결측이다. 폭 표에 없다는 사실만으로
     // 결측을 추정하지 않으며, 다른 weight/style 프로그램에는 적용하지 않는다.
     // U+2027도 같은 원 프로그램에서 결측이고 Haansoft Batang이 공급한다.
@@ -291,6 +302,9 @@ pub(crate) fn verified_program_has_glyph(metric: &FontMetric, ch: char) -> Optio
             // Dotum regular cmap에 U+2024·U+2027이 모두 없지만 공급자는 U+2024만
             // 독립 Print로 확인했다. U+2027의 기존 처리는 바꾸지 않는다.
             ("Dotum", 1024, false, false) if ch == '\u{2024}' => return Some(false),
+            // 새굴림 871b6190… regular cmap 의 결측이다. 문서 #268 7쪽 Print 로 U+2024 의
+            // 공급자만 확인했다.
+            ("New Gulim", 1024, false, false) if ch == '\u{2024}' => return Some(false),
             ("Haansoft Batang", 1024, false, false) => return Some(true),
             ("Haansoft Dotum", 1024, false, false) => return Some(true),
             _ => {}

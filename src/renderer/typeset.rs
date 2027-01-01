@@ -5419,6 +5419,14 @@ impl TypesetEngine {
             remaining_table_height(
                 crate::renderer::composer::stored_split_float_before_tac_reset(para),
             )
+        } else if controls::composed_table_row_opened_page(
+            para_idx,
+            para,
+            tac_seg_idx,
+            &st.current_items,
+        ) {
+            // 앞 개체 줄은 앞쪽에 남았으므로 이 쪽은 표가 앉은 줄만 쓴다(문서 #523 11쪽).
+            fmt.line_content_height(tac_seg_idx..tac_seg_idx + 1, 0.0)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
@@ -7575,18 +7583,43 @@ impl TypesetEngine {
                         .1,
                 );
             } else {
-                st.record_host_text_fragment(
-                    para_idx,
-                    post_table_start..total_lines,
-                    para,
-                    fmt,
-                    self.dpi,
-                );
-                st.append_item(PageItem::PartialParagraph {
-                    para_index: para_idx,
-                    start_line: post_table_start,
-                    end_line: total_lines,
-                });
+                // 저장 줄이 표 띠 아래끝에서 다시 시작하면 그 줄부터는 표 뒤 조각이다. 배치가 앞 줄을
+                // 표 위에, 뒤 줄을 표 아래에 놓고 뒤 줄의 전진도 표 아래에서 센다(문서 #714 16쪽).
+                let stored_tail = (is_first_table
+                    && post_table_start == 0
+                    && !st.profile.session_edited()
+                    && total_lines == para.line_segs.len()
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout()))
+                .then(|| {
+                    crate::renderer::float_placement::stored_host_line_below_table(
+                        para,
+                        table,
+                        fmt.spacing_before,
+                        self.dpi,
+                    )
+                })
+                .flatten();
+                let tail_start = stored_tail.unwrap_or(total_lines);
+                for (start_line, end_line) in
+                    [(post_table_start, tail_start), (tail_start, total_lines)]
+                {
+                    if start_line == end_line {
+                        continue;
+                    }
+                    st.record_host_text_fragment(
+                        para_idx,
+                        start_line..end_line,
+                        para,
+                        fmt,
+                        self.dpi,
+                    );
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line,
+                        end_line,
+                    });
+                }
                 st.advance_flow_by(post_height);
             }
             if is_visible_para_float && is_last_table {

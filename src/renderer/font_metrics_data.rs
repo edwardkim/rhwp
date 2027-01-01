@@ -424,7 +424,8 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
         // Gulim U+2024의 측정도 아래 verified_missing_glyph_supplier가
         // HDOTUM에 맡긴다. 같은 공급자를 실제 paint 후보에도 전달한다.
         // [#8619] Dotum 도 같은 gulim.ttc 의 U+2024 결측이며 독립 Print 는 HDOTUM 으로 그린다.
-        Some("Gulim" | "Dotum") => &["Haansoft Dotum"],
+        // 문서 #268 7쪽의 새굴림도 이 글자만 HDOTUM 으로 그린다.
+        Some("Gulim" | "New Gulim" | "Dotum") => &["Haansoft Dotum"],
         Some("Malgun Gothic") => &["HCR Dotum"],
         _ => &[],
     }
@@ -542,6 +543,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("HYGothic-Extra", 1024, false, false, '\u{2027}') => Some("Haansoft Batang"),
         // 법원 서식 Print의 Haansoft Dotum CID 3과 HDOTUM hmtx의 대응.
         ("Gulim", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Dotum"),
+        // 문서 #268 7쪽의 한컴 2020 Print: 새굴림 사이의 `․`만 Haansoft Dotum 으로 그리고
+        // 13pt 의 97% 인쇄에서 2.72px(178/1024em) 전진한다.
+        ("New Gulim", 1024, false, false, '\u{2024}') => Some("Haansoft Dotum"),
         // [#8619] gulim.ttc(SHA 05a38ff2…ee12)의 Dotum cmap에도 U+2024가 없다.
         // 평가결과서(docs#648)의 독립 한컴2022 Print는 돋움 사이의 `․`만 Haansoft
         // Dotum CID 글꼴의 0.173em으로 출력한다. U+2027과 다른 weight/style은 바꾸지 않는다.
@@ -572,6 +576,11 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 음영/양각의 세 replay 모두 HBATANG을 사용하며 자연 전진은 기존
         // 공급 프로그램의 hmtx를 소비한다. 다른 문자·weight는 추정하지 않는다.
         ("HYHeadLine-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // 같은 프로그램과 HY울릉도의 글머리 U+2981 결측도 HBATANG 이 공급한다(문서 #783
+        // 23·33쪽 독립 한컴 2020 Print, 1024/1024em).
+        ("HYHeadLine-Medium" | "HYwulM" | "HYwulB", 1024, false, false, '\u{2981}') => {
+            Some("Haansoft Batang")
+        }
         // H2GTRM.TTF 의 cmap 에도 U+2024 가 없다. 39191(docs#378) 18쪽의 독립 한컴 Print 는
         // HY중고딕 본문 사이의 `․`만 Haansoft Batang 으로 그린다.
         ("HYGothic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),

@@ -338,6 +338,24 @@ fn section_last_margin_is_page_relative(
             .any(|control| matches!(control, Control::Shape(shape) if shape.common().treat_as_char))
 }
 
+/// 문단의 첫 저장 줄이 글자처럼 놓인 표 하나의 바깥 상자(위 여백 + 표 + 아래 여백)와 같은가.
+/// 그 표는 자기 줄 위끝에서 시작하므로 앞 문단의 도형과 원점을 나누지 않는다. 명시적 쪽 나눔으로
+/// 쪽을 연 글머리 도형 제목 뒤에서도 저장 간격이 닫히면 쪽 원점은 0 이다(문서 이슈 #538 8쪽:
+/// 줄 vpos 500 = 앞 간격, 500 + 1599 + 1200 = 표 줄 vpos 3299, 표 줄 36898 = 283 + 36332 + 283,
+/// 한/글 2020 Print 표 위 괘선 180.0px = 본문 위끝 + 3299HU + 위 여백 283HU).
+fn first_line_is_inline_table_box(para: &Paragraph) -> bool {
+    let (Some(line), [Control::Table(table)]) = (para.line_segs.first(), para.controls.as_slice())
+    else {
+        return false;
+    };
+    table.common.treat_as_char
+        && table.caption.is_none()
+        && i64::from(line.line_height)
+            == i64::from(table.common.height)
+                + i64::from(table.outer_margin_top)
+                + i64::from(table.outer_margin_bottom)
+}
+
 /// 한 문단의 저장 줄이 앞 줄 끝에서 이어지는가.
 fn stored_lines_are_contiguous(lines: &[crate::model::paragraph::LineSeg]) -> bool {
     !lines.is_empty()
@@ -347,6 +365,29 @@ fn stored_lines_are_contiguous(lines: &[crate::model::paragraph::LineSeg]) -> bo
                 + i64::from(pair[0].line_spacing)
                 == i64::from(pair[1].vertical_pos)
         })
+}
+
+/// 문단의 유일한 개체가 글자처럼 취급한 도형이고 바깥 여백까지 자기 저장 줄 높이에 드는가.
+/// 이런 도형은 별도 세로 밴드를 만들지 않으므로 줄 원점을 함께 소유하지 않는다.
+fn inline_shape_fits_owner_line(para: &Paragraph) -> bool {
+    let [Control::Shape(shape)] = para.controls.as_slice() else {
+        return false;
+    };
+    let common = shape.common();
+    let frame = i64::from(shape.flow_height_hu())
+        + i64::from(common.margin.top)
+        + i64::from(common.margin.bottom);
+    // 여러 줄 문단은 도형을 품은 그 줄의 높이와 비교한다(문서 이슈 #286 2쪽: 넉 줄 문단의
+    // 첫 줄 1600 안에 글머리 묶음 1412).
+    let owner = super::layout::control_line_seg_index(para, 0).unwrap_or(0);
+    common.treat_as_char
+        && !common.affect_line_spacing
+        && common.vertical_offset == 0
+        && super::composer::shape_caption_for_layout(shape).is_none()
+        && para
+            .line_segs
+            .get(owner)
+            .is_some_and(|line| frame > 0 && frame <= i64::from(line.line_height))
 }
 
 /// 쪽 첫 저장 줄의 vpos가 문단 앞 간격을 포함하면 쪽 원점은 0이다.
@@ -513,19 +554,20 @@ pub(crate) fn stored_first_margin_is_page_relative(
     // (식약처 제안요청서 9쪽 pi=113: 줄 vpos 2000 = 앞 간격, 2000 + 1575 + 1200 + 다음 앞 간격
     // 1200 = 다음 저장 vpos 5975, 한/글 2020 Print 제목 글자 위끝 91.41pt = 본문 위끝 70.87pt
     // + 앞 간격 20pt). 다음 문단이 개체를 가지면 그 개체가 원점을 함께 소유하므로(#6797 7쪽)
-    // 명시적 쪽 나눔의 끝 도형만 받는다.
+    // 명시적 쪽 나눔의 끝 도형만 받는다. 다음 문단의 개체도 자기 저장 줄 안에 드는 글머리 도형이면
+    // 후속 개체 축이 아니다(문서 이슈 #268 20쪽: 글머리 타원 1304 를 1600 줄에 둔 문단이 이어지고,
+    // 줄 vpos 1000 = 앞 간격, 다음 저장 vpos 14800 = 13800 + 앞 간격 1000).
     let inline_title_fits_line = match (first.line_segs.as_slice(), first.controls.as_slice()) {
-        (lines, [Control::Shape(shape)])
+        (lines, [Control::Shape(_)])
             if ((lines.len() == 1
                 && first.column_type == crate::model::paragraph::ColumnBreakType::Page
                 && first.control_text_positions().first()
                     == Some(&first.text.chars().count()))
-                || next.controls.is_empty())
+                || next.controls.is_empty()
+                || inline_shape_fits_owner_line(next)
+                || (first.column_type == crate::model::paragraph::ColumnBreakType::Page
+                    && first_line_is_inline_table_box(next)))
                 && stored_lines_are_contiguous(lines)
-                && shape.common().treat_as_char
-                && !shape.common().affect_line_spacing
-                && shape.common().vertical_offset == 0
-                && super::composer::shape_caption_for_layout(shape).is_none()
                 && !first.stored_text_partition_is_dirty()
                 && !first.cell_format_vpos_dirty
                 && !next.stored_text_partition_is_dirty()
@@ -533,15 +575,7 @@ pub(crate) fn stored_first_margin_is_page_relative(
                 && complete_margin_step
                 && !first.text.trim().is_empty() =>
         {
-            let frame = i64::from(shape.flow_height_hu())
-                + i64::from(shape.common().margin.top)
-                + i64::from(shape.common().margin.bottom);
-            // 여러 줄 문단은 도형을 품은 그 줄의 높이와 비교한다(문서 이슈 #286 2쪽: 넉 줄 문단의
-            // 첫 줄 1600 안에 글머리 묶음 1412).
-            let owner = super::layout::control_line_seg_index(first, 0).unwrap_or(0);
-            lines
-                .get(owner)
-                .is_some_and(|line| frame > 0 && frame <= i64::from(line.line_height))
+            inline_shape_fits_owner_line(first)
         }
         _ => false,
     };

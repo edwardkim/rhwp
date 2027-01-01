@@ -7,6 +7,8 @@ use crate::renderer::supplemental_metrics::scalar_eligibility;
 pub(crate) struct SourceScalars<'a> {
     literal_figure_spaces: &'a [usize],
     unpaired_surrogates: &'a [(usize, u16)],
+    /// 원문 U+00A0 글자가 있는 문단의 제어문자 묶음 빈칸 위치.
+    nb_space_controls: Option<&'a [usize]>,
 }
 
 impl<'a> SourceScalars<'a> {
@@ -14,16 +16,35 @@ impl<'a> SourceScalars<'a> {
         Self {
             literal_figure_spaces: &para.literal_figure_spaces,
             unpaired_surrogates: &para.unpaired_surrogates,
+            nb_space_controls: para.nb_space_control_indices.as_deref().filter(|controls| {
+                // 출처를 기록하지 않은 입력은 종전의 반각 전진을 유지한다.
+                para.text.contains('\u{00A0}')
+                    && para
+                        .text
+                        .chars()
+                        .enumerate()
+                        .any(|(i, ch)| ch == '\u{00A0}' && controls.binary_search(&i).is_err())
+            }),
         }
     }
 
     fn is_empty(self) -> bool {
-        self.literal_figure_spaces.is_empty() && self.unpaired_surrogates.is_empty()
+        self.literal_figure_spaces.is_empty()
+            && self.unpaired_surrogates.is_empty()
+            && self.nb_space_controls.is_none()
     }
 
     /// 원문 리터럴 U+2007 인가. HWP 코드 31 과 표시 글자가 같다.
     fn is_literal_figure_space(self, index: usize, ch: char) -> bool {
         ch == '\u{2007}' && self.literal_figure_spaces.binary_search(&index).is_ok()
+    }
+
+    /// 제어문자 30 이 아니라 글자로 저장된 U+00A0 인가. 표시 글자가 같다.
+    fn is_literal_nb_space(self, index: usize, ch: char) -> bool {
+        ch == '\u{00A0}'
+            && self
+                .nb_space_controls
+                .is_some_and(|controls| controls.binary_search(&index).is_err())
     }
 
     /// 혼자 남은 하위 서로게이트인가. 실제 U+25A1 과 표시 글자가 같지만 전진하지 않는다.
@@ -131,6 +152,9 @@ impl<'a> ParagraphMetricScope<'a> {
         if let Some(&ch) = self.2.get(index) {
             style.literal_figure_space = self.3.is_literal_figure_space(index, ch);
             style.unpaired_low_surrogate = self.3.is_unpaired_low_surrogate(index, ch);
+            if self.3.is_literal_nb_space(index, ch) {
+                style.literal_nb_space_em = styles.literal_nb_space_em(id);
+            }
         }
         if style.literal_figure_space {
             style.literal_figure_space_em = styles.literal_figure_space_em(id, lang);
@@ -258,7 +282,7 @@ pub(super) fn preserve_source_scalars_with_storage<S: crate::storage::Storage>(
         let mut output = Vec::new();
         for run in std::mem::take(&mut line.runs) {
             let count = run.source_scalar_count();
-            if count == 0 || !run.text.contains(['\u{2007}', '\u{25A1}']) {
+            if count == 0 || !run.text.contains(['\u{2007}', '\u{25A1}', '\u{00A0}']) {
                 offset += count;
                 storage.push(&mut output, run)?;
                 continue;
@@ -266,11 +290,22 @@ pub(super) fn preserve_source_scalars_with_storage<S: crate::storage::Storage>(
             let mut boundaries: Vec<usize> =
                 storage.collect(run.text.char_indices().map(|(byte, _)| byte))?;
             storage.push(&mut boundaries, run.text.len())?;
-            let flags: Vec<(bool, bool)> =
+            // 묶음 빈칸이 아닌 글자는 앞 출처를 이어받아 런을 더 나누지 않는다.
+            let mut nb_space = run
+                .text
+                .chars()
+                .enumerate()
+                .find(|&(_, ch)| ch == '\u{00A0}')
+                .is_some_and(|(i, ch)| scalars.is_literal_nb_space(offset + i, ch));
+            let flags: Vec<(bool, bool, bool)> =
                 storage.collect(run.text.chars().enumerate().map(|(i, ch)| {
+                    if ch == '\u{00A0}' {
+                        nb_space = scalars.is_literal_nb_space(offset + i, ch);
+                    }
                     (
                         scalars.is_literal_figure_space(offset + i, ch),
                         scalars.is_unpaired_low_surrogate(offset + i, ch),
+                        nb_space,
                     )
                 }))?;
             let mut start = 0;
@@ -282,6 +317,7 @@ pub(super) fn preserve_source_scalars_with_storage<S: crate::storage::Storage>(
                             text: storage.string(&run.text[boundaries[start]..boundaries[end]])?,
                             literal_figure_space: flags[start].0,
                             unpaired_low_surrogate: flags[start].1,
+                            literal_nb_space: flags[start].2,
                             literal_soft_hyphen: run.literal_soft_hyphen,
                             ..crate::storage::try_clone(&run, storage)?
                         },

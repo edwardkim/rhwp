@@ -40,6 +40,8 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     /// Actual physical space accepted for a source-owned full-width row.
     /// Content cuts do not encode the blank band used by vertical alignment.
     pub(in crate::renderer::typeset) stored_row_box_sum: Option<(usize, f64)>,
+    /// 부모 행보다 큰 상자를 저장한 자식 한 칸 표의 `(행, 앞 조각 상자의 합, 첫 조각의 쪽 끝 간격)`.
+    pub(in crate::renderer::typeset) stored_tall_nested_box: Option<(usize, f64, f64)>,
     /// 저장 블록의 원본 행 상자와 앞 조각이 실제 수용한 물리 높이.
     pub(in crate::renderer::typeset) stored_block_frame: Option<StoredBlockPhysicalFrame>,
     /// 앞 쪽이 다음 블록의 첫 행만 받고 닫았을 때 그 행 상자의 높이 `(행, px)`.

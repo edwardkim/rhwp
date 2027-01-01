@@ -2181,6 +2181,9 @@ impl TypesetEngine {
                 );
             }
         }
+        // 저장 때 앞 표의 빈 꼬리가 쪽 위에 남아 있던 쪽은 저장 줄 위치가 그 꼬리만큼 아래다. 저장 위치를
+        // 그대로 표 원점으로 삼는 두 조회는 이 쪽에 쓰지 않고, 흐름이 정한 원점을 따른다(문서 #686 17쪽).
+        let source_axis_is_page_axis = !st.opens_below_absorbed_tail();
         let legacy_source_frame =
             crate::renderer::layout::native_hwp5_internal_reset_rowbreak_opening_frame(
                 self.profile.get().hwp5_stored_pagination_layout(),
@@ -2191,18 +2194,21 @@ impl TypesetEngine {
                 &st.inline_flow_column(),
                 styles,
                 self.dpi,
-            );
+            )
+            .filter(|_| source_axis_is_page_axis);
         // 원본 text-frame 계약은 원점뿐 아니라 선언 상한과 기존 각주의 물리
         // 경계도 소유한다. legacy 원점이 있다고 이 조회를 생략하면 후속 컷은
         // safety band에서 먼저 잘려 원본 frame 중간에 여분 쪽을 만든다.
         // 인증한 text frame을 우선하고 같은 원점을 fit과 paint에 전달한다.
-        let source_text_frame_top = layout_engine.native_text_frame_first_fragment_saved_top(
-            para,
-            para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
-            table,
-            &st.inline_flow_column(),
-            styles,
-        );
+        let source_text_frame_top = layout_engine
+            .native_text_frame_first_fragment_saved_top(
+                para,
+                para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
+                table,
+                &st.inline_flow_column(),
+                styles,
+            )
+            .filter(|_| source_axis_is_page_axis);
         // The authenticated cut and both boxes also own their original first
         // anchor. Reusing only the cut while keeping a drifted sequential
         // cursor places a correct fragment in the wrong part of the page.

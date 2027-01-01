@@ -12,6 +12,7 @@ mod deferred_float;
 mod entry;
 pub(in crate::renderer::typeset) mod host_placement;
 mod prepare;
+mod rewound_host;
 mod split_host;
 mod unrestricted_float;
 mod whole_fit;

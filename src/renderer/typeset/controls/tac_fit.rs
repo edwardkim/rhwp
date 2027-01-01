@@ -309,6 +309,7 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                         page.vpos_col_anchor,
                         dpi,
                     )
+                    || super::table_entry::composed_object_rows_before(para, owner)
             })
             .is_some_and(|owner| {
                 page.current_height + fmt.line_content_height(0..owner, 0.0) <= available_height()

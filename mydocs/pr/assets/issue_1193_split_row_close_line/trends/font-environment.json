@@ -1,0 +1,30 @@
+{
+ "id": "hwp2020-print-1193-trends",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "Gulim",
+  "GulimChe",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

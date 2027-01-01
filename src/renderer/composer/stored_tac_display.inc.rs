@@ -507,7 +507,20 @@ fn stored_closed_caption_extent_hu(
             expected = Some(end.checked_add(line.line_spacing)?);
         }
     }
-    (caption.paragraphs[0].line_segs[0].vertical_pos == 0 && end > 0).then_some(end)
+    // 첫 문단의 앞 간격도 저장 원점에 든다. 0이 아니면 그 문단 모양의 앞 간격과 같아야 한다
+    // (문서 #285 29쪽: 앞 간격 1000HU, 줄 간격 -1300HU인 첫 줄과 둘째 줄이 같은 자리에 겹친다).
+    let opening = caption.paragraphs[0].line_segs[0].vertical_pos;
+    let opens_at_caption_top = opening == 0
+        || styles
+            .and_then(|styles| {
+                styles
+                    .para_styles
+                    .get(caption.paragraphs[0].para_shape_id as usize)
+            })
+            .is_some_and(|style| {
+                crate::renderer::px_to_hwpunit(style.spacing_before.max(0.0), dpi) == opening
+            });
+    (opens_at_caption_top && end > 0).then_some(end)
 }
 
 /// 도형 캡션 선택은 실제 배치와 흐름 측정이 같은 속성을 소비한다.
@@ -516,7 +529,7 @@ fn stored_closed_caption_extent_hu(
 /// 왼쪽·오른쪽 캡션은 개체 옆에 자기 상자(폭 + 개체와의 간격)를 갖고, 한/글은 개체와 캡션을
 /// 합친 폭을 한 글자처럼 줄에 놓는다. 위·아래 캡션은 가로 폭을 늘리지 않는다.
 pub(crate) fn inline_shape_width_hu(shape: &ShapeObject) -> i32 {
-    let width = shape.common().width as i32;
+    let width = crate::renderer::stored_picture_metrics::stored_shape_size_hu(shape).0;
     match shape_caption_for_layout(shape) {
         Some(caption)
             if matches!(
@@ -548,7 +561,7 @@ pub(crate) fn inline_shape_outsets_hu(shape: &ShapeObject) -> [i32; 4] {
 
 pub(crate) fn inline_shape_occupied_size_hu(shape: &ShapeObject) -> (i32, i32) {
     let [left, right, top, bottom] = inline_shape_outsets_hu(shape);
-    let height = i32::try_from(shape.common().height).unwrap_or(i32::MAX);
+    let height = crate::renderer::stored_picture_metrics::stored_shape_size_hu(shape).1;
     (
         inline_shape_width_hu(shape).saturating_add(left + right),
         height.saturating_add(top + bottom),
@@ -782,6 +795,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                     space_metric: crate::renderer::composer::SpaceMetric::Stored,
                     regenerated_font_metrics: line.runs[ri].regenerated_font_metrics,
                     literal_figure_space: line.runs[ri].literal_figure_space,
+                    literal_nb_space: line.runs[ri].literal_nb_space,
                     unpaired_low_surrogate: line.runs[ri].unpaired_low_surrogate,
                     literal_soft_hyphen: line.runs[ri].literal_soft_hyphen,
                 };
@@ -804,6 +818,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                                 space_metric: run.space_metric,
                                 regenerated_font_metrics: run.regenerated_font_metrics,
                                 literal_figure_space: run.literal_figure_space,
+                                literal_nb_space: run.literal_nb_space,
                                 unpaired_low_surrogate: run.unpaired_low_surrogate,
                                 literal_soft_hyphen: run.literal_soft_hyphen,
                             });
@@ -823,6 +838,7 @@ fn inject_footnote_markers(lines: &mut [ComposedLine], positions: &[(usize, u16)
                                 space_metric: run.space_metric,
                                 regenerated_font_metrics: run.regenerated_font_metrics,
                                 literal_figure_space: run.literal_figure_space,
+                                literal_nb_space: run.literal_nb_space,
                                 unpaired_low_surrogate: run.unpaired_low_surrogate,
                                 literal_soft_hyphen: run.literal_soft_hyphen,
                             });

@@ -145,6 +145,43 @@ impl TypesetEngine {
         )
     }
 
+    /// 저장 때 쪽 맨 위에 남았던 앞 표의 꼬리만큼 저장 첫 조각 상자가 짧은 양(px).
+    /// 저장 상자의 아래끝이 저장 축에서 본문 끝(바깥 아래 여백·닫는 선 제외)을 닫을 때만 값을 준다.
+    fn absorbed_opening_tail_px(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        base: i32,
+        host: &crate::model::paragraph::LineSeg,
+    ) -> f64 {
+        let table = input.source.table;
+        if base <= 0
+            || !st.opens_below_absorbed_tail()
+            || !crate::renderer::typeset::is_para_topbottom_float(&table.common)
+        {
+            return 0.0;
+        }
+        let before = input
+            .source
+            .styles
+            .para_styles
+            .get(input.source.paragraph.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before.max(0.0));
+        let stored_bottom = hwpunit_to_px(host.vertical_pos, self.dpi) - before
+            + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi)
+            + hwpunit_to_px(table.common.height as i32, self.dpi);
+        let body_bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+            table,
+            st.available_height(),
+            self.dpi,
+        );
+        if (stored_bottom - body_bottom).abs() <= 0.5 {
+            hwpunit_to_px(base, self.dpi)
+        } else {
+            0.0
+        }
+    }
+
     pub(super) fn prepare_table_fragment_budget(
         &self,
         st: &mut TypesetState,
@@ -432,8 +469,9 @@ impl TypesetEngine {
         // 빈 어울림 호스트에 이미 예약한 위 여백도 일반 행 경계에서 다시 더하지 않는다.
         // 단일 셀/후속 본문 엄격 예산은 partial_rowbreak_fragment_spacing_px에서
         // 이미 예약하며, 종료 컷과 일반 프레임 술어가 동시에 참이어도 중복하지 않는다.
-        let grid_fragment_opens_outer_top =
-            crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
+        // 빈 호스트 어울림 표의 위 여백은 `empty_square_outer_top` 이 한 번 연다.
+        let grid_fragment_opens_outer_top = empty_square_outer_top.is_none()
+            && crate::renderer::float_placement::native_multirow_rowbreak_reopens_outer_top(
                 self.profile.get().hwp5_stored_pagination_layout(),
                 table,
                 is_continuation,
@@ -1709,6 +1747,13 @@ impl TypesetEngine {
                         .unwrap_or(flow_host_start);
                     let frame_height =
                         hwpunit_to_px(table.common.height.min(i32::MAX as u32) as i32, self.dpi);
+                    // 저장 때 앞 표의 빈 꼬리가 이 쪽 맨 위에 남아 있었으면(원점 = 꼬리) 저장 상자는 그만큼
+                    // 아래에서 본문 끝을 닫은 높이다. 꼬리를 앞 쪽이 흡수한 지금은 표가 그만큼 위에서
+                    // 시작하고 첫 조각은 같은 본문 끝까지 이어진다(문서 #686 17쪽: 원점 782, 저장 상자
+                    // 46057HU, 한/글 2020 Print 첫 조각 46839HU).
+                    let absorbed_tail = self.absorbed_opening_tail_px(st, &input, base, seg);
+                    let frame_height = frame_height + absorbed_tail;
+                    let flow_bottom_px = flow_bottom_px + absorbed_tail;
                     // 호스트 내용이 원점을 전진시켰다면 저장 앵커의 끝만으로
                     // 현재 본문에서 프레임을 수용할 수 있다고 판단하지 않는다.
                     // 행 예산과 그리기가 공유하는 실제 원점에서도 경계를 확인한다.
@@ -2739,7 +2784,30 @@ impl TypesetEngine {
                                 && para_has_non_whitespace_text(previous)))
             });
 
+        // 비끝 조각의 닫는 선까지 행 예산에서 더 빼야 하는 몫이다. 이어받은 조각의 예산은 원본
+        // 물리 프레임이, 첫 조각의 예산은 저장 개체 높이가 바깥 아래 여백을 이미 뺀 값일 수
+        // 있으므로 실제로 남긴 자리만큼 덜어 같은 여백을 두 번 빼지 않는다(수원시 지방공무원
+        // 인사 규칙 별표 41쪽 59×5 표, 문서 #1193 15쪽 5×3 표의 첫 조각).
+        let closing_line_reserve = {
+            let declared = hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                + hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                );
+            let top = fragment_placement.map_or(
+                fragment_flow_origin + host_before_overhead + vert_offset_overhead,
+                |placement| placement.table_top,
+            );
+            let reserved = st.available_height().min(st.inline_flow_column().height)
+                - top
+                - caption_extra
+                - header_overhead
+                - avail_for_rows;
+            (declared - reserved.max(fragment_outer_bottom_overhead)).max(0.0)
+        };
+
         FragmentBudget {
+            closing_line_reserve,
             fragment_opens_outer_top,
             physical_content_limit,
             fragment_flow_origin,

@@ -152,6 +152,18 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn reclaim_flow_by(&mut self, height: f64) {
         self.data.current_height -= height;
     }
+    /// 앞 쪽이 흡수한 표 꼬리가 저장 때에는 이 쪽 맨 위에 남아 있었는지 확인한다.
+    /// 그런 쪽의 저장 줄 위치는 모두 그 꼬리만큼 아래에서 잰 값이다.
+    pub(in crate::renderer::typeset) fn opens_below_absorbed_tail(&self) -> bool {
+        let base = self.vpos_page_base.unwrap_or(0);
+        base > 0
+            && self
+                .current_items
+                .first()
+                .and_then(|item| self.stored_column_top_spacings.get(&item.para_index()))
+                .is_some_and(|frame| frame.source_origin_hu == base)
+    }
+
     pub(in crate::renderer::typeset) fn align_flow_to(&mut self, height: f64) {
         self.data.current_height = height;
     }

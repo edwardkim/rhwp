@@ -430,8 +430,26 @@ impl TypesetEngine {
                         .any(|cell| {
                             layout_engine.cell_records_internal_page_reset(cell, table, styles)
                         });
+                    // 나뉜 표의 저장 높이는 첫 조각 상자다. 남은 공간까지 채운 높이가 그 상자와
+                    // 같으면 한/글이 이 행 안에서 첫 조각을 닫은 것이다(문서 이슈 #331 2쪽:
+                    // 70,065HU 상자가 행 9 의 31.8px 에서 닫히고 18.3px 이 3쪽에 남는다). 글이 넘쳐 커진
+                    // 행은 선언 합으로 드러나지 않으므로 칸 선언의 합은 묻지 않는다.
+                    let first_frame_closes_here = !is_continuation
+                        && cursor_row == 0
+                        && header_overhead == 0.0
+                        && (st.profile.hwp5_stored_pagination_layout()
+                            || st.profile.hwpx_stored_layout())
+                        && !st.profile.session_edited()
+                        && !self.render_normalization.table_text_reflowed(table)
+                        && i32::try_from(table.common.height).is_ok_and(|height| {
+                            (crate::renderer::hwpunit_to_px(height, self.dpi)
+                                - (consumed + cs_before + rest))
+                                .abs()
+                                <= 0.5
+                        });
                     let source_certified_band = (v.source_carried_band_row == Some(r)
-                        || span_tail_records_page_reset)
+                        || span_tail_records_page_reset
+                        || first_frame_closes_here)
                         && probe.fully_consumed
                         && visible_height <= rest + 0.5;
                     // 걸침 칸 안의 행은 선언 높이가 넘쳐도 내용이 비끝 조각 상자 아래(본문 아래 −
@@ -594,6 +612,45 @@ impl TypesetEngine {
                         .any(|cell| {
                             layout_engine.cell_records_internal_page_reset(cell, table, styles)
                         });
+                    // 나뉜 표의 저장 높이는 첫 조각 상자다. 그 상자가 비끝 조각의 닫는 선
+                    // (본문 아래 − 바깥 아래 여백 − 100HU)에서 정확히 끝나고, 여기서 시작한 병합
+                    // 칸의 저장 글줄이 그 안에서 되감기면 한/글은 이 행 안에서 첫 조각을 닫았다
+                    // (한/글 2020: 수원시 지방공무원 인사 규칙 별표 7의4 59×5 표 63263HU = 행 0~12
+                    // 57422HU + 행 13 앞부분 5841HU, 병합 칸은 다섯 줄 뒤 vpos 0 으로 되감긴다).
+                    let stored_first_frame_band = (!is_continuation
+                        && cursor_row == 0
+                        && st.profile.hwp5_stored_pagination_layout()
+                        && !st.profile.session_edited()
+                        && !self.render_normalization.table_text_reflowed(table))
+                    .then(|| {
+                        rest - v.unreserved_outer_bottom
+                            - crate::renderer::hwpunit_to_px(
+                                crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(
+                                    table,
+                                ),
+                                self.dpi,
+                            )
+                    })
+                    .filter(|band| {
+                        i32::try_from(table.common.height).is_ok_and(|height| {
+                            (crate::renderer::hwpunit_to_px(height, self.dpi)
+                                - (consumed + cs_before + band))
+                                .abs()
+                                <= crate::renderer::hwpunit_to_px(2, self.dpi)
+                        })
+                    })
+                    .filter(|band| {
+                        layout_engine.opening_spans_reset_within_band(table, r, *band, styles)
+                    });
+                    if let Some(band) = stored_first_frame_band.filter(|band| {
+                        ordinary_fit && probe.fully_consumed && visible_height <= *band
+                    }) {
+                        consumed += cs_before + band;
+                        r += 1;
+                        end_row = r;
+                        end_row_height_override = Some(band);
+                        return false;
+                    }
                     if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                         eprintln!(
                             "DIAG_SCAN SPAN_OPEN_BAND r={r} h={h:.1} rest={rest:.1} visible={visible_height:.1} fully={} ordinary_fit={ordinary_fit} reset={span_records_page_reset}",
@@ -681,6 +738,10 @@ impl TypesetEngine {
                     crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
                     self.dpi,
                 );
+            // 일반 글줄 예산은 100HU 를 이미 뺀 값일 수 있다. 온전한 행의 내용을 견주는 닫는 선은
+            // 빼기 전 예산에서 한 번만 잰다.
+            let content_closing_avail =
+                avail_for_rows.min(v.avail_for_rows - v.closing_line_reserve);
             // 글자도 개체도 없는 빈 간격 행은 행 안을 가를 자리가 없어 온전한 행이어도 닫는 선으로
             // 수용을 정한다(한/글 2020: 새터민 보고서 116쪽 270×6 표 — 빈 행 382HU 가 본문
             // 아래에는 2HU 를 남기고 들지만 117쪽 첫머리로 간다. 앞 행을 96HU 줄여도 넘어가고
@@ -730,8 +791,47 @@ impl TypesetEngine {
                 && table.cell_spacing == 0
                 && !rowspan_touched[r]
                 && layout_engine.row_has_multiple_cut_units(table, r, styles);
-            let avail_for_rows = if r + 1 < row_count
-                && (!row_start_cut.is_empty() || blank_spacer_row || opening_text_row)
+            // 내용이 있는 온전한 행도 내용(글줄 + 칸 안 여백)이 닫는 선을 넘으면 넘어간다. 선언만
+            // 닫는 선을 넘고 내용은 드는 행은 #8105 행 수용 규칙대로 이 쪽에 남는다(한/글 2020:
+            // 문서 #510 49쪽 162×2 표의 행 101 — 줄 1150 + 안 여백 282HU 가 본문 아래에는 24HU 를
+            // 남기고 들지만 닫는 선을 넘어 50쪽 첫머리로 간다).
+            let content_crosses_closing_line = is_continuation
+                && r > cursor_row
+                && !rowspan_touched[r]
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && consumed + cs_before + row_total <= avail_for_rows
+                && consumed + cs_before + row_total > content_closing_avail
+                && !layout_engine.row_content_fits_page_rest(
+                    layout_engine.page_rest_row_content_height(table, r, &[], styles),
+                    content_closing_avail - consumed - cs_before,
+                );
+            // 이어받은 표 조각에서 새로 가르기 시작하는 행의 앞부분도 같은 닫는 선 안에
+            // 들어야 한다(한/글 2020: 수원시 지방공무원 인사 규칙 별표 42쪽 59×5 어울림 표 — 행 44 의
+            // 첫 줄 상자 1424HU 가 남은 1454HU 에는 들지만 닫는 선 1354HU 를 넘어 43쪽에서 연다.
+            // 문서 #606 22쪽 13×7 자리차지 표 — 행 7 의 첫 줄 1100HU 가 남은 1101HU 에는 들지만
+            // 닫는 선 1001HU 를 넘어 23쪽에서 연다).
+            let opens_split_past_closing_line = is_continuation
+                && r > cursor_row
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::Square
+                        | crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !self.render_normalization.table_text_reflowed(table)
+                && consumed + cs_before + row_total > avail_for_rows;
+            let avail_for_rows = if opens_split_past_closing_line {
+                content_closing_avail.max(consumed + cs_before)
+            } else if r + 1 < row_count
+                && (!row_start_cut.is_empty()
+                    || blank_spacer_row
+                    || opening_text_row
+                    || content_crosses_closing_line)
                 && mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
@@ -741,7 +841,9 @@ impl TypesetEngine {
                 && consumed + cs_before + row_total > fragment_closing_avail
             {
                 let closing = fragment_closing_avail.max(consumed + cs_before);
-                if opening_text_row {
+                if content_crosses_closing_line {
+                    content_closing_avail.max(consumed + cs_before)
+                } else if opening_text_row {
                     // 컷은 1px 이내의 초과를 반올림으로 받아들인다. 닫는 선을 그보다 적게 넘은
                     // 행도 끝 줄을 넘기도록 예산을 행 상자보다 1px 작게 둔다.
                     closing.min(consumed + cs_before + row_total - 1.0)
@@ -1258,7 +1360,17 @@ impl TypesetEngine {
                                 .zip(&res.end_cut)
                                 .all(|(source, capacity)| source <= capacity)
                     });
-                let source_tail_cut = if source_frame_contracts_capacity {
+                let source_tail_cut = if !is_continuation
+                    && row_start_cut.is_empty()
+                    && layout_engine.row_cut_passes_widened_opening_frame(
+                        table,
+                        r,
+                        &res,
+                        avail_for_rows - consumed - cs_before,
+                    ) {
+                    // 넓어진 첫 조각이 받은 줄을 저장 프레임의 옛 끝이 다시 내보내지 않는다.
+                    None
+                } else if source_frame_contracts_capacity {
                     stored_source_frame
                 } else {
                     source_tail_query.candidate(&res, stored_source_frame)
@@ -1663,7 +1775,7 @@ impl TypesetEngine {
                 // 첫 조각이 이 행에서 닫히고 내용이 다 들면 남은 띠도 그 상자의 바닥까지 간다.
                 // 다음 조각은 선언에서 이 띠를 뺀 나머지로 시작하므로, 바닥을 덜 내려 그리면
                 // 다음 쪽의 뒤 내용이 그만큼 밀린다(docs 826 13·14쪽: 상자 15741HU).
-                let stored_first_frame_rest = (!is_continuation
+                let stored_first_frame_box = (!is_continuation
                     && cursor_row == 0
                     && header_overhead == 0.0
                     && !table.common.treat_as_char
@@ -1677,8 +1789,8 @@ impl TypesetEngine {
                     crate::renderer::hwpunit_to_px(table.common.height as i32, self.dpi)
                         - consumed
                         - cs_before
-                })
-                .filter(|&rest| {
+                });
+                let stored_first_frame_rest = stored_first_frame_box.filter(|&rest| {
                     rest > declared_overflow_rest
                         && rest < row_total
                         && st.current_height + consumed + cs_before + rest
@@ -1687,6 +1799,20 @@ impl TypesetEngine {
                                 - st.current_zone_y_offset
                                 - st.current_bottom_fixed_exclusion
                 });
+                // 선언이 넘치는 행의 내용도 비끝 조각의 닫는 선(본문 아래 − 바깥 아래 여백 −
+                // 100HU, `noAdjust` 표는 0) 안에 들어야 이 쪽에 남는다. 합성 표를 한/글 2020 으로
+                // 인쇄하면 남은 자리가 내용(줄 1150 + 안 여백 282HU)보다 98HU 클 때 행을 넘기고
+                // 102HU 클 때 받는다. 바깥 여백(0·141·283HU)과 반복 머리행 유무는 이 경계를
+                // 옮기지 않는다. 저장된 첫 조각 상자는 그 자체가 닫는 선이다.
+                let content_closing_rest = match stored_first_frame_rest {
+                    Some(rest) => rest,
+                    None if st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout() =>
+                    {
+                        content_closing_avail - consumed - cs_before
+                    }
+                    None => declared_overflow_rest,
+                };
                 let declared_overflow_rest =
                     stored_first_frame_rest.unwrap_or(declared_overflow_rest);
                 let page_rest_admits_content_row = matches!(
@@ -1710,7 +1836,7 @@ impl TypesetEngine {
                             &res.end_cut,
                             styles,
                         ),
-                        declared_overflow_rest,
+                        content_closing_rest,
                     )
                 {
                     if std::env::var("RHWP_DIAG_SCAN").is_ok() {
@@ -1721,6 +1847,12 @@ impl TypesetEngine {
                     }
                     consumed += cs_before + declared_overflow_rest;
                     end_row = r + 1;
+                    // 내용이 다 들었고 선언이 저장·측정 경계의 차이(0.5px)만 넘으면 온전한 행이다.
+                    // 다음 쪽으로 이을 꼬리가 없으므로 컷을 남기지 않고 닫는 선에서 닫는다.
+                    if res.fully_consumed && row_total <= declared_overflow_rest + 0.5 {
+                        end_row_height_override = Some(declared_overflow_rest);
+                        return false;
+                    }
                     split_end_cut = res.end_cut;
                     split_end_limit = declared_overflow_rest;
                     end_row_height_override = Some(declared_overflow_rest);
@@ -1734,11 +1866,19 @@ impl TypesetEngine {
                 // 밴드 컷으로 수용 — RowBreak + rowspan 걸침 행 한정.
                 let complete_cut_band = row_query
                     .complete_cut_band_height(&res.end_cut, avail_for_rows - consumed - cs_before);
+                // 저장된 첫 조각 상자가 이 행의 내용 뒤, 선언 끝 앞에서 닫히면 행이 나뉜 자리를
+                // 원본이 증명한다. 그때는 한 줄뿐인 내용에도 최소 높이를 요구하지 않는다
+                // (문서 이슈 #331 2쪽: 상자 70,065HU 가 행 9 의 32px 에서 닫히고 18px 이 3쪽에 남는다).
+                let first_frame_cuts_row = stored_first_frame_box.is_some_and(|rest| {
+                    res.fully_consumed
+                        && res.consumed_height + padding <= rest
+                        && rest + 0.5 < row_total
+                });
                 let band_cut_ok = rowspan_touched[r]
                     && mt.allows_row_break_split()
                     && r > cursor_row
                     && !res.end_cut.is_empty()
-                    && res.consumed_height >= MIN_TOP_KEEP_PX
+                    && (res.consumed_height >= MIN_TOP_KEEP_PX || first_frame_cuts_row)
                     && budget >= MIN_TOP_KEEP_PX
                     && row_total > budget + 0.5
                     && complete_cut_band.is_some();
@@ -2586,7 +2726,16 @@ impl TypesetEngine {
                 && mt.allows_row_break_split()
                 && r > cursor_row
                 && row_start_cut.is_empty()
-                && !rowspan_touched[r]
+                // 위 행에서 내려와 이 행을 지나기만 하는 병합 칸은 행 경계에서 나뉘므로 이 판정과
+                // 무관하다(문서 이슈 #28 2쪽: 왼쪽 두 열이 병합된 70행 표, 행 23 을 통째로 넘긴다).
+                && (!rowspan_touched[r]
+                    || table.cells.iter().all(|cell| {
+                        let start = usize::from(cell.row);
+                        cell.row_span <= 1
+                            || start + usize::from(cell.row_span) <= r
+                            || start > r
+                            || (start < r && start + usize::from(cell.row_span) > r + 1)
+                    }))
                 && !self.render_normalization.table_text_reflowed(table)
                 && !res.fully_consumed
                 && !res.hit_hard_break

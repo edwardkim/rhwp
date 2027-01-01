@@ -1201,6 +1201,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             literal_figure_space: false,
             literal_soft_hyphen: false,
             literal_figure_space_em: None,
+            literal_nb_space_em: None,
             unpaired_low_surrogate: false,
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
@@ -2319,22 +2320,30 @@ fn measure_scalar_advance<'a>(
     // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
     // 축소된 크기를 적용한다. 치유농업 시행계획 6쪽의 숫자와 화살표도
     // 이 크기를 써야 독립 Print의 전진과 일치한다. 첨자 공백은 본문 em을 유지한다.
+    // HY헤드라인M 아래첨자도 같다(문서 #523 1쪽: 34pt, 자간 -13%, 한/글 2020 Print의 음절
+    // 전진 25.25px = 29.01px × 0.87).
+    let script_face = || {
+        latin
+            .map_or(style.original_glyph_metric_family.as_deref(), |slot| {
+                slot.original_glyph_metric_family.as_deref()
+            })
+            .map(String::as_str)
+            .unwrap_or_else(|| {
+                css_primary_face(latin.map_or(&style.font_family, |slot| &slot.font_family))
+            })
+    };
     let letter_spacing = if style.script_metrics
         == super::super::script_metrics::ScriptMetricsContract::Hangul2024
-        && style.superscript
         && !c.is_whitespace()
-        && latin.map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft)
-        && matches!(
-            latin
-                .map_or(style.original_glyph_metric_family.as_deref(), |slot| {
-                    slot.original_glyph_metric_family.as_deref()
-                })
-                .map(String::as_str)
-                .unwrap_or_else(|| css_primary_face(
-                    latin.map_or(&style.font_family, |slot| { &slot.font_family })
-                )),
-            "휴먼명조" | "HumanMyeongJo" | "HCI Poppy" | "한양중고딕"
-        ) {
+        && if latin.map_or(style.source_font_is_hft, |slot| slot.source_font_is_hft) {
+            style.superscript
+                && matches!(
+                    script_face(),
+                    "휴먼명조" | "HumanMyeongJo" | "HCI Poppy" | "한양중고딕"
+                )
+        } else {
+            style.subscript && script_face() == "HY헤드라인M"
+        } {
         style.script_font_size(letter_spacing)
     } else {
         letter_spacing
@@ -2490,9 +2499,18 @@ fn measure_scalar_advance<'a>(
     // 폭은 메트릭 갈래와 같은 `quantize_hwp_px` 격자(1/75px = HWPUNIT)에 올린다.
     // 이게 없으면 영문 슬롯 글꼴의 공백이 마침 반각과 같은 run(예: 영문 슬롯이
     // 휴먼명조 — 256/512 = 0.5 em)까지 공백마다 0.013px 씩 어긋난다.
-    let font_space_width = (c == ' ' || (c == '\u{00a0}' && style.inherited_half_space_em))
-        .then_some(style.font_space_em)
-        .flatten()
+    // 제어문자 30 이 아니라 글자로 저장된 U+00A0 은 영문 슬롯 프로그램의 글리프 폭으로
+    // 나아간다. 한컴 2020 Print 에서 함초롬바탕·함초롬돋움 0.3em, 맑은 고딕 0.352em,
+    // 바탕·굴림 0.5em 이며 한글·한자·기호 슬롯의 글꼴을 바꾸어도 폭이 같다.
+    let literal_nb_space_em = (c == '\u{00a0}')
+        .then_some(style.literal_nb_space_em)
+        .flatten();
+    let font_space_width = literal_nb_space_em
+        .or_else(|| {
+            (c == ' ' || (c == '\u{00a0}' && style.inherited_half_space_em))
+                .then_some(style.font_space_em)
+                .flatten()
+        })
         .map(|em| quantize_hwp_px(font_size * em));
     // 글리프 전진폭 / 글자 크기. 메트릭 갈래는 HU 로 내리기 전 값을 쓴다.
     let mut em_exact: Option<f64> = None;
@@ -2500,7 +2518,12 @@ fn measure_scalar_advance<'a>(
     let mut measurement_character = None;
     let (base_width_raw, width_source, metric, character_match) = if let Some(w) = font_space_width
     {
-        (w, "useFontSpace", None, "notApplicable")
+        let source = if literal_nb_space_em.is_some() {
+            "literalNbSpace"
+        } else {
+            "useFontSpace"
+        };
+        (w, source, None, "notApplicable")
     } else if c.is_ascii_digit() && style.latin_decimal_halfwidth {
         em_exact = Some(0.5);
         (
@@ -4430,6 +4453,9 @@ fn is_fullwidth_symbol(c: char) -> bool {
         // Haansoft Batang 글리프는 1024/1024em이다. 메트릭 결측으로
         // 반각을 쓰면 85% 장평의 가운데 정렬에서 약 3.4px 오른쪽으로 밀린다.
         | '\u{F0034}' | '\u{F0036}'
+        // 한컴 작은 고리점: 수원시 지방공무원 인사 규칙 71쪽 Print 의 휴먼명조 run 이 Haansoft Batang
+        // 글리프(1024/1024em)를 1em 전진으로 찍는다.
+        | '\u{F02ED}'
     )
     || ('\u{2190}'..='\u{21FF}').contains(&c) // Arrows (→, ⇨, ⇒ 등)
     || ('\u{2460}'..='\u{24FF}').contains(&c) // Enclosed Alphanumerics (①②③ 등)

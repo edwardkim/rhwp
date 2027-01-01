@@ -76,6 +76,9 @@ pub(in crate::renderer::typeset) struct BlockRowScanVars {
     /// 비끝 조각 상자를 닫을 때 `avail_for_rows` 밖에서 더 빼야 하는 표 바깥 아래 여백
     /// (선언 여백 − 이 조각 예산이 이미 예약한 몫).
     pub(in crate::renderer::typeset) unreserved_outer_bottom: f64,
+    /// 비끝 조각의 닫는 선까지 `avail_for_rows` 에서 더 빼야 하는 몫(바깥 아래 여백 + 100HU 중
+    /// 예산이 아직 남기지 않은 자리).
+    pub(in crate::renderer::typeset) closing_line_reserve: f64,
 }
 
 impl BlockRowScanVars {

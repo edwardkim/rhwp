@@ -700,6 +700,76 @@ pub(crate) fn stored_full_width_square_single_line_host(para: &Paragraph, table:
         && outer_width >= i64::from(line.segment_width)
 }
 
+/// 어울림 표 뒤에 글자처럼 취급 표 한 개를 품은 글줄이 표 바깥 상자 아래로 밀린 형상.
+///
+/// 표가 단 폭을 거의 다 차지하면 그 옆에 글줄 자리가 없다. 저장 줄이 `앞 문단 끝 + 오프셋 +
+/// 바깥 여백 + 높이 + 위아래 캡션` 과 정확히 같을 때만 받아들인다. 산업활동동향 32쪽 pi=257:
+/// 앞 끝 15603 + 241 + 20773 + 캡션 1500 + 567 = 38684.
+pub(crate) fn stored_square_table_pushes_inline_table_line(
+    prev: &Paragraph,
+    prev_spacing_after_hu: i32,
+    para: &Paragraph,
+    dpi: f64,
+) -> bool {
+    use crate::model::control::Control;
+    use crate::model::shape::TextWrap;
+    matches!(para.controls.first(), Some(Control::Table(table))
+        if matches!(table.common.text_wrap, TextWrap::Square))
+        && stored_float_band_above_inline_table_hu(prev, prev_spacing_after_hu, para, dpi).is_some()
+}
+
+/// 떠 있는 표 바로 아래에 글자처럼 취급 표의 저장 줄이 놓인 문단에서, 문단 원점부터 그 줄까지
+/// 표가 차지하는 높이(HU). 쪽 나눔은 이 띠를 먼저 채운 뒤 줄을 놓는다.
+pub(crate) fn stored_float_band_above_inline_table_hu(
+    prev: &Paragraph,
+    prev_spacing_after_hu: i32,
+    para: &Paragraph,
+    dpi: f64,
+) -> Option<i64> {
+    use crate::model::control::Control;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let [Control::Table(table), Control::Table(inline)] = para.controls.as_slice() else {
+        return None;
+    };
+    let ([line], Some(last)) = (para.line_segs.as_slice(), prev.line_segs.last()) else {
+        return None;
+    };
+    let stored = |p: &Paragraph, line: &LineSeg| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.line_height > 0
+    };
+    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
+    if !inline.common.treat_as_char
+        || table.common.treat_as_char
+        || !matches!(
+            table.common.text_wrap,
+            TextWrap::Square | TextWrap::TopAndBottom
+        )
+        || !matches!(table.common.vert_rel_to, VertRelTo::Para)
+        || table.common.vert_align != VertAlign::Top
+        || offset < 0
+        || crate::renderer::float_placement::para_has_non_whitespace_text(para)
+        || !stored(para, line)
+        || !stored(prev, last)
+        || line.column_start != 0
+    {
+        return None;
+    }
+    let prev_end = i64::from(last.vertical_pos)
+        + i64::from(last.line_height)
+        + i64::from(last.line_spacing)
+        + i64::from(prev_spacing_after_hu);
+    let extent = i64::from(offset)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + crate::renderer::layout::vertical_caption_hu(&table.caption, dpi)
+        + i64::from(table.outer_margin_bottom);
+    (prev_end >= 0 && extent > 0 && prev_end + extent == i64::from(line.vertical_pos))
+        .then_some(extent)
+}
+
 /// 쪽을 넘어 나뉜 문단 기준 자리차지 표의 빈 host 줄이 끝 조각 뒤에 놓이지 않은 형상.
 ///
 /// host 줄이 끝 조각 아래에 있으면 바로 뒤 문단은 그 줄 뒤에 온다 — 저장 사다리가

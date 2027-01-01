@@ -320,6 +320,12 @@ impl TypesetEngine {
         if super::deferred_float::try_defer(st, input, below_crossed_band, self.dpi) {
             return None;
         }
+        // 표의 글자가 이미 다시 조판됐으면 저장 줄과 상자의 등식이 성립하지 않는다.
+        if !self.render_normalization.table_text_reflowed(table)
+            && super::rewound_host::try_place(st, input, self.dpi)
+        {
+            return None;
+        }
         // 원본 개체의 다음 쪽 상자와 본문 재시작은 같은 계획을 소비한다.
         // 현재 호스트를 flush하지 않아 앞쪽에 속한 뒤 글줄을 보존한다.
         if st.col_count == 1
@@ -2848,6 +2854,42 @@ impl TypesetEngine {
                     + fmt.spacing_after,
             })
         });
+        // 첫 줄을 채운 글자처럼 취급 표 뒤, 둘째 줄에 걸린 표는 그 줄의 자연 위끝에서 오프셋을 잰다.
+        // 흐름 커서는 이미 첫 줄을 지났으므로 첫 줄에 놓인 표의 자리를 원점으로 쓴다.
+        let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
+            if !st.profile.hwp5_stored_pagination_layout()
+                || st.profile.session_edited()
+                || self.render_normalization.table_text_reflowed(table)
+                || !matches!(st.current_items.last(), Some(PageItem::Table { para_index, control_index: 0 })
+                    if *para_index == para_idx)
+            {
+                return None;
+            }
+            let lead = crate::renderer::float_placement::stored_float_line_top_below_inline_table(
+                para, table,
+            )?;
+            // 첫 줄이 이 단에 온전히 놓였을 때만 문단 시작을 원점으로 쓴다.
+            let origin = para_start_height;
+            if origin + hwpunit_to_px(lead, self.dpi) > st.current_height + 1.0 {
+                return None;
+            }
+            let table_top = origin
+                + hwpunit_to_px(lead, self.dpi)
+                + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), self.dpi)
+                + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+            Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
+                anchor_y: origin,
+                stored_host_origin: None,
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top,
+                occupied_bottom: table_top
+                    + ft.effective_height
+                    + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                    + fmt.spacing_after,
+            })
+        });
         let unconstrained_host_placement = unconstrained_host_placement
             .or_else(|| {
                 // 공백 호스트 줄도 표 뒤에서 자기 줄 상자를 점유할 수 있다.
@@ -3709,7 +3751,15 @@ impl TypesetEngine {
                         crate::model::table::TablePageBreak::RowBreak
                     ))
             {
-                ft.host_spacing.after - ft.host_spacing.after_for_fit
+                // 공백뿐인 기준 줄이 표 아래에서 문단을 닫으면 문단 아래 간격은 그 줄 뒤에 한 번 붙는다.
+                // 표 끝의 몫에서 빼지 않으면 두 번 센다(문서 #606 16쪽: 19237 + 1400 + 100 + 800 = 21537HU).
+                let after_host_line =
+                    if crate::renderer::float_placement::whitespace_host_line_below_float(para) {
+                        ft.host_spacing.spacing_after_only
+                    } else {
+                        0.0
+                    };
+                (ft.host_spacing.after - ft.host_spacing.after_for_fit - after_host_line).max(0.0)
             } else {
                 0.0
             };

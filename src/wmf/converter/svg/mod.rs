@@ -1892,8 +1892,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("y", point.y)
             .set("height", self.device_len(height, true))
             .set("width", self.device_len(width, false))
-            .set("rx", self.device_len(record.width, false))
-            .set("ry", self.device_len(record.height, true));
+            // 기록의 폭·높이는 모서리 타원의 지름이고 SVG 의 rx·ry 는 반지름이다.
+            .set("rx", f32::from(self.device_len(record.width, false)) / 2.0)
+            .set("ry", f32::from(self.device_len(record.height, true)) / 2.0);
         let rect = stroke.set_props(rect);
 
         self.push_vector(record_number, rect);
