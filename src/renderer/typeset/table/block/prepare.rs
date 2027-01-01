@@ -899,10 +899,30 @@ impl TypesetEngine {
             })
             .unwrap_or(false);
 
-        let host_line_spacing_for_caption =
+        // 기준 글줄을 앞 쪽에 두고 새 쪽을 연 표는 문단 거리를 그 쪽에서 이미 썼다. 새 쪽에서 앞 쪽
+        // 글줄 높이를 빼면 표가 본문 위로 올라간다(문서 #592 26쪽, 한/글 2020 Print 위 괘선 =
+        // 본문 위 + 바깥 위 여백 283HU).
+        let host_lines_left_on_previous_page = st.col_count == 1
+            && st.pre_emitted_host_paras.contains(&para_idx)
+            && st.current_items.is_empty()
+            && st.current_height < 0.5
+            && !st.profile.session_edited()
+            && is_para_topbottom_float(&table.common)
+            && (table.common.vertical_offset as i32) > 0
+            && !crate::renderer::float_placement::stored_box_fills_page(
+                para,
+                table,
+                st.base_available_height(),
+                self.dpi,
+            );
+        // 기준 글줄의 줄 간격도 앞 쪽 글줄의 몫이라 캡션 아래에 다시 두지 않는다(문서 #592 27쪽).
+        let host_line_spacing_for_caption = if host_lines_left_on_previous_page {
+            0.0
+        } else {
             crate::renderer::float_placement::block_table_caption_host_spacing_px(
                 para, table, self.dpi,
-            );
+            )
+        };
         let caption_base_overhead = {
             let ch = ft.caption_height;
             if ch > 0.0 {
@@ -2118,6 +2138,7 @@ impl TypesetEngine {
         // 호스트 배치를 처음 조회한 뒤 내용 소비 없는 이월로 조각이 바뀔 수 있다.
         // 실제 새 프레임에서 닫힌 원본 상자를 다시 결정하고,
         // 스캐너 예산과 확정 단계가 그 원점·흐름 끝을 함께 사용하게 한다.
+        first_anchor_offset_consumed |= host_lines_left_on_previous_page;
         let closed_source_frame_placement = self.query_closed_source_frame_placement(
             st,
             paragraphs_all,
@@ -2177,7 +2198,7 @@ impl TypesetEngine {
         {
             if let Some(placement) = fragment_host_placement {
                 self.prefill_stored_float_text_prefix(
-                    st, para_idx, paragraphs_all, composed_all, styles, placement,
+                    st, para_idx, para_idx + 1, paragraphs_all, composed_all, styles, placement,
                 );
             }
         }
@@ -2340,6 +2361,7 @@ impl TypesetEngine {
             relocated_picture_caption_rows,
             relocated_picture_successor,
             computed_host_tail,
+            host_lines_left_on_previous_page,
             first_anchor_offset_consumed,
             opening_rowspan_block_cuts_after_first_row,
             host_placement: source_row_first_placement.or(fragment_host_placement),

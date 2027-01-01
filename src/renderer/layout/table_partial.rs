@@ -8671,6 +8671,8 @@ impl LayoutEngine {
                 }
             }
             let reflow_block_flow = self.reflow_block_cell_flow_in_cell(cell, table, styles);
+            // 앞 문단의 표 뒤에서 저장 첫 줄에 맞추며 앞 간격을 미리 뺀 문단.
+            let mut line_before_reserved_for = None;
             let carried_child_host = cut_units.and_then(|(start, end)| {
                 self.stored_carried_child_host(table, cell, start, end, styles)
             });
@@ -9341,9 +9343,10 @@ impl LayoutEngine {
                         false,
                         false,
                         (picture_closing_line.is_some()
-                            || crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
-                                table, cell, cp_idx, styles, self.dpi,
-                            ))
+                            || (line_before_reserved_for != Some(cp_idx)
+                                && crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
+                                    table, cell, cp_idx, styles, self.dpi,
+                                )))
                         .then_some(super::ParagraphVerticalSpacing {
                                 before: 0.0,
                                 after: 0.0,
@@ -10114,6 +10117,9 @@ impl LayoutEngine {
                                 let cell_content_bottom =
                                     cell_content_bottom(cell_y, cell_h, pad_bottom);
                                 para_y = para_y.max(next_vpos_y.min(cell_content_bottom));
+                                if next_spacing_before > 0.0 && para_y == next_vpos_y {
+                                    line_before_reserved_for = Some(cp_idx + 1);
+                                }
                             }
                         }
                     }

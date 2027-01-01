@@ -964,10 +964,15 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                 // 우리 재조판 291줄 중 6건(", 생산성 정체를…" · "·경쟁하면서…").
                 // 저장된 사다리가 있는 문서는 그 값을 쓰므로 영향이 없고, 편집·붙여넣기처럼
                 // 다시 조판하는 경우에만 달라진다.
+                //
+                // 곧은 큰따옴표(U+0022)는 여는 모양과 닫는 모양이 같아 한/글이 줄머리에도 둔다.
+                // 한글 2020 인쇄본 다섯 문서의 일곱 줄이 앞 글자에서 끊고 `"` 로 시작한다
+                // (문서 #652 59쪽 `총칭하여 "업력|"이라 한다`).
                 let start = i;
                 i = cluster_end;
                 while i < text_len
                     && is_line_start_forbidden(text_chars[i])
+                    && text_chars[i] != '"'
                     && text_chars[i] != '\n'
                     && text_chars[i] != '\t'
                 {

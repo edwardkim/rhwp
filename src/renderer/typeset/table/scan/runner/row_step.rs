@@ -1277,6 +1277,52 @@ impl TypesetEngine {
                 )
                 - consumed
                 - cs_before;
+            // 이 조각을 연 컷이 저장된 쪽 되감김을 이미 지나쳤으면 표는 저장할 때와 다른 자리에서
+            // 나뉘었다. 그 뒤 행의 되감김도 같은 옛 쪽의 기록이므로, 행의 내용이 모두 들어가면 되감김에서
+            // 끊지 않는다(한/글 2020: 문서 #592 28쪽은 행 2를 저장 4줄이 아니라 6줄에서 나누고,
+            // 29쪽은 첫 줄 뒤 되감긴 행 10의 세 줄을 모두 담아 30쪽을 행 11부터 시작한다).
+            // 저장된 쪽 배치에서 밀려 새 쪽 첫머리에서 시작한 표도 같다. 쪽 위에서 통째로 들어가는 표의
+            // 되감김은 쪽 아래에서 시작하던 때의 기록이다(같은 출력: 문서 #652 32쪽).
+            let opens_shifted_page = !is_continuation
+                && st.current_items.is_empty()
+                && st.current_height < 1.0
+                && st.flow_shifted_from_stored_pages.get();
+            if (opens_shifted_page || (is_continuation && r > cursor_row))
+                && row_start_cut.is_empty()
+                && !start_cut_is_block
+                && !res.fully_consumed
+                && res.hit_hard_break
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+            {
+                let rest = avail_for_rows - consumed - cs_before;
+                let whole_row = if opens_shifted_page {
+                    layout_engine.row_cut_ignoring_page_frames(table, r, rest, styles)
+                } else {
+                    layout_engine.row_cut_past_abandoned_page_frames(
+                        table,
+                        (cursor_row, start_cut),
+                        r,
+                        rest,
+                        styles,
+                    )
+                };
+                if let Some((cut, height)) = whole_row {
+                    // 뒤 문단의 저장 쪽 끝도 옛 배치의 것이다(문서 #592 30쪽 끝 문단의 셋째 줄).
+                    st.set_flow_shifted_from_stored_pages(true);
+                    res.end_cut = cut;
+                    res.consumed_height = (height - padding).max(0.0);
+                    res.hit_hard_break = false;
+                    res.fully_consumed = true;
+                }
+            }
             // 나란한 칸 하나가 저장된 쪽 되감김에서 멈추면 그 되감김이 이 조각의 쪽 경계다. 다른 칸이
             // 남은 높이로 제 되감김을 넘겼으면 그 칸도 되감김에서 끝낸다(한/글 2020: 문서 #348 46·47쪽 —
             // 빈 줄 하나를 더 받으면 다음 쪽의 칸 안 글이 한 줄씩 위로 올라간다).
@@ -2695,19 +2741,41 @@ impl TypesetEngine {
             // 이어받기 조각의 쪽 끝 띠는 emit이 표가 닫히는 선까지 정한다. 여기서 쪽 바닥까지
             // 먼저 늘리면 다음 쪽의 나머지가 줄어 행이 하나 더 들어간다(issue6854 별표 3·4쪽).
             let joint_restart_band = joint_first_restart_cut && !is_continuation;
-            let (split_total, source_blank_band) =
-                if (deferred_picture_band_keep || joint_restart_band) && row_start_cut.is_empty() {
-                    let declared = layout_engine
-                        .cells_starting_on_row(table, r)
-                        .filter(|cell| cell.row_span == 1)
-                        .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
-                        .fold(0.0f64, f64::max);
-                    let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
-                    let band = split_total.max(declared.min(band_rest));
-                    (band, Some(band).filter(|band| *band > split_total))
-                } else {
-                    (split_total, source_blank_band)
-                };
+            // 앞 쪽 글줄로 닫는 선이 정해진 첫 조각은 줄마다 들어가는 만큼 받고 그 선에서 닫는다
+            // (문서 #592 26쪽, 한/글 2020 Print: 선언 5897HU 행의 첫 줄만 1622HU 띠에 남는다).
+            let carried_opening_band = (v.carried_from_previous_page
+                && mt.allows_row_break_split()
+                && r > cursor_row
+                && !rowspan_touched[r]
+                && row_start_cut.is_empty()
+                && !res.fully_consumed
+                && !res.end_cut.is_empty()
+                && res.end_cut.iter().all(|units| *units > 0))
+            .then(|| {
+                avail_for_rows
+                    - consumed
+                    - cs_before
+                    - crate::renderer::hwpunit_to_px(
+                        crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                        self.dpi,
+                    )
+            })
+            .filter(|band| split_total <= *band);
+            let (split_total, source_blank_band) = if let Some(band) = carried_opening_band {
+                (band, Some(band))
+            } else if (deferred_picture_band_keep || joint_restart_band) && row_start_cut.is_empty()
+            {
+                let declared = layout_engine
+                    .cells_starting_on_row(table, r)
+                    .filter(|cell| cell.row_span == 1)
+                    .map(|cell| crate::renderer::hwpunit_to_px(cell.height as i32, self.dpi))
+                    .fold(0.0f64, f64::max);
+                let band_rest = (avail_for_rows - consumed - cs_before).max(0.0);
+                let band = split_total.max(declared.min(band_rest));
+                (band, Some(band).filter(|band| *band > split_total))
+            } else {
+                (split_total, source_blank_band)
+            };
             let stored_page_reset_keep = mt.allows_row_break_split()
                 && !table.common.treat_as_char
                 && res.consumed_height > 0.5
@@ -2855,6 +2923,7 @@ impl TypesetEngine {
                         && !complete_list_item_keep
                         && !stored_page_reset_keep
                         && !deferred_picture_band_keep
+                        && carried_opening_band.is_none()
                         && !stored_plain_reset_boundary_keep
                         && !landscape_boundary_band_keep
                         && !stored_zero_origin_rewind_keep
@@ -2951,7 +3020,8 @@ impl TypesetEngine {
                     && r > cursor_row
                     && row_start_cut.is_empty()
                     && source_first_fragment_overflow_allowance > 0.0
-                    && source_first_fragment_row_end == Some(r);
+                    && source_first_fragment_row_end == Some(r)
+                    && !stored_page_boundary_opens_row(table, r);
                 let saved_first_fragment_next_row_cut_overflow =
                     if saved_first_fragment_next_row_cut {
                         (res.consumed_height - budget).max(0.0)
@@ -3364,4 +3434,43 @@ fn ordinary_band_content_fits(
                 && crate::renderer::px_to_hwpunit(content_height, dpi)
                     < crate::renderer::px_to_hwpunit(rest, dpi)))
         && aligned_content_bottom <= rest + 0.5
+}
+
+/// 저장된 쪽 경계가 행 `row` 의 시작에 있는가. 앞 행에서 시작해 이 행까지 걸친 병합 칸에는 문단이
+/// 되감긴 기록이 있는데, 이 행에서 시작한 칸은 둘째 줄까지 이어진 저장 위치를 가지면 이 행은 나뉘지
+/// 않고 통째로 다음 쪽에 있었다(문서 #684 218쪽: 병합 칸 셋째 문단만 0 으로 되감기고 행 8 의 두 줄은
+/// 0·1600HU 로 이어진다).
+fn stored_page_boundary_opens_row(table: &crate::model::table::Table, row: usize) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let tops = |cell: &crate::model::table::Cell| {
+        cell.paragraphs
+            .iter()
+            .flat_map(|para| &para.line_segs)
+            .map(|line| {
+                (line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0).then_some(line.vertical_pos)
+            })
+            .collect::<Option<Vec<_>>>()
+            .unwrap_or_default()
+    };
+    let mut joined = false;
+    for cell in table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row)
+    {
+        let tops = tops(cell);
+        if tops.windows(2).any(|pair| pair[1] <= pair[0]) {
+            return false;
+        }
+        joined |= tops.len() > 1;
+    }
+    joined
+        && table.cells.iter().any(|cell| {
+            let start = usize::from(cell.row);
+            start < row
+                && start + usize::from(cell.row_span) > row
+                && tops(cell)
+                    .windows(2)
+                    .any(|pair| pair[0] > 0 && pair[1] == 0)
+        })
 }

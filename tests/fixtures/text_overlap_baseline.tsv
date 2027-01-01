@@ -273,3 +273,6 @@ docs714/performing-arts-promotion-plan.hwp	1
 # 문서 #800: 133쪽 머리말 표의 "결론 및 제언"과 본문 첫 줄 "제1절 중장기 조직 개편에 관한 제언"이 겹친다. 한/글 2020 인쇄본도 두 줄을
 # 156~184px 과 147~165px 에 겹쳐 인쇄한다. 수정 전(548f943d06)은 2건(68·133쪽)이다. mydocs/pr/assets/issue_1104_legacy_charts/
 docs800/district-organization-diagnosis.hwp	1
+# 문서 #731의 72쪽 표 아래 주석은 줄 간격이 글자 높이보다 좁게 저장돼 한글 2020 인쇄본도 두 줄을 겹쳐 찍는다.
+# 수정 전(548f943d06)과 같은 8건이고 72쪽은 Native raw 100.00이다. mydocs/pr/assets/issue_652_empty_numbers/
+docs731/treatment-custody-staffing-study.hwp	8

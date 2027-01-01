@@ -4672,27 +4672,46 @@ pub(crate) fn stored_square_sibling_outer_frame(para: &Paragraph) -> bool {
     if !para.text.trim().is_empty()
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        || para.controls.len() < 2
         || !matches!(para.line_segs.as_slice(), [line]
             if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-                && line.vertical_pos > 0 && line.line_height > 0)
+                && (line.vertical_pos > 0
+                    || para.controls.iter().any(|c| matches!(c, Control::SectionDef(_))))
+                && line.line_height > 0)
     {
         return false;
     }
-    para.controls.iter().all(|control| {
-        matches!(control, Control::Table(t)
+    // 구역·단·쪽 번호 설정은 줄을 차지하지 않아 나란한 표의 자리와 무관하다.
+    let objects: Vec<_> = para
+        .controls
+        .iter()
+        .filter(|control| {
+            !matches!(
+                control,
+                Control::SectionDef(_)
+                    | Control::ColumnDef(_)
+                    | Control::PageNumberPos(_)
+                    | Control::PageHide(_)
+            )
+        })
+        .collect();
+    objects.len() >= 2
+        && objects.into_iter().all(|control| {
+            matches!(control, Control::Table(t)
         if !t.common.treat_as_char && t.common.flow_with_text
-            && t.caption.is_none()
+            // 위 캡션은 바깥 상자의 윗변에서 시작해 표를 그 높이만큼 내린다(문서 #684 1쪽).
+            && t.caption.as_ref().is_none_or(|caption| {
+                matches!(caption.direction, crate::model::shape::CaptionDirection::Top)
+            })
             && signed_hwpunit(t.common.width) > 0 && signed_hwpunit(t.common.height) > 0
             && t.common.text_wrap == TextWrap::Square
             && t.common.vert_rel_to == VertRelTo::Para
             && t.common.vert_align == VertAlign::Top
-            && t.common.horz_rel_to == HorzRelTo::Column
-            && t.common.horz_align == HorzAlign::Left
+            && matches!(t.common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
+            && matches!(t.common.horz_align, HorzAlign::Left | HorzAlign::Right)
             && signed_hwpunit(t.common.horizontal_offset) >= 0
             && t.cells.iter().all(|cell| cell.paragraphs.iter().all(|p|
                 !p.stored_text_partition_is_dirty() && !p.cell_format_vpos_dirty)))
-    })
+        })
 }
 
 /// 빈 개체 앵커의 줄·흐름에 아무것도 더하지 않는 제어인가.
@@ -6754,6 +6773,24 @@ pub(crate) fn stored_terminal_rowbreak_outer_margin_with_consumed_host_px(
     let margin = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     ((fragment_bottom + margin - hwpunit_to_px(line.vertical_pos, dpi)).abs() <= 0.5)
         .then_some(margin)
+}
+
+/// 저장된 상자가 본문을 글줄 하나도 남기지 않고 채우는가. 그러면 저장 때도 쪽 맨 위에서 나뉜
+/// 기록이다(예술인 권리 비교표 29쪽: 40102HU + 여백 566HU, 본문 41106HU, 글줄 1100HU).
+pub(crate) fn stored_box_fills_page(
+    para: &crate::model::paragraph::Paragraph,
+    table: &crate::model::table::Table,
+    page_height: f64,
+    dpi: f64,
+) -> bool {
+    para.line_segs.first().is_some_and(|line| {
+        let outer = i32::try_from(table.common.height)
+            .unwrap_or(i32::MAX)
+            .saturating_add(i32::from(table.outer_margin_top))
+            .saturating_add(i32::from(table.outer_margin_bottom));
+        (0.0..hwpunit_to_px(line.line_height, dpi))
+            .contains(&(page_height - hwpunit_to_px(outer, dpi)))
+    })
 }
 
 /// 표 앞에서 선행 소비한 줄 다음의 저장 원점이 종료 조각의 바깥 상자를 닫는다.
@@ -12062,9 +12099,23 @@ pub(crate) fn stored_block_cell_flow_with_storage<S: crate::storage::Storage>(
                         .saturating_sub(para.line_segs[0].vertical_pos),
                     dpi,
                 );
+                // 표는 호스트 줄이 아니라 문단 윗변에서 시작한다. 표 상자가 다음 저장 줄에서
+                // 닫히면 줄 앞 간격도 표가 차지한 간격이다(문서 #788 41쪽).
+                let saved_gap = if super::cell_paragraph_spacing::stored_float_from_paragraph_top_ends_at_successor(
+                    paragraphs, pi + 1, styles, dpi,
+                ) {
+                    saved_gap
+                        + styles
+                            .para_styles
+                            .get(para.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before)
+                } else {
+                    saved_gap
+                };
                 // The successor is not positioned after the physical block.
                 // Its stored coordinate cannot be the complete parent extent.
-                unabsorbed_block |= saved_gap < block_height;
+                // 같은 높이를 행별로 더한 끝자리 오차는 저장 정보 누락이 아니다.
+                unabsorbed_block |= saved_gap + 0.5 * dpi / 7200.0 < block_height;
             } else {
                 // The last host has no successor that can witness the block's
                 // extent. Its saved anchor line can be shorter than the block;
@@ -16010,6 +16061,7 @@ pub(crate) struct FloatLane {
     pub control_index: Option<usize>,
     pub x_start: f64,
     pub x_end: f64,
+    pub top: f64,
     pub bottom: f64,
 }
 
@@ -16045,6 +16097,23 @@ impl FloatLaneSet {
             .fold(raw_top, |top, lane| top.max(lane.bottom))
     }
 
+    /// 세로로도 겹치는 차선만 피한다. 아래쪽 차선은 그 위에 놓일 상자를 밀지 않는다.
+    pub(crate) fn first_free_top(&self, x_start: f64, x_end: f64, top: f64, height: f64) -> f64 {
+        let mut lanes: Vec<_> = self
+            .lanes
+            .iter()
+            .filter(|lane| lane.overlaps_x(x_start, x_end))
+            .collect();
+        lanes.sort_by(|a, b| a.top.total_cmp(&b.top));
+        lanes.into_iter().fold(top, |top, lane| {
+            if lane.top < top + height && top < lane.bottom {
+                lane.bottom
+            } else {
+                top
+            }
+        })
+    }
+
     pub(crate) fn place(
         &mut self,
         control_index: Option<usize>,
@@ -16054,10 +16123,23 @@ impl FloatLaneSet {
         height: f64,
     ) -> FloatLane {
         let top = self.pushed_top(x_start, x_end, raw_top);
+        self.place_at(control_index, x_start, x_end, top, height)
+    }
+
+    /// 이미 정한 자리에 차선을 등록한다.
+    pub(crate) fn place_at(
+        &mut self,
+        control_index: Option<usize>,
+        x_start: f64,
+        x_end: f64,
+        top: f64,
+        height: f64,
+    ) -> FloatLane {
         let lane = FloatLane {
             control_index,
             x_start,
             x_end,
+            top,
             bottom: top + height.max(0.0),
         };
         self.lanes.push(lane);

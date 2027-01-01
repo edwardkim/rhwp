@@ -342,6 +342,7 @@ impl TypesetEngine {
             })
             .flatten(),
             closing_line_reserve: budget.closing_line_reserve,
+            carried_from_previous_page: budget.carried_from_previous_page,
             unreserved_outer_bottom: (crate::renderer::hwpunit_to_px(
                 i32::from(table.outer_margin_bottom),
                 self.dpi,

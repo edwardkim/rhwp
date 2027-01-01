@@ -20,6 +20,7 @@ mod legacy_pie_renderer;
 mod legacy_presentation;
 mod legacy_string;
 mod legacy_text_metrics;
+mod legacy_top_legend;
 mod ooxml_text;
 pub mod orientation;
 pub mod parser;
@@ -67,6 +68,15 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
     dpi: f64,
 ) -> String {
     if let Some(presentation) = legacy_presentation::parse(contents) {
+        if let Some(svg) = svg_renderer::render_legacy_top_legend_fragment(
+            chart,
+            &presentation,
+            bounds,
+            bin_data_id,
+            dpi,
+        ) {
+            return svg;
+        }
         if presentation.chart_type == 1
             && !presentation.series.iter().any(|series| series.secondary)
             && chart.series.len() == presentation.series.len()

@@ -316,12 +316,13 @@ pub fn extract_tab_leaders_with_extended(
     let mut tab_idx = 0usize; // tab_extended 인덱스
     for (i, c) in text.chars().enumerate() {
         if c == '\t' && i + 1 < positions.len() {
-            // A stored left tab with an explicit empty fill owns its advance.
+            // A stored left or right tab with an explicit empty fill owns its advance.
             // Replaying a later TabDef leader here invents ink that the saved
             // tab never carried (for example, a short terminal tab in a narrow
-            // column). The run-relative inline list has the correct ordinal.
+            // column, or a contents line whose right tab Print leaves blank:
+            // docs#592 p5). The run-relative inline list has the correct ordinal.
             if style.inline_tabs.get(tab_idx).is_some_and(|extension| {
-                extension[2] == 0x0100 && (extension[0] != 0 || extension[1] != 0)
+                matches!(extension[2], 0x0100 | 0x0200) && (extension[0] != 0 || extension[1] != 0)
             }) {
                 tab_idx += 1;
                 continue;
@@ -3130,17 +3131,33 @@ fn measure_scalar_advance<'a>(
                     slot.native_otf_metrics.as_ref()
                 })
                 .is_some_and(|font| font.primary_has_glyph(c) == Some(true));
+        // HMKMM_MAC.TTF(휴먼명조)의 cmap 에는 U+00AD 가 없다. 이름이 같은 HMKMM.TTF 는 1em 칸을 갖지만
+        // 한/글은 그 글리프를 쓰지 않으므로 공급한 프로그램의 유무를 묻지 않는다. HFT 로 선언한 문서 #788 4·6쪽의
+        // 줄 첫 `­ 대형`을 한컴 2020 Print 는 Haansoft Batang 으로 그리고 14pt 에서
+        // 7.04px(387/1024em) 나아간다.
+        let human_soft_hyphen = c == '\u{00AD}'
+            && latin.is_none()
+            && !style.bold
+            && !style.italic
+            && !style.hangul2024_layout
+            && matches!(
+                css_primary_face(measured_family),
+                "휴먼명조"
+                    | "HumanMyeongJo"
+                    | crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE
+            );
         // H2GTRM.TTF(0b18f81f…96d5)의 U+0060은 cmap과 hmtx에 있지만
         // 윤곽이 비어 있다. 한컴 2020 Print(73498 7쪽)는 세 곳 모두
         // 한컴바탕으로 그린다. 12pt·자간 -5%에서 전진은 6.36pt이다.
-        let empty_grave = c == '`'
-            && !source_hft
-            && !style.bold
-            && !style.italic
-            && !style.natural_program_metrics
-            && !style.glyph_fallback_advance_explicit
-            && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
-                .is_some_and(|found| found.metric.name == "HYGothic-Medium");
+        let empty_grave = human_soft_hyphen
+            || c == '`'
+                && !source_hft
+                && !style.bold
+                && !style.italic
+                && !style.natural_program_metrics
+                && !style.glyph_fallback_advance_explicit
+                && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
+                    .is_some_and(|found| found.metric.name == "HYGothic-Medium");
         // [#8480] 윤명조320이 한컴바탕을 대체 글꼴로 선언한 경우다.
         // 한컴 2024 Print의 10·20·22·40쪽과 한점 리더 15개에서
         // HBATANG의 해당 글리프와 전진을 확인했다. 기호 슬롯 선언만으로
@@ -3763,6 +3780,22 @@ fn measure_scalar_advance<'a>(
             || style.font_family.split(',').next().map(str::trim) == Some("한양견명조"),
             |face| face == "한양견명조",
         );
+    // 같은 원본 글꼴의 굵은 영문·숫자·괄호도 글자마다 0.05em을 더 나아간다. 문서 #788 40·41쪽
+    // 17pt 제목의 한컴 2020 Print: `G` 19.52px, `I` 9.76px, 숫자 13.88px(보통 폭보다 1.13px 넓다).
+    let hanyang_gyeonmyeong_ascii = c.is_ascii_graphic()
+        && latin.map_or_else(
+            || {
+                style.source_verified_hft_bold_tracking
+                    && style.metric_font_family.as_deref().map_or_else(
+                        || style.font_family.split(',').next().map(str::trim) == Some("한양견명조"),
+                        |face| face == "한양견명조",
+                    )
+            },
+            |slot| {
+                slot.source_verified_hft_bold_tracking
+                    && slot.metric_font_family.as_deref() == Some("한양견명조")
+            },
+        );
     // 원본 HFT `명조`의 굵은 음절도 32·24·13pt에서 1.05em씩 전진한다(문서 #630 1·28쪽
     // 한컴 2020 Print의 Type 3 원점, 보통 굵기 12pt는 1em).
     let myeongjo_syllable = latin.is_none()
@@ -3783,6 +3816,7 @@ fn measure_scalar_advance<'a>(
                 // 합성 굵기는 실제 글꼴 폭을 바꾸지 않는다. 원본에 독립적으로
                 // 확인된 꾸밈 전진 계약이 있는 경우에만 추가 폭을 적용한다.
                 if hanyang_gyeonmyeong_syllable
+                    || hanyang_gyeonmyeong_ascii
                     || myeongjo_syllable
                     || otf_metrics.is_some_and(|font| font.needs_faux_bold(c))
                 {
@@ -3798,6 +3832,7 @@ fn measure_scalar_advance<'a>(
                     if style.source_hwp3_hft_bold
                         || source_hft_metric
                         || hanyang_gyeonmyeong_syllable
+                        || hanyang_gyeonmyeong_ascii
                         || myeongjo_syllable
                         || verified_program
                         || declared_hangul_tracking
@@ -3831,6 +3866,7 @@ fn measure_scalar_advance<'a>(
             } else if source_hft_metric
                 || declared_hangul_tracking
                 || hanyang_gyeonmyeong_syllable
+                || hanyang_gyeonmyeong_ascii
                 || myeongjo_syllable
                 // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
                 // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).

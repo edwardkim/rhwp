@@ -108,7 +108,7 @@ fn implicit_symbol_svg(
                 rect(rx * inner, ry * inner),
             )
         }
-        super::implicit_symbol::InkShape::ShadowedFrame => {
+        super::implicit_symbol::InkShape::ShadowedFrame { shadow_above } => {
             let polygon = |points: &[(f64, f64)]| {
                 let mut path = String::new();
                 for (index, (x, y)) in points.iter().enumerate() {
@@ -117,7 +117,8 @@ fn implicit_symbol_svg(
                 }
                 path + "Z"
             };
-            let (outer, hole) = super::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry);
+            let (outer, hole) =
+                super::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry, shadow_above);
             format!(
                 "<path d=\"{}{}\" fill-rule=\"evenodd\" {attrs}/>\n",
                 polygon(&outer),

@@ -783,6 +783,16 @@ impl RenderNormalizationOverlay {
             .contains(&(table as *const Table as usize))
     }
 
+    /// 표 안의 글줄이 실제로 바뀌었는가. 앞 흐름이 옮긴 표는 쪽 프레임만 무효일 뿐, 기준 줄·표
+    /// 상자·뒤 문단 사이의 저장 거리는 그대로이므로 여기에 들지 않는다.
+    pub(crate) fn table_lines_reflowed(&self, table: &Table) -> bool {
+        self.table_text_reflowed(table)
+            && self
+                .rendered_cell_frame_changes
+                .get(&(table as *const Table as usize))
+                .is_none_or(|cells| !cells.is_empty())
+    }
+
     /// 실제 표 상자로 확장한 줄 뒤에서는 옛 저장 줄의 spill 허용을 재사용하지 않는다.
     pub(crate) fn inline_host_frame_expanded(&self, table: &Table) -> bool {
         self.expanded_inline_host_tables_by_pointer

@@ -165,6 +165,12 @@ mod symbol_slot_chars;
 #[path = "font_metric_seoul_hangang_08.rs"]
 mod seoul_hangang_08;
 
+#[path = "font_metric_seoul_namsan_08.rs"]
+mod seoul_namsan_08;
+
+#[path = "font_metric_yoon_gothic_320.rs"]
+mod yoon_gothic_320;
+
 #[path = "font_metric_nimbus_roman.rs"]
 mod nimbus_roman;
 
@@ -1120,6 +1126,8 @@ impl FontMetrics {
             .chain(legacy_faces::sinmyeong::METRICS.iter())
             .chain(hci_poppy::METRICS.iter())
             .chain(seoul_hangang_08::METRICS.iter())
+            .chain(seoul_namsan_08::METRICS.iter())
+            .chain(yoon_gothic_320::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())

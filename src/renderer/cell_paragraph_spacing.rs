@@ -88,6 +88,60 @@ pub(crate) fn plain_text_before(
     .then(|| paragraph_before(para, para_index, spacing_before, dpi))
 }
 
+/// 글 없는 문단의 자리차지 표는 문단 윗변에서 시작하고, 그 문단의 저장 줄은 앞 간격만큼
+/// 아래에 적힌다. 다음 문단의 저장 첫 줄이 표의 바깥 상자 아래끝과 같으면 그 줄은
+/// 앞 간격 없이 상자 바로 아래에서 시작한다. 표 높이를 다시 재도 간격의 소유는 같다.
+pub(crate) fn stored_float_from_paragraph_top_ends_at_successor(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    use super::float_placement::{is_para_topbottom_float, signed_hwpunit};
+    use crate::model::{control::Control, paragraph::LineSeg, shape::VertAlign};
+    let Some([host, next]) = index
+        .checked_sub(1)
+        .and_then(|start| paragraphs.get(start..=index))
+    else {
+        return false;
+    };
+    let ([Control::Table(child)], [line], Some(successor)) = (
+        host.controls.as_slice(),
+        host.line_segs.as_slice(),
+        next.line_segs.first(),
+    ) else {
+        return false;
+    };
+    let before = styles
+        .para_styles
+        .get(host.para_shape_id as usize)
+        .map_or(0, |style| super::px_to_hwpunit(style.spacing_before, dpi));
+    let offset = signed_hwpunit(child.common.vertical_offset);
+    before > 0
+        && host.text.trim().is_empty()
+        && is_para_topbottom_float(&child.common)
+        && child.common.vert_align == VertAlign::Top
+        && offset >= 0
+        && child.caption.is_none()
+        && [host, next]
+            .into_iter()
+            .all(|para| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)
+        && [line, successor].into_iter().all(|row| {
+            row.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && row.vertical_pos >= before
+        })
+        && [
+            offset,
+            i32::from(child.outer_margin_top),
+            signed_hwpunit(child.common.height),
+            i32::from(child.outer_margin_bottom),
+        ]
+        .into_iter()
+        .try_fold(line.vertical_pos - before, |end, band| {
+            end.checked_add(band)
+        })
+        .is_some_and(|end| end > line.vertical_pos && end == successor.vertical_pos)
+}
+
 /// 저장 줄 없는 단일 셀 안에서 자리 차지 표와 마지막 빈 줄이 개체 높이를
 /// 정확히 채우면 두 상자 사이에는 별도 문단 앞 간격이 없다. 분할된
 /// 첫 조각의 선언에는 자식과 여백만 있고 빈 줄은 마지막 조각이 소유한다.
@@ -100,6 +154,11 @@ pub(crate) fn nested_closing_line_fills_frame(
     dpi: f64,
 ) -> bool {
     use crate::model::control::Control;
+    if !cell.dirty_flag
+        && stored_float_from_paragraph_top_ends_at_successor(&cell.paragraphs, index, styles, dpi)
+    {
+        return true;
+    }
     if index != 1 || table.row_count != 1 || table.col_count != 1 {
         return false;
     }

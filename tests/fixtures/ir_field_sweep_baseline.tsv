@@ -40,6 +40,11 @@ hwp5rb	biz_plan.hwp	sections[].paragraphs[].controls[].cells[].list_header_width
 hwp5rb	byeolpyo1.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	25
 hwp5rb	byeolpyo4.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	142
 hwp5rb	calc-cell.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	11
+hwp5rb	docs592/creative-talent-strategy.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	18
+hwp5rb	docs592/creative-talent-strategy.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	9
+hwp5rb	docs592/creative-talent-strategy.hwp	sections[].paragraphs[].controls[].img_dim[]	14
+hwp5rb	docs592/creative-talent-strategy.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	7
+hwp5rb	docs592/creative-talent-strategy.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	1
 hwp5rb	docs626/derivatives-supervision-midterm-report.hwp	sections[].paragraphs[].controls[].img_dim[]	6
 hwp5rb	docs626/derivatives-supervision-midterm-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	3
 hwp5rb	docs626/policy-research-committee-minutes.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
@@ -55,11 +60,16 @@ hwp5rb	docs635/wastewater-toxicity-summary.hwp	sections[].paragraphs[].controls[
 hwp5rb	docs635/wastewater-toxicity-summary.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	4
 hwp5rb	docs635/wastewater-toxicity-summary.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs635/wastewater-toxicity-summary.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs652/cooperative-conversion-study.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	20
+hwp5rb	docs652/cooperative-conversion-study.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	10
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs674/labor_trend_proposal.hwp	sections[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs684/arsenic-risk-assessment.hwp	sections[].paragraphs[].char_count	2
+hwp5rb	docs684/arsenic-risk-assessment.hwp	sections[].paragraphs[].char_offsets.n	57
+hwp5rb	docs684/arsenic-risk-assessment.hwp	sections[].paragraphs[].orphan_field_ends.len	2
 hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].img_dim[]	64
 hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	32
 hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
@@ -78,6 +88,8 @@ hwp5rb	docs767/heritage-science-summary.hwp	sections[].paragraphs[].controls[].s
 hwp5rb	docs767/heritage-science-summary.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs767/livestock-heritage-survey-proposal.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs767/livestock-heritage-survey-proposal.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs788/rescue-team-role-model.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	90
+hwp5rb	docs788/rescue-team-role-model.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	45
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	326
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	163
 hwp5rb	docs867/coastal-rescue-boat-report.hwp	sections[].paragraphs[].controls[].img_dim[]	38

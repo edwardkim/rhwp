@@ -13722,7 +13722,20 @@ impl LayoutEngine {
                 && hcursor
                     .vpos_page_base
                     .is_some_and(|base| base > 0 && base == self.unreset_column_vpos_base_hu.get());
+            // 어울림 그림의 바깥 아래끝에서 다음 저장 줄이 시작하면 쪽 원점은 그대로다.
+            let page_square_successor_keeps_base = !self.profile.get().session_edited()
+                && (hcursor.vpos_page_base.is_some() || hcursor.vpos_lazy_base.is_some())
+                && matches!(item, PageItem::Shape { para_index, control_index }
+                if paragraphs.get(*para_index).is_some_and(|para| {
+                    anchor_box_flow::page_square_successor_starts_at_outer_bottom(
+                        para,
+                        *control_index,
+                        paragraphs.get(*para_index + 1),
+                        px_to_hwpunit(col_area.y, self.dpi),
+                    )
+                }));
             if !stored_picture_keeps_text_origin
+                && !page_square_successor_keeps_base
                 && !unreset_ladder_keeps_page_base
                 && !heading_shape_keeps_page_base
                 && !page_topbottom_table_keeps_page_base
@@ -15904,63 +15917,77 @@ impl LayoutEngine {
             };
             let mt = fitted_visible_mt.as_ref().or(raw_mt);
             let declared_height = hwpunit_to_px(signed_hwpunit(t.common.height), self.dpi);
+            // 저장 줄이 그대로인 표가 앞 문단과 같은 쪽에 있을 때다. 단 맨 위의 표는 아래 단 윗변
+            // 보정이 맡는다.
+            let rewound_successor_applies = self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && !self.render_normalization.borrow().table_lines_reflowed(t)
+                && para_index.checked_sub(1).is_some_and(|previous| {
+                    page_content.column_contents.iter().any(|column| {
+                        column
+                            .items
+                            .iter()
+                            .any(|item| item.para_index() == previous)
+                    })
+                });
+            // 행 사이에서 나뉘어 저장된 표는 개체 높이가 한 조각뿐이라 측정 높이와 견주지 않는다.
+            let row_split_top_margin = *zone_column_count == 1
+                && is_current_empty_para_float
+                && rewound_successor_applies
+                && anchor_box_flow::row_split_successor_proves_top_margin(
+                    para,
+                    t,
+                    paragraphs.get(para_index + 1),
+                );
             // 확정 표 원점은 위여백을 이미 소비했다. 같은 계획이 없는 저장 표만
             // 기존 출력 보정을 적용하며, 아래 흐름 끝에서도 그 보정만 되돌린다.
             let physical_outer_box_paint_inset = !ctx
                 .paragraph_float_placements
                 .contains_key(&(para_index, control_index))
-                && physical_outer_box_paint_inset_layout_gate(
-                    *zone_column_count,
-                    mt.map(|measured| measured.total_height),
-                    declared_height,
-                )
-                && is_current_empty_para_float
-                && (native_empty_host_physical_outer_box_paint_inset(
-                    self.profile.get().hwp5_stored_pagination_layout(),
-                    para,
-                    t,
-                    paragraphs.get(para_index + 1),
-                ) || anchor_box_flow::offset_table_has_stored_outer_box(
-                    self.profile.get().hwp5_stored_pagination_layout(),
-                    para,
-                    t,
-                    paragraphs.get(para_index + 1),
-                ) || anchor_box_flow::pushed_host_line_proves_outer_box(
-                    // HWPX 저장 줄도 같은 등식으로 바깥 상자를 증명한다. 다른 문단의 편집은
-                    // 이 문단의 저장 줄을 바꾸지 않으므로 표가 움직이지 않는다.
-                    self.profile.get().hwp5_stored_pagination_layout()
-                        || (self.profile.get().hwpx_stored_layout()
-                            && !para.stored_text_partition_is_dirty()),
-                    para_index
-                        .checked_sub(1)
-                        .and_then(|index| paragraphs.get(index))
-                        .map(|previous| {
-                            let after_px = styles
-                                .para_styles
-                                .get(previous.para_shape_id as usize)
-                                .map(|style| style.spacing_after)
-                                .unwrap_or(0.0);
-                            (
-                                previous,
-                                after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
-                            )
-                        }),
-                    para,
-                    t,
-                ) || (self.profile.get().hwp5_stored_pagination_layout()
-                    && !self.profile.get().session_edited()
-                    && !self.render_normalization.borrow().table_text_reflowed(t)
-                    // 앞 문단이 같은 쪽에 있을 때다. 단 맨 위의 표는 아래 단 윗변 보정이 맡는다.
-                    && para_index.checked_sub(1).is_some_and(|previous| {
-                        page_content.column_contents.iter().any(|column| {
-                            column.items.iter().any(|item| item.para_index() == previous)
-                        })
-                    })
-                    && anchor_box_flow::rewound_successor_proves_outer_box(
-                        para,
-                        t,
-                        paragraphs.get(para_index + 1),
-                    )));
+                && (row_split_top_margin
+                    || physical_outer_box_paint_inset_layout_gate(
+                        *zone_column_count,
+                        mt.map(|measured| measured.total_height),
+                        declared_height,
+                    ) && is_current_empty_para_float
+                        && (native_empty_host_physical_outer_box_paint_inset(
+                            self.profile.get().hwp5_stored_pagination_layout(),
+                            para,
+                            t,
+                            paragraphs.get(para_index + 1),
+                        ) || anchor_box_flow::offset_table_has_stored_outer_box(
+                            self.profile.get().hwp5_stored_pagination_layout(),
+                            para,
+                            t,
+                            paragraphs.get(para_index + 1),
+                        ) || anchor_box_flow::pushed_host_line_proves_outer_box(
+                            // HWPX 저장 줄도 같은 등식으로 바깥 상자를 증명한다. 다른 문단의 편집은
+                            // 이 문단의 저장 줄을 바꾸지 않으므로 표가 움직이지 않는다.
+                            self.profile.get().hwp5_stored_pagination_layout()
+                                || (self.profile.get().hwpx_stored_layout()
+                                    && !para.stored_text_partition_is_dirty()),
+                            para_index
+                                .checked_sub(1)
+                                .and_then(|index| paragraphs.get(index))
+                                .map(|previous| {
+                                    let after_px = styles
+                                        .para_styles
+                                        .get(previous.para_shape_id as usize)
+                                        .map(|style| style.spacing_after)
+                                        .unwrap_or(0.0);
+                                    (
+                                        previous,
+                                        after_px * crate::renderer::HWPUNIT_PER_INCH / self.dpi,
+                                    )
+                                }),
+                            para,
+                            t,
+                        ) || (rewound_successor_applies
+                            && anchor_box_flow::rewound_successor_proves_outer_box(
+                                para,
+                                t,
+                                paragraphs.get(para_index + 1),
+                            ))));
             let physical_outer_box_paint_inset_y = if physical_outer_box_paint_inset {
                 hwpunit_to_px(t.outer_margin_top as i32, self.dpi)
             } else {
@@ -16547,7 +16574,15 @@ impl LayoutEngine {
                         && !self.profile.get().session_edited()
                         && !self.render_normalization.borrow().table_text_reflowed(t))
                     .then(|| {
-                        let prev = para_index.checked_sub(1).and_then(|i| paragraphs.get(i));
+                        // 파일 좌표를 떠난 앞 문단의 쪽에서는 저장 원점이 이 쪽의 자리가 아니다.
+                        let prev = para_index
+                            .checked_sub(1)
+                            .and_then(|i| paragraphs.get(i))
+                            .filter(|prev| {
+                                !crate::renderer::stored_float_anchor::line_positions_left_source(
+                                    prev,
+                                )
+                            });
                         let prev_spacing_after_hu = prev
                             .and_then(|prev| styles.para_styles.get(prev.para_shape_id as usize))
                             .map_or(0, |style| {
@@ -16732,6 +16767,19 @@ impl LayoutEngine {
                             column_top_outer_box_inset_y =
                                 hwpunit_to_px(i32::from(t.outer_margin_top), self.dpi);
                         }
+                        // 빈 단의 맨 위에 선 표는 밀어낼 앞 내용이 없어 양수 오프셋을 문단 윗변에서
+                        // 잰다(`compute_table_y_position` #6929). 흐름 원점에 실은 바깥 위 여백은 그
+                        // 자리에서 쓰이지 않으므로 표 실물에 준다(문서 #652 32쪽: 한/글 괘선 =
+                        // 본문 + 398 + 141HU).
+                        if fragment_outer_top_px > 0.0
+                            && v_offset_px > 0.0
+                            && !physical_outer_box_paint_inset
+                            && matches!(t.common.vert_align, crate::model::shape::VertAlign::Top)
+                            && (para_y_for_table - col_area.y).abs() <= 0.5
+                            && col_node.children.is_empty()
+                        {
+                            column_top_outer_box_inset_y = fragment_outer_top_px;
+                        }
                         let clamped_offset_outer_top_px = if v_offset_px < 0.0
                             && fragment_outer_top_px == 0.0
                             && column_top_outer_box_inset_y == 0.0
@@ -16748,10 +16796,24 @@ impl LayoutEngine {
                             fragment_outer_top_px + clamped_offset_outer_top_px,
                         )
                     };
-                    let lane_top = para_float_lanes
-                        .entry(para_index)
-                        .or_default()
-                        .pushed_top(x_start, x_end, raw_top);
+                    if std::env::var_os("RHWP_DIAG_FLOAT_FRAME").is_some() {
+                        eprintln!(
+                            "PAINT_FLOAT_TOP pi={para_index} raw={raw_top} stored={stored_top:?} outer={fragment_outer_top_px} inset={physical_outer_box_paint_inset_y}+{column_top_outer_box_inset_y}",
+                        );
+                    }
+                    // 나란한 어울림 표의 자리는 조판이 형제까지 견주어 정했다.
+                    let lane_top = if is_current_empty_square_sibling_float
+                        && ctx
+                            .paragraph_float_placements
+                            .contains_key(&(para_index, control_index))
+                    {
+                        raw_top
+                    } else {
+                        para_float_lanes
+                            .entry(para_index)
+                            .or_default()
+                            .pushed_top(x_start, x_end, raw_top)
+                    };
                     // 앞선 형제 표 lane 에 밀렸으면 앵커가 단 맨 위가 아니다.
                     if (lane_top - raw_top).abs() >= 0.01 {
                         column_top_outer_box_inset_y = 0.0;

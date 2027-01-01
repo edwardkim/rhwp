@@ -276,7 +276,23 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
             }
         }
     }
-    if st.prefilled_line_prefixes.contains_key(&para_idx) {
+    if let Some(&prefix) = st.prefilled_line_prefixes.get(&para_idx) {
+        // 본문을 넘게 저장돼 앞 쪽에 놓지 못한 줄은 되감긴 줄 바로 앞에서 이어진다. 그 사이의 저장
+        // 되감김은 이미 지난 쪽의 경계다(문서 #592 27쪽: 58080 → 47875).
+        let forced_page_break_line = forced_page_break_line.filter(|&line| {
+            line <= prefix
+                || !para
+                    .line_segs
+                    .get(prefix)
+                    .zip(para.line_segs.get(line))
+                    .is_some_and(|(held, restart)| {
+                        restart.vertical_pos > 0
+                            && crate::renderer::hwpunit_to_px(
+                                held.vertical_pos.saturating_add(held.line_height),
+                                dpi,
+                            ) > st.base_available_height()
+                    })
+        });
         // 앞 쪽의 선행 조각이 소유한 줄을 whole-fit으로 다시 배치하지 않는다.
         let base_available = st.base_available_height();
         paragraph::place_split_paragraph_with_storage(

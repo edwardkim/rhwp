@@ -9769,6 +9769,7 @@ mod tests {
         let prepared = BlockTableContinuationPreparedState {
             computed_host_tail: None,
             first_anchor_offset_consumed: false,
+            host_lines_left_on_previous_page: false,
             opening_rowspan_block_cuts_after_first_row: false,
             host_placement: None,
             empty_opening_row_frame: None,

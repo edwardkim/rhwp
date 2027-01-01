@@ -1,7 +1,9 @@
 //! 이월한 부동 표의 호스트 글줄과 먼저 채운 본문을 같은 포맷 결과로 배치한다.
 
+use crate::model::control::Control;
 use crate::model::paragraph::ColumnBreakType;
 use crate::renderer::float_placement::ParagraphFloatPlacement;
+use crate::renderer::typeset::paragraph::metrics::FormattedParagraph;
 use crate::renderer::typeset::{
     is_para_topbottom_float, is_synthetic_line_seg, next_boundary_reverts_spacing_trim,
     para_has_non_whitespace_text, para_has_visible_text, para_near_rowbreak_table,
@@ -16,12 +18,29 @@ impl TypesetEngine {
         &self,
         st: &mut TypesetState,
         host_index: usize,
+        next_index: usize,
         paragraphs: &[Paragraph],
         composed: &[ComposedParagraph],
         styles: &ResolvedStyleSet,
         placement: ParagraphFloatPlacement,
     ) {
-        let next_index = host_index + 1;
+        self.prefill_stored_text_prefix(
+            st, host_index, next_index, paragraphs, composed, styles, placement, false,
+        );
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn prefill_stored_text_prefix(
+        &self,
+        st: &mut TypesetState,
+        host_index: usize,
+        next_index: usize,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+        placement: ParagraphFloatPlacement,
+        cut_at_bottom: bool,
+    ) {
         let Some(next) = paragraphs.get(next_index) else {
             return;
         };
@@ -50,6 +69,7 @@ impl TypesetEngine {
             next_index,
             placement,
             st.current_height,
+            cut_at_bottom,
             self.dpi,
         ) else {
             return;
@@ -59,6 +79,187 @@ impl TypesetEngine {
         };
         st.record_prefilled_line_prefix(next_index, end_line);
         st.commit_split_paragraph_fragment(prefix);
+    }
+
+    /// 한 쪽보다 큰 쪽 경계 나눔 표가 기준 문단의 쪽에서 시작하지 않고 통째로 다음 쪽부터 놓인
+    /// 저장 형상이면, 기준 문단과 뒤 글줄을 이 쪽에 먼저 놓고 새 쪽을 연다.
+    ///
+    /// 표가 이 쪽에서 시작하면 그 띠에 걸친 줄은 표 아래로 밀린다. 기준 문단과 뒤 문단의 저장
+    /// 줄이 그 띠를 지나 쪽 끝까지 끊김 없이 이어지고, 이어지는 문단의 어느 줄이 새 쪽의 0보다
+    /// 큰 자리에서 되감기면 그 위를 차지한 개체는 이 표뿐이다(문서 #592 25~27쪽, 한/글 2020 Print:
+    /// 기준 두 줄 51040·52800, 빈 줄 54560, 다음 문단 56320 → 47875, 표는 26쪽 맨 위에서 시작).
+    #[allow(clippy::too_many_arguments)]
+    pub(in crate::renderer::typeset) fn open_page_for_oversized_moved_float(
+        &self,
+        st: &mut TypesetState,
+        para_idx: usize,
+        para: &Paragraph,
+        fmt: &FormattedParagraph,
+        table: &crate::model::table::Table,
+        effective_height: f64,
+        paragraphs: &[Paragraph],
+        composed: &[ComposedParagraph],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        if st.col_count != 1
+            || st.current_items.is_empty()
+            || st.profile.session_edited()
+            || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            || st.pre_emitted_host_paras.contains(&para_idx)
+            || st.current_footnote_height > 0.0
+            || !is_para_topbottom_float(&table.common)
+            || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+            || table.common.vert_align != crate::model::shape::VertAlign::Top
+            || !para_has_non_whitespace_text(para)
+            || para.line_segs.len() != fmt.line_count()
+            || para
+                .controls
+                .iter()
+                .filter(|control| {
+                    !crate::renderer::float_placement::control_leaves_table_anchor_empty(control)
+                })
+                .count()
+                != 1
+        {
+            return false;
+        }
+        let px = |value: i32| crate::renderer::hwpunit_to_px(value, self.dpi);
+        let outer_top = i32::from(table.outer_margin_top);
+        if px(outer_top + i32::from(table.outer_margin_bottom)) + effective_height
+            <= st.base_available_height()
+            || crate::renderer::float_placement::stored_box_fills_page(
+                para,
+                table,
+                st.base_available_height(),
+                self.dpi,
+            )
+        {
+            return false;
+        }
+        let real = |p: &Paragraph| {
+            !p.stored_text_partition_is_dirty()
+                && !p.cell_format_vpos_dirty
+                && !p.line_segs.is_empty()
+                && p.line_segs.iter().all(|line| {
+                    !is_synthetic_line_seg(line) && line.vertical_pos >= 0 && line.line_height > 0
+                })
+        };
+        if !real(para) {
+            return false;
+        }
+        let gap = |before: &Paragraph, after: &Paragraph| {
+            let style = |p: &Paragraph| styles.para_styles.get(p.para_shape_id as usize);
+            Some(crate::renderer::px_to_hwpunit(
+                style(before)?.spacing_after + style(after)?.spacing_before,
+                self.dpi,
+            ))
+        };
+        let end = |line: &crate::model::paragraph::LineSeg| {
+            i64::from(line.vertical_pos)
+                + i64::from(line.line_height)
+                + i64::from(line.line_spacing)
+        };
+        let host = &para.line_segs[0];
+        let base = st.vpos_page_base.or(st.vpos_lazy_base).unwrap_or(0);
+        let origin = st.vpos_col_anchor + px(host.vertical_pos.saturating_sub(base));
+        if (origin - st.current_height - fmt.spacing_before).abs() > self.dpi / 7200.0
+            || para
+                .line_segs
+                .windows(2)
+                .any(|pair| end(&pair[0]) != i64::from(pair[1].vertical_pos))
+        {
+            return false;
+        }
+        // 이 쪽에 남는 마지막 저장 줄과 되감기는 (문단, 줄)을 찾는다.
+        let mut last = &para.line_segs[para.line_segs.len() - 1];
+        let mut restart = None;
+        for index in para_idx + 1..paragraphs.len().min(para_idx + 1 + MAX_PREFILL) {
+            let next = &paragraphs[index];
+            if !real(next) || !next.controls.is_empty() || next.column_type != ColumnBreakType::None
+            {
+                return false;
+            }
+            let first = &next.line_segs[0];
+            if first.vertical_pos < last.vertical_pos {
+                restart = Some((index, 0, first.vertical_pos));
+                break;
+            }
+            if gap(&paragraphs[index - 1], next).map(i64::from)
+                != Some(i64::from(first.vertical_pos) - end(last))
+            {
+                return false;
+            }
+            let broken = (1..next.line_segs.len()).find(|&line| {
+                let (above, here) = (&next.line_segs[line - 1], &next.line_segs[line]);
+                end(above) != i64::from(here.vertical_pos)
+            });
+            if let Some(line) = broken {
+                let here = next.line_segs[line].vertical_pos;
+                if here >= next.line_segs[line - 1].vertical_pos {
+                    return false;
+                }
+                last = &next.line_segs[line - 1];
+                restart = Some((index, line, here));
+                break;
+            }
+            last = &next.line_segs[next.line_segs.len() - 1];
+        }
+        let Some((restart_index, restart_line, restart_vpos)) = restart else {
+            return false;
+        };
+        // 둘째 줄 뒤에 앵커한 표는 그 줄에서 오프셋을 잰다(문서 #888 45쪽).
+        let anchor = para
+            .controls
+            .iter()
+            .position(
+                |control| matches!(control, Control::Table(t) if std::ptr::eq(t.as_ref(), table)),
+            )
+            .and_then(|index| crate::renderer::layout::control_line_seg_index(para, index))
+            .and_then(|line| para.line_segs.get(line))
+            .unwrap_or(host);
+        let table_top = anchor.vertical_pos
+            + crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset)
+            + outer_top;
+        // 표가 이 쪽에 있었다면 남은 줄과 겹친다. 기준 줄 하나만 남으면 그 줄이 표 아래로 밀렸는지
+        // 저장값으로 가릴 수 없고, 뒤 문단의 되감김은 표 끝 조각 아래의 자리일 수 있다
+        // (pr-1674 5·7쪽: 기준 줄 27633, 다음 문단 25749, 표는 5쪽에서 시작).
+        if restart_vpos <= 0
+            || last.vertical_pos <= host.vertical_pos
+            || table_top >= last.vertical_pos + last.line_height
+            || !self.pre_emit_deferred_host_lines(st, para_idx, para, composed, styles, false)
+        {
+            return false;
+        }
+        for index in para_idx + 1..restart_index {
+            if !self.try_append_prefilled_paragraph(st, index, paragraphs, composed, styles) {
+                break;
+            }
+        }
+        if restart_line > 0 && st.prefilled_paras.contains(&(restart_index - 1))
+            || restart_index == para_idx + 1 && restart_line > 0
+        {
+            let page_end = st.available_height();
+            self.prefill_stored_text_prefix(
+                st,
+                para_idx,
+                restart_index,
+                paragraphs,
+                composed,
+                styles,
+                ParagraphFloatPlacement {
+                    flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
+                    anchor_y: origin,
+                    stored_host_origin: None,
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: page_end,
+                    occupied_bottom: page_end,
+                },
+                true,
+            );
+        }
+        st.advance_column_or_new_page();
+        true
     }
 
     pub(in crate::renderer::typeset) fn pre_emit_deferred_host_lines(

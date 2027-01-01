@@ -213,6 +213,73 @@ impl TypesetEngine {
                 input.budget_para_start_height -= lift;
             }
         }
+        // 저장할 때는 쪽 끝에서 나뉜 표도, 앞 내용이 앞쪽으로 당겨져 이제 통째로 들어가면 나누지
+        // 않는다. 그때 표에 밀린 빈 기준 줄이 본문을 넘으면 기준 줄이 다음 쪽으로 가고 표도 따라간다.
+        // 한/글 2020 Print(문서 #652 31쪽): 쪽 첫 제목이 앞쪽으로 가 남은 390.7px 에 표 상자
+        // 384.5px 는 들지만 그 아래 기준 줄 16px 는 들지 않아, 표가 32쪽 맨 위에서 시작한다.
+        // 저장할 때 표와 기준 줄이 함께 새 쪽을 연 자리도 같다(문서 #731 44·45쪽).
+        let stored_host_opened_page = input
+            .para_idx
+            .checked_sub(1)
+            .and_then(|index| input.paragraphs_all.get(index))
+            .is_some_and(|previous| {
+                crate::renderer::stored_float_anchor::stored_host_line_closes_table_at_page_top(
+                    previous,
+                    input.para,
+                    input.table,
+                    crate::renderer::px_to_hwpunit(input.ft.effective_height, self.dpi),
+                )
+            });
+        let pulled_up_table = input.table.common.flow_with_text
+            && input.table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+            && rowbreak_table_has_internal_saved_vpos_reset(input.table);
+        let pushed_host_line_opens_next_page = input.is_first_placed
+            && input.is_last_placed
+            && st.col_count == 1
+            && !st.current_items.is_empty()
+            && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !para_has_non_whitespace_text(input.para)
+            && input.para.controls.len() == 1
+            && !input.para.stored_text_partition_is_dirty()
+            && !input.para.cell_format_vpos_dirty
+            && (stored_host_opened_page || input.table.caption.is_none())
+            && input.ft.table_footnotes.is_empty()
+            && crate::renderer::float_placement::is_para_topbottom_float(&input.table.common)
+            && matches!(input.para.line_segs.as_slice(), [line] if !is_synthetic_line_seg(line) && {
+                let px = |value: i32| hwpunit_to_px(value, self.dpi);
+                let top = input.para_start_height
+                    + input.fmt.spacing_before
+                    + px(signed_hwpunit(input.table.common.vertical_offset).max(0))
+                    + px(i32::from(input.table.outer_margin_top));
+                let bottom = top
+                    + input.ft.effective_height
+                    + px(i32::from(input.table.outer_margin_bottom));
+                // 저장할 때의 기준 자리보다 위에 있어야 저장된 나눔이 옛 기록이다.
+                let pulled_up = input
+                    .para_idx
+                    .checked_sub(1)
+                    .and_then(|index| input.paragraphs_all.get(index)?.line_segs.last())
+                    .is_some_and(|previous| {
+                        previous.vertical_pos > line.vertical_pos
+                            && input.para_start_height + 1.0
+                                < px(previous
+                                    .vertical_pos
+                                    .saturating_add(previous.line_height)
+                                    .saturating_add(previous.line_spacing))
+                    });
+                (stored_host_opened_page || (pulled_up_table && pulled_up))
+                    && bottom <= st.available_height()
+                    && bottom + px(line.line_height) > st.available_height() + 0.5
+            });
+        if pushed_host_line_opens_next_page {
+            st.advance_column_or_new_page();
+            input.para_start_height = st.current_height;
+            input.budget_para_start_height = st.current_height;
+            if !stored_host_opened_page {
+                st.set_flow_shifted_from_stored_pages(true);
+            }
+        }
         // 앵커 줄이 이 쪽에 들어가지 않으면 문단과 표는 함께 새 쪽에서 시작한다. 앞 쪽 끝
         // 원점으로 상자를 잡으면 통째 수용이 거부되고, 표만 새 쪽에 순차로 쌓여 표 위 틈에
         // 저장된 뒤 문단이 표 높이를 한 번 더 더한다(결재문서 36425171 4쪽 문단 16~18).
@@ -346,9 +413,46 @@ impl TypesetEngine {
             return None;
         }
         // 표의 글자가 이미 다시 조판됐으면 저장 줄과 상자의 등식이 성립하지 않는다.
-        if !self.render_normalization.table_text_reflowed(table)
-            && super::rewound_host::try_place(st, input, self.dpi)
+        if !self.render_normalization.table_lines_reflowed(table)
+            && (super::rewound_host::try_place(st, input, self.dpi)
+                || super::rewound_host::try_stack_below_moved_table(st, input, self.dpi))
         {
+            return None;
+        }
+        if is_first_placed
+            && is_last_placed
+            && !self.render_normalization.table_text_reflowed(table)
+            && self.open_page_for_oversized_moved_float(
+                st,
+                para_idx,
+                para,
+                fmt,
+                table,
+                ft.effective_height,
+                paragraphs_all,
+                composed_all,
+                styles,
+            )
+        {
+            let top = st.current_height;
+            self.typeset_block_table(
+                st,
+                para_idx,
+                ctrl_idx,
+                para,
+                table,
+                ft,
+                fmt,
+                mt,
+                styles,
+                top,
+                top,
+                is_first_placed,
+                is_last_placed,
+                paragraphs_all,
+                composed_all,
+                false,
+            );
             return None;
         }
         // 원본 개체의 다음 쪽 상자와 본문 재시작은 같은 계획을 소비한다.
@@ -3770,7 +3874,7 @@ impl TypesetEngine {
                     } else {
                         // 표가 통째로 들어와도 표 앞 컷과 남은 본문 줄의 소유는 같다.
                         self.prefill_stored_float_text_prefix(
-                            st, para_idx, paragraphs_all, composed_all, styles, placement,
+                            st, para_idx, para_idx + 1, paragraphs_all, composed_all, styles, placement,
                         );
                     }
                 }
@@ -3803,11 +3907,29 @@ impl TypesetEngine {
                     table,
                 )
                 .is_some();
+            // 표와 기준 줄이 함께 연 쪽에서는 기준 줄이 표 바깥 상자 바로 아래에 저장되고, 뒤 문단은
+            // 그 줄 끝에서 이어진다. 쪽 원점을 흐름으로 다시 세우므로 아래 여백을 되찾아 줄 저장
+            // 위치가 없다(문서 #731 45쪽: 14032 + 1020 + 920 = 뒤 문단 15972HU).
+            let stored_host_closes_table_on_new_page = st.current_items.is_empty()
+                && st.col_count == 1
+                && !st.profile.session_edited()
+                && para_idx
+                    .checked_sub(1)
+                    .and_then(|index| paragraphs_all.get(index))
+                    .is_some_and(|previous| {
+                        crate::renderer::stored_float_anchor::stored_host_line_closes_table_at_page_top(
+                            previous,
+                            para,
+                            table,
+                            crate::renderer::px_to_hwpunit(ft.effective_height, self.dpi),
+                        )
+                    });
             let unreserved_flow_tail = if resolved_host_placement.is_none()
                 && !coanchored_visible_float
                 && saved_table_source_frame.is_none()
                 && !stored_pushed_host_restores_tail
                 && (next_cannot_restore_flow_tail
+                    || stored_host_closes_table_on_new_page
                     || matches!(
                         table.layout_page_break(),
                         crate::model::table::TablePageBreak::RowBreak
