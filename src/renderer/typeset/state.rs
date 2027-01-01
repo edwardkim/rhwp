@@ -978,6 +978,64 @@ impl TypesetState {
         .then_some(bottom)
     }
 
+    /// 이 쪽을 연 문단이 앞 쪽에서 넘어온 그림 바로 아래에 있으면, 그 문단의 위 간격을 흐름과 쪽의 원점에서 뺀다.
+    /// 그릴 때는 이 간격을 두지 않으므로 그대로 두면 남은 자리가 그만큼 작아져 쪽 끝의 줄이 먼저 넘어간다.
+    pub(super) fn drop_spacing_below_carried_picture(
+        &mut self,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        dpi: f64,
+    ) {
+        use crate::renderer::float_placement::ParagraphFloatFlow;
+        let &[PageItem::FullParagraph { para_index }] = self.data.current_items.as_slice() else {
+            return;
+        };
+        let pictures: Option<Vec<f64>> = self
+            .data
+            .page_start_stored_frames
+            .iter()
+            .map(|frame| match frame.placement.flow {
+                ParagraphFloatFlow::StoredPicture { next_flow_y } => Some(next_flow_y),
+                _ => None,
+            })
+            .collect();
+        let (Some(bottom), Some(para)) = (
+            pictures.and_then(|bottoms| bottoms.into_iter().reduce(f64::max)),
+            paragraphs.get(para_index),
+        ) else {
+            return;
+        };
+        let (Some(line), Some(style)) = (
+            crate::renderer::float_placement::line_below_carried_picture(para, bottom, dpi),
+            styles.para_styles.get(para.para_shape_id as usize),
+        ) else {
+            return;
+        };
+        let lines: i32 = para
+            .line_segs
+            .iter()
+            .map(|line| line.line_height.saturating_add(line.line_spacing))
+            .sum();
+        let end = bottom
+            + style.spacing_before
+            + crate::renderer::hwpunit_to_px(lines, dpi)
+            + style.spacing_after;
+        if style.spacing_before <= 0.0 || (self.data.current_height - end).abs() > 0.5 {
+            return;
+        }
+        self.reclaim_flow_by(style.spacing_before);
+        // 방금 [`Self::moved_origin_below_carried_frames`]로 잰 원점은 위 간격을 둔 자리에서 거꾸로 잰 값이다.
+        let origin = line - crate::renderer::px_to_hwpunit(bottom, dpi);
+        let spacing = crate::renderer::px_to_hwpunit(style.spacing_before, dpi);
+        if self
+            .data
+            .vpos_page_base
+            .is_some_and(|base| base > 0 && (base - (origin - spacing)).abs() <= 1)
+        {
+            self.record_vpos_page_origin(Some(origin));
+        }
+    }
+
     /// 앞 쪽에서 넘어온 그림 아래에서 편집으로 옮긴 문단이 쪽을 열었으면 그 쪽의 원점. 새 쪽의 원점은 0으로
     /// 두지만 옮긴 문단의 저장 위치는 앞 쪽에 이어 적은 값이므로, 첫 줄이 놓인 자리에서 거꾸로 잰다.
     pub(super) fn moved_origin_below_carried_frames(
@@ -1751,6 +1809,18 @@ impl TypesetState {
                 .reduce(f64::max),
             counts_lines_on_earlier_page: false,
         }
+    }
+
+    /// 다음 쪽으로 넘어간 그림이 하나이고 본문이 다시 시작하는 자리가 그 그림의 아래끝인가.
+    pub(super) fn has_pending_picture_reset(&self, origin: f64) -> bool {
+        let [frame] = self.data.deferred_next_page_stored_frames.as_slice() else {
+            return false;
+        };
+        matches!(
+            frame.placement.flow,
+            crate::renderer::float_placement::ParagraphFloatFlow::StoredPicture { next_flow_y }
+                if (next_flow_y - origin).abs() <= 0.5
+        )
     }
 
     /// 완전한 저장 그림 행의 다음 쪽 하단이 이 본문 재시작과 같은지 조회한다.

@@ -362,6 +362,7 @@ impl TypesetEngine {
         if let Some(origin) = st.moved_origin_below_carried_frames(paragraphs, styles, self.dpi) {
             st.record_vpos_page_origin(Some(origin));
         }
+        st.drop_spacing_below_carried_picture(paragraphs, styles, self.dpi);
         // 자기 그림 아래의 글줄로 쪽을 연 문단은 그 줄이 아니라 그림의 위끝이 쪽 원점이다.
         if opened_below_own_picture(st, paragraphs) {
             st.record_vpos_page_origin(Some(0));
