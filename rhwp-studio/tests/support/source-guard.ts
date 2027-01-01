@@ -55,6 +55,10 @@ export function matchingIndex(src: string, openIdx: number): number {
  * (정규식 리터럴은 다루지 않는다 — 가드 대상 소스에 괄호를 담은 정규식이 나오면
  *  그때 확장할 것.)
  */
+export function skipNonCodePublic(src: string, i: number): number {
+  return skipNonCode(src, i);
+}
+
 function skipNonCode(src: string, i: number): number {
   const ch = src[i];
   if (ch === '/' && src[i + 1] === '/') {
@@ -200,16 +204,32 @@ export function engineMemberSource(
         const m = pattern.exec(src.slice(searchFrom));
         if (!m) break;
         const at = searchFrom + (m.index ?? 0);
-        // 본문 여는 중괄호는 "줄 끝 `{`" 규약으로 찾는다 — 반환 타입이 객체
-        // 리터럴(`): { … } | null {`)이면 첫 `{` 탐색이 타입을 물기 때문.
-        let bodyOpen = -1;
-        for (let nl = src.indexOf('\n', at); nl !== -1; nl = src.indexOf('\n', nl + 1)) {
-          const line = src.slice(src.lastIndexOf('\n', nl - 1) + 1, nl);
-          if (line.trimEnd().endsWith('{')) { bodyOpen = nl - (line.length - line.trimEnd().length) - 1; break; }
-          if (nl > at + 4000) break;
+        // 멤버 끝은 코드 인지 깊이 걷기로 찾는다: depth 가 0 으로 돌아오는 `}` 중
+        // **줄 끝(공백 뒤 개행/EOF)에 있는 것**만 종료로 친다. 이 규칙은
+        // ① 객체 리터럴 반환 타입(`): { … } | null {` — 닫는 `}` 뒤에 타입이
+        // 이어짐), ② 매개변수 기본값 `= { … }`(뒤에 `,`/`)`), ③ 한 줄 본문
+        // (`{ return …; }` — 닫는 `}` 가 줄 끝) 을 모두 올바르게 가른다.
+        // (리뷰 검출: 종전 "줄 끝 `{`" 탐색은 한 줄 본문을 지나쳐 다음 멤버의
+        //  본문을 조용히 반환할 수 있었다.)
+        let end = -1;
+        let depth = 0;
+        let seenOpen = false;
+        for (let i = at; i < src.length; i += 1) {
+          const skipped = skipNonCodePublic(src, i);
+          if (skipped !== i) { i = skipped - 1; continue; }
+          const ch = src[i];
+          if (ch === '{') { depth += 1; seenOpen = true; }
+          else if (ch === '}') {
+            depth -= 1;
+            if (seenOpen && depth === 0) {
+              let j = i + 1;
+              while (src[j] === ' ' || src[j] === '\r') j += 1;
+              if (src[j] === '\n' || j >= src.length) { end = i; break; }
+            }
+          }
         }
-        if (bodyOpen === -1) throw new Error(`본문 여는 중괄호를 찾지 못함: ${name} (${file})`);
-        const text = src.slice(at, matchingIndex(src, bodyOpen) + 1);
+        if (end === -1) throw new Error(`멤버 끝을 찾지 못함: ${name} (${file})`);
+        const text = src.slice(at, end + 1);
         searchFrom = at + m[0].length;
         if (!opts.includeDelegates && isDelegateWrapper(text, name)) continue;
         found.push({ file, text });
