@@ -613,6 +613,9 @@ impl TypesetState {
     ) {
         self.data.pre_emitted_host_tails.insert(index, lines);
     }
+    pub(in crate::renderer::typeset) fn has_pre_emitted_host_tail(&self, index: usize) -> bool {
+        self.data.pre_emitted_host_tails.contains_key(&index)
+    }
     /// 이월한 표를 놓은 뒤 낼 호스트의 남은 줄 범위를 꺼낸다(#9698).
     pub(in crate::renderer::typeset) fn take_pre_emitted_host_tail(
         &mut self,

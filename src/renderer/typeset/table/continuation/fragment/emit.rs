@@ -1662,13 +1662,10 @@ impl TypesetEngine {
                 });
                 if let Some((start_line, end_line)) = host_tail {
                     if tail_opens_page {
-                        // 되감긴 줄은 표 바깥 아래 여백 아래에서 시작한다(저장 vpos = 바깥 상자
-                        // 아래끝). 배치는 표 아래끝에서 다시 시작하므로 그 여백을 확정 앞 간격으로
-                        // 넘긴다(#7677 과 같은 계약).
-                        st.record_float_pushed_line_spacing(
-                            para_idx,
-                            hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi),
-                        );
+                        // 되감긴 줄은 표의 아래 캡션과 바깥 아래 여백 아래에서 시작한다(저장 vpos =
+                        // 바깥 상자 아래끝, 문서 이슈 #556 117쪽: 41107 + 캡션 1852 = 42959). 배치가
+                        // 넘기는 흐름과 위 확정 프레임의 아래끝이 그 여백을 이미 담고 있다.
+                        st.record_float_pushed_line_spacing(para_idx, 0.0);
                     }
                     st.append_item(PageItem::PartialParagraph {
                         para_index: para_idx,
@@ -1697,7 +1694,7 @@ impl TypesetEngine {
                             + (terminal_occupancy - host_spacing_after_in_total).max(0.0),
                     ),
                 }
-                if lead_host.is_some() {
+                if lead_host.is_some() || (host_tail.is_some() && bottom_caption_extra > 0.0) {
                     // 글줄은 표 아래 자기 저장 줄에 놓였으므로 흐름은 마지막 저장 줄 끝이다.
                     if let Some(last) = input.source.paragraph.line_segs.last() {
                         st.align_flow_to(hwpunit_to_px(

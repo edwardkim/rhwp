@@ -95,6 +95,13 @@ pub(in crate::renderer::typeset) fn native_hwp5_footnote_reset_fragments(
                 paragraph_boundary
             })
             .collect();
+        let later_paragraph_continues = |from: usize| {
+            boundaries
+                .iter()
+                .filter(|boundary| **boundary > from)
+                .filter_map(|boundary| source_lines.get(*boundary))
+                .any(|line| line.vertical_pos > 0)
+        };
         for (index, pair) in source_lines.windows(2).enumerate() {
             let expected = i64::from(pair[0].vertical_pos)
                 + i64::from(pair[0].line_height)
@@ -102,7 +109,10 @@ pub(in crate::renderer::typeset) fn native_hwp5_footnote_reset_fragments(
             if i64::from(pair[1].vertical_pos) == expected {
                 continue;
             }
-            if pair[0].vertical_pos > 0
+            // 첫 문단이 한 줄이면 재시작 앞 줄도 원점 0이다. 그때는 뒤 문단이 앞 문단의 줄 끝에서
+            // 이어져 문단마다 0을 적는 입력이 아님을 보여야 한다(문서 이슈 #556 117~118쪽:
+            // 0 | 0, 6419 = 표 줄 5819 + 600).
+            if (pair[0].vertical_pos > 0 || later_paragraph_continues(index + 1))
                 && pair[1].vertical_pos == 0
                 && boundaries.contains(&(index + 1))
                 && restart.is_none()
