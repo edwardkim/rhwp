@@ -169,6 +169,26 @@ class WasmBuildMeasurementTests(unittest.TestCase):
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs['wasm-build-mode'] || 'standard'", workflow)
         self.assertIn("github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main'", workflow)
 
+    def test_ci_codegen_scope_in_build_receipt(self):
+        import os
+        from unittest.mock import patch
+
+        for setting, profile, mode, expected in [
+            ("", "release", "standard", ""), ("16", "release", "auto", "16"),
+            ("16", "release", "standard", "16"), ("16", "release", "cdylib", ""),
+            ("16", "dev", "standard", ""),
+        ]:
+            with self.subTest(setting=setting, profile=profile, mode=mode), \
+                    patch.dict(os.environ, {"RHWP_CI_WASM_CODEGEN_UNITS": setting}):
+                config = self.measurement.build_configuration(profile, mode)
+                self.assertEqual(config["rhwp_codegen_units"], expected)
+                if expected:
+                    self.assertEqual(config["lto_policy"], "manifest")
+                    self.assertEqual(config["crate_types"], "rlib+cdylib")
+        with patch.dict(os.environ, {"RHWP_CI_WASM_CODEGEN_UNITS": "invalid"}):
+            with self.assertRaisesRegex(ValueError, "codegen"):
+                self.measurement.build_configuration("release", "standard")
+
     def test_release_rejects_missing_optimization_and_failed_build(self):
         with self.assertRaisesRegex(RuntimeError, "wasm-opt"):
             self.measurement.validate("release", 0, {})

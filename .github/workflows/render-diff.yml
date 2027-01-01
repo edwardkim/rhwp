@@ -758,6 +758,8 @@ jobs:
       actions: read
     env:
       RHWP_CHROMIUM_BUILD_ID: '1660786'
+      # Match the frontend producer for standard release builds only.
+      RHWP_CI_WASM_CODEGEN_UNITS: ${{ (github.event_name == 'pull_request' || (inputs['wasm-profile'] == 'release' && inputs['wasm-build-mode'] != 'cdylib')) && '16' || '' }}
       RHWP_WASM_BUILD_MANIFEST: ${{ github.workspace }}/output/render-diff-build/build.json
       RHWP_RENDER_DIFF_RHWP_BIN: ${{ github.workspace }}/target/debug/rhwp
 

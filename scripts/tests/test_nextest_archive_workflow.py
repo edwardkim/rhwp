@@ -245,6 +245,21 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn('ARCHIVE_LABEL: ${{ inputs.archive_label }}', run)
         self.assertIn('--output "target-durations-${ARCHIVE_LABEL}.json"', run)
 
+    def test_archive_b_schedules_cli_with_the_selected_tests(self):
+        body = step_body(self.builder, "Build default-feature test archive")
+        script = body.split('> "$RUNNER_TEMP/integration-args"', 1)[1].split("cargo nextest list", 1)[0]
+        for group, profile, rc in [("integration-b", "release-test", 0), ("integration-b", "release-test", 17),
+                                   ("integration-c", "release-test", 0), ("integration-b", "release", 0)]:
+            with self.subTest(group=group, profile=profile):
+                shell = 'cargo() { echo "$@"; return ' + str(rc) + '; }\n'
+                shell += 'cargo_target_args=(--test first --test second)\nif true; then\n  :\n'
+                shell += script.replace("${{ inputs.target_group }}", group).replace("${{ inputs.cargo_profile }}", profile)
+                result = run_script(shell, os.environ.copy())
+                self.assertEqual(result.returncode, rc, result.stderr)
+                expected = ("build --locked --profile release-test -p rhwp-cli --bins -p rhwp --test first --test second"
+                            if group == "integration-b" and profile == "release-test" else "")
+                self.assertEqual(result.stdout.strip(), expected)
+
     def test_count_gate_rejects_missing_empty_and_mismatched_results(self):
         self.assertNotIn("checkout@", self.runner)
         for label in "bcde":

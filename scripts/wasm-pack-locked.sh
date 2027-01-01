@@ -40,7 +40,10 @@ if [ "${1:-}" = "metadata" ]; then
   exec "${RHWP_WASM_PACK_REAL_CARGO}" "$@" --locked
 fi
 
-if [ "${RHWP_WASM_CDYLIB_ONLY:-0}" = "1" ] && [ "${1:-}" = "build" ]; then
+# The measured CI path can parallelize rhwp without rebuilding dependencies
+# with a different profile. Metadata and all other Cargo calls stay untouched.
+units="${RHWP_WASM_CODEGEN_UNITS:-}"
+if [ "${1:-}" = "build" ] && { [ "${RHWP_WASM_CDYLIB_ONLY:-0}" = "1" ] || [ -n "$units" ]; }; then
   shift
   release=0
   library=0
@@ -54,7 +57,7 @@ if [ "${RHWP_WASM_CDYLIB_ONLY:-0}" = "1" ] && [ "${1:-}" = "build" ]; then
       --target=wasm32-unknown-unknown) wasm=1 ;;
       --target=*) wasm=0 ;;
       --profile|--profile=*|--config|--config=*|--package|--package=*|-p|-p?*|--workspace|--)
-        echo "cdylib-only requires the standard release invocation without profile/config overrides" >&2
+        echo "WASM build override requires the standard release invocation without profile/config overrides" >&2
         exit 2 ;;
     esac
     if [ "${previous}" = "--target" ]; then
@@ -64,8 +67,15 @@ if [ "${RHWP_WASM_CDYLIB_ONLY:-0}" = "1" ] && [ "${1:-}" = "build" ]; then
     previous="${arg}"
   done
   if [ "${release}${library}${wasm}" != "111" ]; then
-    echo "cdylib-only requires --release --lib --target wasm32-unknown-unknown" >&2
+    echo "WASM build override requires --release --lib --target wasm32-unknown-unknown" >&2
     exit 2
+  fi
+  if [ -n "$units" ]; then
+    if [ "$units" != 16 ] || [ "${RHWP_WASM_CDYLIB_ONLY:-0}" != 0 ]; then
+      echo "parallel codegen requires standard WASM with 16 units" >&2
+      exit 2
+    fi
+    exec "${RHWP_WASM_PACK_REAL_CARGO}" build "$@" --config "profile.release.package.rhwp.codegen-units=$units"
   fi
   exec "${RHWP_WASM_PACK_REAL_CARGO}" rustc "$@" \
     --package rhwp --crate-type cdylib --config profile.release.lto=false
