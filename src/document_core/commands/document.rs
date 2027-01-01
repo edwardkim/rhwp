@@ -2217,8 +2217,10 @@ impl DocumentCore {
                                 // 시작해 종전 가산과 같은 아래끝(host 첫 줄 + 오프셋 + 높이 +
                                 // 바깥 여백)에서 끝난다. 밀기는 그 띠와 겹치는 후속 줄로 미룬다.
                                 // 오프셋은 문단 위 간격 앞에서 잰다. 저장 첫 줄에 그 간격이 들어
-                                // 있으면 뺀다.
-                                let spacing_before = if saved_boundary_spacing {
+                                // 있거나, 앞 문단에 저장 줄이 없어 간격을 새로 더했으면 뺀다.
+                                let spacing_before = if saved_boundary_spacing
+                                    || (hosts_only_floats_below_text && boundary_spacing_in_ladder)
+                                {
                                     styles.para_styles.get(para.para_shape_id as usize).map_or(
                                         0,
                                         |style| {
@@ -2233,17 +2235,13 @@ impl DocumentCore {
                                 let band_bottom = object_origin.saturating_add(obj_total);
                                 // 저장 줄이 없는 host 는 앞 문단의 저장 끝에서 시작한다.
                                 let source_band_bottom = orig_span[pi]
-                                    .map(|(first, _)| first)
+                                    .map(|(first, _)| first.saturating_sub(spacing_before))
                                     .or_else(|| {
                                         pi.checked_sub(1)
                                             .and_then(|prev| orig_span[prev])
                                             .map(|(_, end)| end)
                                     })
-                                    .map(|host_first| {
-                                        host_first
-                                            .saturating_sub(spacing_before)
-                                            .saturating_add(obj_total)
-                                    });
+                                    .map(|object_top| object_top.saturating_add(obj_total));
                                 pending_float_band = Some(match pending_float_band {
                                     Some((top, bottom, source_bottom)) => (
                                         top.min(band_top),
