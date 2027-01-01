@@ -438,7 +438,21 @@ impl TypesetEngine {
                         // 되므로 arming 하지 않는다. sw=0 은 기존 sw0_match 담당.
                         let col_w_hu = st.layout.column_width_hu();
                         let band_full_width = anchor_sw > 0 && (anchor_sw - col_w_hu).abs() < 3000;
-                        if !band_full_width {
+                        // 줄 기록이 없어 단을 꽉 채운 표의 높이를 흐름에 통째로 예약했으면 옆자리가 없다.
+                        // 띠를 열면 기록 없는 뒤 빈 문단을 표 옆 줄로 보고 높이를 버린다.
+                        let whole_band_reserved = para.controls.iter().any(|control| {
+                            matches!(control, Control::Table(table)
+                                if crate::renderer::unstored_empty_square_table_host_geometry_px(
+                                    para,
+                                    table,
+                                    crate::renderer::hwpunit_to_px(col_w_hu, self.dpi),
+                                    styles,
+                                    styles.para_styles.get(para.para_shape_id as usize),
+                                    self.dpi,
+                                )
+                                .is_some())
+                        });
+                        if !band_full_width && !whole_band_reserved {
                             st.arm_control_wrap(anchor_cs, anchor_sw, para_idx, false);
                         }
                     }
