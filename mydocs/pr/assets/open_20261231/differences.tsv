@@ -1,0 +1,5 @@
+key	backend	page	document_id	official	devel	candidate	vs_official	vs_devel	document	delta_official_pp
+agri-vocational	native	101	1ee41a26e439ec23	99.95	99.95	100.00	0.05	0.05	agri-vocational	0.05
+agri-vocational	native	196	1ee41a26e439ec23	99.74	99.74	99.78	0.04	0.04	agri-vocational	0.04
+agri-vocational	wasm	101	1ee41a26e439ec23	99.95	99.95	100.00	0.05	0.05	agri-vocational	0.05
+agri-vocational	wasm	196	1ee41a26e439ec23	99.75	99.75	99.78	0.03	0.03	agri-vocational	0.03

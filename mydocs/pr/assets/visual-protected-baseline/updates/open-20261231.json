@@ -1,0 +1,51 @@
+{
+  "accepted_at": "2027-01-02T00:07:52.942900+09:00",
+  "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+  "previous_table_sha256": "9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6",
+  "table_sha256": "32a05c9ff56f2baca27bf79a09b12aafc5e6c712a62ae51b8a9979b7665a06c5",
+  "evaluated_row_count": 5264,
+  "increased_row_count": 4,
+  "decreased_row_count": 0,
+  "unchanged_row_count": 5260,
+  "condition_evidence": "mydocs/pr/assets/open_20261231/protected-validation.json",
+  "condition_evidence_sha256": "2eacea82fb0555f7a37c27961920d89ea5f1e23ff1b478b0fcfaea7596906989",
+  "acceptance_basis": "같은 입력·독립 한컴 인쇄본·글꼴 공급에서 Native와 fresh WASM 전쪽 검증으로 확인한 상승값 반영",
+  "changed_rows": [
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 101,
+      "official": "99.95",
+      "display": "100.00",
+      "delta": "0.05"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "native",
+      "page": 196,
+      "official": "99.74",
+      "display": "99.78",
+      "delta": "0.04"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 101,
+      "official": "99.95",
+      "display": "100.00",
+      "delta": "0.05"
+    },
+    {
+      "key": "agri-vocational",
+      "document_id": "1ee41a26e439ec23",
+      "backend": "wasm",
+      "page": 196,
+      "official": "99.75",
+      "display": "99.78",
+      "delta": "0.03"
+    }
+  ]
+}

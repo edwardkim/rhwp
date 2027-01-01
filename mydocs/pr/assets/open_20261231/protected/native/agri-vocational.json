@@ -1,0 +1,24 @@
+{
+  "document_id": "1ee41a26e439ec23",
+  "backend_path": "native-skia",
+  "input": {
+    "path": "samples/issue9833/agri_vocational_education_report.hwp",
+    "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+    "bytes": 14737920
+  },
+  "pdf": {
+    "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+    "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+    "bytes": 11361638
+  },
+  "compat": "2022",
+  "dpi": 96,
+  "count": 609,
+  "font_environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+  "final": {
+    "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+    "run_manifest_sha256": "c2e9ef6ed8fe1d60846b9c061ea7331ef3251aa577bfc36351dfdeb1c6ea036a",
+    "tsv_sha256": "6c255aef81833490d6a352404ba9b16c630efe8f1a55f13c25135f2cf8d28421",
+    "minimum": "99.28"
+  }
+}

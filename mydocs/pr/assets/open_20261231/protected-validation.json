@@ -1,0 +1,1180 @@
+{
+  "documents": {
+    "yeongwol/native": {
+      "document_id": "0b7e7d0538284271",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+        "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+        "bytes": 20800
+      },
+      "pdf": {
+        "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+        "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+        "bytes": 91696
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": "a3a6458dc372877daa22941d7d45ec46c249e1c0cff1465631170b08059abab9",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "5f8490aa261647ec9cd025ef21c4e929a0167e8ff8916d00a879765bf22720d9",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00"
+      }
+    },
+    "yeongwol/wasm": {
+      "document_id": "0b7e7d0538284271",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/issue5699/20099369_yeongwol_forms.hwp",
+        "sha256": "6d723789148699479983fbcb6fa6368a252c1187fe0a7b3c922b583f6727ec09",
+        "bytes": 20800
+      },
+      "pdf": {
+        "path": "pdf/issue7642-failed-inputs-followup-20261011/20099369_yeongwol_forms-2020.pdf",
+        "sha256": "a04da624238d77da4832dd302017c7d2f559a01da02e4c1b4ae12cfd3f77b123",
+        "bytes": 91696
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": "fa15a5cc106788922437324b4f501e124fc3043eec8756f1e1ba8faaed890a9d",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "cdfd54ea93157b072e6c447d703abfbfb3a8a6adc7ae562a0e0897bf966b942c",
+        "tsv_sha256": "4475a64f14dc6abd397b9c38d09fd626931074cd6cd12472af9ac2c101c929a1",
+        "minimum": "100.00"
+      }
+    },
+    "seo-body-list-typed/native": {
+      "document_id": "2b43ec3782a748e1",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+        "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+        "bytes": 4096
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+        "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+        "bytes": 19110
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "e5bf408a215702b3811ebae29f69b35800744c693031ecfe3213088564d92e4b",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-body-list-typed/wasm": {
+      "document_id": "2b43ec3782a748e1",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/body-list-typed-hwp.hwp",
+        "sha256": "ebe04aa214d85ca3f472083ae749f534de446ecf6f58eec532a6c2149839e687",
+        "bytes": 4096
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/body-list-typed-hwp-2020.pdf",
+        "sha256": "d4c80383b977a0f61e057adadb9f302d591bbb26e0917c61128ee36d37aed5b3",
+        "bytes": 19110
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "1a11a60e60d9b9fa011b9ba2fc5e8a542640bbeff2d9f2886b18935be103af31",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "handbook-hwp/native": {
+      "document_id": "2fb2575d58042dcf",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwp",
+        "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+        "bytes": 10687488
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf",
+        "sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+        "bytes": 4692840
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 383,
+      "font_environment_sha256": "9d1351039b7e802f708c5c1bab199b30c612eaf4ab9a3f9561d2eee1ceb892be",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "1aa563ddbc2b133ce92b254ffcbd38d157cfa30ca34802527d8f4c361d383d9e",
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97"
+      }
+    },
+    "handbook-hwp/wasm": {
+      "document_id": "2fb2575d58042dcf",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwp",
+        "sha256": "40d6d05eac4d55bdc4b0c62c42d93af104d5123b447581246f36fd15de7bd46f",
+        "bytes": 10687488
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwp-kopub-2024.pdf",
+        "sha256": "3cdf329004cffad0ebacd122586e5e1702aff36b3015cbcb401d038857019593",
+        "bytes": 4692840
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 383,
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "c0e637beae2a53f6ff83b2e8765eb88335d690fd00b3bf930faef514ca831c43",
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96"
+      }
+    },
+    "seo-helvetica-styles/native": {
+      "document_id": "4314830495cfde87",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+        "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+        "bytes": 4096
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+        "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+        "bytes": 43664
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": "1aa4baa41c9959c3f56e39e6e1496210c8bcc3821e76bd5cfeb900bb49ea265c",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "0a22ba93896c0faceb0ed039baaa646bffee037b74abdf918df114b24310df7c",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-helvetica-styles/wasm": {
+      "document_id": "4314830495cfde87",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "tests/fixtures/issue_8109_saved_fonts/control-styles-hwp.hwp",
+        "sha256": "2095908091871ec5ff78c4bd225779029646258bfd543e4e6afde7f36550f7da",
+        "bytes": 4096
+      },
+      "pdf": {
+        "path": "pdf/issue8109/print/control-styles-hwp-2020.pdf",
+        "sha256": "fd8672dcb24dd7bb1d50983b0545033e7c2513bbb2ecfc48edde1cb4e77058ba",
+        "bytes": 43664
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "9e8e96a9113784898414a140607b12ff2681e9e1f8fdff1083d4438f18ae7391",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "sample16-hwpx/native": {
+      "document_id": "43c0a207f6daa0bb",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5.hwpx",
+        "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+        "bytes": 3061900
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+        "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+        "bytes": 2234018
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "300d7233a5527172ad4df993214d791fe214a69cf6e36017a637ca7cb928d183",
+      "final": {
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "run_manifest_sha256": "7db541172377e5415e24995ad3feab766d17925b5d1273251aec7f1c602d139a",
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43"
+      }
+    },
+    "sample16-hwpx/wasm": {
+      "document_id": "43c0a207f6daa0bb",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5.hwpx",
+        "sha256": "49e3e809eb41e22b2c059383db32b0cf038787269b5c523d1ff59d1a52b4340c",
+        "bytes": 3061900
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-hwpx-2024.pdf",
+        "sha256": "be4a0286d3ad5209a1a0787fd4ff691e110ddbcf7bde3a52a4547958e452a1ee",
+        "bytes": 2234018
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "300d7233a5527172ad4df993214d791fe214a69cf6e36017a637ca7cb928d183",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "ce453a75965340890ece506ba70674aad184c3dbf205b747bd665359fd54a2bb",
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97"
+      }
+    },
+    "sample16-hwp2022/native": {
+      "document_id": "4bac5a5d1702df5f",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+        "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+        "bytes": 3048448
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+        "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+        "bytes": 1830277
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "e64dc04a55787efcbd55dcddd9f7a9fc8454a1df06a20c4cd9e99c9dd88de36b",
+      "final": {
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "run_manifest_sha256": "b2172b86b49e0e152908f0399cca26bdc9692cd93fcf4ccf348cdcba8280c84d",
+        "tsv_sha256": "48900dbeba3e1970b02b74d28dcc79800337545d588cbafeaaa847a850c854dc",
+        "minimum": "99.44"
+      }
+    },
+    "sample16-hwp2022/wasm": {
+      "document_id": "4bac5a5d1702df5f",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2022.hwp",
+        "sha256": "fec3671c9a83cb8388cbdaab38754cb17a8da54d0314ca7e3f56860e871506fe",
+        "bytes": 3048448
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2022-hwp-2020.pdf",
+        "sha256": "c4e05635726869d737f1640db4e4f29c868df9e1c31e350b0b06e115fd210b33",
+        "bytes": 1830277
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "e64dc04a55787efcbd55dcddd9f7a9fc8454a1df06a20c4cd9e99c9dd88de36b",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "1075a56d5ac49137361474bf281c617e835f509812d0c2c09ea89462d059ed2e",
+        "tsv_sha256": "2fde839d6e31df3b962909d373a8119dfe06e582f3d5e8f771060a809b653360",
+        "minimum": "99.97"
+      }
+    },
+    "seo-re-03-latin/native": {
+      "document_id": "52ee61fe7201e36b",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/re-03-latin-only-hancom.hwp",
+        "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+        "bytes": 9216
+      },
+      "pdf": {
+        "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+        "bytes": 11752
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "a433bff969a32f04607060cf16436aeab976ba8d55afd99085bdc3fe8788f14f",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-re-03-latin/wasm": {
+      "document_id": "52ee61fe7201e36b",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/re-03-latin-only-hancom.hwp",
+        "sha256": "52b8da3a7cd5625a5e9624aaa532be5faa29d9fc0fc96cc982109729d53cb09f",
+        "bytes": 9216
+      },
+      "pdf": {
+        "path": "pdf/re-03-latin-only-hancom-hwp-2020.pdf",
+        "sha256": "d82ea49f681c651d090a11f58ffb9db1a0ae2e37ff71b016400870432f7e53e3",
+        "bytes": 11752
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "3cb8b71569f97937429e53a231b30f16e95cdb2e86bb2d7a4a4bcdff07bb75b8",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "angle-narrow/native": {
+      "document_id": "59f6ab1155623bda",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+        "bytes": 6848
+      },
+      "pdf": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+        "bytes": 10328
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "cf3fed3e6a66d7ba8d15eb8e44055304cae85ec24f9dc7c24fdf723c3136a150",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "angle-narrow/wasm": {
+      "document_id": "59f6ab1155623bda",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400.hwpx",
+        "sha256": "16accd1b849e2c8e90071b0979df8d9bbf7ad0b4d265a3a6ad73c40bd32c5de5",
+        "bytes": 6848
+      },
+      "pdf": {
+        "path": "mydocs/pr/assets/issue_8371/angle-narrow/angle-2400-2020.pdf",
+        "sha256": "c6f881cfc1fc0412ae39152526ab8259dc51d4520494bbb8527b08aa2db76712",
+        "bytes": 10328
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "e0e6670981cb4d0cde3338892601d757d48b74d54f04d3d73bbba9fa6cdddb25",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "outline/native": {
+      "document_id": "69bcf084e2ae31a5",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/task3307/issue3307_outline_number.hwpx",
+        "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+        "bytes": 57890
+      },
+      "pdf": {
+        "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+        "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+        "bytes": 237518
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 9,
+      "font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "f75afae6a8f01d2a14bdb25f9fe71ae8f7b08b28c3c560a360e339850494b25e",
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00"
+      }
+    },
+    "outline/wasm": {
+      "document_id": "69bcf084e2ae31a5",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/task3307/issue3307_outline_number.hwpx",
+        "sha256": "28a60bd05e152fd5292bdc8b75c6dbd980a04375c0d8890b752e32017fd1731d",
+        "bytes": 57890
+      },
+      "pdf": {
+        "path": "pdf/task3307/issue3307_outline_number-2020.pdf",
+        "sha256": "0b176d3020e89d6a896b4efcab87bb9683298ea10b8593ad799bf99009668acb",
+        "bytes": 237518
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 9,
+      "font_environment_sha256": "13eb8aa5afd6f9d0dd93311770f146ab68807052652d14998a47c840ef301f26",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "59a12a13f2a8a0d830a9dc610b0e4927f6bf2aefa0b65d35df5245a0ce008d3a",
+        "tsv_sha256": "46ca210065f8f67bc6a79bfc1aeca1b1d36505f9c8749da7c93ff198a3c40675",
+        "minimum": "100.00"
+      }
+    },
+    "issue8040-insert/native": {
+      "document_id": "71f98206e45c354a",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert.hwp",
+        "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+        "bytes": 514560
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+        "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+        "bytes": 641866
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "891a8655e21f6a58ca41bef0514a28b7d11f1f9bc67cb145faf37824c5c24cea",
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99"
+      }
+    },
+    "issue8040-insert/wasm": {
+      "document_id": "71f98206e45c354a",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert.hwp",
+        "sha256": "3c3ff50b430c3129a4ce06575b1a398d01fbd4ec17d9dd895f467a945f656e82",
+        "bytes": 514560
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-2020.pdf",
+        "sha256": "d368c0ded6f0d9309784e9165aad7360b326a86c01d9938beb95c768ae0d4e74",
+        "bytes": 641866
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "7d3d7da56a13a0479304206490fe9afa7a0e139f6b5c3dc2ef580cdad6dd9924",
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79"
+      }
+    },
+    "nested/native": {
+      "document_id": "c0f945d2f6e0e778",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+        "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+        "bytes": 51712
+      },
+      "pdf": {
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+        "bytes": 990719
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 17,
+      "font_environment_sha256": "fe6117c8b8b3d69a9b47f525ba0ce583e9323b04ac39801a91a4d37ceea78990",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "447f43a9bf84dcf1394664ab05a637bb9155ccac6f0d5f73258815b8ce88170d",
+        "tsv_sha256": "43b83b1d45dc60bb50878165353f6b1e76d9963ccd09b192a87f96f41f509e23",
+        "minimum": "99.61"
+      }
+    },
+    "nested/wasm": {
+      "document_id": "c0f945d2f6e0e778",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/basic/issue2007_nested_cell_pagination_42065.hwp",
+        "sha256": "bebd4ce3691246b0fb3ae332e1d40bc51d9035cddb9fc3d378466b6a8a2b5626",
+        "bytes": 51712
+      },
+      "pdf": {
+        "path": "pdf/issue2007/mcp-11.0.0.9172/issue2007_nested_cell_pagination_42065-2020.pdf",
+        "sha256": "a74af1ae9dafea71c86558dc3416ae14b4d353ed90c187f9c7292159390641cf",
+        "bytes": 990719
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 17,
+      "font_environment_sha256": "1cf9a2adc202e91b2665956096434a414ad9b146e3b4fadfd8fc06f9874dd489",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "658ec0d9b53a06744cafcebdb80bba8b83249d0de29fd97bb47affaa3d025c47",
+        "tsv_sha256": "3f4962630228c74c9d0f35d3cc8a3ca59e626502d03ef8ad651008375539c7f0",
+        "minimum": "99.83"
+      }
+    },
+    "sample16-hwp2024/native": {
+      "document_id": "7df4af8174abd82a",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+        "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+        "bytes": 3044864
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf",
+        "sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+        "bytes": 2234015
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "4fb70119f4959fb6461ed304d4b166c499b58caab0cc428f9fbab5fb2ef79b8b",
+      "final": {
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "run_manifest_sha256": "84b640bb7e8007b1d9314f639867c40f78ae12e0e0625ba70bf1c04eda503e8f",
+        "tsv_sha256": "5a7cd135a78fd4c490a8e225b8d07b56fccad537baf4db9f0f18ecb69751f7d5",
+        "minimum": "99.43"
+      }
+    },
+    "sample16-hwp2024/wasm": {
+      "document_id": "7df4af8174abd82a",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/hwp3-sample16-hwp5-2024.hwp",
+        "sha256": "f737ee22888b0a11171622b3e1c12d71d0f42cf066f729d3c98dde9ca6cc122d",
+        "bytes": 3044864
+      },
+      "pdf": {
+        "path": "pdf/hwp3-sample16-hwp5-2024-hwp-2024.pdf",
+        "sha256": "62745aebf90af452bf278f8cfb97c4d523e854496a998279d0e88c7a9a3d9c9b",
+        "bytes": 2234015
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 64,
+      "font_environment_sha256": "4fb70119f4959fb6461ed304d4b166c499b58caab0cc428f9fbab5fb2ef79b8b",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "6d37b7f21c4b2657c55d2f8776e0e39f2e2cefc059417d3c9d04a3ec452d823a",
+        "tsv_sha256": "355bd7db77b7b2cf65bd32d526a8b8676d41ce63233a127b072ce8c5c06cae39",
+        "minimum": "99.97"
+      }
+    },
+    "handbook-hwpx/native": {
+      "document_id": "941fe0c3549c0017",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+        "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+        "bytes": 13639865
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+        "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+        "bytes": 4692840
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 383,
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "3c6d6f3aceed8995ae8f780206c62da40098ae922fbd3fa1cdf7a40764691e61",
+        "tsv_sha256": "261cbaa3c053a992e7058701416c4b38fb504bef61e8df22e44e5c5e7fb9a590",
+        "minimum": "99.97"
+      }
+    },
+    "handbook-hwpx/wasm": {
+      "document_id": "941fe0c3549c0017",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/2025 행정업무운영 편람(최종).hwpx",
+        "sha256": "c6dd7e847a99f219681afc5a29c80a9665c04df9cda4d820a3350d739664fdf6",
+        "bytes": 13639865
+      },
+      "pdf": {
+        "path": "pdf/2025 행정업무운영 편람(최종)-hwpx-kopub-2024.pdf",
+        "sha256": "299cb2d994bba8b63f78b681bd74580286e298f25689b4ff4f40c66c54bfa85e",
+        "bytes": 4692840
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 383,
+      "font_environment_sha256": "b365798897121252598cb18e16d01799024caaad8fe7ccf509b983f10090ed25",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "afaeb093e7bbbe60d9925c6c7a0808ff6104a838056df02dbc61f1861709c680",
+        "tsv_sha256": "42d98e13b63b2cdaa6b49f2b313e53fd2b281214a5b4b46caeabc92ab186b97a",
+        "minimum": "99.96"
+      }
+    },
+    "issue7905/native": {
+      "document_id": "7b7e89b07699ce2e",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+        "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+        "bytes": 140149
+      },
+      "pdf": {
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+        "bytes": 288764
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 6,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "ff9a68ca68d7b8b03b1039915b72cc03d0b34c8f33333c62152229af66cac50c",
+        "tsv_sha256": "32e1e7f605fa477145174cd03d014e4b4d10db65130ef0404f7337a643d8cdd0",
+        "minimum": "98.81"
+      }
+    },
+    "issue7905/wasm": {
+      "document_id": "7b7e89b07699ce2e",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "mydocs/pr/assets/legal_hwpx_cellsz_host_line/input/jongbu_law.hwpx",
+        "sha256": "63c5669a5fbf99bed259bb6040b3a1ec17b218e7115b867c32bd545dbb623cc1",
+        "bytes": 140149
+      },
+      "pdf": {
+        "path": "pdf/issue7905/mcp-11.0.0.9172/jongbu_law-2020.pdf",
+        "sha256": "cfa1495f3d1af685d8853ea006680606ef13f3bcd74bcb11414a5d23c6ce2bc4",
+        "bytes": 288764
+      },
+      "compat": "2024",
+      "dpi": 96,
+      "count": 6,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "556691344fa284b5aed251f7e43f77c5b71ddf512137469fe21b4964edd5dca2",
+        "tsv_sha256": "97a0b2dee69a002f9f747d368e3862c2e035ad7da763b85e9d834b41c2bd07e7",
+        "minimum": "98.82"
+      }
+    },
+    "sample10/native": {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/hwp3-sample10.hwp",
+        "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+        "bytes": 945360
+      },
+      "pdf": {
+        "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+        "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+        "bytes": 96185197
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 763,
+      "font_environment_sha256": "90643398dedda2c21a45fe64973a2474ee4746da13ef89e0cef32555d136bda0",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "05cd7a3d8f4d6447ac66b4fe5a8c947172a38ee681f830bc34e181d0a0358ec4",
+        "tsv_sha256": "24a4c3bc3368f412242846a5523b7d733c95be9a9f92bf30643388ac27290e2f",
+        "minimum": "99.57"
+      }
+    },
+    "sample10/wasm": {
+      "document_id": "b1a9055c4c7e6f09",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/hwp3-sample10.hwp",
+        "sha256": "d9ceb35d8abfb73e9afbe349bccb2a986cf552d66ae7f3f34dcfe4d9d385cb48",
+        "bytes": 945360
+      },
+      "pdf": {
+        "path": "pdf/issue8371/hwp3-sample10-2020.pdf",
+        "sha256": "310e3251e910ac8c7c6f34d0e50d85c4a0ecbbadd65e69fe4f5071370931a918",
+        "bytes": 96185197
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 763,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "e72e90a73b562178041ca29328627049e65441f219bb2e88f55f80b46133517c",
+        "tsv_sha256": "4e519b6639b1e7483ac1682c4be6b44030dbb7896e487eb98a22a55136c9e081",
+        "minimum": "99.57"
+      }
+    },
+    "issue8040-insert-delete/native": {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert-delete.hwp",
+        "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+        "bytes": 514560
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-delete-2020.pdf",
+        "sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+        "bytes": 641867
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": "140fc6b91a98564a6b8faed82ac0cb10e630378edc0781a623a6fbedd31fdb3e",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "f711fbec2b6922fded738d76fbac308bed5724cf90ac34714329a1a36f34ded9",
+        "tsv_sha256": "f570344a6869ef9e8380bc15e0ea6093f077b913079cf9d5a2d7c610b8fade08",
+        "minimum": "99.99"
+      }
+    },
+    "issue8040-insert-delete/wasm": {
+      "document_id": "ccd0cd0b7e76fe2f",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/pr8040/exam-social-insert-delete.hwp",
+        "sha256": "fe0953499311b5be82c85560a92a35c26ea6be3ee0b9f64460d111b3313dc8ee",
+        "bytes": 514560
+      },
+      "pdf": {
+        "path": "pdf/pr8040/exam-social-insert-delete-2020.pdf",
+        "sha256": "84704f8c2cccf955379c648ea7d9dbf04242e6c4fb2620e37d87ac004b7a330d",
+        "bytes": 641867
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 4,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "925b2d398891dfa473dc99a2d00ffd2441d14d3787b9d14cf7c94288e3204e7e",
+        "tsv_sha256": "bea123a423b4e4d3d04fc071cb9c776240ed298ed16033187bd90a9c06a54481",
+        "minimum": "99.79"
+      }
+    },
+    "seo-pic-crop-01/native": {
+      "document_id": "cdacd874b6e6ac66",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/pic-crop-01.hwp",
+        "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+        "bytes": 131072
+      },
+      "pdf": {
+        "path": "pdf/pic-crop-01-2022.pdf",
+        "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+        "bytes": 19211
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "c164c8cc50307efb805cec69c78d5aa89b9e79e213f88b4a6f6fcc70f67f2f40",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-pic-crop-01/wasm": {
+      "document_id": "cdacd874b6e6ac66",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/pic-crop-01.hwp",
+        "sha256": "3b5afbe4cdb18faa49452a9cbed770d5caa27aed2f83b708e9ab8516c65ebf4c",
+        "bytes": 131072
+      },
+      "pdf": {
+        "path": "pdf/pic-crop-01-2022.pdf",
+        "sha256": "4ae5f6f8bc308bedf16fbca139de448c42d29b42bbba22221f4a1acc9694c4d3",
+        "bytes": 19211
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "563fd506a271ac7ccc7b1bcadfeb83603db9692a1225d8e00bdaa30c442c6560",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-shape-group-02/native": {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/shape-group-02.hwp",
+        "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+        "bytes": 16384
+      },
+      "pdf": {
+        "path": "pdf/shape-group-02-hwp-2020.pdf",
+        "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+        "bytes": 89651
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "35033df8050cd514fa9df5f4433c150781108074dcc6ca3c2ef7dbb8d87b38cb",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "seo-shape-group-02/wasm": {
+      "document_id": "d03a9dde3d5dc7ac",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/shape-group-02.hwp",
+        "sha256": "12a4b4962a57b4d292d23a1809255ddb7e8400af4dc7884c5bcb7b4767a6628f",
+        "bytes": 16384
+      },
+      "pdf": {
+        "path": "pdf/shape-group-02-hwp-2020.pdf",
+        "sha256": "ab759c9c2031f4a6fe64c75381a2c5dbf215777a98b1b0b7cd0243f801662dc7",
+        "bytes": 89651
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "5facba50a536a76f7053ba39054b3b4233045c4777ef3c4fc3db8ac2fde82e82",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "chemical/native": {
+      "document_id": "b6541b8c57c46090",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+        "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+        "bytes": 193536
+      },
+      "pdf": {
+        "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+        "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+        "bytes": 1226700
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 103,
+      "font_environment_sha256": "7391597ca1d06bfca8c36141f290fc8f744e9ec2d532fd7443dd7659b7f81ca2",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "35179656059958c4c0ae14fadc514d5020ddfcb48acec8c1ba95d58ed94a2e9f",
+        "tsv_sha256": "c7bfd6d6633f1fc50c5e2d4b0ceb16437418665bc02ad4efbe6577b3d35c9851",
+        "minimum": "99.65"
+      }
+    },
+    "chemical/wasm": {
+      "document_id": "b6541b8c57c46090",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/issue6782/1480000-201900042-chemical-labeling-standards.hwp",
+        "sha256": "4382eabadb86cde5730a7e7b972cea1828fea0c1c743a654c2a430cc19ae26c0",
+        "bytes": 193536
+      },
+      "pdf": {
+        "path": "pdf/issue6782/mcp-11.0.0.9172/1480000-201900042-chemical-labeling-standards-2020.pdf",
+        "sha256": "26e40ca45d384a083750e6edeb6c36506c2079774a2735edd374c87acc7fbfdd",
+        "bytes": 1226700
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 103,
+      "font_environment_sha256": "8730fc96a15984bd784334225eaf01b9ea38731b1dd96fbd0717c628eb7d9708",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "3d31714c7be95b4067eb3ae0804311d84a3fc60f045906508cb6c6ac159d5a4e",
+        "tsv_sha256": "c1216111701f1353d02cfb4cbbca746114c1d1e43d2acee9944b777fb3123d21",
+        "minimum": "99.65"
+      }
+    },
+    "spec13/native": {
+      "document_id": "3298ed895b9a645c",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+        "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+        "bytes": 342528
+      },
+      "pdf": {
+        "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+        "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+        "bytes": 830986
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 71,
+      "font_environment_sha256": "eb53fd4923abf54cf80f9c02d25770eae190127116d64787fc5c2c650a152597",
+      "final": {
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "run_manifest_sha256": "f15d8ab8593d35831f355beb7077ae8d8401ed1d0a8049f2a20c5d7154d88e29",
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92"
+      }
+    },
+    "spec13/wasm": {
+      "document_id": "3298ed895b9a645c",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/한글문서파일형식_5.0_revision1.3.hwp",
+        "sha256": "f21edf2138e134702366f2fb6a2ab082b05c6dcb42216ec4fa2575ed292efd1d",
+        "bytes": 342528
+      },
+      "pdf": {
+        "path": "pdf/한글문서파일형식_5.0_revision1.3-hancom-official.pdf",
+        "sha256": "1d1da9e6fe22563ae2c5285bbbfc6762974fb7f002278084cbc11e5266bdc782",
+        "bytes": 830986
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 71,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "d8f132542683ff3d27dc832b81dbd56c2468a5fba6e14ed8be205a04d823f702",
+        "tsv_sha256": "8872491efcc58b013f7647fcabdf0c9be12fdf14677b74410227ab3c4cdb477e",
+        "minimum": "99.92"
+      }
+    },
+    "outline-demo/native": {
+      "document_id": "6456507d769ec90b",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+        "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+        "bytes": 8468
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+        "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+        "bytes": 31954
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 3,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "e52ff26e511329b664870f02a7dff6a387e1f23f769b4c308c137752877bead7",
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00"
+      }
+    },
+    "outline-demo/wasm": {
+      "document_id": "6456507d769ec90b",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_panel_demo.hwpx",
+        "sha256": "90e7442874bee1e5f774287b38323ed556e241539c783e100d0b7b93631aa6b4",
+        "bytes": 8468
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_panel_demo-2020.pdf",
+        "sha256": "c24e248c56bad280219bbd32f59fc6f07a3895fb5146b225c9ae4f9e4ac662be",
+        "bytes": 31954
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 3,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "53f9eabf906e8402819b9c897116bc3d1f1966199d43cb0c469360efd9484205",
+        "tsv_sha256": "371cf5ea8358d027c470b21e0b8714a382cc0234194d53e1de889f530e9f09af",
+        "minimum": "100.00"
+      }
+    },
+    "decree/native": {
+      "document_id": "61c6ae96913006c5",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+        "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+        "bytes": 576512
+      },
+      "pdf": {
+        "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+        "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+        "bytes": 745736
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 74,
+      "font_environment_sha256": "751a9c20401b9da40d711240848035806055b7dcd4830e9339d9801fb6031fcf",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "51ece334ef9156d6870507456d1ddfd734a7f6e85cf18cd98d334015056784ab",
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98"
+      }
+    },
+    "decree/wasm": {
+      "document_id": "61c6ae96913006c5",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/issue6776/78494-virtual-convergence-industry-decree.hwpx",
+        "sha256": "5090e9d20ce75814febeb4b79e106ea6abfd2546e511f229900d137d42623617",
+        "bytes": 576512
+      },
+      "pdf": {
+        "path": "pdf/78494-virtual-convergence-industry-decree-2020.pdf",
+        "sha256": "367fb3749f571521eef2036fe4327ce5b9cf6b7728966257328c1144f08ff8c9",
+        "bytes": 745736
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 74,
+      "font_environment_sha256": "72fa35c7fbb75863be3403be92c5552a00c5227418ff406ad61f833084cda110",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "d717c4f1b8b4e1a73f5e616ff5c3dc9b48dd780fc58080d657b75484598de791",
+        "tsv_sha256": "71762c0b40f0cb54b8b352b2c6865fbe64bc9c3a3d1f8e469f6e33541bdf2ed5",
+        "minimum": "99.98"
+      }
+    },
+    "outline-minimal/native": {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+        "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+        "bytes": 7755
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+        "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+        "bytes": 14962
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "81c476c457b7dacedb720148444ce1fc42b4084681a12422de272f7a93895669",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "outline-minimal/wasm": {
+      "document_id": "12ba0f8dcb5ba0f5",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/pr4093/outline_navigation_table_cell_number.hwpx",
+        "sha256": "a033627d1c48817201bee8edd1b2d71b8c49a407af97346b6f1c7fb912602b1c",
+        "bytes": 7755
+      },
+      "pdf": {
+        "path": "pdf/issue7382-regression-review/outline_navigation_table_cell_number-2020.pdf",
+        "sha256": "7e92550f0724026b7c88d1f843411b7ace744cce273f614e338cbd55d40eba81",
+        "bytes": 14962
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 1,
+      "font_environment_sha256": null,
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "c1f99ae3027e2ea524a0e42b8426175249c1a74c718b8ee1e9087d197f3a1168",
+        "tsv_sha256": "75764217b6231001246ab7d8b934bdc683297f16bd9ca4c983fffc90aa768466",
+        "minimum": "100.00"
+      }
+    },
+    "agri-vocational/native": {
+      "document_id": "1ee41a26e439ec23",
+      "backend_path": "native-skia",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 609,
+      "font_environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+      "final": {
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "run_manifest_sha256": "c2e9ef6ed8fe1d60846b9c061ea7331ef3251aa577bfc36351dfdeb1c6ea036a",
+        "tsv_sha256": "6c255aef81833490d6a352404ba9b16c630efe8f1a55f13c25135f2cf8d28421",
+        "minimum": "99.28"
+      }
+    },
+    "agri-vocational/wasm": {
+      "document_id": "1ee41a26e439ec23",
+      "backend_path": "wasm-canvas2d",
+      "input": {
+        "path": "samples/issue9833/agri_vocational_education_report.hwp",
+        "sha256": "de0e41d50fda20cee6f3b20ab5fd093b4017ea89ed13f68dc3453515599a9887",
+        "bytes": 14737920
+      },
+      "pdf": {
+        "path": "pdf/issue9833/agri_vocational_education_report-2020.pdf",
+        "sha256": "0202c2246246adcbdd54df13e51f5c63476dc610d449dbdbeca61e251ae5ba94",
+        "bytes": 11361638
+      },
+      "compat": "2022",
+      "dpi": 96,
+      "count": 609,
+      "font_environment_sha256": "57cbf649519bf842ff0550247c5b13a22cab8ecb9e844464997c9c93cf9593ad",
+      "final": {
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "run_manifest_sha256": "5c5ae3b51980f8343fbe22ff359f558837c5f08db13d2ea813130be9c93bb42b",
+        "tsv_sha256": "47fccbb9492275b2a16cdd18c4ab65aabc3f48f7ebf547b4e50a51e5d48a11ca",
+        "minimum": "99.29"
+      }
+    }
+  },
+  "status": "complete",
+  "pending": [],
+  "errors": [],
+  "totals": {
+    "compared": 5264,
+    "candidate_above_official": 4,
+    "candidate_below_official": 0
+  },
+  "tools": {
+    "final": {
+      "source": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc"
+    },
+    "original": {
+      "source": "433d1be0f729e59726faaa54cb5aa686b4f6418a"
+    }
+  },
+  "baseline": {
+    "table": {
+      "sha256": "9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6"
+    },
+    "manifest": {
+      "sha256": "5f90005f363eb96ff792600efa0185e8e28227f3c26103894e72f058d6e62db4"
+    }
+  }
+}
