@@ -88,6 +88,33 @@ mod tests {
         assert_eq!(bounds.y, 152.0);
         assert_eq!(bounds.width, 176.0);
         assert_eq!(bounds.height, 104.0);
+
+        // 글자의 돌출 영역 너머 장치 한 픽셀 이내까지는 패치를 유지한다.
+        for (x, y) in [(40.0, 160.0), (230.0, 160.0), (60.0, 140.0), (60.0, 258.0)] {
+            assert!(outside_patch(
+                bounds,
+                BoundingBox::new(x, y, 10.0, 10.0),
+                1.0
+            ));
+        }
+        for x in [42.0, 52.0, 227.0, 228.0, 228.5, 229.0, f64::NAN] {
+            assert!(!outside_patch(
+                bounds,
+                BoundingBox::new(x, 160.0, 10.0, 5.0),
+                1.0
+            ));
+        }
+        let patch = BoundingBox::new(229.0, 160.0, 10.0, 5.0);
+        assert!(outside_patch(bounds, patch, 2.0));
+        for scale in [0.0, -1.0, 0.01, f64::NAN, f64::INFINITY] {
+            assert!(!outside_patch(bounds, patch, scale));
+        }
+        assert!(!outside_patch(BoundingBox::default(), patch, 1.0));
+        assert!(!outside_patch(
+            bounds,
+            BoundingBox::new(0.0, 0.0, -1.0, 1.0),
+            1.0
+        ));
     }
 
     #[test]
