@@ -198,15 +198,74 @@ class BuildCacheTests(unittest.TestCase):
                 kwargs["stdout"].write(archive.read_bytes())
                 return subprocess.CompletedProcess(args, 0)
             return real_run(args, **kwargs)
+        # PR #11319 uploaded after 936 s. Poll across the old 720 s cut-off,
+        # then exercise the real digest, exact-attempt and package checks.
+        clock = 0
+
+        def advance(seconds):
+            nonlocal clock
+            clock += seconds
+
+        def producer(endpoint):
+            if "/jobs?" in endpoint:
+                self.assertIn("/attempts/2/jobs", endpoint)
+                if clock >= 936:
+                    return responses[1]
+                return {"jobs": [{"name": "Frontend package gates", "status": "in_progress",
+                                  "steps": [{"name": "Build optimized WASM for frontend Canvas gates",
+                                             "status": "in_progress"},
+                                            {"name": "Upload shared standard WASM", "status": "pending"}]}]}
+            return responses[2] if "/artifacts?" in endpoint else responses[0]
+
         with patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/repo"}), patch.object(cache, "identity", return_value=self.ident), \
-                patch.object(cache, "api", side_effect=responses) as api, patch.object(subprocess, "run", side_effect=download):
-            cache.shared_wasm(Path("consumer/build.json"), 0)
-            self.assertIn("/attempts/2/jobs", api.call_args_list[1].args[0])
+                patch.object(cache, "api", producer), patch.object(subprocess, "run", side_effect=download), \
+                patch.object(cache.time, "monotonic", lambda: clock), patch.object(cache.time, "sleep", advance):
+            cache.shared_wasm(Path("consumer/build.json"), 1064)
+            self.assertGreaterEqual(clock, 936)
+            self.assertLess(clock, 1064)
         manifest = cache.read_json(Path("consumer/build.json"))
         self.assertEqual(manifest["reuse"]["origin"], "same-pr-ci-artifact")
         self.assertEqual(manifest["reuse"]["producer_run_id"], "11")
         self.assertEqual(manifest["source_sha"], self.producer_sha)
         self.assertEqual(cache.digest(Path("pkg/rhwp.js")), manifest["artifacts"]["rhwp.js"])
+
+    def test_wait_tracks_producer_progress_and_reserves_fallback(self):
+        pr = {"number": 123, "base": {"ref": "devel"}, "head": {"sha": "a" * 40, "ref": "topic", "repo": {"id": 5}}}
+        self.event.write_text(json.dumps({"pull_request": pr}))
+        run = {"id": 11, "run_attempt": 2, "event": "pull_request", "head_sha": "a" * 40, "head_branch": "topic",
+               "head_repository": {"id": 5}, "pull_requests": [], "status": "in_progress"}
+        build = {"name": "Build optimized WASM for frontend Canvas gates", "status": "in_progress"}
+        upload = {"name": "Upload shared standard WASM", "status": "pending"}
+        for phase, budget, expected in [
+            ("queued", 1050, 720), ("building", 1050, 1050), ("uploading", 1050, 1050),
+            ("building", 85, 85), ("failure", 1050, 0), ("cancelled", 1050, 0),
+            ("skipped", 1050, 0), ("upload-failed", 1050, 0),
+        ]:
+            with self.subTest(phase=phase, budget=budget):
+                steps = [build, upload]
+                if phase == "queued":
+                    steps = []
+                elif phase == "uploading":
+                    steps = [dict(build, status="completed", conclusion="success"), dict(upload, status="in_progress")]
+                elif phase == "upload-failed":
+                    steps = [build, dict(upload, status="completed", conclusion="failure")]
+                elif phase != "building":
+                    steps = [dict(build, status="completed", conclusion=phase), upload]
+                job = {"name": "Frontend package gates", "status": "in_progress", "steps": steps}
+                clock = 0
+
+                def advance(seconds):
+                    nonlocal clock
+                    clock += seconds
+
+                def api(endpoint):
+                    return {"jobs": [job]} if "/jobs?" in endpoint else {"workflow_runs": [run]}
+
+                with patch.dict(os.environ, {"GITHUB_REPOSITORY": "owner/repo"}), patch.object(cache, "api", api), \
+                        patch.object(cache.time, "monotonic", lambda: clock), patch.object(cache.time, "sleep", advance):
+                    with self.assertRaises(ValueError):
+                        cache.shared_wasm(Path("build.json"), budget)
+                self.assertEqual(clock, expected)
 
     def test_missing_producer_falls_back_without_hanging(self):
         event = {"pull_request": {"number": 123, "base": {"ref": "devel"}, "head": {"sha": "a" * 40}}}

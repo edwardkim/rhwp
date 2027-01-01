@@ -104,6 +104,14 @@ Studio와 review·오늘할일·계획 경로는 빌드 키에서 제외하되 �
 명시한다. Rust 입력 또는 runner 환경이 변경되면 새 키로 다시 빌드한다.
 이 제품 cache는 배포의 exact-source standard release 계약에 적용하지 않는다.
 
+Render Diff는 프런트엔드의 빌드와 겹치도록 Node.js·Studio 의존성과 고정 Chromium을 먼저 준비한다.
+설치 Chrome의 글꼴 검사와 공개 보호 문서 측정이 끝난 뒤에만 고정 Chromium 경로를 적용한다.
+공유 제품을 기다릴 수 있는 시간은 45분에서 이미 사용한 시간과 자체 빌드·검사용 20분을 뺀 값이다.
+생산 작업을 찾거나 빌드 시작을 기다리는 시간은 최대 12분이다. 실제 빌드가 진행 중이거나 성공 후
+업로드를 기다리는 경우에만 남은 예산까지 연장한다. 실패·취소·생략·검증 오류·시간 초과 시에는
+기존 표준 빌드로 돌아간다. `Build WASM package`의 대기 예산·상태와
+`verified same-pr-ci-artifact reuse` 로그를 확인한다. 작업 이름이나 대기 시간만으로 재사용을 판정하지 않는다.
+
 ## Archive 분산과 로컬 실행 (#8267)
 
 기본 Rust CI의 A(lib)는 빌드 checkout에서 라이브러리 테스트를 직접 실행한다.

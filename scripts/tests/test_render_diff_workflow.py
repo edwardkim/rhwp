@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -41,12 +42,19 @@ class RenderDiffTriggerPolicyTests(unittest.TestCase):
         self.assertIn("      - 'mydocs/tech/text-ir-v2.md'", pull_request_trigger)
         self.assertNotIn("'mydocs/**'", pull_request_trigger)
 
-    def test_font_registration_contract_precedes_pinned_measurement_browser(self) -> None:
+    def test_prepare_while_frontend_builds_but_select_browser_after_font_contract(self) -> None:
         # 설치 Chrome용 Ubuntu sandbox 경로를 쓰며 측정 Chromium의 pin은 유지한다.
         contract = "      - name: Validate Visual Sweep Canvas font registration\n"
-        install = "      - name: Install Chromium\n"
         self.assertEqual(self.workflow.count(contract), 1)
-        self.assertLess(self.workflow.index(contract), self.workflow.index(install))
+        order = ["Setup Node.js", "Install Studio dependencies", "Download pinned Chromium",
+                 "Build WASM package", "Validate Visual Sweep Canvas font registration",
+                 "Measure public protected documents on both backends", "Select pinned Chromium",
+                 "Run canvas visual diff and PDF report", "Run selected CanvasKit readiness gate"]
+        positions = [self.workflow.index(f"      - name: {name}\n") for name in order]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("CHROME_PATH=", self.workflow[:positions[6]])
+        self.assertIn("steps.pinned_chromium.outputs.path", self.workflow[positions[6]:positions[7]])
+        self.assertIn('echo "CHROME_PATH=$BROWSER_PATH" >> "$GITHUB_ENV"', self.workflow[positions[6]:positions[7]])
         step = self.workflow.split(contract, 1)[1].split("      - name:", 1)[0]
         self.assertIn(
             "node --test scripts/tests/visual-sweep-font-registration-browser.test.mjs", step
@@ -54,6 +62,36 @@ class RenderDiffTriggerPolicyTests(unittest.TestCase):
         self.assertNotIn("VISUAL_SWEEP_CHROME", step)
         self.assertNotIn("--no-sandbox", step)
         self.assertIn('chromium@"${RHWP_CHROMIUM_BUILD_ID}"', self.workflow)
+
+    def test_shared_wasm_budget_and_fallback_execute_actual_shell(self):
+        step = self.workflow.split("      - name: Build WASM package\n", 1)[1].split("      - name:", 1)[0]
+        script = step.split("        run: |\n", 1)[1]
+        # Simulate the runner clock and external commands, not the budget arithmetic.
+        harness = """
+        date() { echo 2000; }
+        timeout() { echo "limit=$1"; shift; "$@"; }
+        python3() {
+          case "$1" in
+            */measure_render_diff_wasm.py) echo "fresh ${GH_TOKEN-unset}"; return "$BUILD_RC" ;;
+            *) echo "$2 ${4-}"; return "$REUSE_RC" ;;
+          esac
+        }
+        """
+        for start, reuse_rc, build_rc, expected in [
+            ("1564", "0", "0", ["limit=1064s", "shared-wasm 1064"]),
+            ("560", "1", "0", ["limit=60s", "shared-wasm 60", "fresh unset", "record output/ci-render-build-cache/wasm"]),
+            ("500", "1", "1", ["fresh unset"]),
+        ]:
+            with self.subTest(start=start):
+                env = dict(os.environ, RHWP_RENDER_JOB_STARTED_AT=start, SHARED_WASM="true",
+                           PRODUCT_KEY="exact", PRODUCT_CACHE_HIT="false", GH_TOKEN="test",
+                           RHWP_WASM_PROFILE="release", RHWP_WASM_BUILD_MODE="standard",
+                           REUSE_RC=reuse_rc, BUILD_RC=build_rc, GITHUB_OUTPUT=os.devnull)
+                result = subprocess.run(["bash", "-c", harness + script], env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode, int(build_rc), result.stderr)
+                commands = [line for line in result.stdout.splitlines()
+                            if not line.startswith(("Shared WASM", "No shared"))]
+                self.assertEqual(commands, expected)
 
     def test_canvas_uses_the_base_classifier_render_axis(self) -> None:
         self.assertIn(
