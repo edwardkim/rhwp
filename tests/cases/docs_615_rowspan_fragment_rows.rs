@@ -1,11 +1,11 @@
 //! 관계형·고정형. 문서 #615의 쪽을 넘는 병합 칸이 두 쪽에서 차지하는 행 높이를 검사한다.
 //! 주석 갱신 @STAMP@
 //! 관계형은 칸의 쪽 소속과 표 뒤 문단의 순서이고, 고정형은 한글 2020 인쇄본의 괘선 자리(±2px)와 쪽수다.
-//! 측정 2027-01-01, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
-//! 기준 pdf/docs615/foreign-language-rowspan-tables-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 15쪽.
+//! 측정 2027-01-02, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
+//! 기준 pdf/docs615/foreign-language-rowspan-tables-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 17쪽.
 //!   Native / fresh WASM: @TARGET@.
 //!   전쪽 최저 @MIN@.
-//! 입력은 132쪽 고등학교 외국어계열 평가기준에서 병합 칸이 쪽을 넘는 표 여섯 개와 그 앞뒤 문단을 잘라
+//! 입력은 132쪽 고등학교 외국어계열 평가기준에서 병합 칸이 쪽을 넘는 표 일곱 개와 그 앞뒤 문단을 잘라
 //! 한글 2020으로 저장한 HWP다.
 //! 증거: mydocs/pr/assets/issue_615_rowspan_fragment_rows/
 #![cfg(not(target_arch = "wasm32"))]
@@ -57,7 +57,7 @@ fn open() -> DocumentCore {
         .join("samples/docs615/foreign-language-rowspan-tables.hwp");
     let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let core = DocumentCore::from_bytes(&bytes).expect("open");
-    assert_eq!(core.page_count(), 15, "한글 2020 인쇄본의 쪽수");
+    assert_eq!(core.page_count(), 17, "한글 2020 인쇄본의 쪽수");
     core
 }
 
@@ -89,8 +89,8 @@ fn row(core: &DocumentCore, page: u32, text: &str, print: (f64, f64)) {
 fn docs_615_the_first_fragment_closes_at_the_declared_table_height() {
     let core = open();
     row(&core, 11, "상", (807.6, 876.8));
-    row(&core, 13, "상", (818.1, 876.8));
-    row(&core, 14, "상", (816.5, 876.8));
+    row(&core, 15, "상", (818.1, 876.8));
+    row(&core, 16, "상", (816.5, 876.8));
 }
 
 /// 앞 쪽 마지막 행이 먼저 쓴 높이는 걸침 칸이 끝나는 행에 다시 더하지 않는다.
@@ -98,6 +98,27 @@ fn docs_615_the_first_fragment_closes_at_the_declared_table_height() {
 fn docs_615_the_closing_row_gives_back_what_the_first_fragment_used() {
     let core = open();
     row(&core, 12, "하", (589.2, 628.2));
+}
+
+/// 걸침 칸의 저장 높이가 행의 합보다 커서 끝 행에 얹은 몫은 앞 쪽 마지막 행이 먼저 쓴 만큼 준다.
+#[test]
+fn docs_615_the_span_surplus_used_by_the_closing_row_is_not_repeated() {
+    let core = open();
+    row(&core, 13, "중", (822.4, 876.8));
+    let tree = core.build_page_render_tree(13).expect("render tree");
+    let mut found = Vec::new();
+    lines(&tree.root, None, &mut found);
+    let cells: Vec<_> = found
+        .iter()
+        .filter(|(text, ..)| ["상", "중", "하"].contains(&text.trim()))
+        .map(|(_, _, cell)| cell.expect("표 안의 칸").bbox)
+        .collect();
+    let print = [176.3, 233.3, 303.5, 358.0, 397.0, 451.5, 490.4, 529.2];
+    assert_eq!(cells.len(), print.len() - 1, "14쪽 등급 행의 수");
+    for (cell, edges) in cells.iter().zip(print.windows(2)) {
+        near("14쪽 행 위끝", cell.y, edges[0]);
+        near("14쪽 행 아래끝", cell.y + cell.height, edges[1]);
+    }
 }
 
 /// 걸침 칸이 넘긴 몫은 다음 쪽의 종료 행이 갖고, 뒤 문단은 그 아래에서 시작한다.
