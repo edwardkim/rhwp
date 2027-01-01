@@ -16,7 +16,7 @@ mod source_addresses;
 pub(crate) use source_addresses::text_logical_starts;
 mod table_rows;
 pub(crate) use table_rows::{
-    is_paragraph_wrap_table, standalone_table_fragment_owner,
+    is_blank_square_table_row, is_paragraph_wrap_table, standalone_table_fragment_owner,
     standalone_table_fragment_owner_with_storage, supports_page_square_table_rows,
     supports_table_text_rows, supports_table_text_rows_with_storage, supports_wrap_table_rows,
 };

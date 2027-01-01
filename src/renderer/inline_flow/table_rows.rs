@@ -197,18 +197,36 @@ fn is_paragraph_float_table(table: &crate::model::table::Table) -> bool {
         )
 }
 
-/// 글이 든 문단에 글줄을 비키게 하는 떠 있는 표와 글자처럼 취급한 표가 함께 있는가. 표마다 따로
-/// 놓으면 글자처럼 취급한 표가 있는 줄의 글이 빠지거나 떠 있는 표를 비켜 가지 않으므로, 글줄과
-/// 표를 한 계획으로 놓는다. 캡션·중첩 표·각주는 기존 소유자에게 남긴다.
+/// 글줄을 비키게 하는 떠 있는 표와 글자처럼 취급한 표가 한 문단에 함께 있는가. 표마다 따로 놓으면 글자처럼
+/// 취급한 표가 있는 줄의 글이 빠지거나 떠 있는 표를 비켜 가지 않으므로, 글줄과 표를 한 계획으로 놓는다.
+/// 글이 없는 문단은 rhwp가 만든 줄만 받는다. 한글이 저장한 줄은 떠 있는 표를 피한 자리를 이미 담고 있다.
 pub(crate) fn supports_wrap_table_rows(para: &Paragraph) -> bool {
-    use crate::model::shape::TextWrap;
     let has_text = para
         .text
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace());
+    if has_text {
+        return shares_rows_with_wrap_table(para);
+    }
+    super::super::para_has_no_stored_line_segs(para) && is_blank_square_table_row(para)
+}
+
+/// 글 없는 문단에서 어울림 표와 글자처럼 취급한 표가 만나는 줄인가.
+pub(crate) fn is_blank_square_table_row(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
+    para.text.trim().is_empty()
+        && para.controls.iter().all(|control| {
+            !matches!(control, Control::Table(table)
+                if !table.common.treat_as_char && table.common.text_wrap != TextWrap::Square)
+        })
+        && shares_rows_with_wrap_table(para)
+}
+
+/// 떠 있는 표와 글자처럼 취급한 표를 한 계획으로 놓을 수 있는가. 캡션·중첩 표·각주는 기존 소유자에게 남긴다.
+fn shares_rows_with_wrap_table(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
     let (mut wrap, mut inline) = (false, false);
-    has_text
-        && !para.text.contains('\t')
+    !para.text.contains('\t')
         && para.controls.iter().all(|control| match control {
             Control::Table(table) => {
                 let wraps = is_paragraph_wrap_table(table);
