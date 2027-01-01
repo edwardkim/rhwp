@@ -83,13 +83,13 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
                 dpi,
             );
         }
-        if presentation.automatic_axes {
-            if let Some(svg) = legacy_auto_combo_renderer::render(chart, &presentation, bounds, dpi)
-            {
+        if let Some(svg) = legacy_auto_combo_renderer::render(chart, &presentation, bounds, dpi) {
+            return svg;
+        }
+        if !presentation.automatic_axes {
+            if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
                 return svg;
             }
-        } else if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
-            return svg;
         }
         if matches!(presentation.chart_type, 3 | 11 | 14) {
             return svg_renderer::render_fragment(

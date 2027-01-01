@@ -93,8 +93,30 @@ pub(crate) fn unwrapped_table_whole_height(
         .height(unwrapped_table_whole_height(nested, measured, dpi, styles))
 }
 
+/// 칸 문단의 어울림 표가 저장 문단 위끝에서 자기 세로 오프셋만큼 내려온 자리에 놓이는가.
+/// 글과 나란한 어울림 그림이 있는 칸(`beside_picture`)은 뒤 저장 줄까지 닫히는 표를 모두 받고,
+/// 그 밖의 칸은 호스트 글줄 아래에서 시작해 칸을 닫는 표만 받는다.
+pub(crate) fn stored_cell_square_table_offset(
+    cell: &crate::model::table::Cell,
+    para_idx: usize,
+    beside_picture: bool,
+) -> Option<i32> {
+    let closes_cell = || {
+        cell.paragraphs
+            .iter()
+            .skip(para_idx + 1)
+            .all(|p| p.text.trim().is_empty() && p.controls.is_empty())
+            && cell.paragraphs.get(para_idx).is_some_and(|para| {
+                !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty
+            })
+    };
+    (beside_picture || closes_cell())
+        .then(|| stored_square_table_anchor_offset(cell, para_idx))
+        .flatten()
+}
+
 /// A stored Square table fits between its host line and the next visible paragraph.
-pub(crate) fn stored_square_table_anchor_offset(
+fn stored_square_table_anchor_offset(
     cell: &crate::model::table::Cell,
     para_idx: usize,
 ) -> Option<i32> {
@@ -120,11 +142,18 @@ pub(crate) fn stored_square_table_anchor_offset(
     {
         return None;
     }
-    let successor = cell
+    let Some(successor) = cell
         .paragraphs
         .iter()
         .skip(para_idx + 1)
-        .find(|p| !p.text.trim().is_empty() || !p.controls.is_empty())?;
+        .find(|p| !p.text.trim().is_empty() || !p.controls.is_empty())
+    else {
+        // 칸을 닫는 표는 뒤 저장 줄로 확인할 수 없다. 표 위끝이 호스트 글줄 아래에서 시작하면
+        // 오프셋은 이미 그 줄을 지나 문단 위끝에서 잰 값이다. 줄 끝에서 다시 내리면 한 줄만큼
+        // 내려앉는다(문서 이슈 #348 28쪽: 줄 1200HU, 오프셋 1832HU, 위 여백 283HU, 한/글 2020
+        // Print 첫 글줄 415.4px = 칸 글 위끝 376.1px + 28.2px + 표 안 첫 기준선).
+        return (!para.text.trim().is_empty() && offset >= host.line_height).then_some(offset);
+    };
     let next = successor.line_segs.first()?;
     let bottom = i64::from(host.vertical_pos)
         + i64::from(offset)

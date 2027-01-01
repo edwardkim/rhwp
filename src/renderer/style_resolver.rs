@@ -1544,7 +1544,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_metric_trusted.push(
             substitute_ttf.is_some()
                 || (decision.alt_type == Some(1)
-                    && !substituted
+                    && (!substituted || renamed_within_verified_program(&decision))
                     && decision
                         .requested_face
                         .as_deref()
@@ -2097,12 +2097,25 @@ fn metric_widths_verified_face(face: &str) -> bool {
             | "HY견고딕"
             | "HYGothic-Extra"
             | "HY그래픽"
+            | "HY그래픽M"
             | "HYGraphic-Medium"
             | "휴먼명조"
             | "HumanMyeongJo"
             | "Times New Roman"
             | "휴먼고딕"
     )
+}
+
+/// 이름만 줄인 같은 프로그램인가. 이 별칭은 다른 글꼴의 폭 표를 빌리지 않는다.
+///
+/// `HY그래픽M` 은 `H2GPRM.TTF` 의 family 이름이고 규칙표는 이를 `HY그래픽` 으로 줄인다. 한/글 2020 Print 는
+/// 이 이름으로 선언한 차례의 `·`·`‘`·`’` 를 1em 으로 놓는다(docs#797 3·4쪽, `H2gprM`).
+fn renamed_within_verified_program(decision: &FontNameDecision) -> bool {
+    decision
+        .requested_face
+        .as_deref()
+        .is_some_and(|face| face.trim() == "HY그래픽M")
+        && decision.normalized_face.as_deref() == Some("HY그래픽")
 }
 
 pub(crate) fn lookup_font_name_decision(

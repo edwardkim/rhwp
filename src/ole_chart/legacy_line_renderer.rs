@@ -26,7 +26,7 @@ const SCALE_LOG: u16 = 1;
 const WHITE: u32 = 0x00ff_ffff;
 
 /// 굵은꼴(1)만 있는 글꼴까지 옮긴다. 다른 꾸밈은 지원하지 않는다.
-fn attributes(font: &Font, dpi: f64) -> Option<String> {
+pub(super) fn attributes(font: &Font, dpi: f64) -> Option<String> {
     if font.style > 1 || font.effects != 0 {
         return None;
     }

@@ -1575,13 +1575,17 @@ impl LayoutEngine {
         {
             // 중첩 표가 셀 가용 공간을 초과하면 행 범위 필터 적용
             // 앞 쪽에서 시작한 표의 이어받은 조각은 문단 기준 오프셋을 이미 소비했다.
-            let stored_square_offset = (collapse_stored_wrap_spacers
-                && pctx.start_line == 0
-                && owns_paragraph_entry)
-                .then(|| {
-                    super::super::height_measurer::stored_square_table_anchor_offset(cell, cp_idx)
-                })
-                .flatten();
+            let stored_square_offset = (pctx.start_line == 0
+                && owns_paragraph_entry
+                && (collapse_stored_wrap_spacers || self.stored_cell_objects_keep_origin()))
+            .then(|| {
+                super::super::height_measurer::stored_cell_square_table_offset(
+                    cell,
+                    cp_idx,
+                    collapse_stored_wrap_spacers,
+                )
+            })
+            .flatten();
             let stored_float_frame = stored_mixed_opening_frame
                 .as_ref()
                 .and_then(|frame| frame.placement_for_host(cp_idx, ctrl_idx, pctx.text_y_start))
@@ -2308,10 +2312,18 @@ impl LayoutEngine {
                                         )
                                 })
                                 .or_else(|| {
+                                    // 첫 행 안에서 이어받은 유닛은 이 여백을 예약하지 않는다. 가운데·아래
+                                    // 정렬이 남은 자리로 이미 내려놓은 원점을 더 내리면 뒤 내용과의 거리가
+                                    // 여백만큼 준다(한/글 2020: issue8969 6쪽 위 괘선 147.35px).
                                     self.nested_row_continuation_outer_top(
                                         nested_table,
                                         recursive_cut,
                                     )
+                                    .filter(|_| {
+                                        let (_, _, top, _) = self.resolve_cell_padding(cell, table);
+                                        recursive_cut.start_row > 0
+                                            || nested_y <= pctx.cell_y + top + 0.5
+                                    })
                                     .map(|top| nested_y + top)
                                 })
                             })
@@ -2358,7 +2370,11 @@ impl LayoutEngine {
                     self.continued_float_rows(
                         table,
                         usize::from(cell.row),
-                        start_cut,
+                        if usize::from(cell.row) == start_row {
+                            start_cut
+                        } else {
+                            &[]
+                        },
                         end_cut,
                         pctx.cell_h,
                         false,
@@ -7259,21 +7275,41 @@ impl LayoutEngine {
 
         // 셀·zone 기본선과 암묵적 wrap 정책 뒤에 명시적인 표 경계선을 적용한다.
         // 실제 끝 컷과 다음 시작 컷이 같은 선 종류를 소비한다.
+        // 컷이 완전한 행 사이에 있으면 경계선은 그 행을 가로지르는 병합 칸만 자른다.
+        // 이미 닫힌 칸과 새로 여는 칸은 원본 변을 그대로 가진다.
+        let break_rows = |last: usize, next: usize, cut: &[usize], block_cut: bool| {
+            let complete = block_cut
+                && self.row_block_cut_is_complete_row_boundary(
+                    table,
+                    rowspan_block_range(table, last),
+                    next,
+                    cut,
+                    styles,
+                );
+            super::table_break_border::BreakRows {
+                last,
+                next: if complete { next } else { last },
+            }
+        };
         let automatic_break_edges = super::table_break_border::AutomaticBreakEdges {
-            top_row: (is_continuation && !start_cut.is_empty() && header_rows.is_empty())
-                .then_some(start_row),
-            bottom_row: (!is_last_part && !end_cut.is_empty()).then_some(end_row.saturating_sub(1)),
+            top_row: (is_continuation && !start_cut.is_empty() && header_rows.is_empty()).then(
+                || match render_rows.first() {
+                    Some(&first) if first > start_row => {
+                        break_rows(first - 1, first, start_cut, start_cut_is_block)
+                    }
+                    _ => super::table_break_border::BreakRows::inside(start_row),
+                },
+            ),
+            bottom_row: (!is_last_part && !end_cut.is_empty())
+                .then(|| break_rows(end_row.saturating_sub(1), end_row, end_cut, is_block_split)),
         };
         if let Some(line) = super::table_break_border::separate_break_line(table, styles) {
-            if automatic_break_edges.top_row.is_some() {
-                if let Some(edge) = h_edges.first_mut() {
-                    super::table_break_border::replace_grid_edge(edge, line);
-                }
+            if let (Some(rows), Some(edge)) = (automatic_break_edges.top_row, h_edges.first_mut()) {
+                super::table_break_border::replace_grid_edge(edge, line, table, rows);
             }
-            if automatic_break_edges.bottom_row.is_some() {
-                if let Some(edge) = h_edges.last_mut() {
-                    super::table_break_border::replace_grid_edge(edge, line);
-                }
+            if let (Some(rows), Some(edge)) = (automatic_break_edges.bottom_row, h_edges.last_mut())
+            {
+                super::table_break_border::replace_grid_edge(edge, line, table, rows);
             }
         }
 

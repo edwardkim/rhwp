@@ -3088,6 +3088,34 @@ impl TypesetEngine {
         continuation.stored_tall_nested_box =
             tall_nested_box.map(|tall| (tall.row, tall.used, tall.gap));
 
+        // 행 경계에서 끝난 조각도 끝 행에서 시작한 걸침 칸이 저장한 첫 조각(되감기 앞 줄들)까지는
+        // 담는다. 뒤 행은 다음 쪽에서 시작하고, 걸침 칸의 남은 줄이 그 행을 이어 채운다.
+        if split_block_start.is_none()
+            && !start_cut_is_block
+            && split_end_cut.is_empty()
+            && end_row > cursor_row
+            && end_row < row_count
+            && !st.profile.session_edited()
+            && st.profile.hwp5_stored_pagination_layout()
+        {
+            let last = end_row_height_override
+                .or_else(|| mt.row_heights.get(end_row - 1).copied())
+                .unwrap_or(0.0);
+            let room = st.available_height()
+                - (budget.fragment_flow_origin
+                    + host_before_overhead
+                    + vert_offset_overhead
+                    + partial_height
+                    + fragment_outer_bottom_overhead);
+            if let Some(height) = layout_engine
+                .stored_opening_straddle_frame_height(row_geometry_table, end_row - 1)
+                .filter(|height| *height > last + 0.5 && *height - last <= room + 0.5)
+            {
+                partial_height += height - last;
+                end_row_height_override = Some(height);
+            }
+        }
+
         let accepted_straddle_cells = if !start_cut_is_block && split_block_start.is_none() {
             trace_frame(
                 "physical-band",
@@ -4079,9 +4107,24 @@ impl TypesetEngine {
             let row = block_band_row.or_else(|| end_row.checked_sub(1))?;
             // 같은 일반 행을 다시 나누는 경우 앞 조각까지 차감한 물리 상자에서
             // 이번에 수용한 상자를 뺀다. 블록 컷의 별도 소유 공간은 유지한다.
-            let carried = (row == cursor_row && !start_cut_is_block)
-                .then_some(start_row_height_override)
-                .flatten();
+            // 이어받은 블록 행이 이 쪽에서 닫히면 앞 조각이 넘긴 잔여가 이 행의 전체 몫이다.
+            let closes_continued_block_row = || {
+                split_block_start.is_some_and(|first| {
+                    let (_, last, _) = mt.row_block_for(first);
+                    end_row == cursor_row + 1
+                        && layout_engine.row_block_cut_is_complete_row_boundary(
+                            table,
+                            (first, last),
+                            end_row,
+                            &next_cut,
+                            styles,
+                        )
+                })
+            };
+            let carried = (row == cursor_row
+                && (!start_cut_is_block || closes_continued_block_row()))
+            .then_some(start_row_height_override)
+            .flatten();
             // 내용 측정 높이는 앞 프레임의 줄간격도 담을 수 있다. 이미 닫힌
             // 앞 상자를 그 합에서 빼서 미소비 물리 공간으로 넘기지 않는다.
             // 수용한 잔여가 없으면 원본 행의 선언 최소 상자만 빈 띠를 소유한다.

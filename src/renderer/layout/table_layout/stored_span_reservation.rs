@@ -33,6 +33,66 @@ impl LayoutEngine {
         })
     }
 
+    /// 이 행에서 시작해 아래 행으로 이어지는 글줄 칸이 저장한 첫 조각의 높이. 저장 줄이 0 으로
+    /// 되감긴 자리가 한/글이 나눈 자리다(문서 이슈 #800 57쪽: 두 행을 걸친 칸의 네 번째 줄이 0,
+    /// 앞 세 줄 3244 + 안 여백 282 = 47.0px 가 조각 끝 행의 높이).
+    pub(crate) fn stored_opening_straddle_frame_height(
+        &self,
+        table: &Table,
+        row: usize,
+    ) -> Option<f64> {
+        use crate::model::paragraph::LineSeg;
+        table
+            .cells
+            .iter()
+            .filter(|cell| {
+                usize::from(cell.row) == row
+                    && cell.row_span > 1
+                    && cell.text_direction == 0
+                    && !cell.dirty_flag
+                    && !self
+                        .render_normalization
+                        .borrow()
+                        .cell_frame_reflowed(table, cell)
+                    && cell.paragraphs.iter().all(|para| {
+                        para.controls.is_empty()
+                            && !para.stored_text_partition_is_dirty()
+                            && !para.cell_format_vpos_dirty
+                    })
+            })
+            .filter_map(|cell| {
+                let mut lines = cell.paragraphs.iter().flat_map(|para| &para.line_segs);
+                let mut last = lines.next()?;
+                let valid = |line: &LineSeg| {
+                    line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+                        && line.line_height > 0
+                        && line.line_spacing >= 0
+                };
+                if last.vertical_pos != 0 || !valid(last) {
+                    return None;
+                }
+                for line in lines {
+                    if !valid(line) {
+                        return None;
+                    }
+                    if line.vertical_pos == 0 {
+                        let (_, _, top, bottom) = self.resolve_cell_padding(cell, table);
+                        return Some(
+                            hwpunit_to_px(last.vertical_pos + last.line_height, self.dpi)
+                                + top
+                                + bottom,
+                        );
+                    }
+                    if line.vertical_pos <= last.vertical_pos {
+                        return None;
+                    }
+                    last = line;
+                }
+                None
+            })
+            .reduce(f64::max)
+    }
+
     pub(crate) fn has_stored_continuous_spans(&self, table: &Table) -> bool {
         table
             .cells

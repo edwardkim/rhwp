@@ -912,6 +912,24 @@ impl DocumentCore {
     /// 로드 뒤 호환 세대를 바꾸면 본문 글자의 전진폭도 바뀐다.
     /// 이전 세대의 줄 경계를 새 글꼴 폭에 그대로 적용하지 않는다.
     pub(crate) fn refresh_inline_rows_after_compat_change(&mut self) -> bool {
+        self.refresh_opened_rows(|para, styles| {
+            para.controls
+                .iter()
+                .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                || crate::renderer::composer::converts_legacy_body_symbol(para, styles)
+        })
+    }
+
+    /// 글꼴 공급이 바뀌면 옛 기호 때문에 열 때 다시 나눈 줄도 새 폭으로 확인한다.
+    /// 표가 든 문단은 조판 투영이 줄을 다시 채우므로 저장한 경계를 그대로 둔다(#6181).
+    pub(crate) fn refresh_legacy_symbol_rows_after_font_change(&mut self) -> bool {
+        self.refresh_opened_rows(crate::renderer::composer::converts_legacy_body_symbol)
+    }
+
+    fn refresh_opened_rows(
+        &mut self,
+        reopens: impl Fn(&Paragraph, &ResolvedStyleSet) -> bool,
+    ) -> bool {
         let profile = self.document.layout_profile();
         if profile.session_edited()
             || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
@@ -932,10 +950,7 @@ impl DocumentCore {
                 }
                 if columns.column_count > 1
                     || para.line_segs.len() < 2
-                    || !para
-                        .controls
-                        .iter()
-                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                    || !reopens(para, &self.styles)
                 {
                     continue;
                 }
@@ -1304,10 +1319,11 @@ impl DocumentCore {
                 } else if source_table_frames
                     && current_single_column
                     && cell_grid.is_none()
-                    && para
+                    && (para
                         .controls
                         .iter()
                         .any(|control| matches!(control, Control::Table(_)))
+                        || crate::renderer::composer::converts_legacy_body_symbol(para, styles))
                 {
                     // 글머리 도형 문단은 굵은 휴먼명조가 좁아진 경우에만 조판 투영에서 다시 구한다.
                     // 그 밖의 도형 문단은 저장한 줄 경계가 정본이다(문서 #268 20쪽).

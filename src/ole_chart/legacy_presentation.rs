@@ -139,6 +139,8 @@ pub(super) struct AxisStyle {
     pub major_grid: Pen,
     pub minor_grid: Pen,
     pub tick_length: f64,
+    /// 수동 범주 눈금의 레이블·눈금선 간격(범주 수). 자동 눈금이면 없다.
+    pub category_steps: Option<[u16; 2]>,
     pub tick_style: u16,
     pub percent_basis: u16,
     /// 축 눈금의 저장 종류. 0 은 선형, 1 은 로그다.
@@ -680,6 +682,7 @@ impl<'a> Reader<'a> {
                 }
                 let mut style = AxisStyle {
                     labels_visible,
+                    category_steps: None,
                     tick_count,
                     tick_style: 0,
                     percent_basis: 0,
@@ -703,7 +706,9 @@ impl<'a> Reader<'a> {
                     let min = self.f64()?;
                     let max = self.f64()?;
                     let divisions = self.u16()?;
-                    self.skip(6)?;
+                    // MinorDivision 뒤에 CategoryScale 의 DivisionsPerLabel·DivisionsPerTick 이 온다.
+                    self.skip(2)?;
+                    style.category_steps = Some([self.u16()?, self.u16()?]);
                     if !min.is_finite()
                         || !max.is_finite()
                         || max <= min

@@ -269,6 +269,20 @@ impl SVGPlayer {
         Stroke::from(self.selected_pen().clone()).scale_width(fx)
     }
 
+    /// 다각형 윤곽의 획. 면과 같은 색의 폭 1 이하 실선 펜은 면의 경계일 뿐이라 한/글 인쇄본에
+    /// 획이 없다. 따로 그리면 가는 띠로 그린 차트 선이 획 폭만큼 굵어진다(문서 #1141 9쪽).
+    fn polygon_stroke(&self) -> Stroke {
+        let pen = self.selected_pen();
+        if let Brush::Solid { color_ref } = self.selected_brush() {
+            let same_color = (pen.color_ref.red, pen.color_ref.green, pen.color_ref.blue)
+                == (color_ref.red, color_ref.green, color_ref.blue);
+            if same_color && pen.style.style == PenStyle::PS_SOLID && matches!(pen.width.x, 0 | 1) {
+                return Stroke::from(Brush::Null);
+            }
+        }
+        self.selected_stroke()
+    }
+
     /// 뷰포트 안 하위 그림의 글꼴 높이를 장치 길이로 다시 적는다.
     fn with_device_font_size(&self, text: Node) -> Node {
         let height = self.object_selected.font.height.saturating_abs();
@@ -1177,14 +1191,8 @@ impl crate::wmf::converter::Player for SVGPlayer {
                     // reference point 와 무관하다 (이전 구현이 font.height < 0 일 때
                     // -font.height 만큼 y 를 더했던 것은 잘못된 보정으로, 텍스트가 박스
                     // 하단으로 baseline shift 되는 원인).
-                    VerticalTextAlignmentMode::VTA_TOP => {
-                        let em = font.height.saturating_abs();
-                        (em as f64 * 0.8) as i16
-                    }
-                    VerticalTextAlignmentMode::VTA_BOTTOM => {
-                        let em = font.height.saturating_abs();
-                        -((em as f64 * 0.2) as i16)
-                    }
+                    VerticalTextAlignmentMode::VTA_TOP => cell_reference_to_baseline(font).0,
+                    VerticalTextAlignmentMode::VTA_BOTTOM => -cell_reference_to_baseline(font).1,
                     VerticalTextAlignmentMode::VTA_BASELINE => 0,
                     // VTA_CENTER / VTA_LEFT: 드물게 사용; baseline 과 동일 처리
                     _ => 0,
@@ -1649,7 +1657,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             return Ok(self);
         }
 
-        let stroke = self.selected_stroke();
+        let stroke = self.polygon_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
@@ -1712,7 +1720,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_POLYPOLYGON,
     ) -> Result<Self, PlayError> {
-        let stroke = self.selected_stroke();
+        let stroke = self.polygon_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
@@ -1932,13 +1940,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
                     .saturating_add(match self.context_current.text_align_vertical {
                         // [Task #965 / PR #918 Stage 33-A] META_TEXTOUT 의 y 도 동일.
                         // ext_text_out 의 baseline 보정과 일관성 유지.
-                        VerticalTextAlignmentMode::VTA_TOP => {
-                            let em = font.height.saturating_abs();
-                            (em as f64 * 0.8) as i16
-                        }
+                        VerticalTextAlignmentMode::VTA_TOP => cell_reference_to_baseline(font).0,
                         VerticalTextAlignmentMode::VTA_BOTTOM => {
-                            let em = font.height.saturating_abs();
-                            -((em as f64 * 0.2) as i16)
+                            -cell_reference_to_baseline(font).1
                         }
                         VerticalTextAlignmentMode::VTA_BASELINE => 0,
                         _ => 0,
@@ -2762,6 +2766,24 @@ fn extend_bounds(bounds: &mut [i32; 4], point: &PointS) {
         bounds[2].max(x),
         bounds[3].max(y),
     ];
+}
+
+/// 글자 칸의 위끝과 아래끝에서 기준선까지의 거리.
+///
+/// 맑은 고딕처럼 칸이 em 보다 높은 글꼴은 그 글꼴의 Win 높이로 내린다. 문서 #800 147쪽 표 그림:
+/// 15 단위 맑은 고딕의 기준선은 칸 위끝에서 16 단위 아래다(0.8em 이면 12). 높이를 확인하지 않은
+/// 글꼴은 위 0.8em, 아래 0.2em 으로 본다. 양수 `height`는 칸 전체 높이다.
+fn cell_reference_to_baseline(font: &crate::wmf::parser::Font) -> (i16, i16) {
+    let height = f64::from(font.height.saturating_abs());
+    let Some((above, below)) = crate::emf::converter::verified_cell_frame(&font.facename) else {
+        return ((height * 0.8) as i16, (height * 0.2) as i16);
+    };
+    let em = if font.height > 0 {
+        height / (above + below)
+    } else {
+        height
+    };
+    ((em * above).round() as i16, (em * below).round() as i16)
 }
 
 /// [Task #860] Node 의 y+height attribute 합산 (viewBox 자동 확장용).

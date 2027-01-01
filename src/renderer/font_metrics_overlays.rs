@@ -20,6 +20,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 0xA1 고리는 독립 한컴 Print 윤곽(1825/2048)을 implicit_symbol이 소유한다.
         '\u{F080}'..='\u{F095}' => Some(891.0 / 1000.0),
         '\u{F0FE}' => Some(892.0 / 1000.0),
+        // 문서 이슈 #800 141쪽 한컴 2020 Print: 차례 양옆의 Wingdings 꽃봉오리 장식.
+        // 27.73px 글자에서 33.28px(1.2em)를 전진한다.
+        '\u{F096}' | '\u{F097}' => Some(1.2),
         // Wingdings 의 빈칸은 전각이다. 문서 #779 15쪽 한컴 2020 Print: 13.33px 의 U+F09F(937/2048em)
         // 뒤 U+F020 다음 글자가 231.23 = 211.89 + 6.10 + 13.24px 에서 시작한다.
         '\u{F020}' => Some(1.0),

@@ -22,6 +22,12 @@ pub(super) const TA_RTLREADING: u32 = 0x0100;
 
 /// 글자 칸이 기준선 위와 아래로 차지하는 비율(em). 원본 프로그램의 OS/2 Win 높이다.
 fn cell_frame(face: &str) -> (f64, f64) {
+    // 굴림·돋움·바탕·궁서(gulim.ttc, batang.ttc)와 HY 계열이 모두 같은 값이다.
+    verified_cell_frame(face).unwrap_or((879.0 / 1024.0, 145.0 / 1024.0))
+}
+
+/// 글꼴 프로그램의 Win 높이를 확인한 글꼴만 준다. WMF 글자도 같은 값을 쓴다.
+pub(crate) fn verified_cell_frame(face: &str) -> Option<(f64, f64)> {
     let (above, below, em) = match face.trim_start_matches('@') {
         // #8677 최종보고서 17쪽 한컴 2020 Print의 ArialMT에서도 같은 상승량을 확인했다.
         "Arial" => (1854.0, 434.0, 2048.0),
@@ -31,10 +37,9 @@ fn cell_frame(face: &str) -> (f64, f64) {
         "함초롬바탕" | "HCR Batang" | "함초롬돋움" | "HCR Dotum" => {
             (1070.0, 230.0, 1000.0)
         }
-        // 굴림·돋움·바탕·궁서(gulim.ttc, batang.ttc)와 HY 계열이 모두 같은 값이다.
-        _ => (879.0, 145.0, 1024.0),
+        _ => return None,
     };
-    (above / em, below / em)
+    Some((above / em, below / em))
 }
 
 /// Wingdings 코드는 글꼴이 없는 환경에서도 보이도록 표준 문자로 옮긴다.

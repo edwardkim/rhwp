@@ -277,6 +277,11 @@ hwp5rb	issue1921/59043_regulatory_analysis.hwp	sections[].paragraphs[].controls[
 hwp5rb	issue1937_rowbreak_footnote_overpagination.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	701
 hwp5rb	issue1949_giant_cell_nested_tables_perf.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	3
 hwp5rb	issue1949_giant_cell_nested_tables_perf.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].cells[].list_header_width_ref	151
+hwp5rb	docs655/advanced-trade-nation-report.hwp	sections[].paragraphs[].controls[].img_dim[]	4
+hwp5rb	docs655/advanced-trade-nation-report.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	2
+hwp5rb	docs655/advanced-trade-nation-report.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs655/advanced-trade-nation-report.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	2
+hwp5rb	docs655/advanced-trade-nation-report.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	issue2004_cell_image_stack.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	121
 hwp5rb	issue2020/(250813) (보도자료) 2025년 7월중 가계대출 동향.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	40
 hwp5rb	issue2020/passport_application_lawgo.hwp	sections[].paragraphs[].controls[].cells[].list_header_width_ref	26

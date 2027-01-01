@@ -2918,6 +2918,43 @@ impl TypesetEngine {
                 Some(placement)
             })
             .or_else(|| {
+                // 새 쪽을 여는 빈 호스트의 표는 앞 줄이 없어도 표 끝과 자기 줄·뒤 줄이 프레임을 닫는다.
+                if st.col_count != 1
+                    || !st.current_items.is_empty()
+                    || st.current_height > 0.5
+                    || st.current_endnote_flow
+                    || st.profile.session_edited()
+                    || !st.profile.hwp5_stored_pagination_layout()
+                    || self.render_normalization.table_text_reflowed(table)
+                    || fmt.computed_host_lines.is_some()
+                {
+                    return None;
+                }
+                let mut placement =
+                    crate::renderer::float_placement::stored_opening_table_before_blank_host_frame(
+                        para,
+                        paragraphs_all.get(para_idx + 1)?,
+                        table,
+                        ctrl_idx,
+                        ft.effective_height,
+                        styles,
+                        self.dpi,
+                    )?;
+                let end = placement.occupied_bottom
+                    + fmt.line_advances_sum(0..fmt.line_count())
+                    + fmt.spacing_after;
+                if end > available {
+                    return None;
+                }
+                // 빈 호스트 줄은 표 아래에서 한 번 나아간다. 후속 줄 원점은 뒤 문단 앞 간격 뒤다.
+                let successor_before = paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
+                placement.stored_successor_line_origin = Some(end + successor_before);
+                Some(placement)
+            })
+            .or_else(|| {
                 // 단 앞의 독립 장식과 별개로, 실제 직전 글줄·표·뒤 글줄이
                 // 닫는 로컬 프레임을 쓴다. 빈 호스트 줄도 표 뒤 공간을 점유한다.
                 if st.col_count != 1

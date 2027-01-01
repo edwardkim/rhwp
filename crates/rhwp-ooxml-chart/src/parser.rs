@@ -153,6 +153,10 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     // Bare DrawingML scheme colors retain the previous fallback palette.
     let mut style_reader = Reader::from_reader(xml);
     let mut explicit_style = false;
+    // 기본 스타일 번호(2, c14 는 102)와 모두 -1 인 한컴 스타일 표시는 기본 차트 테마를 고른 것과
+    // 같다(문서 이슈 #800 11쪽 Print: accent1·2 = 6183D7·FE813B, 글꼴 HCR Dotum).
+    let mut default_style = true;
+    let mut hancom_style = false;
     let mut theme_font = false;
     while let Ok(event) = style_reader.read_event() {
         match event {
@@ -162,7 +166,14 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
                     b"style" | b"hncChartStyle"
                 ) {
                     explicit_style = true;
-                    break;
+                    default_style &= if e.local_name().as_ref().as_bytes() == b"style" {
+                        attr_val(&e, "val").is_some_and(|v| matches!(v.as_str(), "2" | "102"))
+                    } else {
+                        hancom_style = true;
+                        ["layoutIndex", "colorIndex", "styleIndex"]
+                            .iter()
+                            .all(|key| attr_val(&e, key).as_deref() == Some("-1"))
+                    };
                 }
                 if e.local_name().as_ref().as_bytes() == b"latin"
                     && attr_val(&e, "typeface")
@@ -176,8 +187,9 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
         }
     }
     chart.implicit_style = !explicit_style;
+    let default_theme = !explicit_style || (hancom_style && default_style);
     let mut state = ParseState {
-        hancom_default_palette: !explicit_style && theme_font,
+        hancom_default_palette: default_theme && theme_font,
         ..ParseState::default()
     };
     let mut buf = Vec::new();
@@ -279,7 +291,7 @@ pub fn parse_chart_xml(xml: &[u8]) -> Option<OoxmlChart> {
     // Without a supplied font theme, Hancom's chart theme uses HCR Dotum
     // (independent 600dpi Print: regular axis/legend, bold automatic title).
     // It does not inherit the surrounding document's body face.
-    if chart.implicit_style && chart.uses_theme_fonts {
+    if default_theme && chart.uses_theme_fonts {
         let is_theme = |name: &str| name.starts_with("+mn-") || name.starts_with("+mj-");
         if chart.title_font_family.as_deref().is_none_or(is_theme) {
             chart.title_bold.get_or_insert(true);

@@ -8,7 +8,7 @@ pub mod player;
 mod source_rop_pair;
 pub mod svg;
 mod text_origin;
-pub(crate) use text_origin::display_text;
+pub(crate) use text_origin::{display_text, verified_cell_frame};
 
 pub use device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable};
 pub use player::Player;

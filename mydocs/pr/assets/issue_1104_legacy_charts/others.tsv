@@ -1,0 +1,254 @@
+file	page	before	after
+fuzz/corpus/parse_hwpx/table_text_anchor_wrap.hwpx	1	55.23	98.27
+fuzz/corpus/parse_hwpx/table_text_anchor_wrap.hwpx	2	73.03	100.00
+fuzz/corpus/parse_hwpx/table_text_anchor_wrap.hwpx	3	68.22	100.00
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	10	100.00	100.00
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	12	100.00	100.00
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	44	99.70	99.93
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	45	99.99	99.97
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	129	99.35	99.48
+mydocs/pr/assets/issue4138_line_advance_20261025/split-current.hwp	130	99.39	99.54
+mydocs/pr/assets/issue7642/independent_controls_20261019/hwp3-sample16-axis-export.hwpx	6	96.45	96.88
+mydocs/pr/assets/issue7642/independent_controls_20261019/hwp3-sample16-axis-export.hwpx	18	99.99	99.99
+mydocs/pr/assets/issue_8382/followup8438/71352.hwpx	20	99.95	99.95
+mydocs/pr/assets/issue_8382/followup8438/71352.hwpx	21	99.93	99.93
+mydocs/pr/assets/issue_8382/followup8438/71352.hwpx	22	99.84	99.84
+mydocs/pr/assets/planet6897_clean20_20261113/counterexamples/1543000-202100035-food-security-report.hwp	87	100.00	100.00
+mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-inputs/pr8056-official.hwp	5	99.63	99.63
+mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-inputs/pr8056-official.hwp	6	99.33	99.33
+mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-inputs/pr8057-official.hwpx	25	99.04	99.08
+mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-inputs/pr8057-official.hwpx	33	99.89	99.90
+mydocs/pr/assets/pr8319_evidence_alignment_20261027/official-inputs/pr8057-official.hwpx	36	99.86	99.87
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/edited/hwpx-source-30.hwp	3	98.00	100.00
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/edited/hwpx-source-30.hwpx	3	98.00	100.00
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/saved/nested-30.hwp	3	98.00	98.22
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/saved/nested-30.hwpx	3	98.00	98.22
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/saved/nested-70.hwp	4	98.18	98.28
+mydocs/pr/assets/semanticist21-20261121/nested-row-split/saved/nested-70.hwpx	4	98.18	98.28
+samples/156636617_240617 2024년 5월 월간 수출입 현황(확정치).hwp	1	99.90	99.90
+samples/2022년 국립국어원 업무계획.hwp	24	99.15	99.15
+samples/76076_regulatory_analysis.hwp	7	100.00	100.00
+samples/basic/issue2007_nested_cell_pagination_42065.hwp	5	98.92	98.92
+samples/basic/issue2007_nested_cell_pagination_42065.hwp	10	99.59	99.59
+samples/basic/issue2007_nested_cell_pagination_42065.hwp	13	99.65	99.65
+samples/basic/issue2007_nested_cell_pagination_42065.hwp	14	99.60	99.60
+samples/customs-aeo-chart-numlit/156793437-aeo-formatted-numlit-chart.hwpx	2	97.73	98.43
+samples/docs1172/156436026.hwp	1	99.97	99.97
+samples/docs1252/industrial-activity-201103.hwp	80	99.47	99.40
+samples/docs1273/3121597-han.hwp	3	99.99	99.99
+samples/docs1273/3121597.hwpx	3	99.99	99.99
+samples/docs1278/3197903.hwpx	7	99.57	99.57
+samples/docs1278/3197903.hwpx	8	99.99	100.00
+samples/docs1278/3197903.hwpx	13	99.27	99.33
+samples/docs1278/3197903.hwpx	14	98.41	99.33
+samples/docs1278/3197903.hwpx	15	99.14	99.18
+samples/docs1278/3197903.hwpx	26	99.68	99.73
+samples/docs1278/3197903.hwpx	36	99.31	99.40
+samples/docs1278/3197903.hwpx	37	99.19	99.24
+samples/docs1278/3197903.hwpx	38	99.08	99.13
+samples/docs1278/3197903.hwpx	40	99.56	99.56
+samples/docs1278/3197903.hwpx	41	99.53	99.52
+samples/docs1278/3197903.hwpx	42	99.84	99.74
+samples/docs1278/3197903.hwpx	50	98.81	99.25
+samples/docs1278/3197903.hwpx	58	98.96	99.58
+samples/docs1278/3197903.hwpx	62	97.34	97.35
+samples/docs1278/3197903.hwpx	68	94.53	94.49
+samples/docs1283/156712123.hwpx	1	99.99	99.99
+samples/docs1297/156672384.hwpx	2	96.07	96.19
+samples/docs835/mid-sized-enterprise-traits.hwp	36	99.41	99.41
+samples/docs835/mid-sized-enterprise-traits.hwp	107	98.16	98.54
+samples/docs870/safety_diagnosis_ch2.hwp	11	100.00	100.00
+samples/docs870/safety_diagnosis_ch2.hwp	17	100.00	100.00
+samples/docs870/safety_diagnosis_ch2.hwp	19	99.99	99.99
+samples/docs870/safety_diagnosis_ch2.hwp	22	99.99	99.99
+samples/docs871/marine-gifted-report.hwp	56	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	34	99.97	99.97
+samples/docs875/leave-substitute-staffing.hwp	35	99.99	99.99
+samples/docs875/leave-substitute-staffing.hwp	56	99.95	99.99
+samples/docs875/leave-substitute-staffing.hwp	60	99.99	99.99
+samples/docs875/leave-substitute-staffing.hwp	61	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	62	100.00	99.99
+samples/docs875/leave-substitute-staffing.hwp	63	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	65	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	69	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	70	99.99	99.99
+samples/docs875/leave-substitute-staffing.hwp	71	99.97	99.97
+samples/docs875/leave-substitute-staffing.hwp	75	99.74	99.74
+samples/docs875/leave-substitute-staffing.hwp	80	99.96	99.96
+samples/docs875/leave-substitute-staffing.hwp	82	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	84	99.97	99.97
+samples/docs875/leave-substitute-staffing.hwp	86	99.98	99.98
+samples/docs875/leave-substitute-staffing.hwp	87	99.98	99.98
+samples/docs879/volunteer-network-research.hwp	50	99.99	99.99
+samples/docs879/volunteer-network-research.hwp	51	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	52	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	53	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	54	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	55	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	56	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	57	99.99	99.99
+samples/docs879/volunteer-network-research.hwp	58	99.99	99.99
+samples/docs879/volunteer-network-research.hwp	59	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	60	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	91	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	92	99.99	99.99
+samples/docs879/volunteer-network-research.hwp	94	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	95	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	96	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	97	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	98	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	99	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	134	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	135	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	136	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	137	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	138	100.00	100.00
+samples/docs879/volunteer-network-research.hwp	139	100.00	100.00
+samples/docs897/self-evaluation-index.hwp	30	99.97	99.97
+samples/docs897/self-evaluation-index.hwp	31	99.92	99.92
+samples/docs897/self-evaluation-index.hwp	61	99.98	99.98
+samples/docs897/self-evaluation-index.hwp	62	99.89	99.89
+samples/docs897/self-evaluation-index.hwp	72	99.98	99.98
+samples/docs897/self-evaluation-index.hwp	73	99.91	99.91
+samples/hwp3-sample16-hwp5-2010.hwp	18	78.62	78.62
+samples/hwp3-sample16-hwp5-2018.hwp	18	100.00	100.00
+samples/hwp3-sample16-hwp5-2022.hwp	18	98.01	98.01
+samples/hwp3-sample16-hwp5-2024.hwp	18	78.62	78.62
+samples/hwp3-sample16-hwp5.hwpx	18	99.98	99.98
+samples/hwp3-sample16.hwp	18	100.00	100.00
+samples/hwpspec.hwp	20	99.82	99.99
+samples/hwpspec.hwp	21	99.98	100.00
+samples/hwpspec.hwp	39	99.81	99.86
+samples/issue10506/teacher-eval-survey-full40.hwp	10	99.43	99.43
+samples/issue10506/teacher-eval-survey-full40.hwp	11	99.18	99.18
+samples/issue10506/teacher-eval-survey-full40.hwp	12	99.12	99.12
+samples/issue10506/teacher-eval-survey-full40.hwp	13	99.16	99.16
+samples/issue10506/teacher-eval-survey-full40.hwp	14	99.22	99.22
+samples/issue10506/teacher-eval-survey-full40.hwp	15	99.43	99.43
+samples/issue10506/teacher-eval-survey-p12-13.hwp	1	99.77	99.78
+samples/issue10506/teacher-eval-survey-p12-13.hwp	2	99.72	99.72
+samples/issue10555/artist_rights_act_comparison.hwp	28	99.89	100.00
+samples/issue10577/ip_statistics_final_report.hwp	151	99.93	99.93
+samples/issue10862/fugitive-dust-impact-analysis.hwp	12	99.99	99.99
+samples/issue10914/one-cell-row-list-table.hwp	7	100.00	99.65
+samples/issue10914/one-cell-row-list-table.hwp	9	99.31	100.00
+samples/issue10914/one-cell-row-list-table.hwp	10	99.98	99.98
+samples/issue11078/continued-saved.hwpx	2	99.01	100.00
+samples/issue11083/task_order.hwp	7	99.91	99.91
+samples/issue1891_external_bindata_link.hwpx	11	100.00	100.00
+samples/issue1891_external_bindata_link.hwpx	48	23.80	23.44
+samples/issue1921/59043_regulatory_analysis.hwp	16	99.08	99.96
+samples/issue1949_giant_cell_nested_tables_perf.hwp	6	100.00	100.00
+samples/issue1949_giant_cell_nested_tables_perf.hwp	7	100.00	100.00
+samples/issue1949_giant_cell_nested_tables_perf.hwp	26	99.83	99.92
+samples/issue1949_giant_cell_nested_tables_perf.hwp	76	99.47	99.66
+samples/issue1949_giant_cell_nested_tables_perf.hwpx	6	100.00	100.00
+samples/issue1949_giant_cell_nested_tables_perf.hwpx	7	100.00	100.00
+samples/issue1949_giant_cell_nested_tables_perf.hwpx	26	99.83	99.92
+samples/issue1949_giant_cell_nested_tables_perf.hwpx	76	99.47	99.66
+samples/issue3637/press_release_split_cell_nested_table.hwpx	3	99.93	99.93
+samples/issue3637/regulatory_impact_nested_table_escape.hwpx	7	100.00	100.00
+samples/issue6300/trade_report_forced_break_object.hwp	30	99.99	99.99
+samples/issue6764/1613000-202200037-air-traffic-controller-cbta.hwp	59	97.74	98.55
+samples/issue6795/1341000-201100013-cyber-university-application.hwp	29	98.40	99.89
+samples/issue6795/1341000-201100013-cyber-university-application.hwp	30	99.87	99.98
+samples/issue6854/70833-electrical-safety-rule-regulatory-analysis.hwp	5	99.97	99.97
+samples/issue6854/70833-electrical-safety-rule-regulatory-analysis.hwp	6	99.62	99.62
+samples/issue6854/70833-electrical-safety-rule-regulatory-analysis.hwp	7	100.00	100.00
+samples/issue6866/156627451-quantum-science-press-note.hwpx	7	96.58	96.58
+samples/issue6938/mixed_chart.hwp	1	93.16	97.30
+samples/issue6938/mixed_chart.hwpx	1	93.16	97.30
+samples/issue6956/3024739-exposure-algorithm-markpen.hwpx	1	91.94	92.40
+samples/issue7206/press_release_split_cell_nested_table_no_scripts.hwp	3	98.23	98.23
+samples/issue8060/71352_lpg_regulatory_impact.hwp	20	100.00	100.00
+samples/issue8060/71352_lpg_regulatory_impact.hwp	21	99.97	99.97
+samples/issue8060/71352_lpg_regulatory_impact.hwp	22	99.94	99.94
+samples/issue8969/36400485-owned-tac-lines.hwpx	6	97.42	97.42
+samples/issue9038/sme_announcement_split_table_successor.hwpx	45	98.52	99.78
+samples/issue9216/regulatory-impact-nested-row-restart.hwp	5	99.97	100.00
+samples/issue9285/child-product-safety-plan-wmf-mask-dib.hwpx	4	99.17	99.17
+samples/issue9291/consumer-price-trend-page-start-empty-line.hwp	3	95.38	98.96
+samples/issue9291/consumer-price-trend-page-start-empty-line.hwp	16	98.93	99.16
+samples/issue9858/실험11 OP-Amp 미적분회로.hwp	1	99.63	99.65
+samples/issue9858/실험11 OP-Amp 미적분회로.hwp	2	99.79	99.79
+samples/issue9858/실험11 OP-Amp 미적분회로.hwp	3	99.85	99.87
+samples/issue9858/실험11 OP-Amp 미적분회로.hwp	5	99.85	99.88
+samples/issue9858/실험11 OP-Amp 미적분회로.hwp	6	99.92	99.92
+samples/issue9858/실험12 OP-Amp Oscillator.hwp	1	99.79	99.79
+samples/issue9858/실험12 OP-Amp Oscillator.hwp	2	99.87	99.88
+samples/issue9858/실험12 OP-Amp Oscillator.hwp	3	99.75	99.75
+samples/issue9858/실험12 OP-Amp Oscillator.hwp	4	99.87	99.87
+samples/issue9858/실험6 Logic Gate.hwp	2	99.91	99.92
+samples/issue9858/실험6 Logic Gate.hwp	3	99.92	99.92
+samples/issue9858/실험6 Logic Gate.hwp	4	99.97	99.97
+samples/issue9858/실험6 Logic Gate.hwp	5	99.87	99.88
+samples/issue9858/실험6 Logic Gate.hwp	8	99.97	99.97
+samples/issue9858/실험6 Logic Gate.hwp	11	99.99	100.00
+samples/issue9858/실험7 Digital 연산회로.hwp	2	99.91	99.93
+samples/issue9858/실험7 Digital 연산회로.hwp	3	99.83	99.85
+samples/issue9858/실험7 Digital 연산회로.hwp	4	99.94	99.95
+samples/issue9858/실험7 Digital 연산회로.hwp	5	99.96	99.96
+samples/issue9858/실험7 Digital 연산회로.hwp	6	99.85	99.88
+samples/issue9858/실험7 Digital 연산회로.hwp	7	99.86	99.87
+samples/issue9983/deleted-row.hwp	7	99.91	100.00
+samples/issue9983/deleted-row.hwpx	7	99.91	100.00
+samples/pr10736/3068005-han.hwp	15	97.51	98.81
+samples/pr10736/3068005-han.hwp	23	96.54	96.56
+samples/pr10736/3068005.hwpx	15	97.58	98.85
+samples/pr10736/3068005.hwpx	23	96.85	96.88
+samples/pr10736/3248143-han.hwp	20	99.74	99.72
+samples/pr10736/3248143-han.hwp	21	99.25	99.72
+samples/pr10736/3248143.hwpx	20	16.95	16.96
+samples/pr10736/3248143.hwpx	21	43.97	43.81
+samples/rowbreak-problem-pages.hwp	8	98.75	99.96
+samples/rowbreak-problem-pages.hwpx	8	98.75	99.96
+samples/table_giant_cell_overfill.hwpx	44	99.82	99.82
+samples/table_giant_cell_overfill.hwpx	45	100.00	100.00
+samples/task1718/table_giant_cell_overfill.hwp	44	99.82	99.82
+samples/task1725/text_footnote_tail_overpagination.hwp	23	99.93	99.99
+samples/task1725/text_footnote_tail_overpagination.hwp	28	99.99	100.00
+samples/task1725/text_footnote_tail_overpagination.hwp	29	99.98	99.99
+samples/task1725/text_footnote_tail_overpagination.hwp	30	99.96	99.99
+samples/task1725/text_footnote_tail_overpagination.hwp	45	96.00	99.32
+samples/task1725/text_footnote_tail_overpagination.hwp	46	99.93	99.97
+samples/task1725/text_footnote_tail_overpagination.hwp	51	99.98	99.99
+samples/task1725/text_footnote_tail_overpagination.hwp	122	99.42	99.77
+samples/task1725/text_footnote_tail_overpagination.hwp	123	99.99	100.00
+samples/task1725/text_footnote_tail_overpagination.hwp	216	99.39	99.73
+samples/task1725/text_footnote_tail_overpagination.hwp	217	99.84	99.98
+samples/task1725/text_footnote_tail_overpagination.hwp	219	98.82	99.63
+samples/task1725/text_footnote_tail_overpagination.hwp	221	99.88	99.91
+samples/task1725/text_footnote_tail_overpagination.hwp	222	99.66	99.99
+samples/task1725/text_footnote_tail_overpagination.hwp	230	99.94	99.97
+samples/task1725/text_footnote_tail_overpagination.hwp	236	99.08	99.96
+samples/task1725/text_footnote_tail_overpagination.hwpx	23	99.93	99.99
+samples/task1725/text_footnote_tail_overpagination.hwpx	28	99.99	100.00
+samples/task1725/text_footnote_tail_overpagination.hwpx	29	99.98	99.99
+samples/task1725/text_footnote_tail_overpagination.hwpx	30	99.96	99.99
+samples/task1725/text_footnote_tail_overpagination.hwpx	45	96.00	99.32
+samples/task1725/text_footnote_tail_overpagination.hwpx	46	99.93	99.97
+samples/task1725/text_footnote_tail_overpagination.hwpx	51	99.98	99.99
+samples/task1725/text_footnote_tail_overpagination.hwpx	122	99.42	99.77
+samples/task1725/text_footnote_tail_overpagination.hwpx	123	99.99	100.00
+samples/task1725/text_footnote_tail_overpagination.hwpx	216	99.39	99.73
+samples/task1725/text_footnote_tail_overpagination.hwpx	217	99.84	99.98
+samples/task1725/text_footnote_tail_overpagination.hwpx	219	98.82	99.63
+samples/task1725/text_footnote_tail_overpagination.hwpx	221	99.88	99.91
+samples/task1725/text_footnote_tail_overpagination.hwpx	222	99.66	99.99
+samples/task1725/text_footnote_tail_overpagination.hwpx	230	99.94	99.97
+samples/task1725/text_footnote_tail_overpagination.hwpx	236	99.08	99.96
+samples/task1771/nested_group_vectors.hwpx	6	95.05	95.03
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	39	99.79	99.79
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	41	100.00	100.00
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	44	99.72	99.73
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	45	99.99	100.00
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	48	99.99	99.99
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	49	99.99	99.99
+samples/task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	67	100.00	100.00
+samples/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart.hwpx	14	99.95	99.96
+samples/wmf-zero-advance-replacement-char/156793334-jobs-admin-stats-chart.hwpx	15	99.86	99.93
+tests/fixtures/issue7727/cbta-stored-right-tab-plus1500.hwp	59	99.02	99.69
+tests/fixtures/pr7518_review_page_budget/valid_hancom/nested-auto-row.hwp	5	100.00	100.00
+tests/fixtures/pr7518_review_page_budget/valid_hancom/nested-auto-row.hwp	6	100.00	100.00
+tests/fixtures/pr7518_review_page_budget/valid_hancom/nested-auto-row.hwp	7	79.96	79.96
+tests/fixtures/pr7518_review_page_budget/valid_hancom/nested-mixed-cell.hwp	4	92.92	100.00

@@ -24,7 +24,7 @@ impl LegendLayout {
         let mut row_height = font_size * TEXT_LINE_EM;
         let rows = if widths.is_empty() {
             Vec::new()
-        } else if width <= chart_width - frame_padding * 1.6 || widths.len() == 1 {
+        } else if width <= chart_width - frame_padding * 0.6 || widths.len() == 1 {
             // 한 줄 범례는 각 항목의 전진 폭을 그대로 소비한다.
             std::iter::once(0..widths.len()).collect()
         } else {

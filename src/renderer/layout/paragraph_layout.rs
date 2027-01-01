@@ -491,10 +491,18 @@ fn stored_top_aligned_text_ascent(line: &ComposedLine, styles: &ResolvedStyleSet
                 .original_glyph_metric_face_for_lang(slot)
                 .unwrap_or_else(|| style.font_family_for_lang(slot));
             let face = crate::renderer::style_resolver::primary_font_name(face);
-            // HWP5 의 글꼴 유형 비트는 믿을 수 없어 비워 둔다. 함초롬 글꼴은 TTF 로만 있다.
+            // HWP5 의 글꼴 유형 비트는 믿을 수 없어 비워 둔다. 함초롬 글꼴과 맑은 고딕은 TTF 로만 있다
+            // (맑은 고딕: 문서 #797 42쪽 본문, 저장 정렬점 0 에서 1.09em 아래).
             let ttf_only = matches!(
                 face,
-                "함초롬바탕" | "함초롬돋움" | "HCR Batang" | "HCR Dotum" | "HCRBatang" | "HCRDotum"
+                "함초롬바탕"
+                    | "함초롬돋움"
+                    | "HCR Batang"
+                    | "HCR Dotum"
+                    | "HCRBatang"
+                    | "HCRDotum"
+                    | "맑은 고딕"
+                    | "Malgun Gothic"
             );
             if !ttf_only && !style.source_ttf_for_lang(slot) {
                 return None;
@@ -16017,6 +16025,9 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0x81..=0x8A => char::from_u32(0x2460 + (w as u32 - 0x81)).unwrap_or(ch), // ①..⑩
         0x8B => '\u{24FF}', // ⓿ Negative circled digit zero
         0x8C..=0x95 => char::from_u32(0x2776 + (w as u32 - 0x8C)).unwrap_or(ch), // ❶..❿
+        // 꽃봉오리 장식. 독립 한컴 2020 Print(문서 이슈 #800 141쪽)의 Wingdings 윤곽과 같은 방향이다.
+        0x96 => '\u{1F662}', // 줄기가 왼쪽, 봉오리가 오른쪽 위
+        0x97 => '\u{1F660}', // 봉오리가 왼쪽 위, 줄기가 오른쪽
         // 체크/별/점 (0x9E~0xAF)
         0x9E => '\u{00B7}', // · Middle dot
         0x9F => '\u{2022}', // • Bullet
