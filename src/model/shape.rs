@@ -759,7 +759,8 @@ impl ShapeObject {
     ///
     /// 묶음은 자식을 저장 프레임에 맞춰 그리므로 묶음 요소의 현재 크기는 표시 높이가 아니다.
     /// 문서 이슈 #826 2쪽: 프레임 3936HU · 현재 5105HU 인 묶음의 저장 줄 높이는 3936HU 이고,
-    /// 한/글은 묶음 윗변을 그 줄 윗변에 놓는다.
+    /// 한/글은 묶음 윗변을 그 줄 윗변에 놓는다. OLE 도 내용을 저장 프레임에 맞춰 그린다
+    /// (문서 이슈 #655 40쪽: 프레임 21032HU · 현재 21663HU 인 차트의 저장 줄 높이는 21032HU).
     pub fn flow_height_hu(&self) -> i32 {
         let attr = self.shape_attr();
         // 현재 크기는 회전 전 틀의 크기다. 회전한 개체의 흐름 외곽은 공통 크기
@@ -767,7 +768,8 @@ impl ShapeObject {
         let current = if attr.current_height_was_zero
             || attr.rotation_angle != 0
             || self.rendered_height_matches_frame()
-            || (matches!(self, ShapeObject::Group(_)) && self.common().height > 0)
+            || (matches!(self, ShapeObject::Group(_) | ShapeObject::Ole(_))
+                && self.common().height > 0)
         {
             0
         } else {

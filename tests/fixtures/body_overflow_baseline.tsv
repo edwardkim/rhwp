@@ -416,3 +416,8 @@ docs1187/regional-industry-ksic-codes.hwp	1
 docs285/integrity-survey-report.hwp	1
 # #11057 원본의 용지 규격은 한글 2020 인쇄본에서도 본문 하단 997.80px 아래 1026.79~1037.50px에 있다. 기준판·후보 각 1건, 표 초과 60.79→44.79px. mydocs/tech/investigations/oldest_20261230/11057.md
 issue11057/20359421.hwp	1
+# 문서 #800: 3쪽 묶음 도형 하나가 용지 바닥 아래에 놓인다. 한/글 2020 인쇄본에도 보이지 않는다(위 칸 넘침 기준표 설명과 같음).
+docs800/district-organization-diagnosis.hwp	1
+# 문서 #348: 60·61·66·68·70쪽 표는 수정 전(548f943d06)과 후가 같은 12.4·4.0·35.4·13.6·26.9px 넘침이다. 한/글 2020 인쇄본도 다섯 쪽을 같은 높이로 두며
+# (66·70쪽 아래 괘선 1034·1022px, 본문 바닥 1014.0px) 다섯 쪽 Native raw 는 99.98 이상이다. mydocs/pr/assets/issue_1104_legacy_charts/
+docs348/organic-farming-rule-amendment.hwp	5

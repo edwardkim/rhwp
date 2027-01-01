@@ -61,8 +61,23 @@ impl LayoutEngine {
         // 안에서 닫히면 앞 행을 뺀 나머지가 앞 조각에 그린 묶음 높이다.
         let declared = i32::try_from(table.common.height).ok()?;
         let block_height: f64 = rows[range.0..range.1].iter().sum();
-        let opening = crate::renderer::hwpunit_to_px(declared, self.dpi)
+        let mut opening = crate::renderer::hwpunit_to_px(declared, self.dpi)
             - rows[..range.0].iter().sum::<f64>();
+        if opening <= 0.0 {
+            // 첫 조각이 앞 쪽에서 닫힌 표는 개체 높이로 이 묶음을 가를 수 없다. 앞 조각은
+            // 묶음 전체에 걸친 칸이 선언한 높이까지 그린다(한/글 2020: 문서 #348 46쪽, 행
+            // 18282 + 2102HU = 걸친 칸 20384HU. 되감기 전 글은 19502HU 이고 인쇄본의 둘째 행은
+            // 974.1px 에서 1003px 까지다).
+            opening = cells
+                .iter()
+                .filter(|cell| {
+                    usize::from(cell.row) == range.0
+                        && usize::from(cell.row_span) == range.1 - range.0
+                })
+                .filter_map(|cell| i32::try_from(cell.height).ok())
+                .map(|height| crate::renderer::hwpunit_to_px(height, self.dpi))
+                .fold(0.0, f64::max);
+        }
         if opening <= 0.0 || opening >= block_height {
             return None;
         }

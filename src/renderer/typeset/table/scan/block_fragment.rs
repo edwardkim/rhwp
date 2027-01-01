@@ -209,6 +209,44 @@ impl<'a> SelectedBlockCut<'a> {
             .then_some(band)
     }
 
+    /// 이어받은 한 행이 닫히고 병합 칸만 다음 쪽으로 넘어갈 때 (조각 높이, 마지막 행 높이).
+    /// 병합 칸이 다음 행까지 걸쳐 있어야 하며, 위 행을 함께 담은 조각은 다루지 않는다.
+    pub(in crate::renderer::typeset) fn continued_row_boundary_band(
+        &self,
+        rows: &RowBlockQuery<'_>,
+        block: &RowBlockCandidate,
+        start: &[usize],
+        end_row: usize,
+        frame: (usize, f64, f64),
+    ) -> Option<(f64, f64)> {
+        let (cursor_row, budget, dpi) = frame;
+        if !self.use_offsets
+            || start.is_empty()
+            || end_row != cursor_row + 1
+            || self.cut_res.hit_hard_break
+            || !rows.table.cells.iter().any(|cell| {
+                usize::from(cell.row) < end_row
+                    && usize::from(cell.row) + usize::from(cell.row_span) > end_row
+            })
+            || !rows.layout_engine.row_block_cut_is_complete_row_boundary(
+                rows.table,
+                (block.b_start, block.b_end),
+                end_row,
+                &self.cut_res.end_cut,
+                rows.styles,
+            )
+        {
+            return None;
+        }
+        // 조각의 아래 바깥여백은 띠가 아니라 본문이 소유한다.
+        let band = budget
+            - crate::renderer::hwpunit_to_px(
+                i32::from(rows.table.common.margin.bottom.max(0)),
+                dpi,
+            );
+        (band > self.cut_res.occupied_height()).then_some((band, band))
+    }
+
     /// 저장 그림 칸이 이어지며 형제 행의 물리 공간을 보존하는 컷의 예약 높이.
     pub(in crate::renderer::typeset) fn stored_picture_frame_height(
         &self,

@@ -50,6 +50,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
     // 기준선까지의 어센트도 해당 글꼴과 일치한다.
     // malgun.ttf 는 굵은 프로그램과 같은 hhea 2229/-495 이다. docs#826 13쪽 표의
     // 아래쪽 정렬 11pt 줄은 저장 정렬점(글자 높이)에서 0.2417em 위에 기준선을 둔다.
+    // docs#797 46쪽(쪽 번호) 본문의 위쪽 정렬 11pt·8.5pt 줄은 저장 정렬점 0에서 1.09em 아래에 둔다.
     VerticalMetric {
         name: "Malgun Gothic",
         bold: false,
@@ -59,7 +60,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 495,
         page_number_frame: false,
         line_box: false,
-        top_aligned_text: false,
+        top_aligned_text: true,
         bottom_aligned_text: true,
     },
     VerticalMetric {

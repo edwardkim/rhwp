@@ -135,3 +135,6 @@ issue8114/8114-new.hwp	1
 docs147/drug_reevaluation.hwp	1
 # 문서 #626: 57·63쪽 안내 표의 저장 폭이 용지 오른쪽을 넘는다. 한글 2020 인쇄본도 같은 자리에서 잘린다(57쪽 99.76%).
 docs626/hanja-education-survey-report.hwp	2
+# 문서 #800: 3쪽 묶음 도형 하나가 저장된 문단 기준 94.9mm 아래, 곧 용지 바닥 아래에 놓인다. 한/글 2020 인쇄본 3·4쪽에도 보이지 않는다.
+# 수정 전(548f943d06)은 이 도형을 4쪽 본문 위에 그려 쪽을 가렸다. mydocs/pr/assets/issue_1104_legacy_charts/
+docs800/district-organization-diagnosis.hwp	1

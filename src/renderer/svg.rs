@@ -4916,11 +4916,9 @@ pub(crate) fn parse_image_dimensions(data: &[u8]) -> Option<(u32, u32)> {
         return Some((w, h));
     }
 
-    // BMP: 바이트 18-25
-    if data.starts_with(&[0x42, 0x4D]) && data.len() >= 26 {
-        let w = u32::from_le_bytes([data[18], data[19], data[20], data[21]]);
-        let h = i32::from_le_bytes([data[22], data[23], data[24], data[25]]);
-        return Some((w, h.unsigned_abs()));
+    // BMP
+    if let Some(size) = super::image_header::bmp_pixel_dimensions(data) {
+        return Some(size);
     }
 
     super::svg_fragment::svg_intrinsic_pixel_dimensions(data)

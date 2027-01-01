@@ -270,3 +270,6 @@ docs269/industrial-activity-trends.hwp	10
 docs289/industrial-activity-trends-august.hwp	2
 # 문서 #714 새 표본(107쪽, 한/글 2020 Print 기준) 2쪽: 제목 묶음의 뒤 그림자 상자에도 같은 자리의 글이 있고 앞 상자가 그 글을 덮는다. 인쇄본도 앞 상자의 글만 보인다.
 docs714/performing-arts-promotion-plan.hwp	1
+# 문서 #800: 133쪽 머리말 표의 "결론 및 제언"과 본문 첫 줄 "제1절 중장기 조직 개편에 관한 제언"이 겹친다. 한/글 2020 인쇄본도 두 줄을
+# 156~184px 과 147~165px 에 겹쳐 인쇄한다. 수정 전(548f943d06)은 2건(68·133쪽)이다. mydocs/pr/assets/issue_1104_legacy_charts/
+docs800/district-organization-diagnosis.hwp	1

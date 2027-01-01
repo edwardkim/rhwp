@@ -1277,6 +1277,101 @@ impl TypesetEngine {
                 )
                 - consumed
                 - cs_before;
+            // 나란한 칸 하나가 저장된 쪽 되감김에서 멈추면 그 되감김이 이 조각의 쪽 경계다. 다른 칸이
+            // 남은 높이로 제 되감김을 넘겼으면 그 칸도 되감김에서 끝낸다(한/글 2020: 문서 #348 46·47쪽 —
+            // 빈 줄 하나를 더 받으면 다음 쪽의 칸 안 글이 한 줄씩 위로 올라간다).
+            if is_continuation
+                && (r > cursor_row) == row_start_cut.is_empty()
+                && !start_cut_is_block
+                && !res.fully_consumed
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+            {
+                if let Some(cut) = layout_engine.row_cut_at_shared_stored_page_frame(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) {
+                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                        eprintln!(
+                            "DIAG_SCAN SHARED_PAGE_FRAME r={r} {:?} -> {cut:?}",
+                            res.end_cut
+                        );
+                    }
+                    let height =
+                        layout_engine.row_cut_content_height(table, r, row_start_cut, &cut, styles);
+                    res.end_cut = cut;
+                    res.consumed_height = (height - padding).max(0.0);
+                    res.hit_hard_break = true;
+                }
+            }
+            // 이어받은 행이 중첩 표를 품으면 위 예산은 본문 아래까지다(중첩 상자가 제 몫을 예약한다).
+            // 그래도 비끝 조각은 닫는 선에서 닫으므로, 고른 컷을 그린 상자가 그 선을 넘으면 그 선을
+            // 예산으로 다시 가른다. 앞당긴 칸이 모두 저장된 쪽 되감김에서 끝날 때만 새 컷을 쓴다
+            // (한/글 2020: 문서 #348 38쪽 — 한 줄 더 받은 컷을 되감김으로 되돌리면 인쇄본과 같다.
+            // 46쪽은 고른 컷이 이미 되감김에 있어 그대로 둔다).
+            if is_continuation
+                && r == cursor_row
+                && !row_start_cut.is_empty()
+                && !start_cut_is_block
+                && !res.fully_consumed
+                && fresh_cut_closing_rest > 0.0
+                && matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !st.profile.session_edited()
+                && !self.render_normalization.table_text_reflowed(table)
+                && layout_engine.row_cut_content_height(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) > fresh_cut_closing_rest + 0.05
+            {
+                let (closing, closing_budget) = layout_engine.advance_row_cut_for_physical_band(
+                    table,
+                    r,
+                    row_start_cut,
+                    fresh_cut_closing_rest,
+                    styles,
+                );
+                if closing
+                    .end_cut
+                    .iter()
+                    .zip(row_start_cut)
+                    .any(|(end, start)| end > start)
+                    && layout_engine.row_cut_retreats_to_stored_page_frames(
+                        table,
+                        r,
+                        &res.end_cut,
+                        &closing.end_cut,
+                        styles,
+                    )
+                {
+                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                        eprintln!(
+                            "DIAG_SCAN CLOSING_LINE_REFIT r={r} rest={fresh_cut_closing_rest:.3} {:?} -> {:?}",
+                            res.end_cut, closing.end_cut
+                        );
+                    }
+                    res = closing;
+                    budget = closing_budget;
+                }
+            }
             if is_continuation
                 && r > cursor_row
                 && row_start_cut.is_empty()
@@ -3079,6 +3174,27 @@ impl TypesetEngine {
                     end_row_height_override = Some(height);
                     consumed = consumed_before_row + cs_before + height;
                 }
+            }
+        } else if let Some(accepted) = end_row_height_override.filter(|_| {
+            !keep_scanning
+                && split_end_limit > 0.0
+                && end_row == scan_start_row + 1
+                && split_block_start.is_none()
+        }) {
+            let available = v.blank_row_available_height() - consumed_before_row - cs_before;
+            if let Some(height) = layout_engine
+                .stored_nested_closing_row_height(
+                    table,
+                    scan_start_row,
+                    row_start,
+                    &split_end_cut,
+                    available,
+                    styles,
+                )
+                .filter(|height| *height < accepted)
+            {
+                end_row_height_override = Some(height);
+                consumed = consumed_before_row + cs_before + height;
             }
         }
         if start_row_height_override.is_some()

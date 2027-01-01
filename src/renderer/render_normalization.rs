@@ -5,6 +5,7 @@
 //! and exist only as a fast lookup surface for renderer hot paths.
 
 pub(crate) mod cached_frame_owner;
+pub(crate) mod negative_margin_line;
 pub(crate) mod paper_relative_tables;
 mod source_memory;
 mod stored_nested_text_frames;
@@ -902,7 +903,11 @@ fn stored_first_cell_line_says_shrunk(
     else {
         return false;
     };
-    if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+    // 폭이 0인 줄은 칸을 채운 자리차지 그림에 밀린 줄이라 칸 폭을 말하지 않는다(문서 #1141 9쪽:
+    // 선언 폭 49890HU의 표가 본문 48188HU보다 넓은 채로 인쇄된다).
+    if seg.segment_width <= 0
+        || seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    {
         return false;
     }
     let padding = cell.effective_padding(&table.padding);

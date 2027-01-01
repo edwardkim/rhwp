@@ -325,12 +325,13 @@ impl TypesetEngine {
             && std::ptr::eq(row_geometry_table, table))
         .then(|| crate::renderer::float_placement::overlay_first_fragment_outer_top_hu(para, table))
         .flatten();
-        // 저장 HWPX의 독립 호스트 줄 아래에서 흐름을 따르는 어울림 표는
-        // 첫 조각과 이어받기 모두 단의 바깥 상자를 기준으로 연다.
+        // 저장본의 독립 호스트 줄 아래에서 흐름을 따르는 어울림 표는
+        // 첫 조각과 이어받기 모두 단의 바깥 상자를 기준으로 연다. HWP 저장본도 같다
+        // (문서 #364 20·21쪽 한컴 2020 Print: 이어받은 조각이 본문 윗변 + 283HU).
         let stored_square_fragment_margins =
             crate::renderer::float_placement::square_float_outer_margin_top_hu(table)
                 .filter(|_| {
-                    st.profile.hwpx_stored_layout()
+                    (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
                         && !st.profile.session_edited()
                         && !detached_child_fragment
                         && std::ptr::eq(row_geometry_table, table)
@@ -478,7 +479,10 @@ impl TypesetEngine {
                 start_cut,
             );
         let host_before_overhead = host_before_overhead
-            + stored_square_fragment_margins.map_or(0.0, |(_, top)| top)
+            // 글이 있는 호스트의 이어받은 조각은 `empty_square_outer_top` 이 같은 여백을 이미 연다.
+            + stored_square_fragment_margins
+                .filter(|_| !text_host_reopened_outer_top)
+                .map_or(0.0, |(_, top)| top)
             + overlay_first_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
             + if is_continuation {
                 empty_square_outer_top.map_or(0.0, |margin| hwpunit_to_px(margin, self.dpi))
@@ -750,10 +754,18 @@ impl TypesetEngine {
                 } else {
                     0.0
                 };
-                let raw = hwpunit_to_px(v_off_i32, self.dpi)
-                    + crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
+                // 저장 어울림 조각의 원점은 `host_before_overhead` 가 바깥 위 여백을 이미 열었다. 여기서
+                // 또 열면 첫 조각이 여백만큼 내려간다(문서 #364 19쪽 한컴 2020 Print 위 괘선
+                // 144.0px = 본문 113.4 + 오프셋 27.0 + 여백 3.8, 종전 147.9).
+                let first_fragment_outer_top = if stored_square_fragment_margins.is_some() {
+                    0.0
+                } else {
+                    crate::renderer::float_placement::para_square_first_fragment_outer_top_px(
                         para, table, self.dpi,
                     )
+                };
+                let raw = hwpunit_to_px(v_off_i32, self.dpi)
+                    + first_fragment_outer_top
                     + anchor_line_offset
                     + anchor_line_spacing_before;
                 // [#2015] host 텍스트가 pre-emit(pre_emit_visible_rowbreak_host_text)

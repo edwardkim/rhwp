@@ -482,6 +482,17 @@ impl TypesetEngine {
                                     &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
                                 )?
                             }
+                            // 앵커 줄만 되감긴 어울림 개체는 문단이 시작한 쪽이 소유한다.
+                            _ if !st.profile.session_edited()
+                                && st.profile.hwp5_stored_pagination_layout()
+                                && crate::renderer::typeset::controls::shape_flow::square_shape_stays_with_paragraph_start(
+                                    para, ctrl_idx, &paragraphs[para_idx + 1..],
+                                ) =>
+                            {
+                                crate::renderer::pagination::find_inline_line_target_page(
+                                    &st.pages, &st.current_items, para_idx, 0,
+                                )
+                            }
                             _ if crate::renderer::pagination::is_routable_anchored_picture_or_shape(ctrl) => {
                                 crate::renderer::pagination::find_inline_control_target_page_with_storage(
                                     &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,

@@ -260,7 +260,10 @@ fn topbottom_pushdown_height(common: &crate::model::shape::CommonObjAttr, dpi: f
 
 /// 개체의 제어 문자가 실린 저장 줄이 앞 줄보다 위(쪽 되감김)에서 시작하는가.
 /// 저장 사다리가 그 줄을 다음 쪽 첫머리에 둔다는 뜻이다. 편집·합성 줄은 판정하지 않는다.
-pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize) -> bool {
+pub(in crate::renderer::typeset) fn anchor_line_rewinds_to_next_page(
+    para: &Paragraph,
+    ctrl_idx: usize,
+) -> bool {
     if para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty {
         return false;
     }
@@ -276,6 +279,78 @@ pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize
         seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
     };
     stored(prev) && stored(own) && own.vertical_pos < prev.vertical_pos
+}
+
+/// 앵커 줄이 다음 쪽으로 되감긴 문단 기준 어울림 개체를 문단이 시작한 쪽이 소유하는가.
+/// 어울림 개체가 새 쪽에 있으면 저장 줄은 그 옆으로 좁아진다. 새 쪽의 뒤 줄들이 개체 자리를
+/// 그대로 가로지르면 개체는 문단 위끝에서 오프셋을 재는 앞 쪽에 있다(문서 이슈 #800 3·4쪽:
+/// 문단 위끝 47300 + 26899 는 용지 아래, 4쪽 줄 27660~ 은 단 전체 폭).
+pub(in crate::renderer::typeset) fn square_shape_stays_with_paragraph_start(
+    para: &Paragraph,
+    ctrl_idx: usize,
+    following: &[Paragraph],
+) -> bool {
+    use crate::model::shape::{HorzRelTo, TextWrap, VertAlign, VertRelTo};
+    let common = match para.controls.get(ctrl_idx) {
+        Some(Control::Shape(shape)) => shape.common(),
+        Some(Control::Picture(picture)) => &picture.common,
+        _ => return false,
+    };
+    let offset = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        common.vertical_offset,
+    ));
+    if common.treat_as_char
+        || common.flow_with_text
+        || !matches!(common.text_wrap, TextWrap::Square)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || common.vert_align != VertAlign::Top
+        || !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column)
+        || offset < 0
+        || !anchor_line_rewinds_to_next_page(para, ctrl_idx)
+    {
+        return false;
+    }
+    let Some(own) = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)
+        .and_then(|line| para.line_segs.get(line..))
+    else {
+        return false;
+    };
+    let top = i64::from(own[0].vertical_pos) + offset;
+    let bottom = top + i64::from(common.height);
+    let left = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        common.horizontal_offset,
+    ));
+    let right = left + i64::from(common.width);
+    let mut previous = i64::from(own[0].vertical_pos);
+    let mut crossed = false;
+    let source =
+        |para: &Paragraph| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty;
+    let lines = own.iter().chain(
+        following
+            .iter()
+            .take_while(|para| source(para))
+            .flat_map(|para| &para.line_segs),
+    );
+    for line in lines {
+        let y = i64::from(line.vertical_pos);
+        if y < previous
+            || y >= bottom
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        {
+            break;
+        }
+        previous = y;
+        if y + i64::from(line.line_height) <= top {
+            continue;
+        }
+        let start = i64::from(line.column_start);
+        let covered = (start + i64::from(line.segment_width)).min(right) - start.max(left);
+        if covered * 2 < right - left {
+            return false;
+        }
+        crossed = true;
+    }
+    crossed
 }
 
 /// 글자처럼 취급한 그림·도형이 문단의 첫 줄을 혼자 차지하면 그 줄 높이(px).

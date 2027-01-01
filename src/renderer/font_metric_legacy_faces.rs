@@ -311,7 +311,7 @@ static RANGES_SHARP_TAEGOTHIC: [LatinRange; 4] = [
     },
 ];
 
-pub(super) static METRICS: [FontMetric; 17] = [
+pub(super) static METRICS: [FontMetric; 18] = [
     FontMetric {
         name: "신명 디나루 (HFT)",
         bold: false,
@@ -415,6 +415,22 @@ pub(super) static METRICS: [FontMetric; 17] = [
         latin_ranges: &[single(0x0020, &[500])],
         hangul: None,
     },
+    // 인계인수서 서식(문서 #478)의 한/글 2020 Print 는 HFT `신명 궁서` 를 Type3 로 그린다. 굵은
+    // 20pt 제목에서 한글은 1em 에 0.05em 을 더 전진하고, 괄호는 9쪽(자간 20%)과 25쪽(자간
+    // -20%)에서 모두 0.5em, 낱말 공백은 12쪽에서 0.5em 이다. 표시 대체(궁서)의 괄호는 더
+    // 좁아 뒤 글이 당겨진다. 다른 로마자·숫자는 인쇄본에 없어 넣지 않는다.
+    FontMetric {
+        name: "신명 궁서 (HFT)",
+        bold: false,
+        italic: false,
+        em_size: 1000,
+        latin_ranges: &[
+            single(0x0020, &[500]),
+            single(0x0028, &[500]),
+            single(0x0029, &[500]),
+        ],
+        hangul: None,
+    },
     // [#8480] 한컴 Print의 한양견고딕 굵은 제목(17pt, 장평 90%)에서
     // 한글 원점 간격은 21.36px, 공백은 10.2px다. 원래 폭은 유지하고
     // 다른 HFT와 같이 공백을 제외한 전진에만 굵기 간격을 적용한다.
@@ -450,6 +466,7 @@ pub(crate) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 태고딕" => Some("신명 태고딕 (HFT)"),
         "#태고딕" => Some("#태고딕 (HFT)"),
         "신명 신문명조" => Some("신명 신문명조 (HFT)"),
+        "신명 궁서" => Some("신명 궁서 (HFT)"),
         "중간공한" | "Konghan Normal" => Some("중간공한 (HFT)"),
         "시스템" => Some("시스템 (HFT)"),
         "HCI Hollyhock" => Some("HCI Hollyhock (HFT)"),
