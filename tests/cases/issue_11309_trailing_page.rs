@@ -90,8 +90,14 @@ fn issue_11309_picture_yields_to_the_bottom_fixed_table() {
     assert!(!tables.is_empty(), "쪽 아래 고정 표는 2쪽에 남는다");
     assert!(text.contains("협조자"));
     let (tables, text) = page(&core, 3);
-    assert!(tables.is_empty() && text.is_empty(), "3쪽은 빈 그림만 갖는다");
-    assert!(page(&core, 1).1.contains("예산과목"), "그림의 문단은 1쪽에 남는다");
+    assert!(
+        tables.is_empty() && text.is_empty(),
+        "3쪽은 빈 그림만 갖는다"
+    );
+    assert!(
+        page(&core, 1).1.contains("예산과목"),
+        "그림의 문단은 1쪽에 남는다"
+    );
 }
 
 /// 표 위 공간에서 표 앵커 줄의 높이를 뺀 값이 경계다. 세로 오프셋이 있는 표는 그림을 넘기지 않는다.
