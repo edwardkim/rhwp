@@ -1,3 +1,21 @@
+//! 관계형(저장 줄·선언 크기와 표·그림·각주의 자리, 글자 폭의 비율).
+//! 주석 갱신: 2027-01-01 22:55 KST
+//!
+//! 측정일 2027-01-01, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
+//! 판정값 `silhouette_raw_match_percent`. 기준은 한컴 2020 Print 다.
+//! 수정 전은 devel 43babb2e50 Native 다. 값은 수정 전 / Native / fresh WASM.
+//!
+//! - `samples/issue11313/food_poisoning_safety_evaluation.hwp`
+//!   ↔ `pdf/issue11313/food_poisoning_safety_evaluation-2020.pdf`(365쪽):
+//!   17쪽 97.83/100.00/100.00, 123쪽 97.43/100.00/100.00, 144쪽 92.26/99.70/99.71, 169쪽 97.68/100.00/100.00,
+//!   206쪽 97.94/99.66/99.68, 250쪽 97.14/99.89/99.90, 261쪽 65.02/100.00/100.00, 262쪽 16.18/99.22/99.91,
+//!   266쪽 87.28/99.19/99.95, 277쪽 90.38/99.94/99.94, 352쪽 97.33/99.84/99.93,
+//!   전쪽 최저 16.18/98.76/98.70.
+//! - `samples/issue5966/1130000-202100008_franchise_review_report.hwp`
+//!   ↔ `pdf/pr_6088_6144/hancom2020/pr_6088_6144_issue5966_franchise_review_report_1130000-202100008_franchise_review_report-2020.pdf`(142쪽, 기존 기준):
+//!   34쪽 100.00/100.00/100.00, 35쪽 98.08/100.00/100.00, 전쪽 최저 93.82/93.82/93.85.
+//!
+//! 증거: `mydocs/pr/assets/issue_11313/{base,native,wasm}/<문서>_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
