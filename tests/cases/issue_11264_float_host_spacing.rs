@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. 문단 위 간격이 있는 글 아래에 자리차지 표가 달린 문서를 열거나 저장해 다시 열었을 때, 그
 //! 글과 표 아래 글이 한글과 같은 자리에 놓이는지 본다. 기대값은 같은 파일을 한글 2024로 인쇄해 잰 글줄 가운데다.
-//! 주석 갱신 2027-01-01T11:54:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-01T12:55:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -82,6 +82,35 @@ fn blank_line_typed_before_the_host_keeps_the_table_position() {
     let end = doc.get_paragraph_length_native(0, 41).unwrap();
     doc.split_paragraph_native(0, 41, end, None).unwrap();
     assert_approval_matches_hancom(doc, [421.2, 461.8, 697.7, 882.3]);
+}
+
+/// 표를 단 글이 쪽을 새로 열어도, 저장해 다시 연 화면은 표 자리를 글 위 간격 앞에서 잰다.
+#[test]
+fn host_that_opens_a_page_reopens_with_the_table_in_place() {
+    let mut doc = open(APPROVAL);
+    for _ in 0..18 {
+        let end = doc.get_paragraph_length_native(0, 41).unwrap();
+        doc.split_paragraph_native(0, 41, end, None).unwrap();
+    }
+    let [_, hwp, hwpx] = screens(doc);
+    for (screen, doc) in [hwp, hwpx] {
+        assert_eq!(doc.page_count(), 6, "{screen}");
+        let runs = runs_on(&doc, 4);
+        for (text, expected) in [
+            ("추진기간", 113.7),
+            ("추진대상", 390.1),
+            ("제출기한", 574.7),
+        ] {
+            let found = runs
+                .iter()
+                .find(|(run, _)| run.starts_with(text))
+                .map(|&(_, middle)| middle);
+            assert!(
+                found.is_some_and(|middle| (middle - expected).abs() < 1.5),
+                "{screen} {text}: {found:?}, 한글 {expected}"
+            );
+        }
+    }
 }
 
 /// 표를 단 글줄이 편집으로 높아져도 저장해 다시 열면 뒤 글이 편집 화면과 같은 자리에 있다.

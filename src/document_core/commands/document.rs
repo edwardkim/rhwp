@@ -1859,7 +1859,8 @@ impl DocumentCore {
                     }
                     // [#7824] 저장 쪽 리셋이 원점을 정하지 않았으면 문단 간격을 더한다.
                     // 원본 앵커(아래)는 저장 간격을 그대로 옮기므로 큰 쪽을 쓴다.
-                    if running_vpos != accumulated_vpos {
+                    let starts_saved_frame = running_vpos != accumulated_vpos;
+                    if starts_saved_frame {
                         // 저장 쪽·단 리셋 뒤에는 앞 프레임의 개체 띠가 없다.
                         pending_float_band = None;
                     }
@@ -2163,16 +2164,23 @@ impl DocumentCore {
                                 // 시작해 종전 가산과 같은 아래끝(host 첫 줄 + 오프셋 + 높이 +
                                 // 바깥 여백)에서 끝난다. 밀기는 그 띠와 겹치는 후속 줄로 미룬다.
                                 // 오프셋은 문단 위 간격 앞에서 잰다. 저장 첫 줄에 그 간격이 들어
-                                // 있거나, 앞 문단에 저장 줄이 없어 간격을 새로 더했으면 뺀다.
+                                // 있거나, 앞 문단에 저장 줄이 없어 간격을 새로 더했으면 뺀다. 쪽
+                                // 맨 위에 저장된 첫 줄의 위치는 그 간격 자체다.
                                 let spacing_before = if saved_boundary_spacing
-                                    || (hosts_only_floats_below_text && boundary_spacing_in_ladder)
+                                    || (hosts_only_floats_below_text
+                                        && (boundary_spacing_in_ladder || starts_saved_frame))
                                 {
-                                    styles.para_styles.get(para.para_shape_id as usize).map_or(
-                                        0,
-                                        |style| {
+                                    let spacing = styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0, |style| {
                                             (style.spacing_before * 7200.0 / dpi).round() as i32
-                                        },
-                                    )
+                                        });
+                                    if starts_saved_frame {
+                                        spacing.min(host_first_vpos.max(0))
+                                    } else {
+                                        spacing
+                                    }
                                 } else {
                                     0
                                 };
