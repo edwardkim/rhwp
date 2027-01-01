@@ -109,39 +109,25 @@ pub(crate) fn project_first_rowspan_frame(
     }) else {
         return false;
     };
-    if remaining < content_floors[closing_row] || remaining <= 0.0 || remaining >= rows[closing_row]
-    {
+    if remaining <= 0.0 || remaining >= rows[closing_row] {
         return false;
     }
-    let mut witnessed_rewind = false;
-    let mut carry_row = rows.len();
-    for cell in &table.cells {
-        let start = usize::from(cell.row);
-        let end = start + usize::from(cell.row_span);
-        if start > closing_row || end <= closing_row + 1 || end > rows.len() {
-            continue;
-        }
-        // 같은 물리 행이 여러 rowspan을 지지해도 높이는 한 번만 예약한다.
-        carry_row = carry_row.min(end - 1);
-        let mut previous = None;
-        for segment in cell
-            .paragraphs
-            .iter()
-            .flat_map(|paragraph| &paragraph.line_segs)
-        {
-            if segment.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-                || segment.vertical_pos < 0
-                || segment.line_height <= 0
-            {
-                return false;
-            }
-            witnessed_rewind |= previous.is_some_and(|position| segment.vertical_pos < position);
-            previous = Some(segment.vertical_pos);
-        }
+    if remaining < content_floors[closing_row] {
+        // 남은 띠에 다음 행의 내용이 들어가지 않으면 그 띠는 앞 행이 갖는다.
+        return closing_row > 0
+            && extend_first_rowspan_frame(
+                table,
+                rows,
+                content_floors,
+                span_content_floors,
+                (closing_row - 1, remaining),
+                dpi,
+            );
     }
-    if !witnessed_rewind || carry_row >= rows.len() {
+    // 같은 물리 행이 여러 rowspan을 지지해도 높이는 한 번만 예약한다.
+    let Some(&carry_row) = rewound_span_end_rows(table, closing_row, rows.len()).first() else {
         return false;
-    }
+    };
     let carried = rows[closing_row] - remaining;
     // 이 경계에서 끝나는 다른 병합 셀의 실제 내용도 같은 높이 제약이다.
     // 이어받지 않는 셀은 뒤 행의 보충 높이를 사용할 수 없다.
@@ -154,17 +140,126 @@ pub(crate) fn project_first_rowspan_frame(
         start <= closing_row
             && end == closing_row + 1
             && rows[start..end].iter().sum::<f64>() - carried < floor
-    }) || table.cells.iter().any(|cell| {
-        cell.dirty_flag
-            || cell.paragraphs.iter().any(|paragraph| {
-                paragraph.stored_text_partition_is_dirty() || paragraph.cell_format_vpos_dirty
-            })
-    }) {
+    }) || rowspan_frame_is_edited(table)
+    {
         return false;
     }
     rows[closing_row] = remaining;
     rows[carry_row] += carried;
     true
+}
+
+fn rowspan_frame_is_edited(table: &Table) -> bool {
+    table.cells.iter().any(|cell| {
+        cell.dirty_flag
+            || cell.paragraphs.iter().any(|paragraph| {
+                paragraph.stored_text_partition_is_dirty() || paragraph.cell_format_vpos_dirty
+            })
+    })
+}
+
+/// 첫 조각의 끝이 `row` 의 아래끝을 지나지만 다음 행은 그 띠에서 시작하지 않는 경우다.
+///
+/// 한/글은 첫 조각을 표의 선언 높이에서 닫으므로 `row` 의 상자가 `band` 만큼 더 커진다. 걸침
+/// 칸의 선언 높이가 모자라 종료 행에 더해 둔 몫이 있으면 `row` 가 먼저 쓴 만큼 뺀다. 종료 행의
+/// 내용·선언 높이와 그 행에서 끝나는 다른 걸침 칸의 높이는 줄이지 않는다.
+fn extend_first_rowspan_frame(
+    table: &Table,
+    rows: &mut [f64],
+    content_floors: &[f64],
+    span_content_floors: &[(usize, f64)],
+    (row, band): (usize, f64),
+    dpi: f64,
+) -> bool {
+    // 네 행 이상이 이어진 병합 묶음은 행 단위로 나뉘고, 앞 조각의 남은 띠는 쪽 나눔이 걸침
+    // 칸별로 따로 이월한다(`StraddleCellCarry`). 행 높이에 다시 넣으면 두 번 계상한다.
+    let (first, end) = crate::renderer::layout::rowspan_block_range(table, row);
+    if end - first > crate::renderer::height_measurer::BLOCK_UNIT_MAX_ROWS {
+        return false;
+    }
+    // 다음 행이 스스로 저장 쪽 경계에서 나뉘면 그 띠는 다음 행의 첫 조각이다. 첫 줄 하나만
+    // 앞 쪽에 남은 칸은 새 쪽의 첫 줄도 같은 위치(0)라서 같은 위치까지 경계로 본다.
+    if table.cells.iter().any(|cell| {
+        usize::from(cell.row) == row + 1
+            && stored_lines_restart(cell, |previous, next| next <= previous) != Some(false)
+    }) {
+        return false;
+    }
+    let ends = rewound_span_end_rows(table, row, rows.len());
+    if ends.is_empty() || rowspan_frame_is_edited(table) {
+        return false;
+    }
+    rows[row] += band;
+    let mut owed = band;
+    for end_row in ends {
+        let mut spare = rows[end_row] - content_floors[end_row];
+        for (index, cell) in table.cells.iter().enumerate() {
+            let start = usize::from(cell.row);
+            let end = start + usize::from(cell.row_span);
+            if end != end_row + 1 || start <= row || cell.height > i32::MAX as u32 {
+                continue;
+            }
+            let floor = span_content_floors
+                .iter()
+                .filter(|&&(owner, _)| owner == index)
+                .map(|&(_, floor)| floor)
+                .fold(hwpunit_to_px(cell.height as i32, dpi), f64::max);
+            spare = spare.min(rows[start..end].iter().sum::<f64>() - floor);
+        }
+        let paid = spare.clamp(0.0, owed);
+        rows[end_row] -= paid;
+        owed -= paid;
+    }
+    true
+}
+
+/// 칸의 저장 줄 가운데 앞 줄과 `restarts` 관계인 줄이 있는지 본다. 합성한 줄이나 음수 위치가 있으면 알 수 없다.
+fn stored_lines_restart(
+    cell: &crate::model::table::Cell,
+    restarts: impl Fn(i32, i32) -> bool,
+) -> Option<bool> {
+    let mut restarted = false;
+    let mut previous = None;
+    for segment in cell
+        .paragraphs
+        .iter()
+        .flat_map(|paragraph| &paragraph.line_segs)
+    {
+        if segment.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || segment.vertical_pos < 0
+            || segment.line_height <= 0
+        {
+            return None;
+        }
+        restarted |= previous.is_some_and(|position| restarts(position, segment.vertical_pos));
+        previous = Some(segment.vertical_pos);
+    }
+    Some(restarted)
+}
+
+/// `row` 와 다음 행의 경계를 가로지르는 걸침 칸의 저장 줄이 새 쪽에서 되감기면, 그 칸들이
+/// 끝나는 행을 위에서부터 돌려준다. 되감김이 없거나 저장 줄을 믿을 수 없으면 비어 있다.
+fn rewound_span_end_rows(table: &Table, row: usize, row_count: usize) -> Vec<usize> {
+    let mut witnessed_rewind = false;
+    let mut ends = Vec::new();
+    for cell in &table.cells {
+        let start = usize::from(cell.row);
+        let end = start + usize::from(cell.row_span);
+        if start > row || end <= row + 1 || end > row_count {
+            continue;
+        }
+        let Some(rewound) = stored_lines_restart(cell, |previous, next| next < previous) else {
+            return Vec::new();
+        };
+        witnessed_rewind |= rewound;
+        ends.push(end - 1);
+    }
+    if !witnessed_rewind {
+        return Vec::new();
+    }
+    ends.sort_unstable();
+    ends.dedup();
+    ends
 }
 
 /// 모든 저장 행이 실제 측정 결과와 같으면 더 큰 개체 캐시로 다시 늘리지 않는다.

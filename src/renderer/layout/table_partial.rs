@@ -466,7 +466,7 @@ pub(crate) enum ProbeCutPlan {
 /// [Task #1025] `row` 를 포함하는 rowspan 블록 범위 `[b_start, b_end)`.
 /// rs>1 셀이 겹치는 행을 전이적으로 확장한다(겹침 없으면 `[row, row+1)`).
 /// 페이지네이터 `mt.row_block_for` / `advance_row_block_cut` 와 동일한 블록 정의.
-pub(super) fn rowspan_block_range(
+pub(crate) fn rowspan_block_range(
     table: &crate::model::table::Table,
     row: usize,
 ) -> (usize, usize) {
