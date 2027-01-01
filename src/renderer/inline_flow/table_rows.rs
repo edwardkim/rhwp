@@ -206,20 +206,28 @@ pub(crate) fn supports_wrap_table_rows(para: &Paragraph) -> bool {
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace());
     if has_text {
-        return shares_rows_with_wrap_table(para, super::super::para_has_no_stored_line_segs(para));
+        // 자리차지 표는 글줄을 비키게 하지 않으므로 그림·수식·도형이 든 줄은 기존 소유자가 놓는다.
+        let with_objects =
+            super::super::para_has_no_stored_line_segs(para) && floats_only_square_tables(para);
+        return shares_rows_with_wrap_table(para, with_objects);
     }
     super::super::para_has_no_stored_line_segs(para) && is_blank_square_table_row(para)
 }
 
 /// 글 없는 문단에서 어울림 표와 글자처럼 취급한 표·그림·수식·도형이 만나는 줄인가.
 pub(crate) fn is_blank_square_table_row(para: &Paragraph) -> bool {
-    use crate::model::shape::TextWrap;
     para.text.trim().is_empty()
-        && para.controls.iter().all(|control| {
-            !matches!(control, Control::Table(table)
-                if !table.common.treat_as_char && table.common.text_wrap != TextWrap::Square)
-        })
+        && floats_only_square_tables(para)
         && shares_rows_with_wrap_table(para, true)
+}
+
+/// 문단의 떠 있는 표가 모두 어울림 표인가.
+fn floats_only_square_tables(para: &Paragraph) -> bool {
+    use crate::model::shape::TextWrap;
+    para.controls.iter().all(|control| {
+        !matches!(control, Control::Table(table)
+            if !table.common.treat_as_char && table.common.text_wrap != TextWrap::Square)
+    })
 }
 
 /// 떠 있는 표와 글자처럼 취급한 표를 한 계획으로 놓을 수 있는가. 표의 캡션·중첩 표·각주는 기존 소유자에게 남긴다.

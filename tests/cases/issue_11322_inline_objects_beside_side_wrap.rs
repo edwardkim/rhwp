@@ -1,7 +1,7 @@
 //! 검사 유형: 고정형. 어울림 표가 있는 문단에 글자처럼 취급한 수식·그림·도형을 넣었을 때, 그 개체와 캡션, 뒤 글이
 //! 표와 겹치지 않고 편집 화면과 저장한 뒤 다시 연 HWP·HWPX에서 한글과 같은 자리에 놓이는지 본다. 기대값은 같은 문서를
 //! 한글 2024로 인쇄해 잰 글줄 가운데(px, 96dpi)다.
-//! 주석 갱신 2027-01-01T23:28:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-02T05:01:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -243,4 +243,34 @@ fn objects_after_text_keep_clear_of_the_side_wrapped_table() {
     let mut doc = document(20000, "본문 글");
     insert_picture(&mut doc, 5, r#"{"treatAsChar":true}"#);
     check(&doc, 20000, "image", &[("뒤 글", 208.6), ("끝 글", 230.0)]);
+}
+
+/// 자리차지 표는 글줄을 비키게 하지 않는다. 그 표가 달린 글 문단에 수식을 넣어도 글 조각은 저장 전후에 같다.
+#[test]
+fn text_beside_an_equation_under_a_top_and_bottom_table_reopens_unchanged() {
+    let bytes = std::fs::read("samples/task2279/36376848_gyeoljae.hwpx").unwrap();
+    let mut doc = HwpDocument::from_bytes(&bytes).unwrap();
+    doc.insert_equation_native(0, 0, 0, "a+b", 1000, 0).unwrap();
+    let runs = |doc: &HwpDocument| {
+        let layout: serde_json::Value =
+            serde_json::from_str(&doc.get_page_text_layout_native(0).unwrap()).unwrap();
+        let of = |run: &serde_json::Value| {
+            let px = |key: &str| run[key].as_f64().unwrap();
+            (run["text"].to_string(), px("x"), px("y"))
+        };
+        layout["runs"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(of)
+            .collect::<Vec<_>>()
+    };
+    let edited = runs(&doc);
+    for (format, saved) in [
+        ("HWP", doc.export_hwp_native().unwrap()),
+        ("HWPX", doc.export_hwpx_native().unwrap()),
+    ] {
+        let reopened = runs(&HwpDocument::from_bytes(&saved).unwrap());
+        assert_eq!(edited, reopened, "{format}");
+    }
 }
