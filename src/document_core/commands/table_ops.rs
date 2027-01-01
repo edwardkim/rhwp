@@ -543,6 +543,7 @@ impl DocumentCore {
                 retained_origin: Some(line.vertical_pos),
                 edited: true,
                 successor_lead: None,
+                split_lead: None,
                 previous_shape: None,
             })
         });

@@ -7647,7 +7647,17 @@ impl LayoutEngine {
                             && range.first().is_some_and(|seg| {
                                 let snap_y =
                                     col_area.y + hwpunit_to_px(seg.vertical_pos - origin, self.dpi);
-                                snap_y > y + col_area.height * 0.5 || y - snap_y > 8.0
+                                // 편집으로 옮긴 문단의 위치는 앞 쪽까지 쌓인 값이라, 한 쪽 높이보다 작아도
+                                // 이 쪽의 자리가 아니다. 한 줄이 문단 위 간격보다 더 내려가면 흐름이 정한
+                                // 자리를 쓴다.
+                                let moved =
+                                    p.stored_flow_shifted && start_line == 0 && range.len() == 1;
+                                let below = if moved {
+                                    spacing_before.max(0.0) + 8.0
+                                } else {
+                                    col_area.height * 0.5
+                                };
+                                snap_y > y + below || y - snap_y > 8.0
                             }))
                     {
                         // [#3637] 기준은 **단 상단**이다 (원점 0).

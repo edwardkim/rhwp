@@ -2877,6 +2877,7 @@ impl DocumentCore {
                                 retained_origin: None,
                                 edited: false,
                                 successor_lead: None,
+                                split_lead: None,
                                 previous_shape: None,
                             },
                             styles,
