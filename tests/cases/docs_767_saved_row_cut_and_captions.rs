@@ -1,5 +1,5 @@
 //! 관계형. 문서 #767·#629·#617·#723·#568·#51·#242·#630의 저장 되감김에서 나뉜 행, 한 칸 표와 캡션, 쪽 첫 문단 간격, 나눔 정렬 표, 각주 머리 문자, 그림 칸 높이를 검사한다. 전체 쪽수만 한글 2020 인쇄본의 고정형이다.
-//! 주석 갱신 2026-12-31T15:09:28+09:00 (새 파일).
+//! 주석 갱신 2027-01-01T21:23:42+09:00. 직전 변경 c895d76894 (2026-12-31T23:27:30+09:00).
 //! 측정 2026-12-31, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! #767 co2-policy-research-report.hwp: 전체 30쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 20쪽 99.99 / 99.99, 21쪽 100.00 / 100.00.
@@ -14,7 +14,9 @@
 //!   대상 쪽 Native / fresh WASM: 17쪽 100.00 / 100.00.
 //!   전쪽 최저: Native 99.66(2쪽), fresh WASM 99.65(2쪽).
 //! #723 dual-use-technology-proposal.hwp: 전체 56쪽(한글 2020 인쇄본과 같음).
-//!   대상 쪽 Native / fresh WASM: 6쪽 99.61 / 99.60, 7쪽 97.95 / 97.91, 19쪽 95.88 / 95.52, 28쪽 99.67 / 99.66.
+//!   2027-01-01 보정 후 같은 인쇄본·96 DPI·2px raw로 56쪽 확인. Native / fresh WASM 각각 6쪽 99.81 / 99.81, 7쪽 99.41 / 99.41.
+//!   전쪽 최저 Native 99.28(9쪽), fresh WASM 99.29(9쪽). 근거 mydocs/pr/assets/open_20261231/picture-spacing/.
+//!   원 PR 대상 쪽 Native / fresh WASM: 6쪽 99.61 / 99.60, 7쪽 97.95 / 97.91, 19쪽 95.88 / 95.52, 28쪽 99.67 / 99.66.
 //!   전쪽 최저: Native 95.88(19쪽), fresh WASM 95.52(19쪽).
 //! #568 regional-employment-survey-report.hwp: 전체 69쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 1쪽 97.59 / 97.59, 24쪽 100.00 / 100.00, 26쪽 99.38 / 99.37.
@@ -270,11 +272,28 @@ fn docs_617_top_captions_sit_above_the_inline_pictures() {
 fn docs_723_displaced_first_paragraph_keeps_its_spacing_before() {
     let core = open(TECHNOLOGY, 56);
     let tree = page(&core, 6);
-    let title = line_at(&lines(&tree.root), "<그림1-1>");
+    let sixth = lines(&tree.root);
+    let title = line_at(&sixth, "<그림1-1>");
     assert!(
         (title.y - body(&tree.root).y - px(1500)).abs() < 0.5,
         "{title:?}"
     );
+
+    // 앞쪽 그림의 저장 끝이 설명 줄과 이어져도 본문 자체의 위 간격은 남는다.
+    let text = line_at(&sixth, "□ 국방연구개발 예산 편성");
+    assert!(
+        text.y - bottom(&title) >= px(1500) - 0.5,
+        "{title:?} {text:?}"
+    );
+    // 한글 인쇄본에서 ‘분야에서는’은 두 쪽에 걸쳐 나뉜다.
+    let seventh = lines(&page(&core, 7).root);
+    let continuation = "야에서는 방산업체가";
+    assert!(sixth
+        .iter()
+        .any(|(_, line)| line.trim_end().ends_with("체계개발 분")));
+    assert!(!sixth.iter().any(|(_, line)| line.contains(continuation)));
+    let resumed = line_at(&seventh, continuation);
+    assert!(bottom(&resumed) <= line_at(&seventh, "수준임").y);
 }
 
 /// 한양신명조의 낫표 모서리 기호는 글자 크기만큼 전진한다.
