@@ -709,7 +709,9 @@ pub(crate) fn stored_full_width_square_single_line_host(para: &Paragraph, table:
 /// 경찰대학 발전방안 72~73쪽 pi=281: host 50170(72쪽), 다음 문단 48006(73쪽) = 끝 조각
 /// 2~10행의 저장 높이 합 그대로. 70~71쪽 pi=276: host 44040(70쪽), 다음 문단 48728(71쪽,
 /// 끝 조각 아래끝). 한/글 2020 Print 는 두 곳 모두 끝 조각 바로 아래에서 다음 표를 시작한다.
-pub(crate) fn stored_empty_host_line_not_after_split_tail(
+/// 제목 글이 있는 host 도 같다. 행정조직 보고서 70~71쪽 pi=325(「<표9>…」, 뒤 간격 300): host
+/// 35230(70쪽), 다음 문단 4676(71쪽) = 바깥 위 283 + 끝 조각 4110 + 바깥 아래 283.
+pub(crate) fn stored_host_line_not_after_split_tail(
     para: &Paragraph,
     next: Option<&Paragraph>,
     table: &Table,
@@ -724,7 +726,6 @@ pub(crate) fn stored_empty_host_line_not_after_split_tail(
             .then_some(line)
     }
     if !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
-        || crate::renderer::float_placement::para_has_non_whitespace_text(para)
         || para.line_segs.len() != 1
         || !matches!(
             para.controls.as_slice(),
@@ -736,6 +737,12 @@ pub(crate) fn stored_empty_host_line_not_after_split_tail(
     let (Some(host), Some(following)) = (stored_first(para), next.and_then(stored_first)) else {
         return false;
     };
+    // 글이 보이는 host 는 다음 문단이 새 쪽 좌표로 되감긴 때만 줄이 앞 쪽에 남은 것이다.
+    if crate::renderer::float_placement::para_has_non_whitespace_text(para)
+        && following.vertical_pos >= host.vertical_pos
+    {
+        return false;
+    }
     let residual = i64::from(following.vertical_pos)
         - i64::from(host.vertical_pos)
         - i64::from(host.line_height)

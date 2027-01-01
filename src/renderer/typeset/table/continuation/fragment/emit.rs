@@ -1048,11 +1048,11 @@ impl TypesetEngine {
         } else {
             0.0
         };
-        // host 줄이 표가 시작한 쪽에 남은 빈 host 는 문단 뒤 간격도 그 쪽에서 끝난다.
+        // host 줄이 표가 시작한 쪽에 남으면 문단 뒤 간격도 그 쪽에서 끝난다.
         let host_after_stays_on_head_page = is_continuation
             && st.profile.hwp5_stored_pagination_layout()
             && !st.profile.session_edited()
-            && crate::renderer::stored_float_anchor::stored_empty_host_line_not_after_split_tail(
+            && crate::renderer::stored_float_anchor::stored_host_line_not_after_split_tail(
                 input.source.paragraph,
                 input.source.paragraphs_all.get(para_idx + 1),
                 table,

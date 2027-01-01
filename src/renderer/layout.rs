@@ -21100,7 +21100,7 @@ impl LayoutEngine {
                         && self.profile.get().hwp5_stored_pagination_layout()
                         && !self.profile.get().session_edited()
                         && matches!(para.controls.get(control_index), Some(Control::Table(table))
-                        if crate::renderer::stored_float_anchor::stored_empty_host_line_not_after_split_tail(
+                        if crate::renderer::stored_float_anchor::stored_host_line_not_after_split_tail(
                             para,
                             paragraphs.get(para_index + 1),
                             table,
