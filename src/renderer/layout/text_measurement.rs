@@ -2700,8 +2700,10 @@ fn measure_scalar_advance<'a>(
             .flatten();
         // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
         // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
+        // 휴먼명조에도 U+00AD가 없어 같은 글꼴이 공급한다(식중독 안전관리 보고서 352쪽).
         let literal_hyphen_supplier = (c == '\u{00AD}'
-            && sinmyeongjo_symbol
+            && (sinmyeongjo_symbol
+                || (!style.italic && css_primary_face(&style.font_family) == "휴먼명조"))
             && !style.hangul2024_layout
             && !style.bold
             && !style.glyph_fallback_advance_explicit)

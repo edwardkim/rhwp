@@ -399,6 +399,9 @@ pub(crate) fn declared_hft_glyph_advance_em(
         // HFT821의 /Widths와 CharProc 전진은 1000/1000em이며 다음 쉼표도
         // 그 전진을 따른다. 표시용 글꼴을 공급해도 원본 HFT 슬롯이 폭을 소유한다.
         ("한양신명조", false, false, '…') => Some(1.0),
+        // 식중독 안전관리 보고서 한컴 2020 Print 169쪽: 원본 HFT 는 전각 공백 U+3000 을
+        // 반각으로 전진한다(14.67px 글자에서 7.33px).
+        ("한양신명조", false, false, '\u{3000}') => Some(0.5),
         // #8480 한컴 2022 Print 87~88쪽 T11의 ToUnicode 3C·3D·3E·E9·EA는
         // 모두 Widths 1000, FontMatrix .001이다. HNC 반각 괘선과 구분한다.
         ("한양신명조", false, false, '┏' | '├' | '┗' | '┬' | '┕') => Some(1.0),

@@ -7,17 +7,19 @@ use crate::model::{
 };
 
 pub(crate) struct CellTextHostTopBottomStack {
-    /// (control 번호, 문단 위끝 기준 그림 위끝 HWPUNIT).
+    /// 그림을 가진 문단의 번호.
+    pub host_para: usize,
+    /// (control 번호, 칸 내용 위끝 기준 그림 위끝 HWPUNIT).
     pub tops_hu: Vec<(usize, i32)>,
-    /// 문단 위끝부터 글줄·그림 가운데 가장 아래 끝까지(HWPUNIT).
+    /// 칸 내용 위끝부터 글줄·그림 가운데 가장 아래 끝까지(HWPUNIT).
     pub extent_hu: i32,
 }
 
 impl CellTextHostTopBottomStack {
-    pub(crate) fn top_hu(&self, control: usize) -> Option<i32> {
+    pub(crate) fn top_hu(&self, para: usize, control: usize) -> Option<i32> {
         self.tops_hu
             .iter()
-            .find(|(index, _)| *index == control)
+            .find(|(index, _)| para == self.host_para && *index == control)
             .map(|(_, top)| *top)
     }
 }
@@ -35,6 +37,74 @@ impl CellTextHostTopBottomStack {
 pub(crate) fn cell_text_host_topbottom_stack(
     paragraphs: &[Paragraph],
 ) -> Option<CellTextHostTopBottomStack> {
+    cell_opening_topbottom_stack(paragraphs).or_else(|| cell_tail_picture_below_text(paragraphs))
+}
+
+/// 글줄 사다리의 마지막 문단에 달린 자리차지 그림 하나가 모든 글줄 아래에 놓이는 칸.
+///
+/// 그림은 자기 문단의 첫 줄에서 세로 오프셋만큼 내려간 자리에 놓이고 음수 오프셋은 문단 위로
+/// 올라가지 않는다. 칸 내용의 끝은 그림 바닥이며 한/글은 그 높이로 칸 세로 정렬을 한다
+/// (식중독 안전관리 보고서 한컴 2020 Print 262쪽: 문단 7020 + 그림 17933, 오프셋 -35064.
+/// 266쪽: 문단 6240 + 오프셋 3859 + 그림 13866, 글줄 끝 9360).
+///
+/// 글 있는 문단은 자기 글줄이 모두 그림 위에 있어야 하고, 글자 없는 문단은 폭 없는 줄이 그림
+/// 띠 안에 있어야 한다. 그림이 글줄을 밀었거나 글줄과 겹치는 칸은 기존 계약에 남긴다.
+fn cell_tail_picture_below_text(paragraphs: &[Paragraph]) -> Option<CellTextHostTopBottomStack> {
+    let (para, before) = paragraphs.split_last()?;
+    let [Control::Picture(picture)] = para.controls.as_slice() else {
+        return None;
+    };
+    let common = &picture.common;
+    if common.treat_as_char
+        || !common.flow_with_text
+        || common.allow_overlap
+        || picture.caption.is_some()
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.margin.top != 0
+        || common.margin.bottom != 0
+        || before.iter().any(|para| !para.controls.is_empty())
+        || !before.iter().any(|para| !para.text.trim().is_empty())
+        || !crate::renderer::cell_vpos_ladder_is_intact(paragraphs)
+        || paragraphs.iter().any(|para| {
+            para.stored_text_partition_is_dirty()
+                || para.cell_format_vpos_dirty
+                || para.line_segs.is_empty()
+                || para.line_segs.iter().any(|line| {
+                    line.line_height <= 0 || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                })
+        })
+    {
+        return None;
+    }
+    let line_end = |line: &LineSeg| i64::from(line.vertical_pos) + i64::from(line.line_height);
+    let height = i64::from(super::signed_hwpunit(common.height));
+    let origin = i64::from(para.line_segs.first()?.vertical_pos);
+    let top = origin + i64::from(super::signed_hwpunit(common.vertical_offset)).max(0);
+    let bottom = top + height;
+    let before_end = before
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .map(line_end)
+        .max()?;
+    let clears_text = if para.text.trim().is_empty() {
+        matches!(para.line_segs.as_slice(), [line] if line.segment_width == 0
+            && line_end(line) <= bottom)
+    } else {
+        para.line_segs.iter().all(|line| line_end(line) <= top)
+    };
+    if height <= 0 || origin < before_end || !clears_text {
+        return None;
+    }
+    Some(CellTextHostTopBottomStack {
+        host_para: before.len(),
+        tops_hu: vec![(0, i32::try_from(top).ok()?)],
+        extent_hu: i32::try_from(bottom).ok()?,
+    })
+}
+
+fn cell_opening_topbottom_stack(paragraphs: &[Paragraph]) -> Option<CellTextHostTopBottomStack> {
     let (para, rest) = paragraphs.split_first()?;
     let [line] = para.line_segs.as_slice() else {
         return None;
@@ -152,6 +222,7 @@ pub(crate) fn cell_text_host_topbottom_stack(
         .unwrap_or(0);
     let extent = picture_end.max(line_end).max(rest_end);
     Some(CellTextHostTopBottomStack {
+        host_para: 0,
         tops_hu: tops,
         extent_hu: i32::try_from(extent).ok()?,
     })

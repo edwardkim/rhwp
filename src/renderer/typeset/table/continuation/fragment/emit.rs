@@ -158,7 +158,7 @@ impl TypesetEngine {
             split_end_cut,
             split_end_limit,
             split_end_reserved,
-            split_block_physical_height: _,
+            split_block_physical_height,
             mut end_row_height_override,
         } = scan;
         // 내용을 모두 담은 끝 행의 상자는 그리기와 같은 비끝 조각 닫는 선에서 끝난다.
@@ -2154,7 +2154,9 @@ impl TypesetEngine {
                 && start_cut.is_empty()
                 && end_row_height_override.is_some()
                 && (partial_height - height).abs() <= roundoff
-                && (consumed + header_overhead - height).abs() <= roundoff
+                // 저장 첫 프레임이 끝 행의 빈 띠까지 닫았으면 스캔 높이가 그보다 작아도 수용한 상자다.
+                && (first_fragment_blank_band
+                    || (consumed + header_overhead - height).abs() <= roundoff)
         });
         let blank_frame_for_rows = budget.reflow_blank_avail_for_rows.map(|frame| {
             accepted_opening_frame.map_or(frame, |source_frame| frame.min(source_frame))
@@ -2682,7 +2684,10 @@ impl TypesetEngine {
                             * (b_start - cursor_row) as f64;
                     (partial_height - header_overhead - before).max(split_end_limit)
                 } else {
-                    split_end_limit
+                    // 앞 행을 이어받은 조각에서도 나뉜 블록의 상자는 스캔이 안 여백까지 예약한 몫이다.
+                    split_block_physical_height
+                        .unwrap_or(0.0)
+                        .max(split_end_limit)
                 };
                 let span_box = band_row
                     .filter(|_| split_end_limit > rows_content + 0.5)
@@ -2690,8 +2695,11 @@ impl TypesetEngine {
                         let declared = cells
                             .iter()
                             .filter(|cell| {
+                                // 걸침 없는 칸도 자기 행이 이 쪽에서 나뉘면 선언에 남은 몫까지
+                                // 쪽 끝 띠를 소유한다.
                                 usize::from(cell.row) == b_start
-                                    && b_start + usize::from(cell.row_span) > row + 1
+                                    && (b_start + usize::from(cell.row_span) > row + 1
+                                        || (row == b_start && cell.row_span == 1))
                                     && cell.height <= i32::MAX as u32
                             })
                             .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))

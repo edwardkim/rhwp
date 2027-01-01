@@ -11089,8 +11089,7 @@ impl LayoutEngine {
                         VerticalAlign::Center => slack / 2.0,
                         VerticalAlign::Bottom => slack,
                     }
-            } else if let Some(top) = (actx.cp_idx == 0
-                && actx.row_filter.is_none()
+            } else if let Some(top) = (actx.row_filter.is_none()
                 && !actx.single_row_fragment
                 && !self.profile.get().session_edited()
                 && (self.profile.get().hwp5_stored_pagination_layout()
@@ -11101,7 +11100,7 @@ impl LayoutEngine {
                 )
             })
             .flatten()
-            .and_then(|stack| stack.top_hu(ctrl_idx))
+            .and_then(|stack| stack.top_hu(actx.cp_idx, ctrl_idx))
             {
                 // 정렬이 쓴 같은 겹침 없는 자리에서 그림 위끝을 정한다.
                 actx.text_y_start + hwpunit_to_px(top, self.dpi)
