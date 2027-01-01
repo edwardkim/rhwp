@@ -271,7 +271,9 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/engine/hwpjson-cell-paste.ts': 1, // [#7944] 칸 안 문서모델 붙이기: 본문 pasteHwpJson 과 같은 executeOperation snapshot 안에서 배타로 한 번 호출
   // #11291 S1: 배치 기능군을 input-handler-placement.ts 로 순수 이동(40→37, 이동분 아래 신규 키).
   // #11291 S2: 드롭 삽입 snapshot 1곳을 input-handler-drop.ts 로 순수 이동(실측 34 — S1·S2 이동분 반영).
-  'src/engine/input-handler.ts': 34,
+  // #11291 S3: 서식 군집(글자/문단 서식 snapshot 7곳)을 input-handler-format.ts 로 순수 이동.
+  'src/engine/input-handler.ts': 27,
+  'src/engine/input-handler-format.ts': 7,
   // 실측 3: insertPicture snapshot 1 + 콜백 내 wasm 뮤테이션 수신 2 (전부 이동분).
   'src/engine/input-handler-drop.ts': 3,
   // #11291 S1 이동분 — finishTextboxPlacement 의 글상자 생성 snapshot 2곳(로직 무변경 이동).

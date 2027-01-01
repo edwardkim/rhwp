@@ -161,12 +161,12 @@ test('#4121 HF copy/cut/paste는 HF 전용 copy와 평문 범위 치환을 사�
 });
 
 test('#4121 HF 부분 글자 서식은 선택 범위 API와 선택 유지 history를 사용한다', () => {
-  const handler = src('src/engine/input-handler.ts');
   const apply = engineMemberSource('applyCharFormat').text;
+  const hfApply = engineMemberSource('applyCharFormatInHeaderFooterSelection').text;
   const props = engineMemberSource('getCharPropertiesAtCursor').text;
   assert.match(apply, /applyCharFormatInHeaderFooterSelection/);
-  assert.match(handler, /applyCharFormatInHeaderFooter\(/);
-  assert.match(handler, /selectionAfter:/);
+  assert.match(hfApply, /applyCharFormatInHeaderFooter\(/);
+  assert.match(hfApply, /selectionAfter:/);
   assert.match(props, /getCharPropertiesInHeaderFooter/);
 });
 
