@@ -10,6 +10,7 @@ mod nested_empty_line_flow;
 mod nested_header_frame;
 mod nested_row_page_band;
 mod plain_cell_flow;
+pub(crate) use plain_cell_flow::COMPLETE_ROW_BLANK_TAIL_ABSORB_HU;
 mod reflow_block_frames;
 mod reflow_external_cut;
 mod reflow_external_flow;

@@ -1337,6 +1337,7 @@ impl TypesetEngine {
             let skip_terminal_empty_sliver = is_continuation
                 // 스캔이 인증한 빈 종료 상자는 줄 유닛을 모두 소비한 뒤에도 물리 공간을 소유한다.
                 && !input.closes_blank_source_row()
+                && !mt.tail_band_continues
                 // 재조판한 선언 잔여는 마지막 내용 유닛 뒤에도 실제 물리 공간을 차지한다.
                 // 이 프레임을 작은 빈 조각으로 간주해 지우지 않는다.
                 && !(start_row_height_override.is_some()

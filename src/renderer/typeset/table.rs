@@ -343,6 +343,10 @@ pub(crate) fn fit_measured_for_host_with_storage<S: crate::storage::Storage>(
         // 가 과대 압축/팽창을 차단한다.
         if is_para_topbottom_float(&table.common) {
             mt.and_then(|measured| {
+            // 쪽 바닥에서 잘린 첫 조각 높이로 끝 행을 다시 누르지 않는다.
+            if measured.tail_band_continues {
+                return crate::storage::optional(crate::storage::try_clone(measured, storage), failure);
+            }
             // 측정이 다음 쪽 저장 원점으로 칸 선언 행을 복원한 표는 표 선언(첫 조각 높이)으로
             // 다시 누르지 않는다(#8682 경계, 07612 102쪽 문단 715).
             if profile().hwp5_stored_pagination_layout()

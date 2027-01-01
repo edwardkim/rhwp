@@ -396,6 +396,57 @@ impl TypesetState {
         }
         storage.push(&mut data.deferred_next_page_stored_frames, picture)
     }
+    /// 앞 쪽에서 넘쳐 이 쪽 맨 위로 온 어울림 그림이 하단 고정 표 위 `room` 에 들지 않으면 그림만
+    /// 한 쪽 더 넘긴다(문서 #968).
+    ///
+    /// 한/글 2020 Print: 본문 74268, 표 28991, 앵커 줄 1200 에서 그림 높이 44070 은 표와 같은 쪽,
+    /// 44090 은 그다음 쪽이다. 앵커 줄을 3000 으로 키우면 경계도 42200 과 42400 사이로 내려간다.
+    /// 그림의 위아래 바깥 여백은 높이에 들고, 겹침 허용 여부는 결과를 바꾸지 않는다. 표에 세로
+    /// 오프셋이 있으면 넘기지 않는다.
+    pub(in crate::renderer::typeset) fn carry_pictures_past_bottom_fixed_band(
+        &mut self,
+        paragraphs: &[Paragraph],
+        room: f64,
+        dpi: f64,
+    ) {
+        use crate::model::shape::TextWrap;
+        let data = &mut *self.data;
+        if data.col_count != 1 || !data.current_items.is_empty() {
+            return;
+        }
+        let next_page = data.pages.len() + 1;
+        let overflows = |frame: &crate::renderer::typeset::DeferredStoredFrameControl| {
+            if !matches!(frame.kind, super::super::DeferredStoredFrameKind::Picture)
+                || frame.following_body_para_index.is_some()
+                || frame.placement.occupied_bottom > 0.0
+            {
+                return false;
+            }
+            let Some(Control::Picture(picture)) = paragraphs
+                .get(frame.para_index)
+                .and_then(|para| para.controls.get(frame.control_index))
+            else {
+                return false;
+            };
+            let common = &picture.common;
+            let height = crate::renderer::layout::picture_flow_frame_size_hu(picture).1
+                + i32::from(common.margin.top)
+                + i32::from(common.margin.bottom);
+            common.text_wrap == TextWrap::Square
+                && crate::renderer::hwpunit_to_px(height, dpi) > room
+        };
+        let (carried, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut data.page_start_stored_frames)
+            .into_iter()
+            .partition(overflows);
+        data.page_start_stored_frames = kept;
+        for mut frame in carried {
+            data.paragraph_float_placements
+                .remove(&(frame.para_index, frame.control_index));
+            frame.target_page = Some(next_page);
+            data.deferred_next_page_stored_frames.push(frame);
+        }
+    }
+
     /// 앞 쪽에서 이어진 표 조각은 이 쪽으로 넘어온 자리차지 그림에 밀리지 않고 본문 맨 위에서
     /// 시작한다(#11061, 한/글 2024 Print: 조각과 그림이 같은 자리에서 시작한다). 그림의 흐름
     /// 높이를 거두고, 표가 끝나면 `resume_flow_below_carried_pictures` 가 뒤 글에 되돌린다.
