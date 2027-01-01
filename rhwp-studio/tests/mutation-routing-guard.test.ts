@@ -272,7 +272,9 @@ const BASELINE: Readonly<Record<string, number>> = {
   // #11291 S1: 배치 기능군을 input-handler-placement.ts 로 순수 이동(40→37, 이동분 아래 신규 키).
   // #11291 S2: 드롭 삽입 snapshot 1곳을 input-handler-drop.ts 로 순수 이동(실측 34 — S1·S2 이동분 반영).
   // #11291 S3: 서식 군집(글자/문단 서식 snapshot 7곳)을 input-handler-format.ts 로 순수 이동.
-  'src/engine/input-handler.ts': 24,
+  // #11291 R2: 클립보드/삭제 군(snapshot 10곳)을 input-handler-clipboard.ts 로 순수 이동.
+  'src/engine/input-handler.ts': 14,
+  'src/engine/input-handler-clipboard.ts': 10,
   'src/engine/input-handler-format.ts': 7,
   // #11291 S4: 양식 오버레이(콤보/Edit 커밋 기록 3곳) 이동분.
   'src/engine/input-handler-form-overlay.ts': 3,

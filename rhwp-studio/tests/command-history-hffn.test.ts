@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -118,14 +119,8 @@ test('HF/FN 편집 사이트가 kind:record 로 히스토리에 기록한다', (
 
 test('handleUndo/handleRedo 는 restoreEditContextAfterHistory 로 위임한다(HF/FN 커서 복원)', () => {
   // 회귀 전: handleUndo/Redo 가 곧장 cursor.moveTo(newPos) 만 호출 → HF/FN 커서 깨짐.
-  const undoBlock = inputHandlerSrc.slice(
-    inputHandlerSrc.indexOf('private handleUndo()'),
-    inputHandlerSrc.indexOf('private handleRedo()'),
-  );
-  const redoBlock = inputHandlerSrc.slice(
-    inputHandlerSrc.indexOf('private handleRedo()'),
-    inputHandlerSrc.indexOf('private restoreEditContextAfterHistory'),
-  );
+  const undoBlock = engineMemberSource('handleUndo').text;
+  const redoBlock = engineMemberSource('handleRedo').text;
   assert.match(undoBlock, /restoreEditContextAfterHistory\(this\.history\.peekRedoTop\(\)/,
     'handleUndo 는 방금 되돌린 커맨드(redoStack top)로 컨텍스트 복원해야 함');
   assert.match(redoBlock, /restoreEditContextAfterHistory\(this\.history\.peekUndoTop\(\)/,
@@ -135,8 +130,8 @@ test('handleUndo/handleRedo 는 restoreEditContextAfterHistory 로 위임한다(
 });
 
 test('restoreEditContextAfterHistory 는 HF/FN 모드로 복원하고 본문 커맨드는 moveTo 한다', () => {
-  const block = inputHandlerSrc.slice(inputHandlerSrc.indexOf('private restoreEditContextAfterHistory'));
-  const method = block.slice(0, block.search(/\n {2}(?:public |private |protected )?[a-zA-Z][\w]*\s*\(/) + 1 || block.length);
+  const block = engineMemberSource('restoreEditContextAfterHistory').text;
+  const method = block;
   // HF/FN 컨텍스트면 모드 진입 + 오프셋 복원.
   assert.match(block, /ctx\?\.mode === 'headerFooter'/, 'HF 컨텍스트 분기');
   assert.match(block, /ctx\?\.mode === 'footnote'/, 'FN 컨텍스트 분기');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeOnly } from './support/source-guard.ts';
+import { codeOnly, engineMemberSource } from './support/source-guard.ts';
 
 // [Task #2339] history-jumped 이벤트 소스 가드.
 //
@@ -19,11 +19,16 @@ const findDialog = source('src/ui/find-dialog.ts');
 
 /** 메서드 본문(시그니처 ~ 다음 최상위 메서드 전)을 추출. */
 function methodBlock(src: string, signature: string): string {
-  const start = src.indexOf(signature);
-  assert.notEqual(start, -1, `${signature} not found`);
-  const rel = src.slice(start + signature.length)
-    .search(/\n {2}(?:public |private |protected |static |async |get |set )*[a-zA-Z][\w]*\s*\(/);
-  return rel === -1 ? src.slice(start) : src.slice(start, start + signature.length + rel);
+  // 엔진(input-handler 계열) 멤버는 이동 내성 추출기로, 그 외 파일은 원문 슬라이스로.
+  if (src === inputHandler) {
+    const name = signature.replace(/^(?:private |public )?(?:async )?/, '').replace(/\(.*$/, '');
+    return engineMemberSource(name).text;
+  }
+  const at = src.indexOf(signature);
+  assert.notEqual(at, -1, `${signature} not found`);
+  const rest = src.slice(at);
+  const end = rest.search(/\n {2}(?:private |public )?[a-zA-Z_][\w]*\s*\(/);
+  return end === -1 ? rest : rest.slice(0, end);
 }
 
 test('handleUndo/handleRedo 는 resetDerivedStateAfterHistoryJump 로 파생 상태를 무효화한다', () => {

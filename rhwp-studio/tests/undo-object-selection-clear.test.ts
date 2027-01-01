@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -16,11 +17,8 @@ function source(path: string): string {
 // 실패한다. 히스토리 점프가 실제 수행될 때 선택 모드를 해제해야 한다.
 // (실동작 검증은 e2e/undo-object-selection.test.mjs)
 
-function methodBlock(src: string, methodName: string): string {
-  const start = src.indexOf(`private ${methodName}`);
-  assert.notEqual(start, -1, `${methodName} not found`);
-  const next = src.indexOf('\n  private ', start + 1);
-  return src.slice(start, next === -1 ? undefined : next);
+function methodBlock(_src: string, methodName: string): string {
+  return engineMemberSource(methodName).text;
 }
 
 test('handleUndo 는 히스토리 점프 시 개체/표 선택을 해제한다', () => {

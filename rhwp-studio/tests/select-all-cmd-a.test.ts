@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -58,8 +59,7 @@ test('본문 선택 하이라이트가 범위 안 표의 rect 를 포함한다',
   assert.doesNotMatch(helper, /getSectionStarts/, '논리 구역(SectionDef) 시작과 혼동 금지');
   // 문서 변경마다 캐시를 비운다 — clearTableResizeRuntimeCache 는 afterEdit·undo·
   // 문서 교체의 기존 깔때기다.
-  const clr = handlerSrc.slice(handlerSrc.indexOf('private clearTableResizeRuntimeCache'));
-  assert.match(clr.slice(0, clr.indexOf('\n  }')), /bodyTableAnchorCache = null/);
+  assert.match(engineMemberSource('clearTableResizeRuntimeCache').text, /bodyTableAnchorCache = null/);
 });
 
 type FakeElement = HTMLElement & { parentElement: FakeElement | null };

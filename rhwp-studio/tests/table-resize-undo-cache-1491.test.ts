@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,11 +12,7 @@ function source(path: string): string {
 }
 
 function methodBlock(methodName: string): string {
-  const inputHandler = source('src/engine/input-handler.ts');
-  const start = inputHandler.indexOf(`private ${methodName}`);
-  assert.notEqual(start, -1, `${methodName} not found`);
-  const next = inputHandler.indexOf('\n  private ', start + 1);
-  return inputHandler.slice(start, next === -1 ? undefined : next);
+  return engineMemberSource(methodName).text;
 }
 
 function constructorEventsBlock(): string {

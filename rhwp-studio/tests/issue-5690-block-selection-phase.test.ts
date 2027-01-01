@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { codeOnly, functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 // [#5690] F3 블록 선택 삭제를 undo 하면 **확장 단계까지** 되돌아와야 한다.
 //
@@ -50,7 +50,7 @@ test('[#5690] 호출부가 커서에서 단계를 읽어 커맨드에 넘긴다'
   assert.match(del, /new DeleteSelectionCommand\(sel\.start, sel\.end, this\.cursor\.blockSelectionPhase\(\)\)/,
     '삭제 시점의 블록 단계를 기록해야 한다');
 
-  const restore = functionBodyFrom(handler, 'private restoreSelectionAfterUndo');
+  const restore = engineMemberSource('restoreSelectionAfterUndo').text;
   assert.match(restore, /selectRange\(range\.start, range\.end, range\.blockPhase\)/,
     '되살릴 때 범위와 단계를 같은 호출로 넘겨야 한다');
 });
@@ -97,11 +97,11 @@ test('[#5690] selectRange 가 범위와 블록 상태를 한 번에 세운다', 
 
 test('[#5690] #2339 의 해제는 그대로 남는다 — 복원이 그 위에 얹힌다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const reset = functionBodyFrom(handler, 'private resetDerivedStateAfterHistoryJump');
+  const reset = engineMemberSource('resetDerivedStateAfterHistoryJump').text;
   assert.match(reset, /exitBlockSelectionMode\(\)/, '해제는 유지되어야 한다');
 
-  const undo = functionBodyFrom(handler, 'private handleUndo()');
-  const redo = functionBodyFrom(handler, 'private handleRedo()');
+  const undo = engineMemberSource('handleUndo').text;
+  const redo = engineMemberSource('handleRedo').text;
   const idxReset = undo.indexOf('resetDerivedStateAfterHistoryJump');
   const idxRestore = undo.indexOf('restoreSelectionAfterUndo');
   assert.ok(idxReset !== -1 && idxRestore !== -1 && idxReset < idxRestore, '해제 뒤에 복원한다');
