@@ -718,7 +718,11 @@ pub(crate) fn stored_host_line_not_after_split_tail(
     host_spacing_after_hu: i32,
 ) -> bool {
     fn stored_first(paragraph: &Paragraph) -> Option<&LineSeg> {
-        if paragraph.stored_text_partition_is_dirty() || paragraph.cell_format_vpos_dirty {
+        // 편집으로 옮긴 줄은 원본의 쪽 경계를 증명하지 않는다. 옮기지 않은 줄은 연 화면과 같이 읽는다.
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || paragraph.stored_flow_shifted
+        {
             return None;
         }
         let line = paragraph.line_segs.first()?;
