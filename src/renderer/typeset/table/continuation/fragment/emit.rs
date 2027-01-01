@@ -2692,17 +2692,32 @@ impl TypesetEngine {
                         .map_or(reserved, |accepted| accepted.min(reserved))
                         .max(split_end_limit)
                 };
+                // 블록의 첫 행 안에서 쪽이 끝나면 블록 한도가 곧 그 행의 상자다. 걸침 없는 칸도 걸침
+                // 칸과 함께 선언에 남은 몫까지 쪽 끝 띠를 소유한다(식중독 안전관리 보고서 144쪽).
+                let opening_row_box = band_row
+                    .filter(|(row, content)| *row == b_start && split_end_limit > content + 0.5)
+                    .and_then(|(row, _)| {
+                        let declared = cells
+                            .iter()
+                            .filter(|cell| {
+                                usize::from(cell.row) == b_start && cell.height <= i32::MAX as u32
+                            })
+                            .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
+                            .reduce(f64::max)?;
+                        (declared > split_end_limit + 0.5).then_some((
+                            row,
+                            block_box,
+                            declared - block_box,
+                        ))
+                    });
                 let span_box = band_row
                     .filter(|_| split_end_limit > rows_content + 0.5)
                     .and_then(|(row, content)| {
                         let declared = cells
                             .iter()
                             .filter(|cell| {
-                                // 걸침 없는 칸도 자기 행이 이 쪽에서 나뉘면 선언에 남은 몫까지
-                                // 쪽 끝 띠를 소유한다.
                                 usize::from(cell.row) == b_start
-                                    && (b_start + usize::from(cell.row_span) > row + 1
-                                        || (row == b_start && cell.row_span == 1))
+                                    && b_start + usize::from(cell.row_span) > row + 1
                                     && cell.height <= i32::MAX as u32
                             })
                             .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
@@ -2717,6 +2732,7 @@ impl TypesetEngine {
                 let band_row_cut = band_row
                     .and_then(|(row, _)| row_end_cut(row))
                     .map(|(_, end)| end);
+                let span_box = opening_row_box.or(span_box);
                 let reserved = span_box.is_some() && block_box > split_end_limit + 0.5;
                 // 끝 행의 (행, 이번 상자, 선언에 남은 몫).
                 let end_box = span_box.or_else(|| {
