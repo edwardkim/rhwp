@@ -79,6 +79,7 @@ fn paginate(offset: i32, prefix: f64, text: &str, row_heights: Vec<f64>) -> Pagi
             has_header_cells: false,
             cells: Vec::new(),
             page_break: TablePageBreak::RowBreak,
+            tail_band_continues: false,
             row_block_start: Vec::new(),
             row_block_end: Vec::new(),
         }],
