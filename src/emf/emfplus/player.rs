@@ -146,20 +146,24 @@ pub(super) fn render(
                 let Object::Path(path) = player.objects.get(&(flags & 0xff))? else {
                     return None;
                 };
-                let style = if record.kind == 0x4014 {
+                let nodes = if record.kind == 0x4014 {
                     if flags & 0x8000 == 0 {
                         return None;
                     }
-                    fill(u32_at(data, 0)?)
+                    let style = fill(u32_at(data, 0)?);
+                    vec![format!(
+                        "<path d=\"{path}\" fill-rule=\"evenodd\" {style}/>"
+                    )]
                 } else {
                     let id = u16::try_from(u32_at(data, 0)?).ok()?;
-                    let Object::Pen(style) = player.objects.get(&id)? else {
+                    let Object::Pen(pen) = player.objects.get(&id)? else {
                         return None;
                     };
-                    style.clone()
+                    pen.strokes(path)?
                 };
-                let node = format!("<path d=\"{path}\" fill-rule=\"evenodd\" {style}/>");
-                player.emit(node, budget)?;
+                for node in nodes {
+                    player.emit(node, budget)?;
+                }
             }
             0x400a if flags & 0x8000 != 0 && flags & 0x4000 == 0 => {
                 let style = fill(u32_at(data, 0)?);

@@ -1,13 +1,16 @@
-//! 관계형. 합성 입력으로 인쇄용 4색·대형 JPEG 전달과 WMF 안 EMF+ 재생을 검사한다 (#11263).
-//! 주석 갱신: 2027-01-01 00:41 KST (새 파일)
+//! 관계형. 합성 입력으로 인쇄용 4색·대형 JPEG 전달과 WMF 안 EMF+ 재생을 검사한다 (#11263, #11287).
+//! 주석 갱신: 2027-01-01 09:17 KST (직전 변경 2027-01-01 03:37 KST, `bd979b1c5a`)
 //! 측정: 2027-01-01, 한/글 2020 Print PDF와 96 DPI `silhouette_raw_match_percent`(색상 경계
 //! 보정 전 2px 실루엣)로 비교했다. `Native / fresh WASM` 순서다. 합성 입력에는 실문서 일치율을
 //! 적용하지 않으며, 아래는 같은 레코드와 사진이 든 공공 문서의 측정이다.
 //! - `코로나19 관련 홍보자료 15종`(전체 23쪽) 전쪽 최저 99.63(21쪽) / 99.63(21쪽)
 //! - `건설근로자 전자카드제 보도자료`(전체 4쪽) 전쪽 최저 99.54(3쪽) / 99.54(3쪽)
 //! - `초강력레이저 연구과제 기획보고서`(전체 55쪽) 전쪽 최저 99.55(22쪽) / 99.53(22쪽)
+//! - `vaccination-press-release.hwp`(전체 40쪽, #11287) 전쪽 최저 92.90(27쪽) / 94.11(27쪽),
+//!   수정 전 Native 88.84(27쪽). 14쪽은 96.00 / 95.44이고 나머지 쪽은 모두 99.3 이상이다.
+//!   두 쪽의 차이는 폭 1px 미만인 연한 회색 눈금선의 번짐이며 배치는 확대 판독으로 확인했다.
 //!
-//! 증거: `mydocs/pr/assets/issue_11262/`
+//! 증거: `mydocs/pr/assets/issue_11262/`, `mydocs/pr/assets/issue_11287/`
 //!
 //! `tests/fixtures/issue11263/adobe-cmyk.jpg`는 잉크 양이 다른 36칸을 Pillow로 저장한 파일이다.
 //! 기대 색은 Windows 기본 CMYK 프로필(RSWOP)을 LittleCMS로 적용한 값이다.
@@ -245,11 +248,11 @@ fn text_out(x: u32, y: u32, text: &str) -> Vec<u8> {
     gdi(84, &data)
 }
 
-/// EMF를 `WMFC` 주석에 담은 200×100 WMF.
-fn wmf(records: &[Vec<u8>]) -> Vec<u8> {
+/// EMF를 `WMFC` 주석에 담은 200×100 WMF. `frame`은 EMF 머리의 0.01mm 크기다.
+fn wmf(frame: [u32; 2], records: &[Vec<u8>]) -> Vec<u8> {
     let body = records.concat();
     let total = 108 + body.len() + 20;
-    let mut header = words(&[0, 0, 200, 100, 0, 0, 5000, 2500]);
+    let mut header = words(&[0, 0, 200, 100, 0, 0, frame[0], frame[1]]);
     header.extend(b" EMF");
     header.extend(words(&[0x10000, total as u32, records.len() as u32 + 2, 0]));
     header.extend(words(&[0, 0, 0, 1920, 1080, 508, 286, 0, 0, 0]));
@@ -292,6 +295,10 @@ const RED: u32 = 0xFFFF_0000;
 
 /// 표준 EMF+ 머리와 끝 사이에 `drawing`을 넣은 그림의 인쇄 SVG.
 fn svg(drawing: &[Vec<u8>]) -> String {
+    framed_svg([5000, 2500], drawing)
+}
+
+fn framed_svg(frame: [u32; 2], drawing: &[Vec<u8>]) -> String {
     let mut records = vec![comment(&[plus(
         0x4001,
         1,
@@ -300,7 +307,7 @@ fn svg(drawing: &[Vec<u8>]) -> String {
     records.extend_from_slice(drawing);
     records.push(comment(&[plus(0x4002, 0, &[])]));
     let images = printed(
-        ImageNode::new(1, Some(wmf(&records))),
+        ImageNode::new(1, Some(wmf(frame, &records))),
         BoundingBox::new(50.0, 50.0, 200.0, 100.0),
     );
     assert_eq!(images.len(), 1);
@@ -441,4 +448,114 @@ fn issue_11263_pixel_offset_moves_following_shapes_by_half_a_pixel() {
         })
         .collect();
     assert_eq!(moved, [(0.0, 0.0), (-0.5, -0.5), (0.0, 0.0)]);
+}
+
+/// 폭 8인 펜으로 (20, 50)에서 (120, 50)까지 그은 선의 인쇄 경로들.
+fn stroked(flags: u32, options: &[u32]) -> Vec<(String, f64, String, Vec<f64>)> {
+    let path = [
+        words(&[0xDBC0_1002, 2, 0]),
+        floats(&[20.0, 50.0, 120.0, 50.0]),
+        vec![0, 1, 0, 0],
+    ]
+    .concat();
+    let pen = [
+        words(&[0xDBC0_1002, 0, flags, 0]),
+        floats(&[8.0]),
+        words(options),
+        words(&[0xDBC0_1002, 0, RED]),
+    ]
+    .concat();
+    let out = svg(&[comment(&[
+        plus(0x4008, 0x0300, &path),
+        plus(0x4008, 0x0201, &pen),
+        plus(0x4015, 0, &words(&[1])),
+    ])]);
+    let doc = roxmltree::Document::parse(&out).expect("SVG");
+    doc.descendants()
+        .filter(|node| node.attribute("stroke") == Some("#ff0000"))
+        .map(|node| {
+            (
+                node.attribute("d").unwrap().trim().to_owned(),
+                number(node, "stroke-width"),
+                node.attribute("stroke-linecap").unwrap().to_owned(),
+                node.attribute("stroke-dasharray")
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .map(|part| part.parse().expect("토막"))
+                    .collect(),
+            )
+        })
+        .collect()
+}
+
+/// 겹선 펜은 폭을 나눈 띠마다 선 하나로 그린다. 가운데는 비어 있다.
+#[test]
+fn issue_11287_compound_pen_draws_each_band() {
+    let [low, high] = [1.0f32 / 3.0, 2.0 / 3.0].map(f32::to_bits);
+    let lines = stroked(
+        0x0400 | 0x40,
+        &[2, 4, 0.0f32.to_bits(), low, high, 1.0f32.to_bits()],
+    );
+    assert_eq!(lines.len(), 2);
+    let mut edges = Vec::new();
+    for (path, width, _, dash) in &lines {
+        assert!(dash.is_empty());
+        let points: Vec<Vec<f64>> = path
+            .trim_start_matches('M')
+            .split('L')
+            .map(|point| {
+                point
+                    .split_whitespace()
+                    .map(|part| part.parse().expect("좌표"))
+                    .collect()
+            })
+            .collect();
+        assert_eq!((points[0][0], points[1][0]), (20.0, 120.0));
+        assert_eq!(points[0][1], points[1][1]);
+        edges.extend([points[0][1] - width / 2.0, points[0][1] + width / 2.0]);
+    }
+    edges.sort_by(f64::total_cmp);
+    for (edge, expected) in edges
+        .iter()
+        .zip([46.0, 46.0 + 8.0 / 3.0, 54.0 - 8.0 / 3.0, 54.0])
+    {
+        assert!((edge - expected).abs() < 1e-3, "{edges:?}");
+    }
+}
+
+/// 둥근 토막 끝은 EMF+의 토막 길이 안에 든다. 평평한 토막은 길이를 그대로 쓴다.
+#[test]
+fn issue_11287_round_dash_caps_stay_inside_the_dash() {
+    for length in [1.0f32, 3.0] {
+        let pattern = [2, length.to_bits(), 1.0f32.to_bits()];
+        let round = stroked(0x0100 | 0x40, &[&[2][..], &pattern].concat());
+        let (_, width, cap, dash) = &round[0];
+        assert_eq!((round.len(), cap.as_str(), dash.len()), (1, "round", 2));
+        let painted = dash[0] + width;
+        assert!((painted - 8.0 * f64::from(length)).abs() < 0.1, "{dash:?}");
+        assert!((dash[1] - width - 8.0).abs() < 0.1, "{dash:?}");
+
+        let flat = stroked(0x0100, &pattern);
+        assert_eq!(flat[0].2, "butt");
+        assert_eq!(flat[0].3, [8.0 * f64::from(length), 8.0]);
+    }
+}
+
+/// 그림 상자에는 EMF Frame의 장치 픽셀을 올림한 크기가 맞는다.
+#[test]
+fn issue_11287_frame_is_rounded_up_to_device_pixels() {
+    // 1920px/508mm, 1080px/286mm 장치에서 200px·100px는 52.917mm·26.481mm다.
+    for (frame, expected) in [
+        ([5291, 2648], "0 0 200 100"),
+        ([5292, 2649], "0 0 201 101"),
+        ([5000, 2500], "0 0 200 100"),
+    ] {
+        let out = framed_svg(frame, &[comment(&[fill_rect([0.0, 0.0, 9.0, 9.0])])]);
+        let doc = roxmltree::Document::parse(&out).expect("SVG");
+        assert_eq!(
+            doc.root_element().attribute("viewBox"),
+            Some(expected),
+            "{frame:?}"
+        );
+    }
 }
