@@ -2,6 +2,8 @@ mod clipping;
 mod device_context;
 mod enhanced_clip;
 pub(crate) use enhanced_clip::{DrawRecord, EnhancedDraw};
+mod enhanced_rotation;
+pub(crate) use enhanced_rotation::EnhancedText;
 mod node;
 mod saved_device_context;
 mod source_contract;
@@ -53,6 +55,8 @@ pub struct SVGPlayer {
     zero_width_spaces: VecDeque<Option<[i32; 3]>>,
     /// 내장 EMF의 그리기 순서와 그 앞의 클립 해제.
     enhanced_draws: VecDeque<EnhancedDraw>,
+    /// 내장 EMF의 글자 순서와 좌표 변환이 돌린 각도.
+    enhanced_texts: enhanced_rotation::EnhancedTexts,
 }
 
 impl SVGPlayer {
@@ -67,6 +71,11 @@ impl SVGPlayer {
 
     pub(crate) fn with_enhanced_draws(mut self, draws: VecDeque<EnhancedDraw>) -> Self {
         self.enhanced_draws = draws;
+        self
+    }
+
+    pub(crate) fn with_enhanced_texts(mut self, texts: VecDeque<EnhancedText>) -> Self {
+        self.enhanced_texts = enhanced_rotation::EnhancedTexts::new(texts);
         self
     }
 
@@ -1155,12 +1164,30 @@ impl crate::wmf::converter::Player for SVGPlayer {
         use unicode_segmentation::UnicodeSegmentation;
         use unicode_width::UnicodeWidthStr;
 
+        let charset = self.object_selected.font.charset;
+        // WMF 글꼴이 이미 각도를 가지면 그 값을 따른다.
+        let rotated = self
+            .enhanced_texts
+            .take(&record.string, charset)
+            .filter(|_| self.object_selected.font.escapement == 0);
+        if let Some(piece) = &rotated {
+            if piece.text.is_empty() {
+                return Ok(self);
+            }
+            // 이 레코드를 그리는 동안만 원문의 각도를 글꼴에 둔다.
+            self.object_selected.font.escapement = piece.escapement;
+        }
         let font = &self.object_selected.font;
-        let text_content =
+        let mut text_content =
             font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
+        if let Some(piece) = &rotated {
+            if charset != crate::wmf::parser::CharacterSet::SYMBOL_CHARSET {
+                text_content.clone_from(&piece.text);
+            }
+        }
         // WMF의 논리 좌표를 EMF가 기록한 장치 경계와 대조한다. TA_UPDATECP이면
         // 레코드에 적힌 좌표를 쓰지 않으므로 그 값으로 원문을 추정하지 않는다.
         let space_at_origin =
@@ -1405,6 +1432,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         let text = self.with_text_reference(text, record.y);
         self.push_element(record_number, text);
+        if rotated.is_some() {
+            self.object_selected.font.escapement = 0;
+        }
 
         Ok(self)
     }
@@ -1941,6 +1971,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
     ))]
     fn text_out(mut self, record_number: usize, record: META_TEXTOUT) -> Result<Self, PlayError> {
         self.release_enhanced_clip(DrawRecord::Text);
+        self.enhanced_texts.forget();
         let font = &self.object_selected.font;
         let text_content =
             font.decode_text(&record.string)

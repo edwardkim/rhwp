@@ -412,7 +412,7 @@ impl TypesetEngine {
         }
         // 재조판된 저장 문단이 행을 줄였으면 후속 저장 사다리의 절대 vpos는
         // 옛 행 수를 담고 있다. 동일 쪽에서 회수한 높이를 뺀 뒤 흐름 뒤로만 스냅한다.
-        if st.profile.hwpx_stored_layout()
+        if (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
             && st.vpos_compacted_stored_delta > 0.0
             && y > st.current_height
         {

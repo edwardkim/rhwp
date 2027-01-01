@@ -956,6 +956,18 @@ impl LayerBuilder {
                             &mut image, &payload,
                         );
                         vec![PaintOp::image(draw, image, Some(payload))]
+                    } else if let Some((draw, payload)) = print_frame.and_then(|_| {
+                        crate::renderer::image_resolver::print_metafile_band_tail(
+                            &image,
+                            frame,
+                            self.layout_dpi,
+                        )
+                    }) {
+                        let mut image = image.with_data(None);
+                        crate::renderer::image_resolver::normalize_resolved_image_window(
+                            &mut image, &payload,
+                        );
+                        vec![PaintOp::image(draw, image, Some(payload))]
                     } else if let Some(bands) = print_frame.and_then(|device_frame| {
                         crate::renderer::image_resolver::print_jpeg_bands(
                             &image,

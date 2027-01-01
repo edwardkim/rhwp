@@ -141,6 +141,18 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
             native_hwp5_text_reset_before_large_tac_topbottom_picture_break_line(
                 st, para, fmt, paragraphs, para_idx, dpi,
             )
+            // 뒤에 큰 그림이 와도 저장할 때의 쪽 끝이 지금 쪽 끝이 아니면 줄 예산을 따른다.
+            .filter(|&line| {
+                !stored_reset_belongs_to_shifted_page_end(
+                    st,
+                    para,
+                    fmt,
+                    line,
+                    current_page_vpos_base.unwrap_or(0),
+                    available,
+                    dpi,
+                )
+            })
         })
         // full-fit early return보다 앞의 같은 chain에 넣어야 reset tail을 통째로
         // 배치해 separator와 겹치는 우회가 없다.

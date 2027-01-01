@@ -572,6 +572,7 @@ impl TypesetEngine {
                     para_index: para_idx,
                     control_index: 0,
                     before_break: Some(boundary),
+                    host_line_placed: false,
                     is_first_placed: true,
                     is_last_placed: true,
                     para_start_height: 0.0,
@@ -845,6 +846,31 @@ impl TypesetEngine {
                 &boundary,
                 storage,
             )?;
+
+            if let Some((boundary, advance)) = trailing_float_prefix::stored_body_overflowing_float(
+                st,
+                paragraphs,
+                para_idx,
+                styles,
+                force_break_before,
+                self.dpi,
+            ) {
+                st.enqueue_deferred_table_controls(vec![super::DeferredTableControl {
+                    para_index: para_idx,
+                    control_index: 0,
+                    before_break: Some(boundary),
+                    host_line_placed: true,
+                    is_first_placed: true,
+                    is_last_placed: true,
+                    para_start_height: 0.0,
+                }]);
+                // 빈 앵커 줄은 이 쪽에 남아 뒤 글을 그만큼 내린다.
+                if !self.pre_emit_deferred_host_lines(st, para_idx, para, composed, styles, true) {
+                    st.advance_flow_by(crate::renderer::hwpunit_to_px(advance, self.dpi));
+                }
+                variant_prev_para_idx = Some(para_idx);
+                continue;
+            }
 
             if let Some(bottom) = flow::trailing_blank_after_full_column_square_table(
                 st,

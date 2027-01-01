@@ -712,6 +712,14 @@ impl TypesetEngine {
             && start_cut.is_empty()
             && st.current_items.is_empty()
             && st.current_height < 1.0;
+        // 한 쪽보다 큰 표가 기준 문단의 글줄을 앞 쪽에 두고 새 쪽에서 시작한다. 저장된 첫 조각
+        // 높이는 표가 기준 쪽에서 나뉘던 때의 값이므로 이 쪽의 경계로 쓰지 않는다.
+        let carried_from_previous_page = prepared.host_lines_left_on_previous_page
+            && deferred_anchor_consumed
+            && total_rows_h > base_available
+            && para_has_non_whitespace_text(para)
+            && !para.stored_text_partition_is_dirty()
+            && !para.line_segs.iter().any(is_synthetic_line_seg);
         // 먼저 선언된 어울림 표에 밀려 새 쪽을 여는 표는 문단 거리 대신 바깥 위 여백만 연다.
         let sibling_carried_table = anchor_offset_already_spent
             && !st.profile.session_edited()
@@ -1257,7 +1265,7 @@ impl TypesetEngine {
                 && para.line_segs.len() == 1
                 && !is_synthetic_line_seg(&para.line_segs[0])
                 && (table.cells.iter().all(|cell| cell.row_span == 1)
-                    || self.stored_cell_page_frames_require_split(table, input.source.styles))
+                    || self.stored_cell_frames_cross_pages(table, input.source.styles))
                 && table.cells.iter().all(|cell| {
                     !cell.dirty_flag
                         && cell.paragraphs.iter().all(|paragraph| {
@@ -1273,7 +1281,7 @@ impl TypesetEngine {
                 && table.caption.is_none()
                 && !self.render_normalization.table_text_reflowed(table)
                 && (prepared.stored_declares_table_split
-                    || self.stored_cell_page_frames_require_split(table, input.source.styles))
+                    || self.stored_cell_frames_cross_pages(table, input.source.styles))
                 && st.current_zone_y_offset.abs() < f64::EPSILON)
                 .then(|| {
                     let previous = input.source.paragraphs_all.get(para_idx.checked_sub(1)?)?;
@@ -1709,6 +1717,7 @@ impl TypesetEngine {
         };
         let saved_first_fragment_source_frame = if !is_continuation
             && cursor_row == 0
+            && !carried_from_previous_page
             && start_cut.is_empty()
             && first_fragment_painted_row_footer_guard <= 0.0
             && !table.common.treat_as_char
@@ -2599,10 +2608,26 @@ impl TypesetEngine {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
-        // A floating RowBreak continuation leaves room for its bottom caption
-        // at the page limit, including a stored blank caption line. Only the
-        // terminal fragment places the caption in flow.
-        let continued_caption_bottom = if is_continuation
+        // 쪽 경계 나눔 자리차지 표의 조각은 마지막이 아니어도 쪽 아래에 아래 캡션 자리를
+        // 비운다. 저장된 빈 캡션 줄도 같다. 캡션 자체는 끝 조각만 흐름에 놓는다. 첫 조각도
+        // 이어받은 조각과 같은 선에서 닫힌다(문서 #592 26쪽 881px, 28·29쪽: 둘 다 914px. 행 2 의 선언
+        // 높이를 9950~10400HU 로 바꿔 인쇄해도 그대로다). 저장된 개체 높이가 앞 행들의 합과 같은
+        // 첫 조각은 저장 때 그 행 끝에서 나뉜 것이므로 그대로 둔다(hwpspec 28쪽 표 21: 앞 세 행
+        // 3829HU 가 캡션 자리까지 내려온다).
+        let stored_first_rows = !is_continuation && !prepared.host_lines_left_on_previous_page && {
+            let stored = hwpunit_to_px(table.common.height.min(i32::MAX as u32) as i32, self.dpi);
+            cut_row_h
+                .iter()
+                .take(row_count.saturating_sub(1))
+                .scan(-cs, |end, height| {
+                    *end += cs + height;
+                    Some(*end)
+                })
+                .any(|end| {
+                    (end - stored).abs() <= hwpunit_to_px(HANCOM_FRAME_ROUNDING_HU, self.dpi)
+                })
+        };
+        let fragment_caption_bottom = if !stored_first_rows
             && !input.row_cursor_is_nested
             && std::ptr::eq(row_geometry_table, table)
             && !table.common.treat_as_char
@@ -2626,13 +2651,13 @@ impl TypesetEngine {
         } else {
             None
         };
-        let scan_bottom = match (accepted_frame_bottom, continued_caption_bottom) {
+        let scan_bottom = match (accepted_frame_bottom, fragment_caption_bottom) {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
         let avail_for_rows = scan_bottom.map_or(avail_for_rows, |bottom| {
             let top = fragment_placement.map_or(
-                st.current_height + host_before_overhead + vert_offset_overhead,
+                fragment_flow_origin + host_before_overhead + vert_offset_overhead,
                 |placement| placement.table_top,
             ) + caption_extra;
             avail_for_rows.min((bottom - top - header_overhead).max(0.0))
@@ -2825,6 +2850,7 @@ impl TypesetEngine {
 
         FragmentBudget {
             closing_line_reserve,
+            carried_from_previous_page,
             fragment_opens_outer_top,
             physical_content_limit,
             fragment_flow_origin,

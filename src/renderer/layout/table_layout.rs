@@ -7724,6 +7724,9 @@ impl LayoutEngine {
                 );
             }
         }
+        if let Some(height) = self.body_closed_single_row_height(table) {
+            return vec![height];
+        }
         if let Some(mt) = measured_table {
             let picture_frame = (self.profile.get().hwpx_stored_layout()
                 && !self.profile.get().session_edited())
@@ -9366,11 +9369,12 @@ impl LayoutEngine {
                 )
                 && h_offset + table_width <= area_w + 0.5
             {
-                // 문단 기준 어울림 표의 오프셋은 문단 안쪽에서 시작한다.
-                // 단 기준 표와 문단 폭을 넘는 개체의 배치는 유지한다.
+                // 문단 기준 어울림 표의 오프셋은 문단 안쪽에서 시작한다. 칸 안에 드는 표는 문단의
+                // 오른쪽 여백으로 나가도 원점을 옮기지 않는다(문서 #788 40쪽, 한/글 2020 Print:
+                // 왼쪽 여백 1000HU·오프셋 34422HU 표의 왼 괘선 547.8px). 단 기준 표는 유지한다.
                 if table.common.horz_rel_to == HorzRelTo::Para
                     && host_margin_left > 0.0
-                    && host_margin_left + h_offset + table_width + host_margin_right <= area_w + 0.5
+                    && host_margin_left + h_offset + table_width <= area_w + 0.5
                 {
                     return area_x + host_margin_left + h_offset;
                 }
@@ -10130,6 +10134,7 @@ impl LayoutEngine {
                 para.line_segs.first().map(|s| s.vertical_pos)
             );
         }
+        let flow_origin_y = *para_y;
         let stored_before_visible_host =
             (start_line == 0 && end_line >= 1 && composed.lines.len() == para.line_segs.len())
                 .then(|| self.stored_nested_before_visible_host(table, cell, cp_idx, styles))
@@ -10252,6 +10257,23 @@ impl LayoutEngine {
                     }
                 }
             }
+        }
+        // 저장 줄과 중첩 표를 이어 쌓은 흐름의 문단 원점도 앞 간격을 지난 글줄 위끝이다. 저장 앵커를
+        // 쓰지 못한 칸에서도 문단 배치가 더할 앞 간격을 먼저 빼 한 번만 소비한다(문서 #788 41쪽,
+        // 한/글 2020 Print: 칸 첫 줄은 저장 vpos 500HU 자리이며 1000HU 가 아니다).
+        if stored_block_flow
+            && fragment_cut_units.is_none()
+            && !has_block_table_ctrl
+            && start_line == 0
+            && !*snap_anchored_with_spacing_before
+            && *para_y == flow_origin_y
+        {
+            let before = styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before);
+            (*para_y) -= before;
+            (*snap_anchored_with_spacing_before) = before > 0.0;
         }
         // [#8686] 앞 문단의 자리차지 표 띠는 흐름을 전진시키지 않는다. 이 문단의
         // 첫 줄이 띠와 겹칠 때만 띠 끝으로 넘어간다.
@@ -13382,6 +13404,8 @@ impl LayoutEngine {
         let stored_block_flow = sequential_nested_layout
             .as_ref()
             .is_some_and(|layout| layout.paragraph_origins.is_some());
+        // 앞 문단의 표 뒤에서 저장 첫 줄에 맞추며 앞 간격을 미리 뺀 문단.
+        let mut line_before_reserved_for = None;
         for (cp_idx, (composed, para)) in composed_paras
             .iter()
             .zip(cell.paragraphs.iter())
@@ -13643,10 +13667,13 @@ impl LayoutEngine {
                     stored_square_picture_wrap_anchor.as_ref(),
                     false,
                     false,
+                    // 저장 줄에 맞추느라 앞 간격을 이미 뺀 문단은 그 간격을 되돌려받아야 한다.
                     (picture_closing_line.is_some()
-                        || crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
-                            table, cell, cp_idx, styles, self.dpi,
-                        ))
+                        || (!snap_anchored_with_spacing_before
+                            && line_before_reserved_for != Some(cp_idx)
+                            && crate::renderer::cell_paragraph_spacing::nested_closing_line_fills_frame(
+                                table, cell, cp_idx, styles, self.dpi,
+                            )))
                     .then_some(super::ParagraphVerticalSpacing {
                         before: 0.0,
                         after: 0.0,
@@ -14359,6 +14386,11 @@ impl LayoutEngine {
                                 }
                             }
                             para_y = para_y.max(next_vpos_y - next_spacing_before);
+                            if next_spacing_before > 0.0
+                                && para_y == next_vpos_y - next_spacing_before
+                            {
+                                line_before_reserved_for = Some(cp_idx + 1);
+                            }
                         }
                     }
                 }
@@ -17261,6 +17293,16 @@ impl LayoutEngine {
                             == i64::from(table.common.height)
                                 + i64::from(table.outer_margin_top)
                                 + i64::from(table.outer_margin_bottom))
+            }
+            // 글자처럼 취급한 그림도 줄 높이가 그림 상자와 같으면 그 줄이 그림을 닫는다.
+            Control::Picture(picture) => {
+                picture.common.treat_as_char
+                    && picture.caption.is_none()
+                    && matches!(paragraph.line_segs.as_slice(), [line]
+                        if i64::from(line.line_height)
+                            == i64::from(picture.common.height)
+                                + i64::from(picture.common.margin.top)
+                                + i64::from(picture.common.margin.bottom))
             }
             _ => false,
         })
@@ -27959,7 +28001,7 @@ impl LayoutEngine {
     /// 표의 마지막 저장 쪽 경계와 지금 끝 조각의 시작 사이에 있는 내용이 `gap_px` 인가. 앞 조각이
     /// 그 경계를 지나쳐 내용을 더 담았으면, 뒤 문단의 저장 원점까지 남는 거리는 지나친 줄과 행의
     /// 높이다. `start_cut` 은 `start_row` 의 행별 유닛 컷이고, 비면 행 처음에서 이어진 것이다.
-    fn terminal_gap_is_passed_stored_content(
+    pub(crate) fn terminal_gap_is_passed_stored_content(
         &self,
         table: &crate::model::table::Table,
         start_row: usize,
@@ -27994,10 +28036,24 @@ impl LayoutEngine {
                 } else {
                     units.len()
                 };
-                let is_break =
-                    |unit: &CellUnit| unit.hard_break_before || unit.stored_frame_break_before;
+                // 현재 폭으로 다시 채운 문단은 유닛에 저장 경계를 남기지 않지만, 저장 줄의 되감김은
+                // 원래 쪽이 나뉜 줄을 그대로 가리킨다(문서 #652 24쪽: 번호 문단 넷째 줄 vpos 0).
+                let line_of = |unit: &CellUnit| {
+                    cell.paragraphs
+                        .get(unit.para_idx)
+                        .and_then(|para| para.line_segs.get(unit.vis_start))
+                };
+                let is_break = |at: usize| {
+                    let unit = &units[at];
+                    unit.hard_break_before
+                        || unit.stored_frame_break_before
+                        || (unit.vis_start > 0
+                            && line_of(unit).zip(line_of(&units[at - 1])).is_some_and(
+                                |(line, before)| line.vertical_pos == 0 && before.vertical_pos > 0,
+                            ))
+                };
                 // 이 조각이 저장 경계에서 시작했거나 안에 품고 있으면 지나친 것이 아니다.
-                if row == start_row && units.iter().skip(end.max(1)).any(is_break) {
+                if row == start_row && (end.max(1)..units.len()).any(is_break) {
                     return false;
                 }
                 let height = |from: usize| -> f64 {
@@ -28010,10 +28066,7 @@ impl LayoutEngine {
                 };
                 whole = whole.max(height(0));
                 row_padding = row_padding.max(cell.effective_vertical_padding_hu(&table.padding));
-                if let Some(at) = (1..end.min(units.len()))
-                    .rev()
-                    .find(|&at| is_break(&units[at]))
-                {
+                if let Some(at) = (1..end.min(units.len())).rev().find(|&at| is_break(at)) {
                     break_found = true;
                     passed = passed.max(height(at));
                 }

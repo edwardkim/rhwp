@@ -22,6 +22,66 @@ struct TallNestedBox {
     gap: f64,
 }
 
+/// 표 전체가 호스트 줄과 같은 쪽에 저장돼 있으면 되감긴 줄은 이어진 조각의 끝이 아니다. 줄에서 표
+/// 바깥 상자를 뺀 높이가 저장 쪽 안의 앞 내용이고, 앞 문단 끝에서 그만큼 올라간 자리가 실제로 줄의
+/// 시작이면 저장 쪽은 그 줄에서 열렸다(문서 #652 54쪽: 59482 − 40042 = 19440 = 아홉 줄, 쪽 시작은
+/// 문단 619 의 마지막 줄).
+fn host_line_follows_whole_table(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    table: &crate::model::table::Table,
+    line: &crate::model::paragraph::LineSeg,
+    prev_last: &crate::model::paragraph::LineSeg,
+) -> Option<bool> {
+    let above = line.vertical_pos
+        - i32::try_from(table.common.height).ok()?
+        - i32::from(table.outer_margin_top)
+        - i32::from(table.outer_margin_bottom);
+    if above <= 0 {
+        return Some(false);
+    }
+    let page_start = prev_last
+        .vertical_pos
+        .checked_add(prev_last.line_height)?
+        .checked_add(prev_last.line_spacing.max(0))?
+        - above;
+    Some(
+        page_start > 0
+            && paragraphs[..para_idx]
+                .iter()
+                .rev()
+                .take_while(|para| {
+                    para.line_segs
+                        .last()
+                        .is_some_and(|seg| seg.vertical_pos >= page_start)
+                })
+                .flat_map(|para| &para.line_segs)
+                .any(|seg| seg.vertical_pos == page_start),
+    )
+}
+
+/// 저장할 때 호스트 줄과 한 쪽에 통째로 놓였던 표가 지금 나뉘었는가.
+fn whole_stored_table_is_newly_split(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    table: &crate::model::table::Table,
+) -> bool {
+    let Some(previous) = para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)) else {
+        return false;
+    };
+    let host = &paragraphs[para_idx];
+    let ([line], Some(prev_last)) = (host.line_segs.as_slice(), previous.line_segs.last()) else {
+        return false;
+    };
+    line.vertical_pos < prev_last.vertical_pos
+        && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        && ![host, previous]
+            .iter()
+            .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+        && host_line_follows_whole_table(paragraphs, para_idx, table, line, prev_last)
+            .unwrap_or(false)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn next_tall_nested_box(
     layout_engine: &crate::renderer::layout::LayoutEngine,
@@ -1681,6 +1741,7 @@ impl TypesetEngine {
             // 글줄을 예약할 때 배치가 같은 자리에서 시작하도록 넘긴다.
             let mut terminal_host_push = 0.0f64;
             let mut flow_after_terminal_advance = f64::NAN;
+            let mut terminal_fragment_end = f64::NAN;
             if cursor_row == 0
                 && !is_continuation
                 && start_cut.is_empty()
@@ -2049,6 +2110,7 @@ impl TypesetEngine {
                     });
                 let terminal_spacing = terminal_successor_gap
                     .unwrap_or(host_spacing_after_only + terminal_host_spacing);
+                terminal_fragment_end = st.current_height + occupied + terminal_flow_outer_bottom;
                 st.advance_flow_by(occupied + terminal_spacing);
                 // [#8468] host 글줄은 조각 하단 + 바깥 아래 여백에 놓인다. 다음 문단과의
                 // 종료 간격은 그 글줄 뒤의 흐름이라 첫 줄의 앞 간격에 넣지 않는다(전진량은 같다).
@@ -2121,9 +2183,61 @@ impl TypesetEngine {
                         // 쪽으로 되감은 그 줄 아래, 다음 문단의 저장 원점에서 잇는다. 흐름이
                         // 이미 그 아래면 그대로 둔다(07362 157쪽: 조각 끝 221.3px, host 16398,
                         // 다음 17018 = 226.9px / 07830 13쪽: 흐름 224.0px = 다음 16798).
+                        // 앞 조각이 저장 쪽 경계를 지나 줄을 더 담았으면 저장 좌표는 그 줄이 남았을
+                        // 때의 것이다. 끝 조각이 짧아진 만큼 글줄도 올라온다(문서 #652 24쪽: 저장
+                        // host 35582HU, 한 줄 2160HU 를 앞 쪽에 더 담은 조각 끝 33422HU).
+                        let passed = input
+                            .source
+                            .paragraph
+                            .line_segs
+                            .last()
+                            .map(|line| {
+                                hwpunit_to_px(line.vertical_pos, self.dpi) - terminal_fragment_end
+                            })
+                            .filter(|gap| *gap > 0.5)
+                            .zip(unit_cut_start)
+                            .filter(|&(gap, (row, cut))| {
+                                layout_engine.terminal_gap_is_passed_stored_content(
+                                    table, row, cut, gap, styles,
+                                )
+                            })
+                            .map_or(0.0, |(gap, _)| gap);
+                        let successor_origin = successor_origin - passed;
                         if st.current_height < successor_origin {
                             st.align_flow_to(successor_origin);
                         }
+                        st.record_stored_paragraph_flow_end(para_idx, st.current_height);
+                        if passed > 0.0 {
+                            // 뒤 문단의 저장 좌표는 지나친 줄만큼 아래에 있다. 배치와 측정이 그
+                            // 좌표로 흐름을 되내리지 않도록 이 끝을 새 기준으로 묶는다.
+                            let end = st.current_height;
+                            st.record_paragraph_float_placement(
+                            (para_idx, ctrl_idx),
+                            crate::renderer::float_placement::ParagraphFloatPlacement {
+                                flow:
+                                    crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
+                                anchor_y: fragment_flow_start,
+                                stored_host_origin: None,
+                                stored_successor_line_origin: Some(end),
+                                table_left: None,
+                                table_top: fragment_flow_start,
+                                occupied_bottom: end,
+                            },
+                        );
+                        }
+                    } else if continuation_at_column_top
+                        && st.profile.hwp5_stored_pagination_layout()
+                        && !st.profile.session_edited()
+                        && !st.current_endnote_flow
+                        && whole_stored_table_is_newly_split(
+                            input.source.paragraphs_all,
+                            para_idx,
+                            table,
+                        )
+                    {
+                        // 저장할 때 통째로 놓였던 표의 끝 조각 아래 여백은 저장 줄이 증명하지 못한다.
+                        // 조판이 정한 끝을 배치에 그대로 넘긴다(문서 #652 54쪽: 조각 끝 + 141HU +
+                        // 호스트 줄).
                         st.record_stored_paragraph_flow_end(para_idx, st.current_height);
                     }
                 }
@@ -4765,6 +4879,9 @@ pub(super) fn stored_blank_host_successor_origin(
         || line.line_height <= 0
         || line.vertical_pos >= prev_last.vertical_pos
     {
+        return None;
+    }
+    if host_line_follows_whole_table(paragraphs, para_idx, table, line, prev_last)? {
         return None;
     }
     let end = line

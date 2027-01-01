@@ -8663,21 +8663,11 @@ impl LayoutEngine {
                 && !cs_is_own_margin
                 && comp_line.segment_width > 0
                 && comp_line.segment_width < col_area_w_hu;
-            // [#5818] 어울림(Square 계열) float 그림이 있는 **셀** 의 줄도 저장
-            // cs/sw(한컴이 인코딩한 wrap 배제)를 존중한다. 종전 게이트는 전부
-            // cell_ctx.is_none() 이라 셀 줄이 배제를 무시하고 셀 왼끝에서 시작해
-            // 로고를 파고들었다(156599239 머리 표: 저장 cs=4037HU=53.8px, 한글
-            // 실측 x=151.7 = 셀 콘텐츠 왼끝+cs ↔ rhwp 102.2). 신호는 같은 셀에
-            // Square float 가 실재할 때만 켜져(#547 문단 테두리 inset 오인 차단),
-            // cs>0 && sw<셀폭 인 줄에 한정한다.
-            let cell_square_wrap_stored_line = cell_ctx.is_some()
-                && self.cell_has_square_float.get()
-                && comp_line.column_start > 0
-                && comp_line.segment_width > 0
-                && comp_line.segment_width < col_area_w_hu
-                // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
-                // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
-                && !para.is_some_and(|source| {
+            // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
+            // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
+            // 개체를 든 문단 자신의 줄과 같은 셀의 다른 문단 줄이 같은 판정을 쓴다.
+            let cell_row_is_full_paragraph_frame = cell_ctx.is_some()
+                && para.is_some_and(|source| {
                     stored_wrap_frame::is_full_paragraph_row(
                         source,
                         line_idx,
@@ -8690,6 +8680,19 @@ impl LayoutEngine {
                         ),
                     )
                 });
+            // [#5818] 어울림(Square 계열) float 그림이 있는 **셀** 의 줄도 저장
+            // cs/sw(한컴이 인코딩한 wrap 배제)를 존중한다. 종전 게이트는 전부
+            // cell_ctx.is_none() 이라 셀 줄이 배제를 무시하고 셀 왼끝에서 시작해
+            // 로고를 파고들었다(156599239 머리 표: 저장 cs=4037HU=53.8px, 한글
+            // 실측 x=151.7 = 셀 콘텐츠 왼끝+cs ↔ rhwp 102.2). 신호는 같은 셀에
+            // Square float 가 실재할 때만 켜져(#547 문단 테두리 inset 오인 차단),
+            // cs>0 && sw<셀폭 인 줄에 한정한다.
+            let cell_square_wrap_stored_line = cell_ctx.is_some()
+                && self.cell_has_square_float.get()
+                && comp_line.column_start > 0
+                && comp_line.segment_width > 0
+                && comp_line.segment_width < col_area_w_hu
+                && !cell_row_is_full_paragraph_frame;
             // [#6175] 문단 **전체**가 개체 옆에 들어가면 같은 문단 안에 넓은 줄이
             // 없어 `precomputed_body_wrap_line`(혼합 폭)이 발화하지 않는다. 그때는
             // 문서에 실재하는 같은 세로 band의 어울림 개체가 증거다 — 저장 행이 남긴
@@ -8800,7 +8803,8 @@ impl LayoutEngine {
                 || (stored_geometry_source
                     && ((has_picture_shape_square_wrap
                         && !stored_row_is_own_margin_to_column_end
-                        && !stored_row_is_full_paragraph_frame)
+                        && !stored_row_is_full_paragraph_frame
+                        && !cell_row_is_full_paragraph_frame)
                         || (line_has_inline_tac_table && !inline_tac_segment_is_paragraph_width)
                         || precomputed_body_wrap_line
                         || empty_stored_wrap_line

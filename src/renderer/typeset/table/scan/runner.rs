@@ -111,12 +111,21 @@ impl TypesetEngine {
             // 시작하면(07362 261쪽: 표 3-Ⅱ-4 는 저장 때 앞 표 뒤 쪽 아래에서 시작, 인쇄는 새 쪽
             // 맨 위) 그 상자는 이 쪽의 분할 근거가 아니다. 지금 예산이 그 경계 바로 다음 행까지만
             // 담을 때(저장 분할과 같은 자리)에만 경계를 쓴다.
+            // 기준 줄을 앞 쪽에 두고 새 쪽으로 넘어온 표도 저장된 자리를 떠났다(문서 #592 26쪽).
             .filter(|&end| {
+                if v.carried_from_previous_page {
+                    return false;
+                }
                 let prefix: f64 = source_row_heights.iter().take(end).sum();
                 source_row_heights
                     .get(end)
                     .is_some_and(|&next| v.avail_for_rows < prefix + 2.0 * next)
             });
+        if v.carried_from_previous_page {
+            // 저장 때와 다른 쪽에서 시작한 표다. 뒤 문단의 저장 쪽 끝도 옛 배치의 것이므로 실제 남은
+            // 높이로 줄을 가른다(문서 #592 27쪽: 표 뒤 셋째 줄까지 이 쪽에 남는다).
+            st.set_flow_shifted_from_stored_pages(true);
+        }
         while progress.r < v.row_count {
             let r = progress.r;
             // 한/글이 저장한 개체 높이가 앞 행들의 합과 정확히 같으면 그 행 경계가 첫 조각의

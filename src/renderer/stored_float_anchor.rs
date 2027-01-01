@@ -537,6 +537,32 @@ pub(crate) fn stored_pushed_host_float_top_hu(
     pushed_host_float_top_hu(prev, prev_spacing_after_hu, table, host_vpos)
 }
 
+/// 앞 문단의 마지막 줄이 파일에 저장된 위치. 앞 흐름의 줄 수가 바뀌면 글 문단의 줄 좌표는 다시
+/// 이어지지만 표를 든 호스트의 줄은 파일 좌표로 남는다. 두 문단의 이웃 관계는 같은 파일 좌표로
+/// 비교한다(문서 #652 44쪽: 앞 문단 저장 19440 → 이어진 좌표 140400, 호스트 35526).
+fn stored_last_line_vpos_hu(para: &Paragraph) -> Option<i64> {
+    if let Some(source) = para
+        .source_line_seg_vertical_pos
+        .as_ref()
+        .and_then(|source| source.last())
+    {
+        return Some(i64::from(*source));
+    }
+    // 이어진 좌표로 다시 적힌 문단은 파일의 첫 줄 원점만 따로 지닌다.
+    let (first, last) = (para.line_segs.first()?, para.line_segs.last()?);
+    let origin = para
+        .layout_stored_first_origin
+        .unwrap_or(first.vertical_pos);
+    Some(i64::from(last.vertical_pos) + i64::from(origin) - i64::from(first.vertical_pos))
+}
+
+/// 앞 문단의 줄 좌표가 파일 좌표에서 옮겨졌는가.
+pub(crate) fn line_positions_left_source(para: &Paragraph) -> bool {
+    para.line_segs
+        .last()
+        .is_some_and(|line| stored_last_line_vpos_hu(para) != Some(i64::from(line.vertical_pos)))
+}
+
 fn pushed_host_float_top_hu(
     prev: &Paragraph,
     prev_spacing_after_hu: i32,
@@ -552,7 +578,7 @@ fn pushed_host_float_top_hu(
     {
         return None;
     }
-    let prev_end = i64::from(last.vertical_pos)
+    let prev_end = stored_last_line_vpos_hu(prev)?
         + i64::from(last.line_height)
         + i64::from(last.line_spacing.max(0))
         + i64::from(prev_spacing_after_hu);
@@ -578,6 +604,31 @@ pub(crate) fn stored_pushed_host_line_vpos_hu(para: &Paragraph, table: &Table) -
         return None;
     }
     pushed_host_line_vpos_hu(para, table)
+}
+
+/// 글 없는 host 의 저장 줄이 앞 문단보다 되감겨 쪽 위끝에서 잰 표 바깥 상자의 바로 아래에 있는가.
+/// 그러면 저장할 때 표와 host 줄이 함께 새 쪽을 열었다. 표 상자만 앞 쪽에 들고 그 아래 host 줄이
+/// 들지 않는 자리에서 한/글은 둘을 함께 넘긴다(문서 #731 44·45쪽: 앞 51000, host 14032 = 283 +
+/// 13466 + 283, 남은 196.2px 에 상자 187.1px 는 들지만 줄 13.6px 는 들지 않는다).
+pub(crate) fn stored_host_line_closes_table_at_page_top(
+    prev: &Paragraph,
+    para: &Paragraph,
+    table: &Table,
+    height_with_caption_hu: i32,
+) -> bool {
+    let (Some(previous), Some(host)) = (
+        stored_last_line_vpos_hu(prev),
+        stored_pushed_host_line_vpos_hu(para, table),
+    ) else {
+        return false;
+    };
+    host < previous
+        && (host
+            - i64::from(table.outer_margin_top)
+            - i64::from(height_with_caption_hu)
+            - i64::from(table.outer_margin_bottom))
+        .abs()
+            <= 75
 }
 
 /// 글 없는 host 의 저장 줄이 문단 기준 **어울림** 표의 바깥 상자 아래로 밀린 형상의 표 본체

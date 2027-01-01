@@ -56,7 +56,9 @@ pub(crate) use inline_picture_metrics::{
 };
 pub(crate) use line_breaking::inline_control_size_hwp;
 pub(crate) use stored_tac_host_frame::stored_tac_host_frame;
-pub(crate) use stored_word_tail::{has_scoped_natural_runs, hidden_field_guide_fits_one_row};
+pub(crate) use stored_word_tail::{
+    has_empty_number, has_scoped_natural_runs, hidden_field_guide_fits_one_row,
+};
 pub(crate) use stored_word_tail::{
     project_current_body_box_rows, project_current_body_box_rows_with_storage,
     project_current_marker_geometry_rows, project_current_marker_geometry_rows_with_storage,

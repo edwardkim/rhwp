@@ -693,6 +693,10 @@ impl LayoutEngine {
                         None,
                         None, // 머리말/꼬리말 컨텍스트 — wrap zone 무관
                     );
+                } else if !has_tac_shape {
+                    // 떠 있는 도형만 든 빈 문단도 자기 줄을 차지한다.
+                    y_offset += stored_line_step_before_next(hf_paragraphs, i)
+                        .map_or(0.0, |step| hwpunit_to_px(step, self.dpi));
                 }
             } else {
                 // 일반 텍스트 문단 레이아웃 (필드 마커 치환 포함)
@@ -1166,6 +1170,17 @@ fn stored_footer_overlay_advance_hu(paragraphs: &[Paragraph], band_height_hu: u3
     let picture_bottom = offset.checked_add(i32::try_from(c.height).ok()?)?;
     (picture_bottom > 0 && picture_bottom <= bottom && bottom as u32 <= band_height_hu)
         .then_some(paragraphs[1].line_segs[0].vertical_pos)
+}
+
+/// 한 줄짜리 빈 문단 바로 뒤에서 다음 문단의 저장 줄이 시작하면 그 전진량(HU)을 돌려준다
+/// (문서 #592 꼬리말: 선만 든 첫 문단 0 + 900 − 92 = 둘째 문단 808).
+fn stored_line_step_before_next(paragraphs: &[Paragraph], index: usize) -> Option<i32> {
+    let [line] = paragraphs.get(index)?.line_segs.as_slice() else {
+        return None;
+    };
+    let next = paragraphs.get(index + 1)?.line_segs.first()?;
+    let step = line.line_height.checked_add(line.line_spacing)?;
+    (step > 0 && line.vertical_pos.checked_add(step)? == next.vertical_pos).then_some(step)
 }
 
 /// '쪽 영역 안으로 제한'인 자리차지 도형의 음수 세로 오프셋은 꼬리말에서도 문단 원점 위로

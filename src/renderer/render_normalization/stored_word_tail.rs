@@ -134,6 +134,15 @@ fn uses_resupplied_bold_human(para: &Paragraph, styles: &ResolvedStyleSet) -> bo
     false
 }
 
+/// 번호 서식이 빈 문단의 저장 줄이 놓인 실제 원점 상자. 폭은 현재 문단 상자와 같아야 한다.
+fn empty_number_box(para: &Paragraph, box_: &ParagraphBox) -> Option<ParagraphBox> {
+    let first = para.line_segs.first()?;
+    (crate::renderer::composer::has_empty_number(para)
+        && first.column_start > 0
+        && first.segment_width == box_.width_hwp())
+    .then(|| ParagraphBox::content(first.column_start..first.column_start + first.segment_width))
+}
+
 fn uniform_column_width(page: &PageDef, columns: &ColumnDef, dpi: f64) -> Option<f64> {
     let layout = PageLayoutInfo::from_page_def(page, columns, dpi);
     let width = layout.column_areas.first()?.width;
@@ -754,13 +763,29 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                         failure,
                     )?;
                 }
+                // 그리지 않는 번호의 문단은 편집 프레임 대신 실제 저장 원점에서 다시 채운다.
+                // 줄이 줄면 뒤 본문이 그 줄 자리로 이어진다(문서 #652 21~23쪽).
+                let mut filled_empty_number = false;
+                if let Some(origin_box) = empty_number_box(&paragraph, &box_)
+                    .filter(|_| body_page.is_some() && current_rows.is_none())
+                {
+                    current_rows = crate::storage::optional(
+                        crate::renderer::composer::project_current_marker_geometry_rows_with_storage(
+                            &paragraph, &origin_box, styles, dpi, storage,
+                        ),
+                        failure,
+                    )?;
+                    filled_empty_number = current_rows
+                        .as_ref()
+                        .is_some_and(|(rows, _)| rows.len() < paragraph.line_segs.len());
+                }
                 let selected_program_rows = crate::storage::optional(
                     crate::renderer::composer::project_stored_rows_with_selected_program_with_storage(
                         &paragraph, &box_, styles, dpi, storage,
                     ),
                     failure,
                 )?;
-                let mut resupplied_body = false;
+                let mut resupplied_body = filled_empty_number;
                 if body_page.is_some() && selected_program_rows.is_none() && current_rows.is_none()
                 {
                     current_rows = crate::storage::optional(

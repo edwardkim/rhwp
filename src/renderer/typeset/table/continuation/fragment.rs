@@ -157,6 +157,8 @@ struct FragmentBudget {
     /// 비끝 조각의 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지 `avail_for_rows` 에서 더
     /// 빼야 하는 몫. 원본 물리 프레임이 바깥 아래 여백을 이미 뺀 예산에서는 다시 빼지 않는다.
     closing_line_reserve: f64,
+    /// 기준 글줄을 앞 쪽에 두고 새 쪽에서 연 첫 조각(닫는 선이 그 글줄만큼 올라온다).
+    carried_from_previous_page: bool,
     fragment_opens_outer_top: bool,
     physical_content_limit: f64,
     fragment_flow_origin: f64,

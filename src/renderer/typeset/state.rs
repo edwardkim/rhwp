@@ -1207,7 +1207,7 @@ impl TypesetState {
         let EmptyFloatPlacement {
             x_start,
             x_end,
-            raw_top,
+            lane_top,
             reserved_height,
             resolved,
         } = placement;
@@ -1218,7 +1218,7 @@ impl TypesetState {
             para_index: para_idx,
             control_index: ctrl_idx,
         });
-        lanes.place(Some(ctrl_idx), x_start, x_end, raw_top, reserved_height);
+        lanes.place_at(Some(ctrl_idx), x_start, x_end, lane_top, reserved_height);
         let flow_end = match resolved {
             Some(frame)
                 if matches!(

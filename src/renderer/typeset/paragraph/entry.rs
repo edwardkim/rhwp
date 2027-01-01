@@ -13,6 +13,7 @@ pub(super) fn stored_tail_fills_page(
     paragraphs: &[Paragraph],
     stored_pagination_layout: bool,
     current_height: f64,
+    column_origin_hu: i32,
     dpi: f64,
     available_height: impl Fn() -> f64,
 ) -> bool {
@@ -69,8 +70,14 @@ pub(super) fn stored_tail_fills_page(
                     .find(|s| !is_synthetic_line_seg(s))
             })
             .is_some_and(|seg| {
-                let without_gap =
-                    hwpunit_to_px(seg.vertical_pos.saturating_add(seg.line_height), dpi);
+                // 저장 쪽 첫 줄들을 앞쪽에 두고 연 단은 저장 사다리보다 그만큼 위에 있다. 그래서
+                // 남은 자리에 다음 저장 쪽의 첫 줄이 들어갈 수 있다(문서 #652 30쪽).
+                let without_gap = hwpunit_to_px(
+                    seg.vertical_pos
+                        .saturating_add(seg.line_height)
+                        .saturating_sub(column_origin_hu),
+                    dpi,
+                );
                 let with_gap = without_gap + hwpunit_to_px(seg.line_spacing.max(0), dpi);
                 // ⚠ **흐름이 사다리가 앞 문단을 남겨 둔 자리에 있어야 한다.**
                 // 어긋나 있으면 이미 쪽 경계가 지나간 것이라, 여기서 또 닫으면
