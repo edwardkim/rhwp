@@ -361,11 +361,19 @@ console_error_panic_hook = { version = "0.1", optional = true }
 subsecond = { version = "=0.7.10", optional = true }
 
 [features]
-default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "wasm-api", "native-webfont-download"]
+default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "pdf-import-wasm-surface", "pdf-import-wasm-preview", "wasm-api", "native-webfont-download"]
 # native에서 웹 글꼴을 내려받는 경로(ureq, HTTP/TLS). 끄면 검증된 캐시만 쓰고 네트워크 연결을 열지 않는다.
 # 오프라인·샌드박스 환경에 넣어 쓰는 경우 `default-features = false`로 빼고 빌드할 수 있다.
 native-webfont-download = ["dep:ureq"]
 pdf-import = ["dep:pdf_oxide", "pdf_oxide/legacy-crypto", "dep:office_oxide", "dep:tiny-skia"]
+# PDF 가져오기 파서의 wasm export 표면(PdfImportRequest). 이 export 는 링커 DCE 의
+# 루트라서, 끄면 wasm 산출물에서 PDF 파서·코덱 본체가 떨어져 나간다(#11307 R1).
+# 편집 산출물 재열기(PdfEditorReopen)는 pdf-import 만으로 유지된다.
+pdf-import-wasm-surface = ["pdf-import", "dep:wasm-bindgen"]
+# PdfImportRequest 의 미리보기 SVG·HWP 내보내기 표면. 단일 full 번들(default)은
+# 기존 표면을 유지하고, 분리 변환 모듈(rhwp-pdf-wasm)은 이 기능을 꺼서 렌더러와
+# CFB 직렬화기가 링크되지 않게 한다(#11307 R1). Studio Worker 는 hwpx 중계만 쓴다.
+pdf-import-wasm-preview = ["pdf-import-wasm-surface"]
 pdf-icc = ["pdf-import", "pdf_oxide/icc-qcms"]
 pdf-jbig2 = ["pdf-import", "pdf_oxide/jbig2"]
 pdf-jpeg2000 = ["pdf-import", "pdf_oxide/jpeg2000"]

@@ -14,6 +14,7 @@ bindings/Native/Cargo.lock
 
 # WebAssembly
 /pkg/
+/pkg-pdf/
 *.wasm
 
 # Output (렌더링 결과물)

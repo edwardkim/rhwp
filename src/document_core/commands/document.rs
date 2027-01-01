@@ -259,7 +259,13 @@ impl DocumentCore {
 
     fn from_bytes_inner(data: &[u8], password: Option<&[u8]>) -> Result<DocumentCore, HwpError> {
         let source_format = crate::parser::detect_format(data);
-        #[cfg(feature = "pdf-import")]
+        // wasm 본편 번들은 파서 export 표면(pdf-import-wasm-surface)이 없으면 PDF 를
+        // 직접 파싱하지 않는다 — 이 자동 감지 분기가 PDF 파서의 링커 DCE 잔존
+        // 루트가 되지 않게 한다(#11307 R1). native 는 pdf-import 만으로 유지된다.
+        #[cfg(all(
+            feature = "pdf-import",
+            any(not(target_arch = "wasm32"), feature = "pdf-import-wasm-surface")
+        ))]
         if source_format == crate::parser::FileFormat::Pdf {
             let options = crate::parser::pdf::PdfImportOptions::with_password(password)
                 .map_err(|e| HwpError::InvalidFile(format!("PDF 오류: {e}")))?;

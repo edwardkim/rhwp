@@ -1,6 +1,29 @@
 // Repository product Worker: root WASM, common IR, no POC/HWPX roundtrip.
-import init, * as product from '../../pkg/rhwp.js';
-const { HwpDocument } = product;
+// #11307 R1: PDF 파서 표면은 분리 모듈(pkg-pdf)이 1차 공급원이다. 분리 모듈이
+// 없거나(구성 전환기) 로드에 실패하면 단일 번들(pkg)로 폴백한다 — 폴백 wasm 은
+// 메인 스레드가 이미 받는 자산이라 추가 전송이 없다.
+let product;
+
+async function loadPdfSurface() {
+  try {
+    const module = await import('../../pkg-pdf/rhwp_pdf_wasm.js');
+    await module.default();
+    if (module.PdfImportRequest?.prepare) return module;
+  } catch (error) {
+    // 분리 모듈 부재/로드 실패 — 단일 번들로 폴백. 사유는 진단용으로만 남긴다.
+    console.warn('[pdf-worker] split module unavailable, falling back:', String(error));
+  }
+  const module = await import('../../pkg/rhwp.js');
+  await module.default();
+  return module;
+}
+
+function pdfImportPolicyWithOptions(options) {
+  const surface = product.getPdfImportPolicyWithOptions
+    ?? product.HwpDocument?.getPdfImportPolicyWithOptions;
+  if (!surface) throw new Error('PDF_IMPORT_DISABLED: policy surface is unavailable');
+  return surface(options);
+}
 
 let ready;
 let initialized = false;
@@ -15,14 +38,14 @@ self.onmessage = ({ data }) => {
     let candidate;
     try {
       if (!initialized) self.postMessage({ id: data.id, phase: 'initializing' });
-      await (ready ??= init());
+      product = await (ready ??= loadPdfSurface());
       initialized = true;
       let result;
       let limits;
       let encoding;
       switch (data.method) {
         case 'policy':
-          result = JSON.parse(HwpDocument.getPdfImportPolicyWithOptions(data.options));
+          result = JSON.parse(pdfImportPolicyWithOptions(data.options));
           if (!result || !product.PdfImportRequest?.prepare) throw new Error('PDF_IMPORT_DISABLED: bounded PDF preparation is unavailable');
           prepared?.free();
           prepared = product.PdfImportRequest.prepare(data.options);

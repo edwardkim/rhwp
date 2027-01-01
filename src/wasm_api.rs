@@ -54,7 +54,7 @@ mod host_font_environment;
 mod hyperlink;
 mod layout_generation;
 #[cfg(all(feature = "pdf-import", target_arch = "wasm32"))]
-mod pdf_import;
+use crate::pdf_wasm::options as pdf_import;
 #[cfg(all(feature = "pdf-import", target_arch = "wasm32"))]
 mod pdf_request;
 #[cfg(target_arch = "wasm32")]
@@ -75,12 +75,6 @@ mod layer_export;
 type PdfImportInput = JsValue;
 #[cfg(not(target_arch = "wasm32"))]
 type PdfImportInput = [u8];
-
-impl From<HwpError> for JsValue {
-    fn from(err: HwpError) -> Self {
-        JsValue::from_str(&err.to_string())
-    }
-}
 
 /// WASM 경계의 u32 행 인덱스를 u16 으로 변환한다. 묵시적 `as u16` 절단은
 /// 65537 을 1 로 바꿔 요청 밖 행에서 표를 조작하게 되므로 명시적으로 거부한다.
@@ -831,10 +825,14 @@ impl HwpDocument {
         self.core.finish_viewport_layout();
     }
 
-    /// 현재 WASM 빌드에서 PDF 입력을 사용할 수 있는지 문서 생성 전에 조회한다.
+    /// 현재 WASM 빌드에서 PDF 입력을 직접 파싱할 수 있는지 문서 생성 전에 조회한다.
+    /// 파서 export 표면(`pdf-import-wasm-surface`)이 빠진 본편 번들은 false 를 돌려주고,
+    /// Studio 는 분리 변환 모듈(rhwp-pdf-wasm)을 lazy 로드한다(#11307 R1).
     #[wasm_bindgen(js_name = supportsPdfImport)]
     pub fn supports_pdf_import() -> bool {
-        cfg!(target_arch = "wasm32") && crate::pdf_support::pdf_import_support().enabled
+        cfg!(target_arch = "wasm32")
+            && cfg!(feature = "pdf-import-wasm-surface")
+            && crate::pdf_support::pdf_import_support().enabled
     }
 
     /// Compile-time support of this artifact, queryable before opening a PDF.
@@ -902,7 +900,7 @@ impl HwpDocument {
         #[wasm_bindgen(unchecked_param_type = "Uint8Array")] data: &PdfImportInput,
         options: JsValue,
     ) -> Result<HwpDocument, JsValue> {
-        #[cfg(all(feature = "pdf-import", target_arch = "wasm32"))]
+        #[cfg(all(feature = "pdf-import-wasm-surface", target_arch = "wasm32"))]
         {
             let (options, policy, _) = pdf_import::options(options)?;
             let mut session = crate::PdfImportSession::new(policy)?;
@@ -912,7 +910,7 @@ impl HwpDocument {
                 .map(|core| HwpDocument { core })
                 .map_err(JsValue::from)
         }
-        #[cfg(not(all(feature = "pdf-import", target_arch = "wasm32")))]
+        #[cfg(not(all(feature = "pdf-import-wasm-surface", target_arch = "wasm32")))]
         {
             let _ = (data, options);
             Err(JsValue::from_str(if cfg!(feature = "pdf-import") {
