@@ -2800,6 +2800,19 @@ impl DocumentCore {
         )
     }
 
+    /// 그림 문단의 맨 앞에서 나누면 그림과 글줄을 뒤쪽 문단이 가져간다. 글줄이 그림 아래에 남도록 그 높이를 읽는다.
+    fn lead_taken_by_split(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        char_offset: usize,
+    ) -> Option<i32> {
+        (char_offset == 0)
+            .then(|| self.successor_object_lead(section_idx, para_idx))
+            .flatten()
+            .filter(|&lead| lead > 0 || self.carries_lone_object(section_idx, para_idx))
+    }
+
     fn reflow_body_edit_vpos(
         &mut self,
         section_idx: usize,
@@ -2856,6 +2869,7 @@ impl DocumentCore {
                 retained_origin,
                 edited: true,
                 successor_lead: None,
+                split_lead: None,
                 previous_shape: None,
             },
             &self.styles,
@@ -5615,6 +5629,8 @@ impl DocumentCore {
             )));
         }
 
+        let split_lead = self.lead_taken_by_split(section_idx, para_idx, char_offset);
+
         let square_ole_enter_chain = {
             let paragraphs = &self.document.sections[section_idx].paragraphs;
             (char_offset == 0)
@@ -5725,11 +5741,17 @@ impl DocumentCore {
         self.reflow_paragraph(section_idx, para_idx);
         self.reflow_paragraph(section_idx, new_para_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
+        crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             para_idx,
             Some(new_para_idx..new_para_idx + 1),
-            stored_end_for_reset,
+            crate::renderer::composer::SectionReflowStart {
+                split_lead,
+                ..crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    None,
+                )
+            },
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -5755,11 +5777,17 @@ impl DocumentCore {
             self.reflow_paragraph(section_idx, para_idx);
             self.reflow_paragraph(section_idx, new_para_idx);
             let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
-            crate::renderer::composer::recalculate_section_vpos(
+            crate::renderer::composer::recalculate_section_vpos_with_start(
                 &mut self.document.sections[section_idx].paragraphs,
                 para_idx,
                 Some(new_para_idx..new_para_idx + 1),
-                stored_end_for_reset,
+                crate::renderer::composer::SectionReflowStart {
+                    split_lead,
+                    ..crate::renderer::composer::SectionReflowStart::keeping_lead(
+                        stored_end_for_reset,
+                        None,
+                    )
+                },
                 &self.styles,
                 self.dpi,
                 doc_hwp3_layout,
@@ -5806,6 +5834,7 @@ impl DocumentCore {
         self.document.sections[section_idx].raw_stream = None;
 
         let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
+        let split_lead = self.lead_taken_by_split(section_idx, para_idx, char_offset);
         // 문단 분리
         let new_para =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -5834,10 +5863,13 @@ impl DocumentCore {
             &mut self.document.sections[section_idx].paragraphs,
             new_para_idx,
             Some(new_para_idx..new_para_idx + 1),
-            crate::renderer::composer::SectionReflowStart::keeping_lead(
-                stored_end_for_reset,
-                successor_lead,
-            ),
+            crate::renderer::composer::SectionReflowStart {
+                split_lead,
+                ..crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    successor_lead,
+                )
+            },
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6019,6 +6051,7 @@ impl DocumentCore {
         self.document.sections[section_idx].raw_stream = None;
 
         let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
+        let split_lead = self.lead_taken_by_split(section_idx, para_idx, char_offset);
         // 문단 분리
         let new_para =
             self.document.sections[section_idx].paragraphs[para_idx].split_at(char_offset);
@@ -6046,10 +6079,13 @@ impl DocumentCore {
             &mut self.document.sections[section_idx].paragraphs,
             new_para_idx,
             Some(new_para_idx..new_para_idx + 1),
-            crate::renderer::composer::SectionReflowStart::keeping_lead(
-                stored_end_for_reset,
-                successor_lead,
-            ),
+            crate::renderer::composer::SectionReflowStart {
+                split_lead,
+                ..crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    successor_lead,
+                )
+            },
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
@@ -6251,6 +6287,13 @@ impl DocumentCore {
         };
 
         let successor_lead = self.successor_object_lead(section_idx, para_idx + 1);
+        // 빈 문단에 그림 문단을 이으면 그림과 글줄이 앞 문단으로 가므로, 글줄은 그림 아래에 남는다.
+        let merged_lead = {
+            let previous = &self.document.sections[section_idx].paragraphs[para_idx - 1];
+            (previous.text.is_empty() && previous.controls.is_empty())
+                .then(|| self.lead_taken_by_split(section_idx, para_idx, 0))
+                .flatten()
+        };
         // 현재 문단을 이전 문단에 병합
         let source_table_controls =
             self.text_reflowed_table_control_indices_at(section_idx, para_idx);
@@ -6262,6 +6305,9 @@ impl DocumentCore {
         let current_para = self.document.sections[section_idx]
             .paragraphs
             .remove(para_idx);
+        // 다음 문단은 없어지는 그림 문단의 글줄 뒤에 저장돼 있다.
+        let merged_end =
+            merged_lead.and_then(|_| crate::renderer::composer::paragraph_flow_end(&current_para));
         let removed_meta =
             super::super::helpers::removed_para_meta_field(&current_para.capture_meta());
         let merge_point =
@@ -6306,19 +6352,24 @@ impl DocumentCore {
             .copied()
             .unwrap_or(0);
         // [Task #2299] 리셋 판별용 — reflow 이전 저장 흐름 end 캡처.
-        let stored_end_for_reset = crate::renderer::composer::paragraph_flow_end(
-            &self.document.sections[section_idx].paragraphs[prev_idx],
-        );
+        let stored_end_for_reset = merged_end.or_else(|| {
+            crate::renderer::composer::paragraph_flow_end(
+                &self.document.sections[section_idx].paragraphs[prev_idx],
+            )
+        });
         self.reflow_paragraph(section_idx, prev_idx);
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
         crate::renderer::composer::recalculate_section_vpos_with_start(
             &mut self.document.sections[section_idx].paragraphs,
             prev_idx,
             None,
-            crate::renderer::composer::SectionReflowStart::keeping_lead(
-                stored_end_for_reset,
-                successor_lead,
-            ),
+            crate::renderer::composer::SectionReflowStart {
+                split_lead: merged_lead,
+                ..crate::renderer::composer::SectionReflowStart::keeping_lead(
+                    stored_end_for_reset,
+                    successor_lead,
+                )
+            },
             &self.styles,
             self.dpi,
             doc_hwp3_layout,
