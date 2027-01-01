@@ -29,3 +29,17 @@ base: `9427483f75`(2라운드 병합 직후 devel). 브랜치 `task/11291-input-
 `export function x(this: InputHandler, …)` + 클래스 위임 래퍼, 본문 바이트
 불변, 뮤테이션 원장 합계 보존, 커밋마다 tsc 0·npm test 전체, 라운드 말
 edit-pipeline e2e 49건·studio build. 조판·렌더링 비접촉(Visual Sweep 비해당).
+
+## 4. R3 결과 (2027-01-01)
+
+- 커밋 `4d75a5323a`: 3멤버 이동 완료 — **5,476 → 5,220줄(-256)**,
+  캠페인 누적 7,396 → 5,220(**-29%**). 라운드 목표(~5,200) 달성.
+- input-handler-caret.ts 290줄 신설. 공개 전환 7(@internal).
+  주석 블록 안 죽은 코드(checkTransparentBordersTransition, Task #394
+  비활성분)는 전환 대상에서 제외 — 1차 시도에서 마커의 `*/`가 블록 코멘트를
+  조기 종료시키는 파손을 실측하고 좌표 기반 추출로 교정.
+- 테스트 9파일 N1 전환: 서명 핀→engineMemberSource, 발행 블록 앵커→멤버 내부
+  슬라이스, IME 재조회 전문 단언→corpus/멤버 범위, 인라인 fixture 문자열
+  대상 핀은 원형 보존.
+- 게이트: tsc 0 · npm test 3,153/3,153 · edit-pipeline e2e 49/49 ·
+  studio build OK. 뮤테이션 원장 변화 없음(이동 멤버는 조회·발행 전용).
