@@ -136,6 +136,8 @@ fn uses_text_sampling(
             let glyph = if text == "(" { '(' } else { ')' };
             font_size * scale * STEM_EM < 1.0 && !source_face_covers(fonts, LEGACY_FAMILY, glyph)
         }
+        // 위첨자에 쓰이는 일반 별표는 본문처럼 표본화한다. 수학 연산자 ∗(U+2217)는 제외한다.
+        None if text == "*" => true,
         // 그리스 문자와 속이 빈 삼각형의 명령 전진은 원 글꼴에서 이미 구했다.
         None => {
             text == "△"
