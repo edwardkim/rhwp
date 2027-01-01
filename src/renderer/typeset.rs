@@ -5146,6 +5146,31 @@ impl TypesetEngine {
         } else {
             tac_table_line_idx.unwrap_or(0)
         };
+        // 앞 표와 이 표 사이의 글줄이 새 쪽 원점에서 시작하면 그 글줄과 표가 함께 새 쪽을 연다.
+        // 순번으로 고른 줄은 그 글줄이라 표 높이를 잃는다(문서 #789 295쪽: 줄 2 공백 1000HU,
+        // 줄 3 이 표 64975 + 바깥 여백 566 = 65541HU).
+        let restarted_text_rows = (tac_count > 1
+            && stored_tac_line.is_none()
+            && numbered_stack.is_none()
+            && prior_tac > 0)
+            .then(|| self.stored_text_rows_restarting_before_tac(para, table, tac_seg_idx, fmt))
+            .flatten();
+        let tac_seg_idx = if let Some(rows) = restarted_text_rows.clone() {
+            if !st.current_items.is_empty() {
+                st.advance_column_or_new_page();
+            }
+            let owner = rows.end;
+            st.record_host_text_fragment(para_idx, rows.clone(), para, fmt, self.dpi);
+            st.append_item(PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: rows.start,
+                end_line: rows.end,
+            });
+            st.advance_flow_by(fmt.line_advances_sum(rows));
+            owner
+        } else {
+            tac_seg_idx
+        };
 
         let owned_single_tac_row_height =
             (st.profile.hwpx_stored_layout() && tac_count == 1 && fmt.line_heights.len() == 1)
@@ -8029,6 +8054,41 @@ impl TypesetEngine {
         (post_line.vertical_pos == step).then(|| {
             prefix + hwpunit_to_px(table_line.line_height + table_line.line_spacing, self.dpi)
         })
+    }
+
+    /// 앞 표 뒤의 글줄 `first` 가 저장 쪽 원점에서 시작하고 `table` 의 줄까지 이어지면 그 글줄 범위.
+    fn stored_text_rows_restarting_before_tac(
+        &self,
+        para: &Paragraph,
+        table: &crate::model::table::Table,
+        first: usize,
+        fmt: &FormattedParagraph,
+    ) -> Option<std::ops::Range<usize>> {
+        if self.profile.get().session_edited()
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || self.render_normalization.table_text_reflowed(table)
+            || fmt.line_heights.len() != para.line_segs.len()
+        {
+            return None;
+        }
+        let owner = self.tac_table_line_index(para, table, fmt)?;
+        let rows = para.line_segs.get(first..=owner)?;
+        let frame = i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        (rows.len() > 1
+            && rows[0].vertical_pos == 0
+            && rows.iter().all(|line| !is_synthetic_line_seg(line))
+            && i64::from(rows[rows.len() - 1].line_height) == frame
+            && rows.windows(2).all(|pair| {
+                i64::from(pair[0].line_height) < frame
+                    && i64::from(pair[0].vertical_pos)
+                        + i64::from(pair[0].line_height)
+                        + i64::from(pair[0].line_spacing)
+                        == i64::from(pair[1].vertical_pos)
+            }))
+        .then_some(first..owner)
     }
 
     fn tac_flow_query(&self) -> controls::tac_flow::TacFlowQuery<'_> {
