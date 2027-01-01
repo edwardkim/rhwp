@@ -47,3 +47,26 @@ PDF 가져오기를 **독립 wasm 모듈 `rhwp_pdf.wasm`(PDF→HWPX 변환기)**
 - S2: Studio lazy 로더·capability 연동 + 진행 UI + i18n(한/영).
 - S3: 검증 — pdf 열기 e2e(CDP)·ir-diff 동일성·크기 게이트(메인 wasm ≤ B+오차)·
   Lighthouse 재측정. PR은 별도 승인.
+
+## 5. R1 구현 결과 (2027-01-01)
+
+- S1 게이트 재보고: thin 변환기(15.86 MiB)는 프로토콜 수술이 필요해, **v2(제품
+  경로 그대로·조판 정산 포함)**로 작업지시자 승인. 분리 모듈은 조판 정산
+  (`initialize_parsed_document`→`build_page_tree`)과 HWPX export 쪽 계산이
+  제품 계약이라 레이아웃을 포함한다(24.69 MiB cargo / 19.86 opt).
+- 엔진: `pdf-import-wasm-surface`(+`-preview`) feature. DCE 유지 루트 3종을
+  twiggy paths 로 추적 — surface export 2곳, `parser::parse` 자동 감지,
+  `DocumentCore::from_bytes_inner` 자동 감지. wasm 산출 37.22→**28.71 MiB**.
+  `PdfImportRequest`는 `pdf_wasm` 모듈로 이동(DocumentCore 보유),
+  `PdfEditorReopen`·정책 조회는 본편 잔류(재열기 계약 보존). native 불변.
+- 산출(wasm-opt 후): 본편 **22.91 MiB(gzip 8.75, −23%)** · pkg-pdf 19.86(7.69).
+- Studio: Worker pkg-pdf 우선·폴백(경고), capability 확장, 직결 안전망,
+  vite fs.allow. SW precache 는 원래 wasm 제외 + 런타임 CacheFirst 라 무변경.
+- 실기 e2e(`pdf-import-split-module.test.mjs`): 1쪽·21쪽 PDF — lazy·변환·쪽수
+  일치·본편 표면 부재·폴백 없음 전부 PASS. edit-pipeline 49/49.
+- Lighthouse(preview): 67→**70**, FCP/LCP 1.8→1.3s, Speed Index 7.4→5.5s.
+  TBT(~1.3s)·부트 장기 태스크(~990ms)는 잔존 — 본체 부트 과제(이슈 R2 축).
+- 파이프라인: deploy-pages(분리 구성+pkg-pdf 빌드·존재 검증),
+  measure_render_diff_wasm `--cargo-features` 옵션, sync_studio_wasm pkg-pdf.
+  npm-publish 는 무변경(full 유지). wasm-pack 구성 전환 시 fingerprint-fresh
+  stale 링크 함정을 지침에 기록.

@@ -164,7 +164,9 @@ impl PdfImportRequest {
 
     #[wasm_bindgen(js_name = pageCount)]
     pub fn page_count(&self) -> u32 {
-        self.document.as_ref().map_or(0, crate::document_core::DocumentCore::page_count)
+        self.document
+            .as_ref()
+            .map_or(0, crate::document_core::DocumentCore::page_count)
     }
 
     #[cfg(feature = "pdf-import-wasm-preview")]
@@ -208,12 +210,8 @@ impl PdfImportRequest {
             // 분리 변환 모듈은 hwpx 중계만 쓴다 — hwp(CFB) 직렬화기는 미리보기
             // 표면과 함께 본편 full 번들에만 링크된다(#11307 R1).
             #[cfg(feature = "pdf-import-wasm-preview")]
-            "hwp" => self
-                .session
-                .export_hwp(document, maximum as usize),
-            "hwpx" => self
-                .session
-                .export_hwpx(document, maximum as usize),
+            "hwp" => self.session.export_hwp(document, maximum as usize),
+            "hwpx" => self.session.export_hwpx(document, maximum as usize),
             _ => return Err(JsValue::from_str("PDF_EXPORT_FORMAT: expected hwp or hwpx")),
         };
         let bytes = result.map_err(JsValue::from)?;

@@ -128,6 +128,28 @@ Windows PowerShell에서는 같은 명령을 실행하는 동안만 `$env:CARGO_
 설정하고, 종료 후 이전 환경변수 값으로 복원한다. cmd도 WASM 명령 동안만 같은 환경변수를 설정한다.
 설정 변경으로 재컴파일될 수 있으며, 이전 설정으로 시작한 빌드는 새 설정으로 실행한 결과와 구분한다.
 
+### Studio 분리 WASM 구성 (#11307)
+
+Studio(Pages)용 본편 번들은 PDF 파서 표면을 뺀 구성으로 빌드하고, PDF 가져오기는
+분리 모듈 `pkg-pdf/`를 Worker 가 lazy 로드한다. npm 배포(`npm-publish.yml`)는
+기존 default(full) 구성을 유지하므로 npm 소비자 표면은 바뀌지 않는다.
+
+```bash
+# 본편(pkg/): PDF 파서 표면 제외 — 전송 약 -23%
+CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh --target web --out-dir pkg   --no-default-features   --features "console_error_panic_hook,wasm-api,native-webfont-download,pdf-import,pdf-jbig2,pdf-jpeg2000,pdf-icc"
+
+# 분리 PDF 변환 모듈(pkg-pdf/)
+CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh crates/rhwp-pdf-wasm --target web --release --out-dir ../../pkg-pdf
+```
+
+- 같은 공용 target 에서 default(full)와 분리 구성을 번갈아 빌드하면 cargo 가
+  공유 출력 경로(`release/rhwp.wasm`)의 이전 구성 산출물을 fingerprint-fresh 로
+  재사용할 수 있다. 구성 전환 직후에는 `touch src/lib.rs` 로 재링크를 강제하거나
+  산출 `pkg/rhwp.js` 에서 `PdfImportRequest` 부재(분리 구성) 여부를 확인한다.
+- npm 검증·full 번들 작업으로 돌아갈 때는 features 없이 기존 명령을 그대로 쓴다.
+- `public/` 제공 경로는 `scripts/sync_studio_wasm.py` 가 `pkg-pdf/` 존재 시 함께
+  동기화한다.
+
 ## 디스크 공간이 부족할 때
 
 빌드 캐시를 정리하기 전에 **종료된 검증용 Chromium/Puppeteer 임시 프로필**의 용량을
