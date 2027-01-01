@@ -1,0 +1,153 @@
+build	case	backend	page	raster	region	unit	measured	original_reopen	delta	x0	y0	x1_exclusive	y1_exclusive	bbox_inclusive	original_bbox_inclusive
+base	67-inherit	native	1	pdf	blue_row_1	pixel_count	76	76	0	0	105	794	150	384,134–408,145	384,134–408,145
+base	67-inherit	native	1	pdf	blue_row_2	pixel_count	103	103	0	0	150	794	170	384,154–407,166	384,154–407,166
+base	67-inherit	native	1	pdf	blue_row_3	pixel_count	94	94	0	0	170	794	210	384,175–408,187	384,175–408,187
+base	67-inherit	native	1	native	blue_row_1	pixel_count	65	47	18	0	105	794	150	384,133–408,144	387,133–408,145
+base	67-inherit	native	1	native	blue_row_2	pixel_count	94	118	-24	0	150	794	170	384,154–407,166	384,154–407,166
+base	67-inherit	native	1	native	blue_row_3	pixel_count	93	147	-54	0	170	794	210	384,176–408,187	384,175–409,188
+base	67-inherit	wasm	1	pdf	blue_row_1	pixel_count	76	76	0	0	105	794	150	384,134–408,145	384,134–408,145
+base	67-inherit	wasm	1	pdf	blue_row_2	pixel_count	103	103	0	0	150	794	170	384,154–407,166	384,154–407,166
+base	67-inherit	wasm	1	pdf	blue_row_3	pixel_count	94	94	0	0	170	794	210	384,175–408,187	384,175–408,187
+base	67-inherit	wasm	1	wasm	blue_row_1	pixel_count	65	47	18	0	105	794	150	384,133–408,144	387,133–408,145
+base	67-inherit	wasm	1	wasm	blue_row_2	pixel_count	103	96	7	0	150	794	170	384,154–407,166	384,154–407,166
+base	67-inherit	wasm	1	wasm	blue_row_3	pixel_count	101	107	-6	0	170	794	210	384,175–409,187	384,175–409,187
+base	98-100-draft	native	1	pdf	body	pixel_count	174	168	6	0	0	794	251	114,134–149,144	114,134–149,144
+base	98-100-draft	native	1	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+base	98-100-draft	native	1	native	body	pixel_count	156	140	16	0	0	794	251	114,133–149,143	114,133–149,143
+base	98-100-draft	native	1	native	draft	pixel_count	747	685	62	0	251	794	1122	336,547–457,573	336,548–457,573
+base	98-100-draft	native	2	pdf	body	pixel_count	313	307	6	0	0	794	251	114,134–185,144	114,134–184,144
+base	98-100-draft	native	2	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+base	98-100-draft	native	2	native	body	pixel_count	286	255	31	0	0	794	251	114,133–184,143	114,133–184,143
+base	98-100-draft	native	2	native	draft	pixel_count	747	685	62	0	251	794	1122	336,547–457,573	336,548–457,573
+base	98-100-draft	wasm	1	pdf	body	pixel_count	174	168	6	0	0	794	251	114,134–149,144	114,134–149,144
+base	98-100-draft	wasm	1	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+base	98-100-draft	wasm	1	wasm	body	pixel_count	158	141	17	0	0	794	251	114,133–149,143	114,133–149,143
+base	98-100-draft	wasm	1	wasm	draft	pixel_count	745	678	67	0	251	794	1122	336,547–457,573	336,548–457,573
+base	98-100-draft	wasm	2	pdf	body	pixel_count	313	307	6	0	0	794	251	114,134–185,144	114,134–184,144
+base	98-100-draft	wasm	2	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+base	98-100-draft	wasm	2	wasm	body	pixel_count	287	257	30	0	0	794	251	114,133–184,143	114,133–184,143
+base	98-100-draft	wasm	2	wasm	draft	pixel_count	745	678	67	0	251	794	1122	336,547–457,573	336,548–457,573
+base	101-fidelity	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-fidelity	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-fidelity	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-fidelity	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+base	101-fidelity	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+base	101-fidelity	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+base	101-fidelity	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-fidelity	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-fidelity	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-fidelity	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+base	101-fidelity	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+base	101-fidelity	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+base	101-editable	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-editable	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-editable	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-editable	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+base	101-editable	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+base	101-editable	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+base	101-editable	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-editable	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-editable	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-editable	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+base	101-editable	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+base	101-editable	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+base	101-fidelity-fresh	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-fidelity-fresh	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-fidelity-fresh	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-fidelity-fresh	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+base	101-fidelity-fresh	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+base	101-fidelity-fresh	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+base	101-fidelity-fresh	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-fidelity-fresh	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-fidelity-fresh	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-fidelity-fresh	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+base	101-fidelity-fresh	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+base	101-fidelity-fresh	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+base	101-editable-fresh	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-editable-fresh	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-editable-fresh	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-editable-fresh	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+base	101-editable-fresh	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+base	101-editable-fresh	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+base	101-editable-fresh	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+base	101-editable-fresh	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+base	101-editable-fresh	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+base	101-editable-fresh	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+base	101-editable-fresh	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+base	101-editable-fresh	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+candidate	67-inherit	native	1	pdf	blue_row_1	pixel_count	76	76	0	0	105	794	150	384,134–408,145	384,134–408,145
+candidate	67-inherit	native	1	pdf	blue_row_2	pixel_count	103	103	0	0	150	794	170	384,154–407,166	384,154–407,166
+candidate	67-inherit	native	1	pdf	blue_row_3	pixel_count	94	94	0	0	170	794	210	384,175–408,187	384,175–408,187
+candidate	67-inherit	native	1	native	blue_row_1	pixel_count	65	47	18	0	105	794	150	384,133–408,144	387,133–408,145
+candidate	67-inherit	native	1	native	blue_row_2	pixel_count	94	118	-24	0	150	794	170	384,154–407,166	384,154–407,166
+candidate	67-inherit	native	1	native	blue_row_3	pixel_count	93	147	-54	0	170	794	210	384,176–408,187	384,175–409,188
+candidate	67-inherit	wasm	1	pdf	blue_row_1	pixel_count	76	76	0	0	105	794	150	384,134–408,145	384,134–408,145
+candidate	67-inherit	wasm	1	pdf	blue_row_2	pixel_count	103	103	0	0	150	794	170	384,154–407,166	384,154–407,166
+candidate	67-inherit	wasm	1	pdf	blue_row_3	pixel_count	94	94	0	0	170	794	210	384,175–408,187	384,175–408,187
+candidate	67-inherit	wasm	1	wasm	blue_row_1	pixel_count	65	47	18	0	105	794	150	384,133–408,144	387,133–408,145
+candidate	67-inherit	wasm	1	wasm	blue_row_2	pixel_count	103	96	7	0	150	794	170	384,154–407,166	384,154–407,166
+candidate	67-inherit	wasm	1	wasm	blue_row_3	pixel_count	101	107	-6	0	170	794	210	384,175–409,187	384,175–409,187
+candidate	98-100-draft	native	1	pdf	body	pixel_count	174	168	6	0	0	794	251	114,134–149,144	114,134–149,144
+candidate	98-100-draft	native	1	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+candidate	98-100-draft	native	1	native	body	pixel_count	156	140	16	0	0	794	251	114,133–149,143	114,133–149,143
+candidate	98-100-draft	native	1	native	draft	pixel_count	747	685	62	0	251	794	1122	336,547–457,573	336,548–457,573
+candidate	98-100-draft	native	2	pdf	body	pixel_count	313	307	6	0	0	794	251	114,134–185,144	114,134–184,144
+candidate	98-100-draft	native	2	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+candidate	98-100-draft	native	2	native	body	pixel_count	286	255	31	0	0	794	251	114,133–184,143	114,133–184,143
+candidate	98-100-draft	native	2	native	draft	pixel_count	747	685	62	0	251	794	1122	336,547–457,573	336,548–457,573
+candidate	98-100-draft	wasm	1	pdf	body	pixel_count	174	168	6	0	0	794	251	114,134–149,144	114,134–149,144
+candidate	98-100-draft	wasm	1	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+candidate	98-100-draft	wasm	1	wasm	body	pixel_count	158	141	17	0	0	794	251	114,133–149,143	114,133–149,143
+candidate	98-100-draft	wasm	1	wasm	draft	pixel_count	745	678	67	0	251	794	1122	336,547–457,573	336,548–457,573
+candidate	98-100-draft	wasm	2	pdf	body	pixel_count	313	307	6	0	0	794	251	114,134–185,144	114,134–184,144
+candidate	98-100-draft	wasm	2	pdf	draft	pixel_count	766	766	0	0	251	794	1122	335,547–456,573	335,547–456,573
+candidate	98-100-draft	wasm	2	wasm	body	pixel_count	287	257	30	0	0	794	251	114,133–184,143	114,133–184,143
+candidate	98-100-draft	wasm	2	wasm	draft	pixel_count	745	678	67	0	251	794	1122	336,547–457,573	336,548–457,573
+candidate	101-fidelity	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-fidelity	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-fidelity	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-fidelity	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+candidate	101-fidelity	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+candidate	101-fidelity	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+candidate	101-fidelity	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-fidelity	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-fidelity	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-fidelity	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+candidate	101-fidelity	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+candidate	101-fidelity	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+candidate	101-editable	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-editable	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-editable	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-editable	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+candidate	101-editable	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+candidate	101-editable	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+candidate	101-editable	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-editable	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-editable	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-editable	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+candidate	101-editable	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+candidate	101-editable	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+candidate	101-fidelity-fresh	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-fidelity-fresh	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-fidelity-fresh	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-fidelity-fresh	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+candidate	101-fidelity-fresh	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+candidate	101-fidelity-fresh	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+candidate	101-fidelity-fresh	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-fidelity-fresh	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-fidelity-fresh	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-fidelity-fresh	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+candidate	101-fidelity-fresh	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+candidate	101-fidelity-fresh	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""
+candidate	101-editable-fresh	native	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-editable-fresh	native	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-editable-fresh	native	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-editable-fresh	native	1	native	title	eq_black_px	2412.57	1482.47	930.10	270	63	515	113		""
+candidate	101-editable-fresh	native	1	native	summary	eq_black_px	288.20	286.79	1.41	318	348	471	381		""
+candidate	101-editable-fresh	native	1	native	recipient	eq_black_px	1266.63	758.71	507.92	71	980	256	1014		""
+candidate	101-editable-fresh	wasm	1	pdf	title	eq_black_px	2665.15	2665.15	0.00	270	63	515	113		""
+candidate	101-editable-fresh	wasm	1	pdf	summary	eq_black_px	673.27	673.27	0.00	318	348	471	381		""
+candidate	101-editable-fresh	wasm	1	pdf	recipient	eq_black_px	1577.01	1577.01	0.00	71	980	256	1014		""
+candidate	101-editable-fresh	wasm	1	wasm	title	eq_black_px	2433.40	1504.98	928.42	270	63	515	113		""
+candidate	101-editable-fresh	wasm	1	wasm	summary	eq_black_px	347.22	287.67	59.55	318	348	471	381		""
+candidate	101-editable-fresh	wasm	1	wasm	recipient	eq_black_px	1267.65	766.07	501.58	71	980	256	1014		""

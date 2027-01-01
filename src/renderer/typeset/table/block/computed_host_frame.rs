@@ -50,7 +50,22 @@ pub(super) fn resolve(
     let table_top = origin
         + ft.host_spacing.before
         + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), dpi);
-    let table_end = table_top + ft.effective_height + ft.host_spacing.after;
+    // 첫 줄 들여쓰기가 있는 빈 줄은 표 옆에 서지 못하고 표 아래로 내려간다. 표 뒤 간격에 이미 든 그 줄의 끝에서
+    // 문단이 닫히므로, 다음 문단은 글 뒤에 이어질 때처럼 자기 위 간격을 둔다.
+    let line_below_table = empty_host
+        && ft.host_spacing.host_line_tail > 0.0
+        && styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| style.indent > 0.0);
+    // 문단 아래 간격은 글줄 아래에 붙는다(`fmt.total_height`). 표의 바깥 상자에 다시 더하지 않는다. 줄이 표 아래로
+    // 내려가 문단을 닫을 때는 그 줄 뒤의 간격이므로 남긴다.
+    let line_spacing_after = if line_below_table {
+        0.0
+    } else {
+        ft.host_spacing.spacing_after_only
+    };
+    let table_end = table_top + ft.effective_height + ft.host_spacing.after - line_spacing_after;
     let outer_box_top = table_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
     let line_end = origin + fmt.total_height;
     if ![origin, table_top, outer_box_top, table_end, line_end]
@@ -64,14 +79,6 @@ pub(super) fn resolve(
     if stored_lines_above && table_end > flow_bottom + 0.5 {
         return None;
     }
-    // 첫 줄 들여쓰기가 있는 빈 줄은 표 옆에 서지 못하고 표 아래로 내려간다. 표 뒤 간격에 이미 든 그 줄의 끝에서
-    // 문단이 닫히므로, 다음 문단은 글 뒤에 이어질 때처럼 자기 위 간격을 둔다.
-    let line_below_table = empty_host
-        && ft.host_spacing.host_line_tail > 0.0
-        && styles
-            .para_styles
-            .get(para.para_shape_id as usize)
-            .is_some_and(|style| style.indent > 0.0);
     let flow = if inline_line_host || line_below_table {
         ParagraphFloatFlow::EmptyHost
     } else {

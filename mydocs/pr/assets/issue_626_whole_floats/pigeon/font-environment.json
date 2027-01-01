@@ -1,0 +1,28 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 6,
+   "languageSlot": 0,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "source": "#신명조",
+   "target": "휴먼명조"
+  }
+ ],
+ "id": "hwp2020-print-635-pigeon",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "휴먼명조"
+ ]
+}

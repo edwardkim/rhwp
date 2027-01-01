@@ -166,16 +166,6 @@ impl EqLayout {
         body.x = slot;
         let height = body.height;
         let baseline = body.baseline;
-        let bracket = style == MatrixStyle::Bracket && !self.legacy_math_face && height > fs;
-        let outline = |text, right| {
-            if bracket {
-                Some(super::delimiter_outline::matrix_bracket_outline(
-                    height, fs, right,
-                ))
-            } else {
-                self.delimiter_outline(text, slot, height, baseline, fs, false)
-            }
-        };
         LayoutBox {
             font_size: fs,
             x: 0.0,
@@ -190,8 +180,8 @@ impl EqLayout {
                 right_width: slot,
                 delimiter_height: height,
                 glyph_delimiters: false,
-                left_outline: outline(left, false),
-                right_outline: outline(right, true),
+                left_outline: self.delimiter_outline(left, slot, height, baseline, fs, false),
+                right_outline: self.delimiter_outline(right, slot, height, baseline, fs, false),
                 body: Box::new(body),
             },
         }
@@ -381,6 +371,10 @@ impl EqLayout {
                 gap
             } else if alignment_marks.get(index) == Some(&true) && left.width > 0.0 {
                 self.alignment_boundary_gap(&rows[index].0, &rows[index].1, fs)
+            } else if alignment_marks.get(index) == Some(&false)
+                && matches!(rows[index].0, EqNode::Empty)
+            {
+                self.indented_relation_gap(&rows[index].1, fs)
             } else {
                 0.0
             };
@@ -441,11 +435,14 @@ impl EqLayout {
             } else {
                 MATRIX_ROW_GAP
             };
+        // 추정 배치의 빈 행은 높이가 0이라 행 간격만 남는다. 여러 행이면 표시와 같은
+        // 글자 행을 예약하고, 한 행뿐인 빈 PILE은 기존 추정 글줄을 키우지 않는다.
+        let row_frames = self.hancom_math_face || (self.reserve_empty_pile_rows && rows.len() > 1);
         let mut row_boxes: Vec<LayoutBox> = rows
             .iter()
             .map(|row| {
                 let child = self.layout_node(row, fs);
-                if self.hancom_math_face {
+                if row_frames {
                     self.matrix_row_box(child, fs)
                 } else {
                     child
@@ -454,7 +451,7 @@ impl EqLayout {
             .collect();
 
         let max_w = row_boxes.iter().map(|b| b.width).fold(0.0f64, f64::max);
-        let max_w = if max_w == 0.0 && self.hancom_math_face && !row_boxes.is_empty() {
+        let max_w = if max_w == 0.0 && row_frames && !row_boxes.is_empty() {
             fs * 0.5
         } else {
             max_w

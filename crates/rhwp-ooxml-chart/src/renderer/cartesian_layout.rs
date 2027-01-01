@@ -489,7 +489,7 @@ impl ChartScales {
                 primary = automatic_scale(data_min, min, max, length, font, false, &label_width);
             }
             // 저장 범위는 측정 뒤 paint에서 덮어쓰지 않고 이 결과에서 확정한다.
-            if bars {
+            if bars || chart.chart_type == OoxmlChartType::Line {
                 let axis = axis_at(
                     chart,
                     if horizontal {
@@ -684,6 +684,10 @@ impl CategoryLabelLayout {
 
 /// 반복 계산에서 예약한 여백과 최종 축·그리기 프레임을 함께 반환한다.
 pub(super) struct CartesianLayout {
+    /// 저장된 그림 영역 상자를 쓰는 차트의 위쪽 좌표. 자동 배치는 `None` 이다.
+    pub stored_top: Option<f64>,
+    /// 레이블 이동 거리의 기준이 되는 차트 상자 크기.
+    pub frame: [f64; 2],
     pub left: f64,
     pub width: f64,
     pub height: f64,
@@ -863,7 +867,16 @@ impl CartesianLayout {
                 } else if !chart.is_3d {
                     category.fit_labels(chart, plot_width, plot_height, horizontal);
                 }
+                if let Some(layout) = chart
+                    .plot_layout
+                    .filter(|_| !chart.is_3d && !pie && !horizontal && !chart.is_combo())
+                    .filter(|_| !chart.has_secondary_axis)
+                {
+                    return Self::stored(chart, layout, width, height, crosses_inside, measure);
+                }
                 return Self {
+                    stored_top: None,
+                    frame: [width, height],
                     left,
                     width: plot_width,
                     height: plot_height,
@@ -874,6 +887,73 @@ impl CartesianLayout {
             }
             left = left.max(needed_left);
             right = right.max(needed_right);
+        }
+    }
+
+    /// 저장된 그림 영역 상자. 비율 그대로 놓되 축 글자가 차트 상자 밖으로 나가지 않는 만큼만 밀고
+    /// 줄인다. 크기는 먼저 자리를 민 뒤 남은 공간까지 유지한다.
+    ///
+    /// 한컴 2020 Print(문서 #77 3쪽과 상자 비율만 바꾼 꺾은선 합성 문서, 429.8×249.7px):
+    /// x·y·w·h=0.2·0.2·0.5·0.5 는 그 비율 그대로이고, 0·0·1·1 은 10pt 에서 왼쪽 49.2·위 11.4·
+    /// 아래 34.5px, 20pt 에서 85.2·19.4·60.1px 를 남기고 오른쪽은 상자 끝까지 간다.
+    /// 0.05·0.02·0.8·0.8 은 위로 11.4px 밀린 뒤에도 높이 0.8 을 지킨다.
+    fn stored(
+        chart: &OoxmlChart,
+        layout: crate::PlotLayout,
+        width: f64,
+        height: f64,
+        crosses_inside: bool,
+        measure: &dyn Fn(&str, f64, &str) -> f64,
+    ) -> Self {
+        let value_axis = axis_at(chart, AxisPos::Left);
+        let value_font = axis_label_font_px(chart, &value_axis);
+        let category_axis = axis_at(chart, AxisPos::Bottom);
+        let top_room = if value_axis.deleted {
+            0.0
+        } else {
+            TICK_GAP + value_font * 0.6
+        };
+        let top = (layout.y * height).max(top_room);
+        let mut plot_width = layout.width * width;
+        loop {
+            let mut category = CategoryLabelLayout::new(chart, plot_width, measure);
+            let bottom_room = if category_axis.deleted || crosses_inside {
+                top_room
+            } else if category.rotation_degrees > 0.0 {
+                category.bottom_reservation(false)
+            } else {
+                FRAME_PAD * 2.0 / 3.0 + category.label_font * 1.92
+            };
+            let plot_height = (layout.height * height)
+                .min(height - top - bottom_room)
+                .max(0.0);
+            let scales = ChartScales::new(chart, plot_width, plot_height, measure);
+            let left_room = if value_axis.deleted {
+                0.0
+            } else {
+                TICK_GAP + scales.primary.label_width(chart, 0, measure) + FRAME_PAD
+            };
+            let left = (layout.x * width).max(left_room);
+            let fitted = (layout.width * width).min(width - left).max(0.0);
+            // 폭은 줄어들기만 하므로 범주 글자의 방향은 많아야 두 번 바뀐다.
+            if fitted < plot_width - 1e-7 {
+                plot_width = fitted;
+                continue;
+            }
+            if crosses_inside {
+                category.axis_fraction = scales.primary.zero_fraction();
+            }
+            category.fit_labels(chart, plot_width, plot_height, false);
+            return Self {
+                stored_top: Some(top),
+                frame: [width, height],
+                left,
+                width: plot_width,
+                height: plot_height,
+                scales,
+                category,
+                scene: None,
+            };
         }
     }
 }

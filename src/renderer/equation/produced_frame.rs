@@ -67,7 +67,7 @@ pub(crate) fn produced_frame(equation: &Equation) -> ProducedFrame {
             };
         }
     }
-    let (width, height) = super::intrinsic_size_hwp(&equation.script, equation.font_size);
+    let (width, height) = super::estimated_size_hwp(equation);
     ProducedFrame {
         width,
         height,

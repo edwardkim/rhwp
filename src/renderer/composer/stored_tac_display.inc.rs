@@ -632,6 +632,18 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
         let line_end_hyphen_visible = line_end_model_char
             .and_then(|index| para.stored_line_end_hyphenation(index))
             .unwrap_or(true);
+        // 영어 낱말을 하이픈으로 나눈 저장 줄은 본문에 하이픈 글자를 남기지 않고 같은
+        // 비트만 세운다. 한/글은 그 줄 끝에 `-` 를 그리고 줄 나눔 폭에도 넣는다(docs#816
+        // 14쪽 한/글 2020 Print `cul-`·`avail-`). 코드 24 가 없는 라틴 글자 끝에만 적용한다.
+        let hyphenated_word_end = line_index + 1 < line_starts.len()
+            && line_end_model_char.is_some_and(|index| {
+                para.stored_line_end_hyphenation(index) == Some(true)
+                    && para
+                        .text
+                        .chars()
+                        .nth(index)
+                        .is_some_and(|ch| ch.is_alphabetic() && (ch as u32) < 0x0250)
+            });
         for (run_index, run) in line.runs.iter_mut().enumerate() {
             let program = match styles {
                 Some(styles) => run.try_text_style(styles, storage)?.native_pua_metrics,
@@ -650,7 +662,8 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
             } else {
                 None
             };
-            if !has_pua_display {
+            let word_hyphen = hyphenated_word_end && line_end_char.is_some();
+            if !has_pua_display && !word_hyphen {
                 continue;
             }
             // 옛한글 한 글자가 여러 자모가 되거나 제어 문자가 사라지면 원문과
@@ -701,6 +714,10 @@ fn try_convert_pua_display_text<S: crate::storage::Storage>(
                         changed = true;
                     }
                 }
+            }
+            if word_hyphen {
+                storage.push_char(&mut display, '-')?;
+                changed = true;
             }
             // 글꼴 공급 뒤 재구성할 때 앞선 일반 compose의 대체 문자열도 폐기한다.
             // 원 PUA를 그대로 쓰는 결과는 changed=false여도 이전 display와 다르다.

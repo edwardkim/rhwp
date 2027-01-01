@@ -39,7 +39,7 @@ impl TypesetEngine {
                 );
                 return;
             }
-            if let Some(table_bottom) = self.whole_tac_table_bottom(st, &source, paragraphs) {
+            if let Some(table_bottom) = self.whole_table_bottom(st, &source, paragraphs) {
                 let physical_capacity = st.base_available_height()
                     - st.current_zone_y_offset
                     - st.current_bottom_fixed_exclusion;
@@ -137,11 +137,37 @@ impl TypesetEngine {
         }
     }
 
+    /// 문단에 걸린, 쪽 경계에서 나누지 않는 자리차지 표인가.
+    fn unsplit_paragraph_float(table: &crate::model::table::Table) -> bool {
+        !table.common.treat_as_char
+            && crate::renderer::typeset::is_para_topbottom_float(&table.common)
+            && table.layout_page_break() == crate::model::table::TablePageBreak::None
+    }
+
+    /// 나누지 않는 자리차지 표가 혼자서는 현재 쪽에 들어가지만 자기 각주와 함께는 빈 쪽에도
+    /// 들어가지 않는가. 참이면 각주는 표의 자리를 줄이지 않고 다음 쪽으로 넘어간다.
+    pub(in crate::renderer::typeset) fn unsplit_float_sends_notes_forward(
+        st: &TypesetState,
+        table: &crate::model::table::Table,
+        table_height: f64,
+        total_footnote: f64,
+    ) -> bool {
+        let before = st.projected_footnote_height(0.0, 0);
+        let own_notes = total_footnote - before;
+        let frame = st.base_available_height() - st.current_zone_y_offset;
+        st.col_count == 1
+            && own_notes > 0.0
+            && Self::unsplit_paragraph_float(table)
+            && st.current_height + table_height <= frame - before + 0.5
+            && table_height + own_notes > frame + 0.5
+    }
+
     /// [#8685] 각주 출처 표가 현재 쪽에 통째로(분할 없이) 놓인 글자처럼 취급 표이면 그 표의
     /// 흐름상 아래끝(바깥 아래 여백 제외)을 돌려준다. 호스트 문단은 표 한 줄로 끝나며,
-    /// 흐름 위치 = 표 줄 끝 + 줄 간격이므로 그 둘을 되돌린다. 분할 표·글 위아래 표처럼
-    /// 흐름 위치와 표 아래끝의 관계가 다른 배치는 `None`(종전 등록)이다.
-    fn whole_tac_table_bottom(
+    /// 흐름 위치 = 표 줄 끝 + 줄 간격이므로 그 둘을 되돌린다. 나누지 않는 자리차지 표는
+    /// 흐름이 바깥 아래 여백까지만 전진하므로 그 여백만 되돌린다. 분할 표처럼 흐름 위치와
+    /// 표 아래끝의 관계가 다른 배치는 `None`(종전 등록)이다.
+    fn whole_table_bottom(
         &self,
         st: &TypesetState,
         source: &FootnoteSource,
@@ -160,8 +186,16 @@ impl TypesetEngine {
             } => (*para_index, *table_control_index),
             _ => return None,
         };
+        // 자리차지 표의 호스트 글줄은 표 뒤에 배치 항목으로 남으므로 건너뛰고 본다.
+        let owner = st.current_items.iter().rev().find(|item| {
+            !matches!(
+                item,
+                crate::renderer::pagination::PageItem::PartialParagraph { para_index: host, .. }
+                    if *host == para_index
+            )
+        });
         let placed_whole = matches!(
-            st.current_items.last(),
+            owner,
             Some(crate::renderer::pagination::PageItem::Table {
                 para_index: placed_para,
                 control_index: placed_control,
@@ -174,8 +208,34 @@ impl TypesetEngine {
         else {
             return None;
         };
+        if !placed_whole {
+            return None;
+        }
+        if Self::unsplit_paragraph_float(table) {
+            // 양수 오프셋 표는 흐름을 밀지 않고 배제 밴드로만 남는다. 호스트 글줄이 그 밴드
+            // 위에 놓이면 흐름 위치는 글줄 끝이므로 표의 밴드 끝을 쓴다(문서 #626 1쪽).
+            let band_bottom = st
+                .visible_float_exclusions
+                .iter()
+                .filter(|zone| {
+                    zone.para_index == para_index && zone.table_index == Some(table_control_index)
+                })
+                .map(|zone| zone.bottom)
+                .fold(st.current_height, f64::max);
+            return Some(
+                band_bottom
+                    - crate::renderer::typeset::hwpunit_to_px(
+                        i32::from(table.outer_margin_bottom),
+                        self.dpi,
+                    ),
+            );
+        }
         let last = para.line_segs.last()?;
-        if !placed_whole || !table.common.treat_as_char {
+        let table_is_last = matches!(
+            st.current_items.last(),
+            Some(crate::renderer::pagination::PageItem::Table { .. })
+        );
+        if !table_is_last || !table.common.treat_as_char {
             return None;
         }
         Some(

@@ -15,7 +15,7 @@ pub(crate) struct PdfOutlineEntry {
 
 /// Walk the original hierarchy even when a heading has no destination in the PDF.
 /// A surviving heading keeps its nearest surviving ancestor, or moves to the root.
-fn select_outline<'a, Destination>(
+pub(crate) fn select_outline<'a, Destination>(
     entries: &'a [PdfOutlineEntry],
     mut resolve: impl FnMut(&'a PdfOutlineEntry) -> Option<Destination>,
 ) -> Vec<(usize, Destination)> {
@@ -101,6 +101,8 @@ pub(super) fn write_svg_outline(
 
 #[cfg(feature = "native-skia")]
 mod content;
+#[cfg(feature = "native-skia")]
+pub(crate) mod structure;
 
 #[cfg(feature = "native-skia")]
 #[derive(Clone, Default)]
@@ -108,13 +110,25 @@ pub(crate) struct PdfHeadingTags {
     // Both identifiers belong to the selected page. In particular, two
     // placements of the same BinData can have different figure descriptions.
     text: std::collections::HashMap<u32, i32>,
-    figures: std::collections::HashMap<crate::renderer::render_tree::NodeId, i32>,
+    nodes: std::collections::HashMap<crate::renderer::render_tree::NodeId, i32>,
+    /// `nodes` covers the page. Content outside it stays unmarked so that a
+    /// checker can find it, and everything else is a layout artifact.
+    complete: bool,
 }
 
 #[cfg(feature = "native-skia")]
 impl PdfHeadingTags {
     pub(crate) fn is_empty(&self) -> bool {
-        self.text.is_empty() && self.figures.is_empty()
+        self.text.is_empty() && self.nodes.is_empty() && !self.complete
+    }
+
+    /// Identifier for the page color painted before the page content.
+    pub(crate) fn background_id(&self) -> i32 {
+        if self.complete {
+            structure::artifact::BACKGROUND
+        } else {
+            0
+        }
     }
 
     pub(crate) fn node_id(
@@ -124,6 +138,30 @@ impl PdfHeadingTags {
     ) -> i32 {
         use crate::paint::PaintOp;
 
+        if self.complete {
+            if let Some(id) = node.source_node_id.and_then(|id| self.nodes.get(&id)) {
+                return *id;
+            }
+            return match op {
+                PaintOp::TextRun { run, .. } if run.text.trim().is_empty() => {
+                    structure::artifact::LAYOUT
+                }
+                PaintOp::Image { image, .. } if image.fill_mode.is_some() => {
+                    structure::artifact::LAYOUT
+                }
+                PaintOp::TextRun { .. }
+                | PaintOp::GlyphRun { .. }
+                | PaintOp::GlyphOutline { .. }
+                | PaintOp::CharOverlap { .. }
+                | PaintOp::FootnoteMarker { .. }
+                | PaintOp::Image { .. }
+                | PaintOp::Equation { .. }
+                | PaintOp::FormObject { .. }
+                | PaintOp::Placeholder { .. }
+                | PaintOp::RawSvg { .. } => 0,
+                _ => structure::artifact::LAYOUT,
+            };
+        }
         match op {
             PaintOp::TextRun {
                 source: Some(source),
@@ -131,7 +169,6 @@ impl PdfHeadingTags {
             } => self.text.get(&source.id.0),
             PaintOp::GlyphRun { run, .. } => self.text.get(&run.source.id.0),
             PaintOp::GlyphOutline { outline, .. } => self.text.get(&outline.source.id.0),
-            PaintOp::Image { .. } => node.source_node_id.and_then(|id| self.figures.get(&id)),
             _ => None,
         }
         .copied()
@@ -144,7 +181,6 @@ pub(super) fn skia_outline(
     entries: &[PdfOutlineEntry],
     trees: &[impl std::borrow::Borrow<crate::paint::PageLayerTree>],
     tagged: bool,
-    alt: Option<&crate::renderer::pdf::DirectPdfFigureAlt<'_>>,
 ) -> (
     Option<skia_safe::pdf::StructureElementNode<'static>>,
     Vec<PdfHeadingTags>,
@@ -162,9 +198,7 @@ pub(super) fn skia_outline(
     if entries.is_empty() {
         let mut next_id = 2;
         for (tree, page) in trees.iter().zip(&mut tags) {
-            if content::append_page(&mut root, &mut next_id, page, &tree.borrow().root, alt)
-                .is_none()
-            {
+            if content::append_page(&mut root, &mut next_id, page, &tree.borrow().root).is_none() {
                 // Never publish a partial mapping after a duplicate ID or overflow.
                 return (None, Vec::new());
             }

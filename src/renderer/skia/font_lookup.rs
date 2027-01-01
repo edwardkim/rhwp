@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, OnceLock};
+use std::rc::Rc;
+use std::sync::{Arc, Mutex, OnceLock};
 
 use skia_safe::{FontMgr, FontStyle, Typeface};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
@@ -16,7 +17,8 @@ use crate::renderer::{
 pub(super) struct SystemFontFamilies {
     names: Arc<HashSet<String>>,
     preferred_truetype: RefCell<HashMap<FontLookupKey, Option<Typeface>>>,
-    postscript_faces: Arc<OnceLock<HashMap<String, Typeface>>>,
+    /// name ID 6을 찾으려고 연 face. 글꼴 관리자의 family 자리마다 한 번만 연다.
+    postscript_faces: Arc<Mutex<HashMap<usize, Vec<(String, Typeface)>>>>,
 }
 
 impl SystemFontFamilies {
@@ -85,24 +87,77 @@ impl SystemFontFamilies {
             return None;
         }
         // family와 다른 식별자다. FULL_NAME이나 추측한 접미사를 색인하지 않는다.
-        self.postscript_faces
-            .get_or_init(|| {
-                let mut faces = HashMap::new();
-                for family in 0..font_mgr.count_families() {
-                    let mut styles = font_mgr.new_style_set(family);
-                    for style in 0..styles.count() {
-                        if let Some(face) = styles.new_typeface(style) {
-                            if let Some(name) = face.post_script_name() {
-                                faces.entry(name).or_insert(face);
-                            }
-                        }
-                    }
-                }
-                faces
+        // 스타일 목록과 face를 여는 비용이 크다. 설치 파일의 이름은 데이터베이스가 이미
+        // 읽었으므로 그 이름을 가진 family와 데이터베이스가 모르는 family만 연다.
+        with_system_programs(|programs| {
+            let known = programs.families(|_| true);
+            let declaring = programs.families_declaring(requested);
+            self.face_named(font_mgr, requested, |family| {
+                declaring.contains(family) || !known.contains(family)
             })
-            .get(requested)
-            .cloned()
+            .or_else(|| {
+                // 가변 글꼴의 이름 붙은 인스턴스와 표준 글꼴 폴더 밖의 같은 family 파일은
+                // 데이터베이스에 없다. 이름이 그 접두사나 family로 시작하는 family만 연다.
+                let prefixing = programs.families_prefixing(requested);
+                self.face_named(font_mgr, requested, |family| prefixing.contains(family))
+            })
+            .or_else(|| {
+                // 설치된 이름인데 여기까지 왔다면 글꼴 관리자가 파일과 다른 family로 묶은
+                // face이므로(DirectWrite의 WWS family) 모두 연다.
+                if declaring.is_empty() {
+                    return None;
+                }
+                self.face_named(font_mgr, requested, |_| true)
+            })
+        })
     }
+
+    /// 같은 이름을 여러 family가 가지면 글꼴 관리자가 먼저 열거하는 face를 고른다.
+    fn face_named(
+        &self,
+        font_mgr: &FontMgr,
+        requested: &str,
+        selected: impl Fn(&str) -> bool,
+    ) -> Option<Typeface> {
+        let mut opened = self
+            .postscript_faces
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        (0..font_mgr.count_families())
+            .filter(|family| selected(&font_mgr.family_name(*family)))
+            .find_map(|family| {
+                opened
+                    .entry(family)
+                    .or_insert_with(|| named_faces(font_mgr, family))
+                    .iter()
+                    .find(|(name, _)| name == requested)
+                    .map(|(_, face)| face.clone())
+            })
+    }
+}
+
+fn named_faces(font_mgr: &FontMgr, family: usize) -> Vec<(String, Typeface)> {
+    let mut styles = font_mgr.new_style_set(family);
+    (0..styles.count())
+        .filter_map(|style| {
+            let face = styles.new_typeface(style)?;
+            crate::diagnostics::perf_counters::record_skia_postscript_name_read();
+            Some((face.post_script_name()?, face))
+        })
+        .collect()
+}
+
+/// `HappinessSansVF_900wght`는 family `Happiness Sans VF`의 영문자·숫자로 시작한다.
+fn starts_with_family(postscript_name: &str, family: &str) -> bool {
+    let mut name = postscript_name.bytes().filter(u8::is_ascii_alphanumeric);
+    family.is_ascii()
+        && family
+            .bytes()
+            .filter(u8::is_ascii_alphanumeric)
+            .all(|byte| {
+                name.next()
+                    .is_some_and(|other| other.eq_ignore_ascii_case(&byte))
+            })
 }
 
 pub(super) fn font_style_for_text(style: &crate::renderer::TextStyle) -> FontStyle {
@@ -136,6 +191,8 @@ pub(super) struct TypefaceCandidate {
     pub(super) typeface: Typeface,
     pub(super) source: &'static str,
     pub(super) declared: bool,
+    /// 본문 후보가 모두 실패한 뒤에만 쓰는 공통 그림 문자 family에서 온 face다.
+    pictograph: bool,
     family_order: usize,
 }
 
@@ -146,6 +203,7 @@ impl TypefaceCandidate {
             typeface,
             source,
             declared: true,
+            pictograph: false,
             family_order: 0,
         }
     }
@@ -292,25 +350,6 @@ pub(super) fn declared_family_candidates(requested: &str) -> Vec<String> {
     families
 }
 
-pub(super) fn text_typeface_candidates(
-    font_mgr: &FontMgr,
-    system_families: &SystemFontFamilies,
-    custom_typefaces: &TypefaceCatalog,
-    bundled_typefaces: &TypefaceCatalog,
-    requested: &str,
-    style: FontStyle,
-) -> (Vec<String>, Vec<TypefaceCandidate>) {
-    text_typeface_candidates_for_source(
-        font_mgr,
-        system_families,
-        custom_typefaces,
-        bundled_typefaces,
-        requested,
-        style,
-        false,
-    )
-}
-
 /// 명시적 TTF 슬롯은 같은 family의 CFF보다 OS가 선택한 TTF를 먼저 쓴다.
 pub(super) fn text_typeface_candidates_for_source(
     font_mgr: &FontMgr,
@@ -335,49 +374,97 @@ pub(super) fn text_typeface_candidates_for_source(
     (families, chain)
 }
 
-struct LastTextCandidates {
-    family: String,
-    font_style: FontStyle,
-    fixed_advances: bool,
-    explicit_advances: bool,
-    source_ttf: bool,
-    chain: std::rc::Rc<Vec<TypefaceCandidate>>,
+/// 후보 목록의 구성 규칙이다. family와 스타일이 같아도 종류가 다르면 목록이 다르다.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub(super) enum CandidateRequest {
+    /// 고정 전진과 명시 공급이 모두 없으면 family를 직접 지정한 요청과 같다.
+    Text {
+        fixed_advances: bool,
+        explicit_advances: bool,
+        source_ttf: bool,
+    },
+    /// 한글이 있으면 본문 대체보다 앞에 명조 대체 family를 더한다.
+    Equation { has_cjk: bool },
+    /// 원 수식 family의 프로그램만 담고 생성된 대체는 뺀다.
+    EquationSource,
 }
 
-/// Catalogs are fixed for a single replay request. Cache only its most recent
-/// style; actual glyph coverage remains a per-character decision.
+/// renderer 하나가 만든 후보 목록과, 목록에 없는 글자의 대체 face다.
+/// 목록 안의 글리프 보유 판정과 폴백 관측은 호출자가 글자마다 한다.
+/// 목록은 `MAX_SYSTEM_LOOKUPS`개, 대체 face는 `MAX_CHARACTER_DECISIONS`개까지 담는다.
+/// 가득 찬 표는 비우고 다시 채운다.
+/// 공급 글꼴을 바꾸는 builder는 `clear_caches()`로 비운다. 다른 이유로 비워도
+/// 같은 결과를 다시 만든다. 실행 중 OS에 설치한 글꼴은 비우기 전까지 보이지 않는다.
 #[derive(Default)]
-pub(super) struct TextCandidateCache(RefCell<Option<LastTextCandidates>>);
+pub(super) struct FontSelectionCache {
+    chains: RefCell<HashMap<(CandidateRequest, FontLookupKey), Rc<Vec<TypefaceCandidate>>>>,
+    characters: RefCell<HashMap<(char, FontStyleCacheKey), Option<TypefaceCandidate>>>,
+}
 
-impl TextCandidateCache {
+impl FontSelectionCache {
     pub(super) fn for_style(
         &self,
         style: &crate::renderer::TextStyle,
         font_style: FontStyle,
         build: impl FnOnce() -> Vec<TypefaceCandidate>,
-    ) -> std::rc::Rc<Vec<TypefaceCandidate>> {
-        if let Some(last) = self.0.borrow().as_ref() {
-            if last.family == style.font_family
-                && last.font_style == font_style
-                && last.fixed_advances == style.fixed_glyph_advances
-                && last.explicit_advances == style.glyph_fallback_advance_explicit
-                && last.source_ttf == style.source_font_is_ttf
-            {
-                return last.chain.clone();
-            }
+    ) -> Rc<Vec<TypefaceCandidate>> {
+        let request = CandidateRequest::Text {
+            fixed_advances: style.fixed_glyph_advances,
+            explicit_advances: style.glyph_fallback_advance_explicit,
+            source_ttf: style.source_font_is_ttf,
+        };
+        self.candidates(request, &style.font_family, font_style, build)
+    }
+
+    pub(super) fn candidates(
+        &self,
+        request: CandidateRequest,
+        family: &str,
+        font_style: FontStyle,
+        build: impl FnOnce() -> Vec<TypefaceCandidate>,
+    ) -> Rc<Vec<TypefaceCandidate>> {
+        if family.len() > MAX_CACHED_FAMILY_BYTES {
+            return Rc::new(build());
         }
-        let chain = std::rc::Rc::new(build());
-        if style.font_family.len() <= MAX_CACHED_FAMILY_BYTES && chain.len() <= 64 {
-            *self.0.borrow_mut() = Some(LastTextCandidates {
-                family: style.font_family.clone(),
-                font_style,
-                fixed_advances: style.fixed_glyph_advances,
-                explicit_advances: style.glyph_fallback_advance_explicit,
-                source_ttf: style.source_font_is_ttf,
-                chain: chain.clone(),
-            });
+        let lookup = FontLookupKey {
+            family: family.to_owned(),
+            style: FontStyleCacheKey::new(font_style),
+        };
+        let key = (request, lookup);
+        if let Some(chain) = self.chains.borrow().get(&key) {
+            return chain.clone();
+        }
+        let chain = Rc::new(build());
+        if chain.len() <= MAX_CACHED_CANDIDATES {
+            insert_bounded(&self.chains, MAX_SYSTEM_LOOKUPS, key, chain.clone());
         }
         chain
+    }
+
+    /// 찾지 못한 결과도 보존하여 같은 글자의 플랫폼 조회를 반복하지 않는다.
+    fn character_fallback(
+        &self,
+        character: char,
+        style: FontStyle,
+        find: impl FnOnce() -> Option<TypefaceCandidate>,
+    ) -> Option<TypefaceCandidate> {
+        let key = (character, FontStyleCacheKey::new(style));
+        if let Some(found) = self.characters.borrow().get(&key) {
+            return found.clone();
+        }
+        let found = find();
+        insert_bounded(
+            &self.characters,
+            MAX_CHARACTER_DECISIONS,
+            key,
+            found.clone(),
+        );
+        found
+    }
+
+    pub(super) fn clear(&self) {
+        self.chains.borrow_mut().clear();
+        self.characters.borrow_mut().clear();
     }
 }
 
@@ -441,6 +528,17 @@ fn typeface_candidates_for_families_for_source(
     style: FontStyle,
     source_ttf: bool,
 ) -> Vec<TypefaceCandidate> {
+    crate::diagnostics::perf_counters::record_skia_typeface_chain_build();
+    // CSS 목록의 generic처럼 플랫폼 기본 글꼴을 공통 그림 문자 family보다 먼저 쓴다.
+    // 문서가 직접 요청한 그림 문자 family는 요청한 순서에 남긴다.
+    let pictographs = families
+        .iter()
+        .rposition(|family| {
+            postscript_requests.contains(family)
+                || !crate::renderer::font_fallback::pictograph_fallback_families()
+                    .any(|pictograph| pictograph == family)
+        })
+        .map_or(0, |last_text| last_text + 1);
     let mut chain = Vec::new();
     let mut companions = Vec::new();
     let mut seen = HashSet::new();
@@ -462,6 +560,7 @@ fn typeface_candidates_for_families_for_source(
                     declared: families
                         .get(family_order)
                         .is_some_and(|family| postscript_requests.contains(family)),
+                    pictograph: (pictographs..families.len()).contains(&family_order),
                     family_order,
                 });
             }
@@ -537,6 +636,7 @@ fn typeface_candidates_for_families_for_source(
     }
     chain.sort_by_key(|candidate| {
         (
+            candidate.pictograph,
             candidate.family_order,
             super::font_catalog::supplied_style_rank(
                 style,
@@ -560,7 +660,12 @@ fn typeface_candidates_for_families_for_source(
                 owner.family_order == companion.family_order && owner.source == companion.source
             })
             .map_or_else(
-                || chain.partition_point(|face| face.family_order <= companion.family_order),
+                || {
+                    chain.partition_point(|face| {
+                        (face.pictograph, face.family_order)
+                            <= (companion.pictograph, companion.family_order)
+                    })
+                },
                 |last_owner| last_owner + 1,
             );
         chain.insert(position, companion);
@@ -577,12 +682,31 @@ pub(super) fn select_typeface_for_character<'a>(
             .iter()
             .find(|candidate| !is_placeholder_typeface(&candidate.typeface));
     }
-    let codepoint = character as i32;
-    chain.iter().find(|candidate| {
-        !is_placeholder_typeface(&candidate.typeface)
-            && candidate.typeface.unichar_to_glyph(codepoint) != 0
-            && !has_empty_symbol_glyph(&candidate.typeface, character)
-    })
+    crate::renderer::text_glyph_visibility::has_default_emoji_presentation(character)
+        .then(|| select_emoji_typeface(chain, character))
+        .flatten()
+        .or_else(|| {
+            chain
+                .iter()
+                .find(|candidate| covers_character(candidate, character))
+        })
+}
+
+fn covers_character(candidate: &TypefaceCandidate, character: char) -> bool {
+    !is_placeholder_typeface(&candidate.typeface)
+        && candidate.typeface.unichar_to_glyph(character as i32) != 0
+        && !has_empty_symbol_glyph(&candidate.typeface, character)
+}
+
+/// 그림 표시가 기본인 문자는 목록에 공급한 face를 플랫폼 기본 글꼴보다 먼저 쓴다.
+/// 기본 글꼴의 단색 글리프가 뒤에 둔 그림 문자 family를 가리지 않게 한다.
+fn select_emoji_typeface(
+    chain: &[TypefaceCandidate],
+    character: char,
+) -> Option<&TypefaceCandidate> {
+    chain
+        .iter()
+        .find(|candidate| candidate.source != "legacy" && covers_character(candidate, character))
 }
 
 /// Keep the declared/supplied ladder first, then ask the platform for a real
@@ -595,8 +719,19 @@ pub(super) fn resolve_typeface_for_character<'a>(
     style: FontStyle,
     custom: &TypefaceCatalog,
     bundled: &TypefaceCatalog,
+    cache: &FontSelectionCache,
 ) -> Option<std::borrow::Cow<'a, TypefaceCandidate>> {
     if let Some(candidate) = select_typeface_for_character(chain, character) {
+        // 후보의 `legacy`는 기본 글꼴 자리라는 뜻이다. 그 자리를 시스템 조회로 채웠으면
+        // 관측에는 실제 공급 출처를 알린다.
+        if candidate.source == "legacy" {
+            if let Some((_, source @ "system")) = platform_default_typeface(font_mgr, style) {
+                return Some(std::borrow::Cow::Owned(TypefaceCandidate {
+                    source,
+                    ..candidate.clone()
+                }));
+            }
+        }
         return Some(std::borrow::Cow::Borrowed(candidate));
     }
     // Private-use glyphs require the declared program's meaning. An unrelated
@@ -606,16 +741,32 @@ pub(super) fn resolve_typeface_for_character<'a>(
     {
         return None;
     }
+    cache
+        .character_fallback(character, style, || {
+            fallback_for_character(character, font_mgr, style, custom, bundled)
+        })
+        .map(std::borrow::Cow::Owned)
+}
+
+fn fallback_for_character(
+    character: char,
+    font_mgr: &FontMgr,
+    style: FontStyle,
+    custom: &TypefaceCatalog,
+    bundled: &TypefaceCatalog,
+) -> Option<TypefaceCandidate> {
+    crate::diagnostics::perf_counters::record_skia_character_fallback_query();
     let covered = |face, source| {
         let candidate = TypefaceCandidate {
             typeface: face,
             source,
             declared: false,
+            pictograph: false,
             family_order: usize::MAX,
         };
         select_typeface_for_character(std::slice::from_ref(&candidate), character)
             .is_some()
-            .then_some(std::borrow::Cow::Owned(candidate))
+            .then_some(candidate)
     };
     if let Some(candidate) = font_mgr
         .match_family_style_character("", style, &["ko"], character as i32)
@@ -697,22 +848,91 @@ fn recover_installed_system_typeface(
     family: &str,
     style: FontStyle,
 ) -> Option<Typeface> {
-    SYSTEM_PROGRAM_DATABASE.with(|database| {
-        let mut database = database.borrow_mut();
-        let database = database.get_or_insert_with(load_system_program_database);
-        query_database_typeface(database, font_mgr, family, style)
+    with_system_programs(|programs| {
+        query_database_typeface(&programs.database, font_mgr, family, style)
     })
 }
 
-fn load_system_program_database() -> usvg::fontdb::Database {
-    let mut database = usvg::fontdb::Database::new();
-    for directory in crate::renderer::font_paths::system_font_dirs() {
-        if directory.exists() {
-            database.load_fonts_dir(directory);
+/// 설치 파일의 이름 목록. fontdb는 face마다 ID 6 레코드 하나만 남기므로 같은 파일의
+/// 다른 이름은 fontdb가 남긴 이름과 짝지어 따로 둔다.
+#[derive(Default)]
+struct SystemPrograms {
+    database: usvg::fontdb::Database,
+    /// 플랫폼별로 다르게 적힌 ID 6의 나머지 이름.
+    other_postscript_names: Vec<(String, String)>,
+    /// 가변 글꼴 인스턴스의 PostScript 이름이 시작하는 접두사(ID 25).
+    variation_prefixes: Vec<(String, String)>,
+}
+
+impl SystemPrograms {
+    fn load() -> Self {
+        let mut database = usvg::fontdb::Database::new();
+        for directory in crate::renderer::font_paths::system_font_dirs() {
+            if directory.exists() {
+                database.load_fonts_dir(directory);
+            }
+        }
+        let (mut other_postscript_names, mut variation_prefixes) = (Vec::new(), Vec::new());
+        crate::renderer::font_paths::retain_fontdb_family_aliases_with(
+            &mut database,
+            |info, face| {
+                for record in face.names() {
+                    let names = match record.name_id {
+                        ttf_parser::name_id::POST_SCRIPT_NAME => &mut other_postscript_names,
+                        ttf_parser::name_id::VARIATIONS_POST_SCRIPT_NAME_PREFIX => {
+                            &mut variation_prefixes
+                        }
+                        _ => continue,
+                    };
+                    if let Some(name) = record.to_string().filter(|name| !name.is_empty()) {
+                        names.push((name, info.post_script_name.clone()));
+                    }
+                }
+            },
+        );
+        other_postscript_names.retain(|(other, kept)| other != kept);
+        Self {
+            database,
+            other_postscript_names,
+            variation_prefixes,
         }
     }
-    crate::renderer::font_paths::retain_fontdb_family_aliases(&mut database);
-    database
+
+    fn families(&self, selected: impl Fn(&usvg::fontdb::FaceInfo) -> bool) -> HashSet<&str> {
+        self.database
+            .faces()
+            .filter(|info| selected(info))
+            .flat_map(|info| info.families.iter().map(|(name, _)| name.as_str()))
+            .collect()
+    }
+
+    fn families_declaring(&self, name: &str) -> HashSet<&str> {
+        self.families(|info| {
+            info.post_script_name == name
+                || self
+                    .other_postscript_names
+                    .iter()
+                    .any(|(other, kept)| other == name && *kept == info.post_script_name)
+        })
+    }
+
+    fn families_prefixing(&self, name: &str) -> HashSet<&str> {
+        self.families(|info| {
+            info.families
+                .iter()
+                .any(|(family, _)| starts_with_family(name, family))
+                || self.variation_prefixes.iter().any(|(prefix, kept)| {
+                    name.starts_with(prefix.as_str()) && *kept == info.post_script_name
+                })
+        })
+    }
+}
+
+fn with_system_programs<T>(read: impl FnOnce(&SystemPrograms) -> T) -> T {
+    SYSTEM_PROGRAMS.with(|programs| {
+        let mut programs = programs.borrow_mut();
+        read(programs.get_or_insert_with(SystemPrograms::load))
+    })
 }
 
 /// custom·bundled·설치 프로그램 복구가 같은 CSS 스타일 선택을 사용한다.
@@ -746,12 +966,22 @@ fn query_database_typeface(
         stretch,
         style: font_style,
     })?;
-    database
-        .with_face_data(id, |bytes, index| {
-            super::font_catalog::typeface_from_data(font_mgr, bytes, index)
-        })
-        .flatten()
-        .filter(|typeface| !is_placeholder_typeface(typeface))
+    // 설치 파일은 매핑한 채로 연다. 파일이 없는 메모리 글꼴만 사본을 소유한다.
+    let mapped = match database.face_source(id)? {
+        (usvg::fontdb::Source::File(path), index) => {
+            skia_safe::Data::from_filename(path).map(|data| (data, index))
+        }
+        _ => None,
+    };
+    match mapped {
+        Some((data, index)) => super::font_catalog::typeface_from_snapshot(font_mgr, &data, index),
+        None => database
+            .with_face_data(id, |bytes, index| {
+                super::font_catalog::typeface_from_data(font_mgr, bytes, index)
+            })
+            .flatten(),
+    }
+    .filter(|typeface| !is_placeholder_typeface(typeface))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -777,9 +1007,26 @@ struct FontLookupKey {
     style: FontStyleCacheKey,
 }
 
-// Each thread retains at most 64 KiB of family-name payload per lookup cache.
+// Each lookup cache retains at most 64 KiB of family-name payload.
 const MAX_SYSTEM_LOOKUPS: usize = 256;
 const MAX_CACHED_FAMILY_BYTES: usize = 256;
+/// 목록 하나가 붙드는 face 수의 상한. 넘는 목록은 만들어 쓰고 보관하지 않는다.
+const MAX_CACHED_CANDIDATES: usize = 64;
+/// 글자마다 남기는 결과의 상한. 한글 한 쪽에는 family 조회 상한보다 많은 음절이 나온다.
+pub(super) const MAX_CHARACTER_DECISIONS: usize = 4096;
+
+fn insert_bounded<K: Eq + std::hash::Hash, V>(
+    cache: &RefCell<HashMap<K, V>>,
+    limit: usize,
+    key: K,
+    value: V,
+) {
+    let mut entries = cache.borrow_mut();
+    if entries.len() >= limit {
+        entries.clear();
+    }
+    entries.insert(key, value);
+}
 
 fn remember_system_lookup<T: Clone>(
     cache: &RefCell<HashMap<FontLookupKey, T>>,
@@ -789,27 +1036,25 @@ fn remember_system_lookup<T: Clone>(
     if key.family.len() > MAX_CACHED_FAMILY_BYTES {
         return;
     }
-    let mut entries = cache.borrow_mut();
-    if entries.len() >= MAX_SYSTEM_LOOKUPS {
-        entries.clear();
-    }
-    entries.insert(key, value.clone());
+    insert_bounded(cache, MAX_SYSTEM_LOOKUPS, key, value.clone());
 }
+
+/// 글꼴과 그 공급 출처다.
+type SuppliedTypeface = (Typeface, &'static str);
 
 thread_local! {
     static EMPTY_SYMBOL_CACHE: RefCell<HashMap<u32, std::collections::BTreeSet<u32>>> =
         RefCell::new(HashMap::new());
     static PLACEHOLDER_TYPEFACE_CACHE: RefCell<HashMap<u32, bool>> =
         RefCell::new(HashMap::new());
-    static SYSTEM_PROGRAM_DATABASE: RefCell<Option<usvg::fontdb::Database>> =
-        const { RefCell::new(None) };
+    static SYSTEM_PROGRAMS: RefCell<Option<SystemPrograms>> = const { RefCell::new(None) };
     static SYSTEM_PROGRAM_ORDER: RefCell<HashMap<u32, u8>> =
         RefCell::new(HashMap::new());
     static SYSTEM_TYPEFACE_CACHE: RefCell<HashMap<FontLookupKey, Option<Typeface>>> =
         RefCell::new(HashMap::new());
     static SYSTEM_PROGRAM_CANDIDATES: RefCell<HashMap<FontLookupKey, Vec<Typeface>>> =
         RefCell::new(HashMap::new());
-    static LEGACY_TYPEFACE_CACHE: RefCell<HashMap<FontStyleCacheKey, Option<Typeface>>> =
+    static LEGACY_TYPEFACE_CACHE: RefCell<HashMap<FontStyleCacheKey, Option<SuppliedTypeface>>> =
         RefCell::new(HashMap::new());
 }
 
@@ -849,9 +1094,7 @@ fn typeface_program_order(face: &Typeface) -> u8 {
             // installed program may restore that information; family names and
             // file extensions are insufficient.
             let installed = face.post_script_name().and_then(|name| {
-                SYSTEM_PROGRAM_DATABASE.with(|database| {
-                    let mut database = database.borrow_mut();
-                    let database = database.get_or_insert_with(load_system_program_database);
+                with_system_programs(|SystemPrograms { database, .. }| {
                     database
                         .faces()
                         .filter(|info| info.post_script_name == name)
@@ -986,13 +1229,27 @@ pub(super) fn match_system_family_style(
 }
 
 pub(super) fn legacy_typeface_for_style(font_mgr: &FontMgr, style: FontStyle) -> Option<Typeface> {
+    platform_default_typeface(font_mgr, style).map(|(typeface, _)| typeface)
+}
+
+/// 플랫폼 기본 글꼴과 그 공급 출처다. fontconfig 설정이 기본 family를 정하지 않으면 Skia의 기본
+/// 조회가 빈다. 그때는 숫자를 가진 글꼴을 시스템에 물어 그 자리에 둔다. 비워 두면 뒤의 그림 문자
+/// family가 본문·수식의 숫자를 그린다.
+fn platform_default_typeface(font_mgr: &FontMgr, style: FontStyle) -> Option<SuppliedTypeface> {
     let key = FontStyleCacheKey::new(style);
     LEGACY_TYPEFACE_CACHE.with(|cache| {
         if let Some(cached) = { cache.borrow().get(&key).cloned() } {
             return cached;
         }
 
-        let matched = font_mgr.legacy_make_typeface(None::<&str>, style);
+        let matched = font_mgr
+            .legacy_make_typeface(None::<&str>, style)
+            .map(|typeface| (typeface, "legacy"))
+            .or_else(|| {
+                font_mgr
+                    .match_family_style_character("", style, &["ko"], '0' as i32)
+                    .map(|typeface| (typeface, "system"))
+            });
         cache.borrow_mut().insert(key, matched.clone());
         matched
     })
@@ -1061,7 +1318,7 @@ mod tests {
                 .all(|key| key.family.len() <= MAX_CACHED_FAMILY_BYTES));
         });
         // 사양상 ID 6일 수 없는 요청은 실제 시스템 색인을 시작하지 않는다.
-        assert!(system_families.postscript_faces.get().is_none());
+        assert!(system_families.postscript_faces.lock().unwrap().is_empty());
 
         // macOS의 LastResort는 비영(非零) gid를 반환하지만 문자의 실제
         // 글리프가 아니다. 네이티브 글꼴 공급에서 이를 coverage로 세지 않는다.
@@ -1143,18 +1400,21 @@ mod tests {
         Arc::make_mut(&mut enumerated.names).insert(source.family_name());
         assert!(!has_system_family(&enumerated, localized));
 
-        struct RestoreDatabase(Option<usvg::fontdb::Database>);
+        struct RestoreDatabase(Option<SystemPrograms>);
         impl Drop for RestoreDatabase {
             fn drop(&mut self) {
-                SYSTEM_PROGRAM_DATABASE.with(|database| {
-                    *database.borrow_mut() = self.0.take();
+                SYSTEM_PROGRAMS.with(|programs| {
+                    *programs.borrow_mut() = self.0.take();
                 });
                 SYSTEM_TYPEFACE_CACHE.with(|cache| cache.borrow_mut().clear());
             }
         }
-        let _restore = RestoreDatabase(
-            SYSTEM_PROGRAM_DATABASE.with(|slot| slot.borrow_mut().replace(database)),
-        );
+        let _restore = RestoreDatabase(SYSTEM_PROGRAMS.with(|slot| {
+            slot.borrow_mut().replace(SystemPrograms {
+                database,
+                ..Default::default()
+            })
+        }));
         let recovered =
             match_system_family_style(&font_mgr, &enumerated, localized, FontStyle::normal())
                 .expect("OS의 대표 이름 목록에 없어도 설치 파일의 실제 family는 조회한다");

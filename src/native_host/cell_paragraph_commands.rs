@@ -13,11 +13,6 @@ impl NativeEditor {
         selection: NativeTextSelection,
     ) -> Result<NativeEditOutcome, NativeHostError> {
         let (start, end) = selection.ordered();
-        if start.leaf_paragraph() != end.leaf_paragraph() {
-            return Err(NativeHostError::Unsupported(
-                "splitting a cell paragraph requires a selection within that paragraph".into(),
-            ));
-        }
         check_structural_cell_paragraph(self.session().document(), start)?;
         let path = legacy_cell_path(&start.cell_path);
         let mut after = start.clone();
@@ -26,15 +21,17 @@ impl NativeEditor {
             NativeHostError::LimitExceeded("cell paragraph address range exhausted".into())
         })?;
         after.scalar_offset = 0;
+        after.inline_affinity = 0;
         self.edit_transaction(revision, |core| {
             if start != end {
                 Self::apply_replacement(core, &selection, "")?;
             }
+            let offset = core.native_layout_offset(start)?;
             core.split_paragraph_in_cell_by_path(
                 start.section as usize,
                 start.paragraph as usize,
                 &path,
-                start.scalar_offset as usize,
+                offset,
                 None,
             )?;
             Ok(NativeTextSelection {
@@ -44,11 +41,39 @@ impl NativeEditor {
         })
     }
 
+    /// Delete at the end of a header, footer or note paragraph.
+    pub(super) fn join_next_story_paragraph(
+        &mut self,
+        revision: u64,
+        focus: NativeTextPosition,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
+        let last = self
+            .session()
+            .document()
+            .native_text_container(&focus)?
+            .len()
+            - 1;
+        if focus.leaf_paragraph() as usize >= last {
+            return self.set_selection(revision, self.selection().clone());
+        }
+        let mut next = focus.clone();
+        next.set_leaf_paragraph(focus.leaf_paragraph() + 1);
+        next.scalar_offset = 0;
+        self.join_cell_paragraph(revision, next)
+    }
+
     pub(super) fn join_previous_cell_paragraph(
         &mut self,
         revision: u64,
     ) -> Result<NativeEditOutcome, NativeHostError> {
-        let focus = self.selection().focus.clone();
+        self.join_cell_paragraph(revision, self.selection().focus.clone())
+    }
+
+    fn join_cell_paragraph(
+        &mut self,
+        revision: u64,
+        focus: NativeTextPosition,
+    ) -> Result<NativeEditOutcome, NativeHostError> {
         let mut previous = focus.clone();
         let leaf = previous.cell_path.last_mut().ok_or_else(cell_required)?;
         if leaf.paragraph == 0 {
@@ -83,14 +108,12 @@ pub(crate) fn check_structural_cell_paragraph<'a>(
     core: &'a DocumentCore,
     position: &NativeTextPosition,
 ) -> Result<&'a Paragraph, NativeHostError> {
+    // Splits and joins keep objects and fields on their own side, as in the body.
+    // Only a field that began in another paragraph has no side to stay on.
     let paragraph = core.native_editable_text_paragraph(position)?;
-    if !paragraph.controls.is_empty()
-        || !paragraph.field_ranges.is_empty()
-        || !paragraph.orphan_field_ends.is_empty()
-    {
+    if !paragraph.orphan_field_ends.is_empty() {
         return Err(NativeHostError::Unsupported(
-            "cell paragraph commands require text without semantic controls or field boundaries"
-                .into(),
+            "cell paragraph commands cannot move the end of a field from another paragraph".into(),
         ));
     }
     Ok(paragraph)

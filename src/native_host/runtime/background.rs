@@ -60,6 +60,7 @@ pub(super) fn start<'scope, 'env: 'scope>(
             first_page,
             page_count,
             max_output_bytes,
+            tagged,
         } => {
             doc.check(target)?;
             if doc.session().font_generation() != font_generation {
@@ -76,7 +77,7 @@ pub(super) fn start<'scope, 'env: 'scope>(
                 }
                 let snapshot = doc
                     .session()
-                    .pdf_snapshot(first_page, page_count, &active)?;
+                    .pdf_snapshot(first_page, page_count, tagged, &active)?;
                 launch(scope, mailbox, move || {
                     let output = snapshot.export(max_output_bytes, active, |done, total| {
                         progress.report(done, total)
@@ -86,7 +87,7 @@ pub(super) fn start<'scope, 'env: 'scope>(
             }
             #[cfg(not(feature = "native-skia"))]
             {
-                let _ = (first_page, page_count, max_output_bytes);
+                let _ = (first_page, page_count, max_output_bytes, tagged);
                 Err(NativeHostError::FeatureDisabled)
             }
         }

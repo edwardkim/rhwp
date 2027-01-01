@@ -204,6 +204,62 @@ fn para_has_visible_text(para: &Paragraph) -> bool {
     para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
 }
 
+/// 앞 표 하단보다 이른 다음 문단 원점이 음수 줄 간격으로 설명되는지 확인한다.
+/// 두 표의 저장 줄이 각각 바깥 여백까지 소유하고, 마지막 전진이 뒤 원점과
+/// 일치해야 한다. 표가 실측에서 자라거나 더 앞선 개체의 하한이 남으면 거절한다.
+/// 저장 원점은 앞 문단의 뒤 간격과 뒤 문단의 앞 간격을 모두 담는다. 흐름은 앞 문단을
+/// 닫을 때 뒤 간격까지만 더하므로 `painted_excess_hu` 에는 뒤 간격만 들어 있다.
+pub(crate) fn stored_inline_table_boundary(
+    previous: &Paragraph,
+    previous_control: usize,
+    current: &Paragraph,
+    current_control: usize,
+    painted_excess_hu: i32,
+    previous_spacing_after_hu: i32,
+    current_spacing_before_hu: i32,
+) -> bool {
+    let Some(last) = previous.line_segs.last() else {
+        return false;
+    };
+    let Some(first) = current.line_segs.first() else {
+        return false;
+    };
+    // 문단 간격은 px 로 해소된 값이라 HWPUNIT 으로 되돌릴 때의 반올림 1 단위만 허용한다.
+    let closing_advance = i64::from(last.line_spacing) + i64::from(previous_spacing_after_hu);
+    let stored_gap =
+        i64::from(first.vertical_pos) - i64::from(last.vertical_pos) - i64::from(last.line_height);
+    if painted_excess_hu <= 0
+        || last.line_spacing >= 0
+        || first.vertical_pos <= last.vertical_pos
+        || (stored_gap - closing_advance - i64::from(current_spacing_before_hu)).abs() > 1
+        || current.column_type != crate::model::paragraph::ColumnBreakType::None
+    {
+        return false;
+    }
+    let owns_line = |para: &Paragraph, control: usize, index: usize| {
+        let Control::Table(table) = para.controls.get(control)? else {
+            return None;
+        };
+        let line = para.line_segs.get(index)?;
+        (!para_has_visible_text(para)
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && control_line_seg_index(para, control) == Some(index)
+            && table.common.treat_as_char
+            && table.caption.is_none()
+            && table.common.height > 0
+            && i64::from(line.line_height)
+                == i64::from(table.common.height)
+                    + i64::from(table.outer_margin_top)
+                    + i64::from(table.outer_margin_bottom))
+        .then_some(i64::from(table.outer_margin_bottom))
+    };
+    owns_line(previous, previous_control, previous.line_segs.len() - 1)
+        .is_some_and(|bottom| (bottom + closing_advance + i64::from(painted_excess_hu)).abs() <= 1)
+        && owns_line(current, current_control, 0).is_some()
+}
+
 /// 글 앞뒤 장식과 인라인 개체가 같은 문단에 있어도, 마지막 저장 줄이
 /// 인라인 개체의 상자를 소유하면 뒤 문단의 저장 사다리를 이어갈 수 있다.
 fn stored_inline_tail_closes_before_successor(

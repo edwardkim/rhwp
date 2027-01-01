@@ -383,11 +383,7 @@ impl LayoutEngine {
         {
             return false;
         }
-        let cells: Vec<_> = table
-            .cells
-            .iter()
-            .filter(|cell| usize::from(cell.row) == row)
-            .collect();
+        let cells: Vec<_> = self.cells_starting_on_row(table, row).collect();
         !cells.is_empty()
             && cells.iter().all(|cell| {
                 cell.row_span == 1

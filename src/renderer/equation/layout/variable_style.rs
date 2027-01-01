@@ -42,6 +42,25 @@ pub(super) fn is_greek_variable(ch: char) -> bool {
     matches!(ch, '\u{0391}'..='\u{03A1}' | '\u{03A3}'..='\u{03A9}' | '\u{03B1}'..='\u{03C9}')
 }
 
+/// 기울임 수학 알파벳과 같은 변수를 뜻하는 보통 문자, 그리고 굵기. 수학 글리프가 어느 글꼴에도 없을 때 쓴다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn plain_variable(ch: char) -> Option<(char, bool)> {
+    // Unicode 수학 알파벳의 그리스 배열 순서(대문자 25자·∇·소문자 25자·이형 7자).
+    const GREEK: &str = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡϴΣΤΥΦΧΨΩ∇αβγδεζηθικλμνξοπρςστυφχψω∂ϵϑϰϕϱϖ";
+    let code = u32::from(ch);
+    let latin = |offset: u32| ('A'..='Z').chain('a'..='z').nth(offset as usize);
+    let greek = |offset: u32| GREEK.chars().nth(offset as usize);
+    let (plain, bold) = match code {
+        0x210E => (Some('h'), false),
+        0x1D434..=0x1D467 => (latin(code - 0x1D434), false),
+        0x1D468..=0x1D49B => (latin(code - 0x1D468), true),
+        0x1D6E2..=0x1D71B => (greek(code - 0x1D6E2), false),
+        0x1D71C..=0x1D755 => (greek(code - 0x1D71C), true),
+        _ => return None,
+    };
+    plain.map(|plain| (plain, bold))
+}
+
 pub(crate) fn is_styled_variable(text: &str) -> bool {
     !text.is_empty()
         && text

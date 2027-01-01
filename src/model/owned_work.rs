@@ -400,6 +400,22 @@ pub(crate) fn document_retained_bytes(
     Ok(meter.bytes)
 }
 
+/// Serde deliberately omits these current-layout/provenance payloads. Keep
+/// their accounting next to the shared record meter, not in each consumer.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn paragraph_runtime_bytes(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    limit: usize,
+) -> Result<usize, BudgetError> {
+    let mut meter = Meter {
+        bytes: 0,
+        limit,
+        depth: 0,
+    };
+    meter.runtime_payloads(paragraphs)?;
+    Ok(meter.bytes)
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn paragraph_retained_bytes(
     paragraph: &crate::model::paragraph::Paragraph,

@@ -292,7 +292,21 @@ HWP 문서에서 고정폭 한글 폰트 사용빈도는 낮으므로 D2Coding �
 [1순위] OS 기본 폰트  →  네트워크 비용 0, 렌더링 즉시
 [2순위] 오픈소스 웹폰트  →  CDN/번들에서 로드
 [3순위] CSS generic  →  최종 폴백 (serif / sans-serif)
+[4순위] 그림 문자 글꼴  →  generic에도 없는 이모지만 공급
 ```
+
+그림 문자 글꼴(`Segoe UI Emoji`, `Noto Emoji`, `Noto Color Emoji`)은 generic 뒤에 둔다. 이 글꼴의
+cmap에는 숫자·`#`·`*`·`©`·`®`·`™`도 있어서, generic보다 앞에 두면 1·2순위 글꼴이 하나도 없는
+환경에서 숫자를 그림 문자 글꼴로 그린다. `Noto Color Emoji`의 숫자는 전진폭이 약 1.25em이라 본문
+폭에 맞추면 가로로 찌그러진다.
+Native Skia는 generic 자리에서 플랫폼 기본 글꼴을 쓴다. fontconfig 설정이 기본 글꼴을 정하지 않으면
+숫자를 가진 글꼴을 시스템에 물어 그 자리에 둔다. 본문·수식·네모 숫자가 이 순서를 함께 쓴다.
+`😀`처럼 그림 표시가 기본인 문자는 Native에서 기본 글꼴에 글리프가 있어도 그림 문자 글꼴로 그린다. SVG와
+웹 Canvas에서는 브라우저가 목록 순서를 따르므로, generic으로 고른 글꼴(예: DejaVu Sans)에 이모지의 단색
+글리프가 있으면 그것이 먼저다.
+`❤`·`☎`처럼 문자 표시가 기본인 기호는 뒤에 그림 표시 선택자(U+FE0F)가 있어도 기본 글꼴의 단색 글리프를
+먼저 쓴다. 조판이 기호와 선택자를 서로 다른 언어 슬롯의 run으로 나누어, 글꼴을 고를 때 선택자를 볼 수 없다.
+Studio에서 호스트가 이모지 글꼴을 공급할 때도 Canvas와 CanvasKit이 같은 순서를 따른다.
 
 이 전략의 장점:
 - Windows 사용자는 "맑은 고딕", "바탕" 등 친숙한 폰트로 즉시 렌더링
@@ -382,6 +396,37 @@ font-family:
 **`unicode-range` 활용:**
 - 한글 영역만 분리 선언하면, 영문만 있는 페이지에서는 한글 woff2를 다운로드하지 않음
 - 라틴, 한글, CJK 통합한자를 별도 @font-face로 분리하여 필요한 범위만 로드
+
+### 5.5 수식 체인
+
+SVG·Canvas·Native Skia와 PDF의 수식 대체 글꼴은 같은 순서를 쓴다. 목록은 `src/renderer/equation/mod.rs`의
+`equation_font_family!` 하나에만 적는다. 한글이 든 수식은 `CJK_EQUATION_FONT_FAMILY`의 명조를 쓴다.
+
+```css
+font-family:
+  "Latin Modern Math", "STIX Two Text", "STIX Two Math",  /* 수학 글꼴 */
+  "Times New Roman", "Times",                              /* Windows / macOS */
+  serif;
+```
+
+- Cambria Math는 굵어 보이고 산세리프는 인쇄본의 명조 변수와 달라 넣지 않는다.
+- Native Skia의 글꼴 조회는 설치된 이름만 찾으므로 generic `serif`를 Liberation Serif → Tinos → FreeSerif →
+  DejaVu Serif로 풀어 찾는다. generic 이름이나 없는 이름을 플랫폼에 그대로 묻지 않는다.
+- Native Skia는 체인에 없는 문자를 본문처럼 플랫폼 글꼴에서 찾는다. 수학 기울임 변수(U+1D70B 등)가 거기에도
+  없으면 같은 변수의 보통 글자(π)를 기울임체로 그린다. 사설 영역 문자는 다른 글꼴에서 찾지 않는다.
+- 원 수식 글꼴이 없을 때 그 빼기 기호는 하이픈(U+002D)이 아니라 U+2212로 그린다. 현대 수식의 HyhwpEQ(U+E046)와
+  구형 수식의 `RHWP Hancom Legacy Equation`(`-`)이 같다. 체인과 플랫폼 글꼴에 모두 U+2212가 없을 때만 Native
+  Skia가 `-`로 그린다.
+- PDF에서 추출하는 글자는 그린 글자다. 기본 PDF(SVG 경유)와 직접 PDF 모두 대체한 빼기 기호를 U+2212로 적고,
+  수식 원문은 `-` 그대로다. 직접 PDF에 `-`를 `/ActualText`로 적지 않는다. 분수·첨자처럼 기준선이 다른 글자가
+  뒤따르면 PDFium이 줄 끝 하이픈으로 보고 U+FFFE로 바꾸기 때문이다. 원 수식 글꼴을 공급하면 직접 PDF는 그
+  글꼴의 글리프와 코드를 그대로 쓴다. 기본 PDF는 구형 글꼴만 그렇게 하고, 현대 HyhwpEQ의 사설 코드는 글꼴을
+  공급해도 공개 문자로 적는다.
+- PDFium은 기본 PDF에서 빼기 기호뿐 아니라 여러 글자를 빠뜨리거나 잘못 읽는다. 이 대체와 별개의 문제다. 글자
+  정보(ToUnicode)는 U+2212이고 poppler는 그대로 읽는다. 직접 PDF는 PDFium도 U+2212로 읽는다.
+- SVG·Canvas는 글리프 포함 정보를 등록했거나 임베드하는 글꼴만 원 수식 글꼴이 있는 것으로 본다. 이름만 설치된
+  글꼴은 확인할 수 없어 대체한다. 기본 PDF는 변환에 쓸 글꼴 모음(`--font-path`, `RHWP_FONT_PATH`, 설치된 글꼴)에서
+  구형 글꼴을 찾아 확인한다. Native Skia는 실제로 찾은 글꼴의 글리프로 판정한다.
 
 ---
 

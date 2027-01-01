@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/moe-admissions-prediction-2026.hwpx",
+      "input_sha256": "599eb98479775ad6b82bc81af660b319dc9608b698665aa4c4b5cfa586fef711",
+      "pdf": "pdf/institution-rendering/moe-admissions-prediction-2026-hwpx-2020.pdf",
+      "pdf_sha256": "a2c636caa61f9c17f0827c8ec020ae9cda2ffecb9f96aa3822c5813c9efa4d99",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "ef19128b-b202-4006-a9f4-b565198b5dc7",
+        "print_result": {
+          "job_id": "ef19128b-b202-4006-a9f4-b565198b5dc7",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 5,
+          "comment": "한컴 PDF 출력의 링크 주소 괄호 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 543586
+        },
+        "download_result": {
+          "job_id": "ef19128b-b202-4006-a9f4-b565198b5dc7",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 5,
+          "comment": "한컴 PDF 출력의 링크 주소 괄호 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 543586,
+          "sha256": "a2c636caa61f9c17f0827c8ec020ae9cda2ffecb9f96aa3822c5813c9efa4d99"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

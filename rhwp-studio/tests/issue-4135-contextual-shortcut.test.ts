@@ -264,6 +264,6 @@ test('Recovery R4 corrective: guard가 입력 경로 세 지점과 dispatcher �
   assert.ok(arm >= 0, '셀 문자 단축키가 후속 IME guard를 arm해야 한다');
   assert.ok(dispatch > arm, 'focus 이동 전에 guard를 arm하고 대화상자 명령을 실행해야 한다');
   assert.match(textSource, /\?\.consume\('compositionstart'\)/);
-  assert.match(textSource, /\?\.consume\('input', this\.textarea\.value\)/);
-  assert.match(textSource, /\?\.consume\('compositionend', event\?\.data \|\| this\.textarea\.value\)/);
+  assert.match(textSource, /\?\.consume\('input', typedText\.call\(this\)\)/);
+  assert.match(textSource, /\?\.consume\('compositionend', event\?\.data \|\| typedText\.call\(this\)\)/);
 });

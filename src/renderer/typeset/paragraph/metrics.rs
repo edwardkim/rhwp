@@ -5,7 +5,10 @@
 
 use super::super::para_near_rowbreak_table;
 use super::stored_lines::stored_ladder_encodes_spacing_before;
-use crate::model::{paragraph::Paragraph, provenance::LayoutCompatibilityProfile};
+use crate::model::{
+    control::Control, paragraph::Paragraph, provenance::LayoutCompatibilityProfile,
+};
+use crate::renderer::{hwpunit_to_px, stored_float_anchor::heights_skipped_between_lines};
 
 /// 문단 format() 결과: 문단의 실제 렌더링 높이 정보
 #[derive(Debug, Clone)]
@@ -60,6 +63,38 @@ pub(in crate::renderer::typeset) struct FormattedHostTail {
 }
 
 impl FormattedParagraph {
+    /// 앞 문단의 표를 비켜 문단 안에서 건너뛴 높이를 앞 줄의 간격에 넣는다. 줄은 저장된 거리만큼 떨어져
+    /// 그려지므로, 저장 위치로 흐름을 되돌리지 못할 때는 이 높이까지 재야 표 아래의 줄이 다음 쪽으로 간다.
+    pub(in crate::renderer::typeset) fn include_height_skipped_beside_float(
+        &mut self,
+        previous: Option<&Paragraph>,
+        para: &Paragraph,
+        dpi: f64,
+    ) -> bool {
+        let owns_float = para.controls.iter().any(|control| match control {
+            Control::Table(table) => !table.common.treat_as_char,
+            Control::Picture(picture) => !picture.common.treat_as_char,
+            Control::Shape(shape) => !shape.common().treat_as_char,
+            _ => false,
+        });
+        if owns_float || self.line_spacings.len() != para.line_segs.len() {
+            return false;
+        }
+        let mut total = 0.0;
+        for (spacing, skipped) in self
+            .line_spacings
+            .iter_mut()
+            .zip(heights_skipped_between_lines(previous, para))
+        {
+            let skipped = hwpunit_to_px(skipped, dpi);
+            *spacing += skipped;
+            total += skipped;
+        }
+        self.total_height += total;
+        self.height_for_fit += total;
+        total > 0.0
+    }
+
     pub(in crate::renderer::typeset) fn use_square_host_plan(
         &mut self,
         plan: crate::renderer::inline_flow::InlineFlowPlan,

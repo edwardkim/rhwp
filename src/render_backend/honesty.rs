@@ -196,11 +196,11 @@ pub fn expected_honesty_table() -> Vec<HonestyRow> {
         vector_text: false,
         embedded_fonts: false,
         gradients: skia_live,
-        clipping: false,
+        clipping: skia_live,
         images: skia_live,
         multi_page: false,
         deterministic: false,
-        note: "래스터 문서. PNG 어댑터와 같은 가용성",
+        note: "Native Skia에서 트리의 클립·이미지·그라디언트 재생",
     };
     vec![svg, null, trace, png, skia]
 }

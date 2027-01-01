@@ -1,0 +1,21 @@
+[
+  {
+    "id": "apec-title",
+    "title": "아시아태평양 교육협력으로미래인재 양성의 새로운 길 모색",
+    "publisher": "교육부",
+    "published": "2026-12-03",
+    "publication_url": "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=107967&lev=0&m=020402&s=moe",
+    "download_url": "https://www.moe.go.kr/boardCnts/fileDown.do?m=020402&s=moe&fileSeq=1d2432098de79ebf5571386f8bcd7dfe",
+    "license": "KOGL Type 1",
+    "license_url": "https://www.kogl.or.kr/info/licenseType1.do",
+    "excerpt": {
+      "source": "moe-asia-pacific-2026",
+      "excerpt": "apec-title",
+      "start": 0,
+      "end": 4,
+      "page": 1,
+      "sha256": "ceadfa7f2c8440ca6fc54ea686e671395f66cafe220d66e8e3ec01da32b47d00"
+    },
+    "original_sha256": "ac212e92919b4e727c9090273d73be60d1258a3a6c0a7e3604d321f072fe8df1"
+  }
+]

@@ -111,13 +111,17 @@ pub(crate) fn stored_column_top_spacing_before(
     let current = paragraphs.get(index)?;
     // 작은 글자처럼 도형이 저장 글줄 상자 안에 들어가면 그 줄의 원점과 간격은 글줄과 같다.
     // 적재 경로의 저장 사다리 연결과 같은 판정을 쓴다.
-    let valid = |para: &Paragraph| {
+    let valid = |para: &Paragraph, own_line: bool| {
         (para
             .controls
             .iter()
             .all(crate::renderer::control_is_body_flow_neutral_marker)
             || crate::renderer::composer::is_footnote_text_host(para)
-            || closed_inline_object_line(para)
+            // 줄을 채운 그림은 자기 위 간격만 증명한다. 이전 쪽 그림의 끝을
+            // 다음 설명 문단의 새 단 원점으로 이어 쓰면 뒤 본문이 위로 당겨진다.
+            || (closed_inline_object_line(para)
+                && (own_line
+                    || !para.controls.iter().any(|c| matches!(c, Control::Picture(_)))))
             || crate::renderer::stored_frame_boundary::inline_graphics_fit_saved_text_line(
                 para,
                 styles
@@ -137,7 +141,7 @@ pub(crate) fn stored_column_top_spacing_before(
     };
     // 현재 문단의 첫 저장 경계만 사용한다. 뒤 줄의 쪽 되감김은 그 경계를
     // 무효화하지 않는다. 새 쪽 전체 이월 여부는 호출자의 소유·흐름 검사로 확정된다.
-    if !valid(current) || !spacing_before.is_finite() || spacing_before <= 0.0 {
+    if !valid(current, true) || !spacing_before.is_finite() || spacing_before <= 0.0 {
         return None;
     }
     let first = source_line_position(current, 0)?;
@@ -156,7 +160,7 @@ pub(crate) fn stored_column_top_spacing_before(
         return Some(frame);
     }
     let previous = paragraphs.get(index.checked_sub(1)?)?;
-    if !valid(previous)
+    if !valid(previous, false)
         || !previous.line_segs.windows(2).all(|lines| {
             lines[1]
                 .vertical_pos

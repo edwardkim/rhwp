@@ -215,6 +215,7 @@ test('실제 CanvasView update 경계는 많은 scroll visible만 분할하고 i
       }),
       getPageAtPoint: () => 1,
     };
+    view.pageRenderer = {};
     view.canvasPool = canvasPool;
     view.pageSurfaceLru = { put: () => true, hasLookup: () => false };
     view.pageRenderScheduler = scheduler;

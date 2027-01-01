@@ -1,5 +1,8 @@
 //! 내부 클립보드 + HTML 내보내기 관련 native 메서드
 
+#[cfg(not(target_arch = "wasm32"))]
+mod native_fragment;
+
 use super::super::helpers::{
     clipboard_color_to_css, clipboard_escape_html, detect_clipboard_image_mime,
     logical_paragraph_length, logical_to_text_offset, utf16_pos_to_char_idx,
@@ -886,6 +889,20 @@ impl DocumentCore {
         cell_path: &[(usize, usize, usize)],
         control_idx: usize,
     ) -> Result<String, HwpError> {
+        let data = self.copy_control_data(section_idx, para_idx, cell_path, control_idx)?;
+        let result =
+            super::super::helpers::json_ok_with(&format!("\"text\":\"{}\"", data.plain_text));
+        self.set_control_clipboard(data);
+        Ok(result)
+    }
+
+    pub(crate) fn copy_control_data(
+        &self,
+        section_idx: usize,
+        para_idx: usize,
+        cell_path: &[(usize, usize, usize)],
+        control_idx: usize,
+    ) -> Result<ClipboardData, HwpError> {
         let copied_table_text_reflowed = cell_path.is_empty()
             && self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx);
         // [Task #1161] cell_path 가 비면 본문, 아니면 셀/글상자 안 문단.
@@ -902,11 +919,11 @@ impl DocumentCore {
             Control::Shape(_) => "[도형]".to_string(),
             _ => "[컨트롤]".to_string(),
         };
-        self.set_control_clipboard(clip_para, plain_text.clone(), copied_table_text_reflowed);
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"text\":\"{}\"",
-            plain_text
-        )))
+        Ok(ClipboardData {
+            paragraphs: vec![clip_para],
+            plain_text,
+            copied_table_text_reflowed,
+        })
     }
 
     /// Copy selected cells from a top-level or nested table into the normal clipboard.
@@ -952,7 +969,11 @@ impl DocumentCore {
             Self::control_clip_paragraph(para, control_idx, Control::Table(Box::new(table)));
         let copied_table_text_reflowed = owner_path.is_empty()
             && self.table_text_reflowed_path_exists(section_idx, para_idx, control_idx);
-        self.set_control_clipboard(clip_para, plain_text, copied_table_text_reflowed);
+        self.set_control_clipboard(ClipboardData {
+            paragraphs: vec![clip_para],
+            plain_text,
+            copied_table_text_reflowed,
+        });
         Ok("{\"ok\":true}".to_string())
     }
 
@@ -1024,18 +1045,9 @@ impl DocumentCore {
         }
     }
 
-    fn set_control_clipboard(
-        &mut self,
-        clip_para: Paragraph,
-        plain_text: String,
-        copied_table_text_reflowed: bool,
-    ) {
-        self.clipboard = Some(ClipboardData {
-            paragraphs: vec![clip_para],
-            plain_text,
-            copied_table_text_reflowed,
-        });
-        // [Task #1161] 새 컨트롤 복사 → cascade 리셋(다음 첫 붙여넣기부터 누적 시작).
+    fn set_control_clipboard(&mut self, data: ClipboardData) {
+        self.clipboard = Some(data);
+        // [Task #1161] 새 컨트롤을 복사하면 첫 붙여넣기부터 간격을 다시 누적한다.
         self.paste_cascade_count = 0;
     }
 
@@ -1079,6 +1091,7 @@ impl DocumentCore {
     /// `paste_internal_native` 는 컨트롤 없는 한 문단 조각만 글자 자리로 받고, 여러 문단·개체 조각은
     /// 문단 나누기 자리(논리 축)로 받는다. 각주·글자처럼 취급한 개체 뒤에서는 두 축이 달라, 이 API는
     /// 어느 조각이든 논리 캐럿으로 받는다. 반환 `charOffset` 은 `paste_internal_native` 와 같은 글자 자리다.
+    /// 여러 문단의 끝에서는 글자처럼 취급한 개체를 센 `logicalCharOffset`도 돌려준다.
     pub fn paste_internal_logical_native(
         &mut self,
         section_idx: usize,
@@ -1226,8 +1239,10 @@ impl DocumentCore {
 
         // 4. 마지막 삽입된 문단에 오른쪽 절반 병합
         let last_para_idx = insert_idx - 1;
-        let merge_point =
-            self.document.sections[section_idx].paragraphs[last_para_idx].merge_from(&right_half);
+        let last = &mut self.document.sections[section_idx].paragraphs[last_para_idx];
+        // 붙인 조각 뒤에 원래 있던 글과 개체는 캐럿 위치에 포함하지 않는다.
+        let logical_end = (clip_count > 1).then(|| logical_paragraph_length(last));
+        let merge_point = last.merge_from(&right_half);
 
         // 5. 영향받는 모든 문단 리플로우
         for i in para_idx..=last_para_idx {
@@ -1259,9 +1274,12 @@ impl DocumentCore {
             section: section_idx,
             para: para_idx,
         });
+        let logical_field = logical_end
+            .map(|end| format!(",\"logicalCharOffset\":{end}"))
+            .unwrap_or_default();
         Ok(super::super::helpers::json_ok_with(&format!(
-            "\"paraIdx\":{},\"charOffset\":{},\"containsField\":{}",
-            last_para_idx, merge_point, contains_field
+            "\"paraIdx\":{},\"charOffset\":{},\"containsField\":{}{}",
+            last_para_idx, merge_point, contains_field, logical_field
         )))
     }
 
@@ -1590,6 +1608,9 @@ impl DocumentCore {
     ///
     /// 클립보드에 컨트롤이 없으면 `{"ok":false}` 반환.
     /// 반환값: JSON `{"ok":true,"paraIdx":<idx>,"controlIdx":0}`
+    ///
+    /// 여러 문단을 복사했으면 `paste_internal_logical_native` 로 모두 붙이고 그 결과를 돌려준다.
+    /// 이때는 `controlIdx` 대신 붙인 끝 자리 `charOffset` 이 있다.
     pub fn paste_control_native(
         &mut self,
         section_idx: usize,
@@ -1602,8 +1623,11 @@ impl DocumentCore {
             .is_some_and(|clipboard| clipboard.copied_table_text_reflowed);
         // 클립보드에서 컨트롤 문단 확인
         let mut clip_para = match &self.clipboard {
-            Some(c) => match c.paragraphs.first() {
-                Some(p) if !p.controls.is_empty() => p.clone(),
+            Some(c) => match c.paragraphs.as_slice() {
+                [only] if !only.controls.is_empty() => only.clone(),
+                [first, ..] if !first.controls.is_empty() => {
+                    return self.paste_internal_logical_native(section_idx, para_idx, char_offset);
+                }
                 _ => return Ok("{\"ok\":false,\"error\":\"no control in clipboard\"}".to_string()),
             },
             None => return Ok("{\"ok\":false,\"error\":\"clipboard empty\"}".to_string()),

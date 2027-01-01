@@ -1076,7 +1076,7 @@ fn terminal_tac_visible_prefix(para: &Paragraph, owner: usize) -> bool {
             .all(|pair| pair[0].vertical_pos < pair[1].vertical_pos)
 }
 
-/// #10179: a visible text line closes the previous source frame while
+/// #10179: visible text lines close the previous source frame while
 /// the terminal TAC row starts from zero on the next page. Both pre-fit and
 /// the actual reset use the same source-owner and physical-origin check.
 fn stored_terminal_tac_reset_prefix(
@@ -1091,7 +1091,19 @@ fn stored_terminal_tac_reset_prefix(
     let Some((Control::Table(table), leading)) = para.controls.split_last() else {
         return false;
     };
-    let [text, object] = para.line_segs.as_slice() else {
+    // 글줄이 여럿이어도 마지막 줄만 표의 것이다(문서 #679 65·66쪽: 글 두 줄 + vpos 0 표 줄).
+    let Some((object, texts)) = para.line_segs.split_last() else {
+        return false;
+    };
+    let Some(first) = texts.first() else {
+        return false;
+    };
+    // 표 줄의 저장 높이는 위·아래 캡션까지 닫는다(문서 #639 56쪽 표 27: 줄 23699).
+    let Some(caption) =
+        crate::renderer::float_placement::stored_empty_host_frame::stored_vertical_caption_hu(
+            table,
+        )
+    else {
         return false;
     };
     // 문서 #727 3쪽: 앞줄이 공백뿐이어도 꼬리말과 새 쪽 번호를 소유하면 그 줄이 남은
@@ -1111,25 +1123,150 @@ fn stored_terminal_tac_reset_prefix(
         && !profile.session_edited()
         && !para.stored_text_partition_is_dirty()
         && !para.cell_format_vpos_dirty
-        && owner == 1
+        && owner == texts.len()
         && table.common.treat_as_char
-        && table.caption.is_none()
         && (para_has_visible_text(para) || !leading.is_empty())
-        && para.control_utf16_positions().last() == Some(&para.line_seg_text_start(1))
-        && para.control_text_positions().last() == Some(&para.text.chars().count())
-        && text.vertical_pos > 0
-        && text.line_height == text.text_height
-        && text.line_height > 0
+        // 앞줄이 쪽 컨트롤을 소유한 문단은 표 컨트롤이 글의 끝에서 표 줄을 연다.
+        && (leading.is_empty()
+            || (para.control_utf16_positions().last() == Some(&para.line_seg_text_start(owner))
+                && para.control_text_positions().last() == Some(&para.text.chars().count())))
+        // 표 앞 공백은 표 줄로 넘어가기도 한다(문서 #639 38쪽 표 7: 글 45자, 표 줄 시작 44).
+        && para
+            .text
+            .encode_utf16()
+            .skip(para.line_seg_text_start(owner) as usize)
+            .all(|unit| unit == u16::from(b' '))
+        && first.vertical_pos > 0
+        && texts.iter().all(|text| {
+            text.line_height == text.text_height
+                && text.line_height > 0
+                && !is_synthetic_line_seg(text)
+        })
+        && texts.windows(2).all(|pair| {
+            i64::from(pair[1].vertical_pos)
+                == i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+        })
         && object.vertical_pos == 0
         && i64::from(object.line_height)
             == i64::from(table.common.height)
                 + i64::from(table.outer_margin_top)
                 + i64::from(table.outer_margin_bottom)
-        && !is_synthetic_line_seg(text)
+                + caption
         && !is_synthetic_line_seg(object)
         && source_base.is_some_and(|base| {
-            let top = column_anchor + hwpunit_to_px(text.vertical_pos.saturating_sub(base), dpi);
+            let top = column_anchor + hwpunit_to_px(first.vertical_pos.saturating_sub(base), dpi);
             (top - current_height).abs() <= dpi / 7200.0
+        })
+}
+
+/// 글줄로 시작한 문단이 뒤 줄마다 글자처럼 취급한 표 하나씩을 두고, 첫 표 줄만 다음 쪽 맨
+/// 위로 되감겼는가. 앞 글줄은 저장 원점대로 앞 쪽 끝에 남는다(문서 #557 326→327쪽: 맺음말
+/// 줄 0·1 의 70617·71917 은 326쪽 끝이고 두 표의 줄 2·3 은 0·9213 에서 시작한다).
+fn stored_table_stack_reset_prefix(
+    para: &Paragraph,
+    owner: usize,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    current_height: f64,
+    source_base: Option<i32>,
+    column_anchor: f64,
+    dpi: f64,
+) -> bool {
+    stored_table_stack_reset_line(para, profile) == Some(owner)
+        && source_base.is_some_and(|base| {
+            let first = para.line_segs[0].vertical_pos;
+            let top = column_anchor + hwpunit_to_px(first.saturating_sub(base), dpi);
+            (top - current_height).abs() <= dpi / 7200.0
+        })
+}
+
+/// 위 형상에서 다음 쪽 맨 위로 되감긴 첫 표 줄이다. 뒤 줄은 표를 하나씩 순서대로 소유한다.
+pub(crate) fn stored_table_stack_reset_line(
+    para: &Paragraph,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+) -> Option<usize> {
+    if !profile.hwp5_stored_pagination_layout()
+        || profile.session_edited()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !para_has_visible_text(para)
+        || para.char_offsets.len() != para.text.chars().count()
+        || para.line_segs.iter().any(is_synthetic_line_seg)
+    {
+        return None;
+    }
+    let owner = para
+        .line_segs
+        .iter()
+        .skip(1)
+        .position(|line| line.vertical_pos == 0)?
+        + 1;
+    let (texts, objects) = para.line_segs.split_at(owner);
+    let mut tables = 0;
+    for control in &para.controls {
+        match control {
+            Control::Table(table) => {
+                let owns_line = objects.get(tables).is_some_and(|line| {
+                    i64::from(line.line_height)
+                        == i64::from(table.common.height)
+                            + i64::from(table.outer_margin_top)
+                            + i64::from(table.outer_margin_bottom)
+                });
+                if !table.common.treat_as_char || table.caption.is_some() || !owns_line {
+                    return None;
+                }
+                tables += 1;
+            }
+            other if crate::renderer::composer::control_is_width_neutral_marker(other) => {}
+            _ => return None,
+        }
+    }
+    let table_text_start = objects[0].text_start;
+    (tables > 1
+        && tables == objects.len()
+        && texts
+            .iter()
+            .all(|line| line.line_height > 0 && line.line_height == line.text_height)
+        && para.line_segs.windows(2).enumerate().all(|(index, pair)| {
+            index + 1 == owner
+                || i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+                    == i64::from(pair[1].vertical_pos)
+        })
+        && para
+            .text
+            .chars()
+            .zip(&para.char_offsets)
+            .all(|(ch, &offset)| offset < table_text_start || ch.is_whitespace()))
+    .then_some(owner)
+}
+
+/// 위 형상의 앞 글줄이 아직 이 쪽에 놓이지 않았는가. 표 줄의 되감김만 보고 먼저 쪽을 넘기면
+/// 앞 글줄이 표와 함께 다음 쪽으로 간다.
+fn stored_table_stack_prefix_pending(
+    st: &TypesetState,
+    para: &Paragraph,
+    para_idx: usize,
+    ctrl_idx: usize,
+    dpi: f64,
+) -> bool {
+    !st.pre_emitted_host_paras.contains(&para_idx)
+        && !st
+            .current_items
+            .iter()
+            .any(|item| item.para_index() == para_idx)
+        && crate::renderer::layout::control_line_seg_index(para, ctrl_idx).is_some_and(|owner| {
+            stored_table_stack_reset_prefix(
+                para,
+                owner,
+                st.profile,
+                st.current_height,
+                st.vpos_page_base.or(st.vpos_lazy_base),
+                st.vpos_col_anchor,
+                dpi,
+            )
         })
 }
 
@@ -2322,8 +2459,14 @@ pub(in crate::renderer) fn cell_unit_row_is_atomic_here(
 pub(in crate::renderer) fn rowbreak_table_has_internal_saved_vpos_reset(
     table: &crate::model::table::Table,
 ) -> bool {
-    // [#7639] 행마다 전체 셀을 다시 거르지 않고 셀을 한 번만 훑는다(행×셀 → 셀).
-    let row_count = table.row_count as usize;
+    rowbreak_rows_have_internal_saved_vpos_reset(table, usize::from(table.row_count))
+}
+
+/// 저장 표의 행 수와 조각의 측정 행 수가 다를 수 있다. 지정 범위의 시작 칸만 검사한다.
+fn rowbreak_rows_have_internal_saved_vpos_reset(
+    table: &crate::model::table::Table,
+    row_count: usize,
+) -> bool {
     table
         .cells
         .iter()
@@ -3864,7 +4007,9 @@ pub(crate) use controls::order::table_rides_float_host_text;
 #[path = "typeset/inline_flow.rs"]
 mod inline_flow;
 mod notes;
-pub(crate) use notes::endnotes::content::endnote_first_para_render_offset;
+pub(crate) use notes::endnotes::content::{
+    endnote_first_para_prefix, endnote_first_para_render_offset,
+};
 /// 회귀 테스트가 미주 단 재생의 이어 하기 판정을 부르는 입구. rhwp 의 API 가 아니다.
 #[doc(hidden)]
 pub use notes::endnotes::replay_resume::{extent_replay_verdict, ExtentReplayProbe};
@@ -5008,7 +5153,9 @@ impl TypesetEngine {
                         fmt,
                         tac_count,
                         &ft.cells,
-                        ft.total_height,
+                        // 줄 높이를 줄일 때 바깥 여백은 헬퍼가 더한다.
+                        // 문단 간격과 여백을 포함한 total_height를 넘기면 두 번 센다.
+                        ft.effective_height,
                         hwpunit_to_px(height, self.dpi),
                     )
                 });
@@ -5059,35 +5206,49 @@ impl TypesetEngine {
                 .map(|s| s.vertical_pos)
                 == Some(0);
         let intra_para_reset = ctrl_reset || seg_reset;
+        // 앞쪽에 남긴 글 뒤의 마지막 표 줄. 줄 뒤 간격은 표 끝 복원이 한 번 소유한다.
+        let mut carried_terminal_row = false;
         if intra_para_reset && !st.current_items.is_empty() {
             // #10179: the source may place the visible text at the end of the
             // old page and its terminal object on the next page. Consume the
             // authenticated text line before advancing to the object's zero.
+            let source_base = st.vpos_page_base.or(st.vpos_lazy_base);
             let stored_visible_prefix = seg_reset
-                && stored_terminal_tac_reset_prefix(
+                && (stored_terminal_tac_reset_prefix(
                     para,
                     tac_seg_idx,
                     st.profile,
                     st.current_height,
-                    st.vpos_page_base.or(st.vpos_lazy_base),
+                    source_base,
                     st.vpos_col_anchor,
                     self.dpi,
-                )
+                ) || is_first_placed
+                    && stored_table_stack_reset_prefix(
+                        para,
+                        tac_seg_idx,
+                        st.profile,
+                        st.current_height,
+                        source_base,
+                        st.vpos_col_anchor,
+                        self.dpi,
+                    ))
                 && !st.pre_emitted_host_paras.contains(&para_idx)
                 && !st
                     .current_items
                     .iter()
                     .any(|item| item.para_index() == para_idx)
-                && st.current_height + fmt.line_content_height(0..1, 0.0) <= st.available_height();
+                && st.current_height + fmt.line_content_height(0..tac_seg_idx, 0.0)
+                    <= st.available_height();
             if stored_visible_prefix {
-                st.record_host_text_fragment(para_idx, 0..1, para, fmt, self.dpi);
+                st.record_host_text_fragment(para_idx, 0..tac_seg_idx, para, fmt, self.dpi);
                 st.append_item(PageItem::PartialParagraph {
                     para_index: para_idx,
                     start_line: 0,
-                    end_line: 1,
+                    end_line: tac_seg_idx,
                 });
-                st.advance_flow_by(fmt.line_advances_sum(0..1));
+                st.advance_flow_by(fmt.line_advances_sum(0..tac_seg_idx));
                 st.mark_pre_emitted_host(para_idx);
+                carried_terminal_row = tac_seg_idx + 1 == fmt.line_count();
             }
             st.advance_column_or_new_page();
         }
@@ -5163,7 +5324,7 @@ impl TypesetEngine {
                 && crate::renderer::composer::stored_owned_tac_line(para, ctrl_idx).is_some_and(
                     |(owner, _)| owner == tac_seg_idx && owner + 1 == para.line_segs.len(),
                 );
-            if split_float_reset || owns_last_stored_line {
+            if split_float_reset || owns_last_stored_line || carried_terminal_row {
                 fmt.line_content_height(rows, 0.0)
             } else {
                 fmt.line_advances_sum(rows)
@@ -7428,6 +7589,10 @@ impl TypesetEngine {
                 });
                 st.advance_flow_by(post_height);
             }
+            if is_visible_para_float && is_last_table {
+                // 글줄이 표 아래에서 문단을 닫는다. 그리는 쪽과 같이 문단 아래 간격을 그 뒤에 둔다.
+                st.advance_flow_by(fmt.spacing_after);
+            }
             if computed_table_row_end.is_some() {
                 // 개체 줄과 실제로 방출한 본문 줄의 합은 후행 표의 흐름 하한이다.
                 // 같은 단에서만 갱신하며, 본문이 이월되면 이전 단 끝을 유출하지 않는다.
@@ -7996,12 +8161,13 @@ impl TypesetEngine {
             + (host_h - trailing_spacing).max(0.0)
             > st.available_height()
         {
-            // 저장 첫 줄이 쪽 맨 위(vpos 0)면 표는 앞 쪽 끝에서 끝났고 글줄은 새 쪽의 첫
-            // 줄이다. 표 아래 여백은 앞 쪽에 남으므로 글줄은 새 단 윗변에서 시작한다.
+            // 저장 첫 줄이 쪽 맨 위(vpos 0 또는 문단 위 간격)면 표는 앞 쪽 끝에서 끝났고 글줄은
+            // 새 쪽의 첫 줄이다. 표 아래 여백은 앞 쪽에 남으므로 글줄은 저장한 자리에서 시작한다.
             let host_line_restarts_page = start_line == 0
                 && stored_tail.is_none()
                 && stored_reset_ownership::host_line_opens_page_after_table(
                     para,
+                    crate::renderer::px_to_hwpunit(host_fmt.spacing_before, self.dpi),
                     table,
                     st.profile,
                     st.col_count,
@@ -8012,7 +8178,11 @@ impl TypesetEngine {
             st.advance_column_or_new_page();
             // 글줄을 표와 다른 쪽에 냈으므로 표 끝 조각이 같은 글줄을 다시 그리지 않게 한다.
             st.mark_pre_emitted_host(para_idx);
-            host_push = 0.0;
+            host_push = para
+                .line_segs
+                .first()
+                .map_or(0.0, |line| hwpunit_to_px(line.vertical_pos, self.dpi));
+            st.advance_flow_by(host_push);
         }
         st.append_item(PageItem::PartialParagraph {
             para_index: para_idx,
@@ -8080,10 +8250,51 @@ impl TypesetEngine {
         // `prefill_computed_deferred_float` 가 따로 맡는다.
         // 호스트 줄 하나가 이 표 하나만 소유할 때로 한정한다. 같은 문단의 다른 표가 앞서 이어진
         // 경우 호스트 글줄과 뒤 문단은 이미 그 표의 흐름에서 놓였다.
+        // 여러 쪽에 걸친 앞 표의 마지막 조각 뒤에 남은 빈 기준 줄은
+        // 표가 다음 쪽에서 시작하기 전에 문단 기준 오프셋을 이미 소비한다.
+        // 다른 문단을 편집한 경우에도 원본 표와 그 기준 줄이 함께 남아야 한다.
+        let original_continuation_host = || {
+            let Some(PageItem::PartialTable {
+                para_index,
+                control_index,
+                end_row,
+                is_continuation: true,
+                end_cut,
+                ..
+            }) = st.current_items.last()
+            else {
+                return false;
+            };
+            let Some(Control::Table(previous)) = paragraphs_all
+                .get(*para_index)
+                .and_then(|p| p.controls.get(*control_index))
+            else {
+                return false;
+            };
+            // 셀 편집 뒤에도 공통 속성과 셀의 원본 dirty 비트는 그대로일 수 있다.
+            // 앞 표와 현재 표의 재조판 기록을 각각 확인한다.
+            st.profile.native_hwp5_layout()
+                && *para_index + 1 == para_idx
+                && *end_row == usize::from(previous.row_count)
+                && end_cut.is_empty()
+                && host_seg.vertical_pos == 0
+                && signed_hwpunit(table.common.vertical_offset) > 0
+                && !self.render_normalization.table_text_reflowed(previous)
+                && !self.render_normalization.table_text_reflowed(table)
+                && crate::renderer::float_placement::stored_hwpx_cut_owns_outer_frame(
+                    true, para, table,
+                )
+                && table.raw_ctrl_seal.is_some_and(|seal| {
+                    seal == crate::model::raw_provenance::record_digest(&table.common)
+                })
+                && crate::renderer::float_placement::stored_plain_table_source_is_current(previous)
+                && !previous.has_edited_cell_lines()
+                && !table.has_edited_cell_lines()
+        };
         let empty_stored_host = !para_has_visible_text(para)
             && matches!(para.controls.as_slice(), [Control::Table(_)])
             && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
-            && !st.profile.session_edited()
+            && (!st.profile.session_edited() || original_continuation_host())
             && !para.stored_text_partition_is_dirty()
             && para.line_segs.iter().all(|ls| !is_synthetic_line_seg(ls));
         if !para_has_visible_text(para) && !empty_stored_host {
@@ -9022,6 +9233,35 @@ mod tests {
         assert_eq!(previous_vpos, Some(41_645));
         assert!(stored_vpos_rewinds(previous_vpos, &current));
 
+        // 같은 두 문단을 병합 칸에 넣어도 합성 줄의 0은 쪽 경계가 아니다.
+        // 실제 0으로 돌린 다음 칸은 그 시작 행을 포함하는 조각에서만 센다.
+        let table = Table {
+            row_count: 2,
+            col_count: 2,
+            cells: vec![
+                Cell {
+                    row: 2,
+                    paragraphs: vec![current.clone(), para_at_vpos(0)],
+                    ..Default::default()
+                },
+                Cell {
+                    row: 0,
+                    row_span: 2,
+                    paragraphs: paragraphs.clone(),
+                    ..Default::default()
+                },
+            ],
+            ..Default::default()
+        };
+        assert!(!rowbreak_table_has_internal_saved_vpos_reset(&table));
+        assert!(rowbreak_rows_have_internal_saved_vpos_reset(&table, 3));
+        for count in 0..=4 {
+            assert_eq!(
+                rowbreak_rows_have_internal_saved_vpos_reset(&table, count),
+                (0..count).any(|row| rowbreak_row_has_internal_saved_vpos_reset(&table, row)),
+            );
+        }
+
         // 단일 표의 영점 인증을 취소할 때도 합성 줄을 건너뛴다. 단, 앞 문단을
         // 편집하여 저장 줄을 무효화했다면 같은 좌표라도 되감김의 증거가 아니다.
         let previous = &mut paragraphs[0];
@@ -9506,7 +9746,9 @@ mod tests {
             base_available: 100.0,
             table_available: 100.0,
             layout_engine: crate::renderer::layout::LayoutEngine::new(DEFAULT_DPI),
+            stored_declares_table_split: false,
             rowspan_touched: vec![false; 3],
+            splittable_rows: vec![false; 3],
             cut_row_heights: vec![10.0; 3],
             whole_row_fit_heights: vec![10.0; 3],
             stored_rewinding_rowbreak_uses_painted_row_footprint: false,

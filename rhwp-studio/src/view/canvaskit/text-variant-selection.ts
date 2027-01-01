@@ -20,6 +20,23 @@ export function staticSvgPathLayersAreReplayable(
   return true;
 }
 
+function hasBoundedVerticalFallback(run: LayerGlyphRunOp, fallback: LayerPaintOp | undefined): boolean {
+  if (fallback?.type !== 'textRun' || !fallback.source || !run.source
+    || typeof fallback.text !== 'string') return false;
+  const source = fallback.source;
+  // Four UTF-8 bytes / two UTF-16 units may also encode two BMP scalars.
+  const scalar = fallback.text.codePointAt(0);
+  if (scalar === undefined || (scalar >= 0xd800 && scalar <= 0xdfff)
+    || fallback.text.length !== (scalar > 0xffff ? 2 : 1)) return false;
+  // Check the actual scalar and both declarations before consulting a cached glyph.
+  const utf8 = scalar <= 0x7f ? 1 : scalar <= 0x7ff ? 2 : scalar <= 0xffff ? 3 : 4;
+  return source.id === run.source.id && source.stableSourceKey === run.source.stableSourceKey
+    && source.utf8Range?.start === 0 && source.utf8Range.end === utf8
+    && source.utf16Range?.start === 0 && source.utf16Range.end === fallback.text.length
+    && run.source.utf8Range?.start === 0 && run.source.utf8Range.end === utf8
+    && run.source.utf16Range?.start === 0 && run.source.utf16Range.end === fallback.text.length;
+}
+
 export function selectLayerTextVariantsForLeaf(
   ops: readonly LayerPaintOp[],
   canReplayGlyphOutline: (op: LayerGlyphOutlineOp) => boolean | LayerTextVariantReplayStatus,
@@ -38,13 +55,6 @@ export function selectLayerTextVariantsForLeaf(
   }
   for (const [group, variants] of groups) {
     const statuses = new Map<LayerPaintOp, LayerTextVariantReplayStatus>();
-    const replayable = (op: LayerPaintOp) => {
-      const result = op.type === 'glyphOutline' ? canReplayGlyphOutline(op)
-        : op.type === 'glyphRun' ? canReplayGlyphRun(op) : false;
-      const status = typeof result === 'boolean' ? { replayable: result } : result;
-      statuses.set(op, status);
-      return status.replayable;
-    };
     const candidates = new Map<string, {
       kind: string;
       expectedPartCount: number;
@@ -90,6 +100,19 @@ export function selectLayerTextVariantsForLeaf(
       && Array.from({ length: candidate.expectedPartCount }, (_, index) => index)
         .every(index => candidate.parts.has(index))
     ));
+    const fallback = complete.find(candidate => candidate.kind === 'textRun' && candidate.fallback);
+    const replayable = (op: LayerPaintOp) => {
+      if (op.type === 'glyphRun' && op.diagnostics?.reason === 'boundedVerticalHwp5TableCellV1'
+        && !hasBoundedVerticalFallback(op, fallback?.ops.length === 1 ? fallback.ops[0] : undefined)) {
+        statuses.set(op, { replayable: false, reason: 'boundedVerticalGlyphRunTupleMismatch' });
+        return false;
+      }
+      const result = op.type === 'glyphOutline' ? canReplayGlyphOutline(op)
+        : op.type === 'glyphRun' ? canReplayGlyphRun(op) : false;
+      const status = typeof result === 'boolean' ? { replayable: result } : result;
+      statuses.set(op, status);
+      return status.replayable;
+    };
     let chosen: (typeof complete)[number] | undefined;
     for (const kind of ['glyphOutline', 'glyphRun'] as const) {
       chosen = complete.find(candidate => (
@@ -99,7 +122,7 @@ export function selectLayerTextVariantsForLeaf(
       ));
       if (chosen) break;
     }
-    chosen ??= complete.find(candidate => candidate.kind === 'textRun' && candidate.fallback);
+    chosen ??= fallback;
     for (const op of chosen?.ops ?? []) selected.add(op);
     if (onReport) {
       const selectedMeta = chosen?.ops[0] && 'variant' in chosen.ops[0] ? chosen.ops[0].variant : undefined;

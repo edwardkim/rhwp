@@ -2027,7 +2027,7 @@ mod tests {
             cd.column_count = 2;
             cd.same_width = true;
             cd.spacing = 1134;
-            cd.separator_type = 2; // DASH
+            cd.separator_type = 3; // 점선
             cd.separator_width = 1; // 0.12 mm
             para.controls
                 .push(crate::model::control::Control::ColumnDef(cd));

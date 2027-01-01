@@ -16,6 +16,8 @@
 /// 자간 2%에서 인접 한글 원점 간격이 32.4~32.6px(1.05em 전진)이다.
 /// 문서 #676 한컴 2020 Print 1쪽의 신명 태그래픽 17pt 굵은 제목은
 /// 인접 한글 원점 간격이 22.9px(약 1.01em, 자간 -4%)로 굵기 전진을 쓴다.
+/// 문서 #557 한컴 2020 Print 326쪽의 신명 태고딕 10pt 굵은 `기 간`은 자간 -10%에서
+/// 원점 간격이 18.56px((1.05+0.5)em×0.9)이고 보통 글자는 추가 전진이 없다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
@@ -28,6 +30,8 @@ pub fn is_verified_family(family: &str) -> bool {
             | "Sinmyeong Taemyeongjo"
             | "신명 태그래픽"
             | "Sinmyeong Taegraphic"
+            | "신명 태고딕"
+            | "Sinmyeong Taegothic"
             | "#세나루"
             | "세나루"
             | "Senaru"

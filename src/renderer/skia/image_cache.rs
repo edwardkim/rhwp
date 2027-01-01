@@ -162,18 +162,15 @@ impl ImageResourceCache {
                 return Some(image);
             }
         }
+        // 복호를 미룬 그림은 이 PNG 사본만 보유한다. 복호한 픽셀은 Skia가 따로 제한한다.
         let image = Image::from_encoded(Data::new_copy(png.as_slice()))?;
-        let bytes = (image.width() as usize)
-            .saturating_mul(image.height() as usize)
-            .saturating_mul(4)
-            .saturating_add(png.len());
         self.insert(
             key,
             CachedImageResource::Prepared {
                 image: image.clone(),
                 source: Arc::downgrade(png),
             },
-            bytes,
+            png.len(),
         );
         Some(image)
     }

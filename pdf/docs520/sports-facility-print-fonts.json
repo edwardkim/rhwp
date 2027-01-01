@@ -1,0 +1,101 @@
+{
+ "id": "hwp2020-print-355",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "나눔바른고딕",
+  "명조"
+ ],
+ "substitutions": {
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "나눔바른고딕": "한컴바탕",
+  "맑은 고딕": "Malgun Gothic",
+  "명조": "HYMyeongJo-Extra",
+  "바탕체": "BatangChe",
+  "한양중고딕": "HYGothic-Medium",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "BatangChe",
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ],
+ "documentSubstitutions": [
+  {
+   "languageSlot": 1,
+   "fontId": 12,
+   "source": "한양신명조",
+   "target": "Gulim",
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "Gulim",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 1,
+   "fontId": 10,
+   "source": "HCI Poppy",
+   "target": "Gulim",
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "Gulim",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 0,
+   "fontId": 11,
+   "source": "한양신명조",
+   "target": "HYSinMyeongJo-Medium",
+   "programId": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+   "query": "HYSinMyeongJo-Medium",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 2,
+   "fontId": 10,
+   "source": "한양신명조",
+   "target": "HYSinMyeongJo-Medium",
+   "programId": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+   "query": "HYSinMyeongJo-Medium",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 3,
+   "fontId": 10,
+   "source": "한양신명조",
+   "target": "HYSinMyeongJo-Medium",
+   "programId": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+   "query": "HYSinMyeongJo-Medium",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 4,
+   "fontId": 10,
+   "source": "한양신명조",
+   "target": "HYSinMyeongJo-Medium",
+   "programId": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+   "query": "HYSinMyeongJo-Medium",
+   "preserveSourceMetrics": true
+  },
+  {
+   "languageSlot": 5,
+   "fontId": 10,
+   "source": "한양신명조",
+   "target": "HYSinMyeongJo-Medium",
+   "programId": "f78f538885b29f956cf84286e430898462d11430604625857ad587c0ea73925b",
+   "query": "HYSinMyeongJo-Medium",
+   "preserveSourceMetrics": true
+  }
+ ]
+}

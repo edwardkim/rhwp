@@ -2187,12 +2187,14 @@ fn parse_hwpunit16_saturating(
     }
 }
 
+/// 단 구분선(`colLine`) 종류 → HWP 선 코드. 각주 구분선·테두리와 같은 표이며 이름이
+/// 직관과 반대다: 한/글은 긴 파선(2)을 `DOT`, 점선(3)을 `DASH`로 쓴다.
 fn parse_hwpx_line_type(value: &str) -> u8 {
     match value {
         "NONE" => 0,
         "SOLID" => 1,
-        "DASH" => 2,
-        "DOT" => 3,
+        "DOT" => 2,
+        "DASH" => 3,
         "DASH_DOT" => 4,
         "DASH_DOT_DOT" => 5,
         "LONG_DASH" => 6,
@@ -2853,12 +2855,7 @@ fn parse_table(
 
     clamp_declared_row_count(&mut table, physical_rows);
 
-    // row_sizes 설정 (행별 셀 수, HWP 스펙 UINT16[NRows] 계약과 동일 — 높이가 아니다).
-    // model::table::Table::rebuild_row_sizes, parser::control(HWP5), html_table_import,
-    // document_core::commands::object_ops::table 이 모두 이 필드를 "행별 셀 개수"로 채운다.
-    table.row_sizes = (0..table.row_count)
-        .map(|r| table.cells.iter().filter(|c| c.row == r).count() as i16)
-        .collect();
+    table.rebuild_row_sizes();
 
     materialize_hwpx_table_attrs(&mut table, table_record_flags);
     table.rebuild_grid();
@@ -11193,8 +11190,8 @@ mod tests {
     fn test_task1124_col_line_type_and_width_mapping() {
         assert_eq!(parse_hwpx_line_type("NONE"), 0);
         assert_eq!(parse_hwpx_line_type("SOLID"), 1);
-        assert_eq!(parse_hwpx_line_type("DASH"), 2);
-        assert_eq!(parse_hwpx_line_type("DOT"), 3);
+        assert_eq!(parse_hwpx_line_type("DOT"), 2);
+        assert_eq!(parse_hwpx_line_type("DASH"), 3);
         assert_eq!(parse_hwpx_line_type("DASH_DOT"), 4);
         assert_eq!(parse_hwpx_line_type("DASH_DOT_DOT"), 5);
         assert_eq!(parse_hwpx_line_type("LONG_DASH"), 6);

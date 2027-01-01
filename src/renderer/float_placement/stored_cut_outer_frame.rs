@@ -37,13 +37,15 @@ pub(crate) fn stored_hwpx_cut_owns_outer_frame(
             .count()
             == 1
         && host.controls.iter().all(|control| {
-            // 쪽번호 위치는 본문 줄의 개체가 아니라 구역의 인쇄 메타데이터다.
+            // 머리말·꼬리말과 쪽번호 위치는 본문 앵커의 표 높이를 점유하지 않는다.
             matches!(
                 control,
                 Control::Table(_)
                     | Control::SectionDef(_)
                     | Control::ColumnDef(_)
                     | Control::PageNumberPos(_)
+                    | Control::Header(_)
+                    | Control::Footer(_)
             )
         })
         && table.cells.iter().all(|cell| !cell.dirty_flag)

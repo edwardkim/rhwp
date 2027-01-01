@@ -116,6 +116,34 @@ impl Frame {
         ])
     }
 
+    /// 그림 창으로 잘린 글자는 인쇄기가 글자 원점을 행렬에 넣고 `Tm`을 0에 둔다.
+    /// 줄인 배율을 원점까지 곱하지 않으므로 창 오른쪽 글자도 원래 자리에 남는다
+    /// (문서 이슈 #165 3쪽 차트: 배율 0.042, 원점 86.097~494.760pt).
+    pub(super) fn clipped_text_matrix(
+        self,
+        matrix: [f64; 4],
+        window: [f64; 8],
+        origin: [f64; 2],
+    ) -> Option<[f64; 4]> {
+        let (pw, ph) = self.points();
+        let px = pw / (self.values[0] / 12.0).round();
+        let py = ph / (self.values[1] / 12.0).round();
+        // 잘림 사각형과 같은 끝점 포함 장치 폭이다.
+        let sx = (self.values[4] - 1.0) / window[2];
+        let sy = (self.values[5] - 1.0) / window[3];
+        if !origin.iter().all(|value| value.is_finite()) || sx <= 0.0 || sy <= 0.0 {
+            return None;
+        }
+        let x = (self.values[2] + origin[0] * sx) * px;
+        let y = ph - (self.values[3] + origin[1] * sy) * py;
+        Some([
+            matrix[0],
+            matrix[1],
+            x - (origin[0] + window[0]) * matrix[0],
+            y + (origin[1] + window[1]) * matrix[1],
+        ])
+    }
+
     fn points(self) -> (f64, f64) {
         (
             (self.values[0] / 100.0 + 1e-9).floor(),

@@ -341,7 +341,7 @@ strum = { version = "0.28.0", default-features = false, features = ["derive"] }
 unicode-segmentation = "1.12.0"
 unicode-bidi = "0.3.18"
 unicode-bidi-mirroring = "0.4.0"
-unicode-properties = { version = "0.1.4", default-features = false, features = ["general-category"] }
+unicode-properties = { version = "0.1.4", default-features = false, features = ["emoji", "general-category"] }
 unicode-width = "0.2.2"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff"] }
 zune-print = { package = "rhwp-zune-jpeg", path = "vendor/rhwp-zune-jpeg", version = "=0.5.15-rhwp.1", default-features = false, features = ["std"] }

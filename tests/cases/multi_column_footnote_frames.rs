@@ -256,6 +256,15 @@ fn column_and_margin_changes_refold_existing_notes() {
     );
     doc.set_column_def_native(0, 1, 0, true, 0).unwrap();
     assert_eq!(note_lines(&doc), body_lines, "다시 1단");
+    // 문단에서 독립된 다단 영역을 만드는 명령도 이미 있는 각주의 저장 줄을 바꾼다.
+    doc.start_column_region_native(0, 0, 0, 2, 2268).unwrap();
+    assert_eq!(note_lines(&doc), column_lines, "다단 영역을 2단으로 변경");
+    doc.start_column_region_native(0, 0, 0, 1, 0).unwrap();
+    assert_eq!(
+        note_lines(&doc),
+        body_lines,
+        "다단 영역을 다시 1단으로 변경"
+    );
     let mut page = json(doc.get_page_def_native(0).unwrap());
     let (left, right) = (
         page["marginLeft"].as_u64().unwrap(),

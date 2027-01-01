@@ -148,15 +148,24 @@ impl SkiaTilePlan {
         }
     }
 
+    fn grid_size(self) -> Option<(u64, u64)> {
+        let (left, top, right, bottom) = self.region.intersection()?;
+        let columns = (right - 1) / Self::TILE_SIZE - left / Self::TILE_SIZE + 1;
+        let rows = (bottom - 1) / Self::TILE_SIZE - top / Self::TILE_SIZE + 1;
+        Some((columns as u64, rows as u64))
+    }
+
     /// Number of complete tile replays required by this request.
     pub fn tile_count(self) -> u64 {
-        self.region
-            .intersection()
-            .map_or(0, |(left, top, right, bottom)| {
-                let columns = (right - 1) / Self::TILE_SIZE - left / Self::TILE_SIZE + 1;
-                let rows = (bottom - 1) / Self::TILE_SIZE - top / Self::TILE_SIZE + 1;
-                columns as u64 * rows as u64
-            })
+        self.grid_size().map_or(0, |(columns, rows)| columns * rows)
+    }
+
+    /// 이 창의 타일과 다음 스크롤에서 새로 들어올 한 행·한 열을 함께 보관하는 데
+    /// 필요한 넉넉한 바이트 수. 들어오는 타일이 보이는 타일을 밀어내지 않게 한다.
+    pub(crate) fn scroll_retention_bytes(self) -> u64 {
+        self.grid_size().map_or(0, |(columns, rows)| {
+            (columns + 1) * (rows + 1) * self.working_bytes()
+        })
     }
 }
 
@@ -205,7 +214,8 @@ impl SkiaLayerRenderer {
             right,
             bottom,
         };
-        let patch = self.prepare_tile(tree, bounds, options, None)?;
+        // 표면 밖 증명은 실제 장치 클립을 쓰므로 패치 크기와 위치에 의존하지 않는다.
+        let patch = self.prepare_tile(tree, bounds, options, &OnceCell::new())?;
         read_region(Some((&patch.image, (left, top))), plan, options)
     }
 
@@ -214,13 +224,13 @@ impl SkiaLayerRenderer {
         tree: &PageLayerTree,
         bounds: SkiaTileBounds,
         options: RasterRenderOptions,
-        preparation: Option<&OnceCell<CheckedReplayPreparation>>,
+        preparation: &OnceCell<CheckedReplayPreparation>,
     ) -> LayerRenderResult<PreparedSkiaTile> {
         bounds.paint(clear_color(options), |canvas| {
             if options.scale != 1.0 {
                 canvas.scale((options.scale as f32, options.scale as f32));
             }
-            self.render_prepared_raster(canvas, tree, options.scale as f32, preparation)
+            self.render_prepared_raster(canvas, tree, options.scale as f32, Some(preparation))
         })
     }
 
@@ -500,6 +510,6 @@ impl SkiaTileReplay<'_> {
 
     pub(crate) fn rasterize(&self, bounds: SkiaTileBounds) -> LayerRenderResult<PreparedSkiaTile> {
         self.renderer
-            .prepare_tile(self.tree, bounds, self.options, Some(&self.preparation))
+            .prepare_tile(self.tree, bounds, self.options, &self.preparation)
     }
 }

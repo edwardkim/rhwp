@@ -369,6 +369,11 @@ impl TypesetEngine {
             )
         {
             continuation.skip_consumed_row();
+            // 앞 쪽에서 끝 행을 다 쓰고 새 쪽을 열었으면 그 쪽의 첫 줄이 이 문단의 글줄이다
+            // (문서 #593 46쪽).
+            if continuation.row >= input.prepared.row_count && st.current_items.is_empty() {
+                self.emit_host_line_opening_page_after_table(st, &input, None);
+            }
             return TableContinuationIteration::Skipped;
         }
 

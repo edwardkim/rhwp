@@ -1,0 +1,23 @@
+{
+  "source_sha": "6affb811f8f12ad3927dc44876e387ade836c095",
+  "hwp_sha256": "31542ef204302b6664f56d2e0326ff311593199a7a3bbf297039d98ff83eb815",
+  "pdf_sha256": "3012e8618fc6143072208924d44dfaf12010d9f2cae25f5503e8c4281061f627",
+  "affected_pages": [
+    277
+  ],
+  "pdf_fonts": [
+    "pdffonts로 확인한 277쪽의 글꼴은 YDIYGO140-KSCPC-EUC-H(제목)와 Haansoft Batang(쪽 번호)이다."
+  ],
+  "rhwp_fonts": [
+    "원본의 제목 글꼴 이름은 -윤고딕140이다. 이 글꼴이 없어 출력 SVG의 제목은 Haansoft Batang으로 그려진다. 쪽 번호는 PDF와 같은 Haansoft Batang이다."
+  ],
+  "font_supply_attempts": [
+    "설치 글꼴, 시스템 글꼴, 저장소의 ttfs와 assets/fonts에서 YDIYGO140과 -윤고딕140을 찾았으나 없다.",
+    "다른 고딕을 -윤고딕140 자리에 --font-environment로 공급한 Native 결과: H2gtrE 88.61%, HYGothic-Extra 86.55%, Hancom Gothic 88.52%, Malgun Gothic 99.00%. Malgun Gothic의 fresh WASM 결과는 98.96%다. 이 값은 다른 글꼴로 바꾼 참고 측정이며 제출 TSV는 바꾸지 않은 원값이다."
+  ],
+  "unresolvable_reason": "-윤고딕140은 상용 글꼴이라 저장소에 넣을 수 없고 이 환경에도 없다. PDF의 서브셋은 렌더러에 공급하지 않았다.",
+  "geometry_review_evidence": "277쪽 전체 review와 overlay를 대조했다. 이 쪽에는 제목 한 줄과 쪽 번호만 있다. 제목의 시작 위치와 줄 수, 쪽 번호의 위치가 PDF와 같고 표와 그림은 없다. 고딕(Malgun Gothic)으로 바꾸면 99.00%가 되어 줄 위치가 맞음을 보인다. 두 출력 모두 PDF와 같은 427쪽이다.",
+  "font_issue_unresolvable": true,
+  "layout_geometry_matched": true,
+  "page_count_matched": true
+}

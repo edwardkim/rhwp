@@ -463,6 +463,18 @@ pub struct LayerGlyphRunPaint {
     pub diagnostics: GlyphRunDiagnostics,
 }
 
+impl LayerGlyphRunPaint {
+    pub(crate) const VERTICAL_VARIANT: &'static str = "verticalGlyphRun";
+    pub(crate) const BOUNDED_VERTICAL_REASON: &'static str = "boundedVerticalHwp5TableCellV1";
+
+    /// Either marker rules out horizontal replay. Vertical replay still requires
+    /// both markers and the rest of the bounded HWP5 contract.
+    pub(crate) fn declares_bounded_vertical(&self) -> bool {
+        self.variant.variant_id == Self::VERTICAL_VARIANT
+            || self.diagnostics.reason.as_deref() == Some(Self::BOUNDED_VERTICAL_REASON)
+    }
+}
+
 /// Strict-visual text alternative that carries producer-resolved glyph paths.
 ///
 /// A GlyphOutline is still a text variant, not a generic Path. Consumers must

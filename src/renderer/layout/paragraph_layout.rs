@@ -853,7 +853,16 @@ pub(crate) fn numbering_head_text(
 
     // 빈 번호도 해당 수준의 본문 거리를 점유한다. 문자열 표시와 머리 기하를
     // 함께 버리면 한컴 저장본의 빈 개요 수준에서 본문이 거리만큼 당겨진다.
-    let text = state.advance_and_format(numbering_id, level, para.numbering_restart, numbering);
+    let text = state.advance_and_format(
+        numbering_id,
+        level,
+        para.numbering_restart,
+        numbering,
+        super::NumberingChain::of(
+            para_style.head_type,
+            reference_width_em.is_none().then_some(numbering),
+        ),
+    );
     let level_idx = (level as usize).min(crate::model::style::NUMBERING_LEVELS - 1);
     let format_str = &numbering.level_formats[level_idx];
     let head = numbering.heads.get(level_idx).copied().unwrap_or_default();
@@ -882,74 +891,101 @@ pub(crate) fn numbering_head_text(
     ))
 }
 
+/// 번호 형식에 수준 번호(`^N`)가 없는 문단의 머리 문자열. 글머리표처럼 쓰는 고정 문자열이라
+/// 계수기 순서와 무관하다. 문서 순서 번호를 받지 않는 각주 문단이 이 값을 쓴다.
+pub(crate) fn literal_numbering_head_text(
+    para: &Paragraph,
+    styles: &ResolvedStyleSet,
+) -> Option<(String, MarkerHead)> {
+    let para_style = styles.para_styles.get(usize::from(para.para_shape_id))?;
+    if para_style.head_type != HeadType::Number {
+        return None;
+    }
+    let level = usize::from(para_style.para_level).min(crate::model::style::NUMBERING_LEVELS - 1);
+    let format = para_style
+        .numbering_id
+        .checked_sub(1)
+        .and_then(|index| styles.numberings.get(usize::from(index)))
+        .map(|numbering| &numbering.level_formats[level])?;
+    if format.trim().is_empty() || format.contains('^') {
+        return None;
+    }
+    numbering_head_text(
+        para,
+        para_style,
+        styles,
+        0,
+        &mut super::NumberingState::default(),
+    )
+}
+
+/// 구역이 제 개요 정의(시작 번호 0)를 앞 구역의 개요에 이어 셀 때, 그 구역만 따로 센 번호와
+/// 표시 번호가 달라지는 본문 개요 문단이다. [`assign_numbering_markers`] 뒤에 부른다.
+pub(crate) fn outlines_renumbered_by_preceding_section(
+    sections: &[crate::model::document::Section],
+    styles: &ResolvedStyleSet,
+) -> Vec<(usize, Vec<usize>)> {
+    let mut seen = std::collections::HashSet::new();
+    let mut found = Vec::new();
+    for (section_index, section) in sections.iter().enumerate() {
+        let outline_id = section.section_def.outline_numbering_id;
+        let continues = outline_id
+            .checked_sub(1)
+            .and_then(|index| styles.numberings.get(usize::from(index)))
+            .is_some_and(|numbering| numbering.start_number == 0);
+        let mut own = super::NumberingState::default();
+        let mut renumbered = Vec::new();
+        let mut has_outline = false;
+        for (index, root) in section.paragraphs.iter().enumerate() {
+            super::numbering_flow::walk(root, &mut |para| {
+                let Some(style) =
+                    styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .filter(|style| {
+                            matches!(style.head_type, HeadType::Number | HeadType::Outline)
+                        })
+                else {
+                    return;
+                };
+                if !super::numbering_flow::counts(para) {
+                    return;
+                }
+                let alone = numbering_head_text(para, style, styles, outline_id, &mut own);
+                if style.head_type != HeadType::Outline || !std::ptr::eq(para, root) {
+                    return;
+                }
+                has_outline = true;
+                if let (Some((alone, _)), NumberingMarker::Text(shown, _)) =
+                    (alone, &para.numbering_marker)
+                {
+                    // 번호가 바뀐 제목부터 뒤 제목까지 모두 다시 줄을 나눈다.
+                    if alone != *shown || !renumbered.is_empty() {
+                        renumbered.push(index);
+                    }
+                }
+            });
+        }
+        let first_use = has_outline && seen.insert(outline_id);
+        if first_use && continues && !renumbered.is_empty() {
+            found.push((section_index, renumbered));
+        }
+    }
+    found
+}
+
 /// [#7436] 번호·개요 문단의 번호 문자열을 **문서 순서로 한 번** 계산해 문단에 둔다.
 ///
 /// 줄 나눔은 문단 하나만 보고 줄을 채우므로 계수기를 가질 수 없다. 쪽 나누기 전에 여기서
 /// 번호를 정해 두면 줄 나눔(마커 폭)과 배치(그리는 번호)가 같은 문자열을 쓴다.
 ///
-/// 순서는 구역 → 문단 → 그 문단의 표 칸·머리말·꼬리말 문단(재귀)이다. 계수기는 구역을 넘어
+/// 순서는 구역 → 문단 → 그 문단의 표 칸·글상자·머리말·꼬리말 문단(재귀)이다. 계수기는 구역을 넘어
 /// 이어진다(배치의 쪽별 재생과 같은 연속). 빈 기본 표 앵커 문단은 배치가 계수기를 진행하지 않으므로
 /// 여기서도 건너뛴다.
 pub(crate) fn assign_numbering_markers(
     sections: &mut [crate::model::document::Section],
     styles: &ResolvedStyleSet,
 ) {
-    // 글상자는 본문의 번호 계수기를 진행하지 않는 별도 흐름이다. 다만 명시된
-    // 빈 머리도 본문 거리를 갖는다. 표시 번호를 합성하거나 본문 계수기를 바꾸지
-    // 않고 이 경우의 공통 머리 기하만 저장 줄 없는 글상자에 미리 전달한다.
-    fn visit_textbox(para: &mut Paragraph, styles: &ResolvedStyleSet, outline_id: u16) {
-        if para.line_segs.is_empty() {
-            if let Some(style) = styles.para_styles.get(para.para_shape_id as usize) {
-                if matches!(style.head_type, HeadType::Number | HeadType::Outline) {
-                    let id = resolve_numbering_id(style.head_type, style.numbering_id, outline_id);
-                    let level = usize::from(style.para_level)
-                        .min(crate::model::style::NUMBERING_LEVELS - 1);
-                    let empty_format = id
-                        .checked_sub(1)
-                        .and_then(|id| styles.numberings.get(usize::from(id)))
-                        .is_some_and(|numbering| numbering.level_formats[level].is_empty());
-                    if empty_format {
-                        if let Some((text, head)) = numbering_head_text(
-                            para,
-                            style,
-                            styles,
-                            outline_id,
-                            &mut super::NumberingState::default(),
-                        ) {
-                            para.numbering_marker = NumberingMarker::Text(text, head);
-                        }
-                    }
-                }
-            }
-        }
-        for control in &mut para.controls {
-            match control {
-                Control::Table(table) => {
-                    for cell in &mut table.cells {
-                        for child in &mut cell.paragraphs {
-                            visit_textbox(child, styles, outline_id);
-                        }
-                    }
-                }
-                Control::Shape(shape) => visit_shape(shape, styles, outline_id),
-                _ => {}
-            }
-        }
-    }
-    fn visit_shape(shape: &mut ShapeObject, styles: &ResolvedStyleSet, outline_id: u16) {
-        if let ShapeObject::Group(group) = shape {
-            for child in &mut group.children {
-                visit_shape(child, styles, outline_id);
-            }
-        } else if let Some(textbox) = shape
-            .drawing_mut()
-            .and_then(|drawing| drawing.text_box.as_mut())
-        {
-            for para in &mut textbox.paragraphs {
-                visit_textbox(para, styles, outline_id);
-            }
-        }
-    }
     let mut state = super::NumberingState::default();
     for section in sections {
         let outline_numbering_id = section.section_def.outline_numbering_id;
@@ -979,11 +1015,6 @@ pub(crate) fn assign_numbering_markers(
                     }
                     _ => NumberingMarker::Absent,
                 };
-                for control in &mut para.controls {
-                    if let Control::Shape(shape) = control {
-                        visit_shape(shape, styles, outline_numbering_id);
-                    }
-                }
             });
         }
     }
@@ -2411,10 +2442,12 @@ impl VisibleTextLineMeasure {
             let independent_decoration = (style.underline != crate::renderer::UnderlineType::None
                 || style.strikethrough)
                 && !continuing_style;
-            if independent_decoration
-                || crate::model::color::char_shade(style.shade_color).is_some()
-                || painted_border
-            {
+            // 글자 테두리·배경·음영도 밑줄과 같다. 같은 글자 모양에서 이어진 끝 공백은 한컴 2020
+            // Print의 가운데·오른쪽 정렬에서 모두 폭에 들지 않는다(문서 #749 표지와 사방 테두리·
+            // 오른쪽 선·배경·음영을 준 대조 인쇄). 다른 모양의 칸만 독립 점유로 남긴다.
+            let independent_fill = !continuing_style
+                && (crate::model::color::char_shade(style.shade_color).is_some() || painted_border);
+            if independent_decoration || independent_fill {
                 coherent_tail_style = false;
                 break;
             }
@@ -3925,6 +3958,9 @@ impl LayoutEngine {
             }
             let composed =
                 crate::renderer::composer::compose_paragraph_in_context(&projected, styles);
+            let composed = self
+                .resolved_paragraph_head(&composed, para, styles)
+                .unwrap_or(composed);
             self.layout_composed_paragraph_in_frame(
                 None,
                 tree,
@@ -3955,7 +3991,7 @@ impl LayoutEngine {
                             .map_or(0.0, |s| s.spacing_after),
                     }),
                 None,
-                false,
+                None,
             );
             return;
         }
@@ -4352,9 +4388,20 @@ impl LayoutEngine {
         let mut remaining = position.checked_sub(line.char_start)?;
         let mut prefix_width = 0.0;
         let mut occupied_width = 0.0;
+        let mut tab_index = stored_tab_index_before_line(composed, line);
         for run in &line.runs {
-            let style = run.text_style(styles);
+            let mut style = run.text_style(styles);
             let text = effective_text_for_metrics(run);
+            // 글줄 배치와 같이 저장된 탭 전진폭을 쓴다. 기본 탭 간격으로 재면 탭 뒤 표가 그
+            // 차이만큼 밀린다(문서 #755 25쪽: 저장 탭 1414HU + 표 40779HU, 오른쪽 정렬).
+            if text.contains('\t') {
+                style.inline_tabs = tab_frame::geometry_inline_tabs(
+                    &composed.tab_extended,
+                    tab_index,
+                    !self.profile.get().hwp3_external_realign(),
+                );
+                tab_index += text.matches('\t').count();
+            }
             let prefix: String = text.chars().take(remaining).collect();
             remaining = remaining.saturating_sub(prefix.chars().count());
             prefix_width += estimate_text_width(&prefix, &style);
@@ -4964,6 +5011,17 @@ impl LayoutEngine {
                 first_line_left + (first_line_width - first_row_width).max(0.0) / 2.0
             }
             Alignment::Right => first_line_left + (first_line_width - first_row_width).max(0.0),
+            // 나눔 정렬은 마지막 줄에서도 남는 폭을 공백에 나눈다. 글자 없이 공백 뒤에 표 하나만
+            // 있으면 그 공백이 모두 벌어져 표가 줄 오른쪽 끝에 놓인다(한/글 2020 Print: 문서
+            // #568 1쪽, 공백 다섯 칸 뒤의 안내문 표).
+            Alignment::Split
+                if !text_chars.is_empty()
+                    && text_chars.iter().all(|ch| *ch == ' ')
+                    && matches!(inline_tables.as_slice(), [(control, _)]
+                        if control_positions_for_lead.get(*control) == Some(&text_chars.len())) =>
+            {
+                first_line_left + (first_line_width - first_row_width).max(0.0)
+            }
             _ => first_line_left,
         };
 
@@ -6371,7 +6429,7 @@ impl LayoutEngine {
                 recomposed.is_some() && crate::renderer::para_has_no_stored_line_segs(para),
                 vertical_spacing.or(flow_spacing),
                 None,
-                false,
+                None,
             );
         }
 
@@ -6817,7 +6875,7 @@ impl LayoutEngine {
                         layout_box.height
                     };
                     let eq_baseline =
-                        crate::renderer::equation::inline_baseline_px(eq, &layout_box, self.dpi);
+                        crate::renderer::equation::inline_box_ascent_px(eq, &layout_box, self.dpi);
                     let tac_row = tac_row_for(tac_k).min(row_inline_x.len() - 1);
                     let row_y = (y + tac_row as f64 * (line_height + line_spacing_px)
                         - zero_endnote_boundary_result_shift)
@@ -6990,7 +7048,7 @@ impl LayoutEngine {
             false,
             None,
             None,
-            false,
+            None,
         )
     }
 
@@ -7018,11 +7076,12 @@ impl LayoutEngine {
         computed_body_rows: bool,
         vertical_spacing: Option<ParagraphVerticalSpacing>,
         stored_cell_content_origin: Option<f64>,
-        cell_line_wrap_squeeze: bool,
+        cell_owner: Option<(&crate::model::table::Table, &crate::model::table::Cell)>,
     ) -> f64 {
         // 원본이 저장한 줄은 기존 저장 줄 배치 규칙을 따른다. 편집으로 생성한
         // 줄과 HWPX로 저장하면서 줄 정보가 생략된 문단은 같은 셀 정책으로 맞춘다.
-        let squeeze_reflowed_cell = cell_line_wrap_squeeze
+        let squeeze_reflowed_cell = cell_owner
+            .is_some_and(|(_, cell)| cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE)
             && para.is_some_and(crate::renderer::para_has_no_stored_line_segs);
         // 저장 vpos가 없는 것은 첫 문단의 앞 간격이 0이라는 증거가 아니다.
         // 실제 셀의 순수 재조판 텍스트는 측정/컷 원장과 같은 flow-before를 쓴다.
@@ -7054,6 +7113,16 @@ impl LayoutEngine {
                     0.0
                 },
             })
+        });
+        // [#10555] 다른 문단의 편집만으로 저장 글줄이 전진 근거를 잃지 않는다.
+        // 렌더용으로 교체한 줄과 새로 조판한 셀은 기존 글꼴 보정을 따른다.
+        // 작은 저장 상자를 실제로 만난 문단에서 한 번만 원본을 확인한다.
+        let original_cell = std::cell::LazyCell::new(|| {
+            composed.frame_geometry.is_none()
+                && para.is_some_and(|p| !p.rebuilt_source_line_frame && p.controls.is_empty())
+                && cell_owner.is_some_and(|(table, cell)| {
+                    cell.text_direction == 0 && self.stored_plain_text_cell_frame(table, cell)
+                })
         });
         let frame_paragraph = para.map(|source| composed.paragraph_with_frame_geometry(source));
         let para = frame_paragraph.as_deref();
@@ -7602,7 +7671,10 @@ impl LayoutEngine {
         // 되감기지 않은 사다리는 쪽 시작 좌표만큼 단 상단에서 떨어져 있다.
         let column_vpos_base = self.unreset_column_vpos_base_hu.get();
         let para_topbottom_line_vpos_base: Option<(i32, f64)> = {
-            if cell_ctx.is_none()
+            if cell_ctx.is_none() && self.float_skipping_para.get() == Some(para_index) {
+                para.and_then(|p| p.line_segs.get(start_line))
+                    .map(|line| (line.vertical_pos, y))
+            } else if cell_ctx.is_none()
                 && (has_para_topbottom_float
                     || has_spanning_float_frame_jump
                     || has_own_table_band_jump)
@@ -7952,13 +8024,25 @@ impl LayoutEngine {
                     if !text_before_picture_line
                         && max_fs > 0.0
                         && raw_lh < max_fs
-                        && !self.profile.get().session_edited()
                         && para.is_some_and(|p| {
-                            crate::renderer::stored_line_advance_attested(
+                            if !crate::renderer::stored_line_advance_attested(
                                 p,
                                 line_idx,
                                 comp_line.line_height,
-                            )
+                            ) {
+                                return false;
+                            }
+                            if !self.profile.get().session_edited() {
+                                return true;
+                            }
+                            // 위 검증은 겹친 줄도 받는다. 편집 뒤에는 다음 줄이
+                            // 저장 상자와 간격의 합만큼 정확히 전진한 경우만 쓴다.
+                            let line = &p.line_segs[line_idx];
+                            let next = &p.line_segs[line_idx + 1];
+                            line.line_spacing == comp_line.line_spacing
+                                && i64::from(next.vertical_pos) - i64::from(line.vertical_pos)
+                                    == i64::from(line.line_height) + i64::from(line.line_spacing)
+                                && *original_cell
                         })
                     {
                         return (raw_lh, hwpunit_to_px(comp_line.line_spacing, self.dpi));
@@ -8164,6 +8248,9 @@ impl LayoutEngine {
                 // 접힌 줄 바로 다음에 놓여 도형 높이만큼 위로 올라오므로, 도형 전용
                 // 줄이 문단의 마지막 줄일 때만 접는다.
                 && line_idx + 1 == composed.lines.len()
+                // 앞 쪽에서 이어 온 조각에는 그 바닥값이 없다. 접으면 다음 문단이 도형 위로
+                // 올라온다(문서 #593 49쪽: 쪽 맨 위 조직도 위에 그림 제목이 겹쳤다).
+                && start_line == 0
             {
                 // Shape와 텍스트가 같은 줄에 있으면 Shape 높이가 line_height에 포함된다.
                 // [#1842] 셀 내부에서 max_fs=0(텍스트 없는 tac-전용 줄)이면 이 보정의
@@ -8408,6 +8495,21 @@ impl LayoutEngine {
                 }
                 (None, Some(size)) if word_text_line => size * 0.75,
                 _ => baseline,
+            };
+            // 기준선이 없는 옛 수식은 글줄 기준선 아래에 걸린다. 저장 줄 기준선은 수식 높이의
+            // 비율(1350 × 0.85)이지만 한/글은 글자 어센트에 글을 둔다(문서 #639 64쪽: 칸 가운데
+            // 271.1px, 줄 높이 18px, 글 기준선 273.6px = 줄 위끝 + 글자 크기 × 0.85).
+            let baseline = if !runs_all_whitespace
+                && max_fs > 0.0
+                && para.is_some_and(|p| {
+                    line_tac_offsets_for_width.iter().any(|&(_, _, control)| {
+                        matches!(p.controls.get(control), Some(Control::Equation(equation))
+                            if crate::renderer::equation::hangs_from_text_baseline(equation))
+                    })
+                }) {
+                max_fs * 0.85
+            } else {
+                baseline
             };
             // 들여쓰기/내어쓰기: 문단 여백은 무조건 적용
             // - 보통(ind=0): 모든 줄 margin_left
@@ -12544,7 +12646,7 @@ impl LayoutEngine {
                             } else {
                                 layout_box.height
                             };
-                            let eq_baseline = crate::renderer::equation::inline_baseline_px(
+                            let eq_baseline = crate::renderer::equation::inline_box_ascent_px(
                                 eq,
                                 &layout_box,
                                 self.dpi,
@@ -14757,18 +14859,18 @@ impl LayoutEngine {
         y
     }
 
-    /// 글상자 안 글머리표 문단도 본문·칸과 같은 문단 머리를 그린다.
-    ///
-    /// 글상자는 본문 번호 계수기를 진행하지 않는 별도 흐름이므로 번호·개요 머리는 만들지 않는다.
-    pub(super) fn textbox_bullet_paragraph(
+    /// 글상자 문단과 어울림 표 host 글도 일반 문단과 같은 문단 머리를 단다. 계수기를 진행하지 않도록
+    /// 글머리표와 문서 순서로 이미 확정한 번호만 붙인다.
+    pub(super) fn resolved_paragraph_head(
         &self,
         composed: &ComposedParagraph,
         para: &Paragraph,
         styles: &ResolvedStyleSet,
     ) -> Option<ComposedParagraph> {
-        para_style_is_bullet(styles, para.para_shape_id as usize)
-            .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
-            .flatten()
+        (para_style_is_bullet(styles, para.para_shape_id as usize)
+            || matches!(para.numbering_marker, NumberingMarker::Text(..)))
+        .then(|| self.apply_paragraph_numbering(Some(composed), para, styles, 0))
+        .flatten()
     }
 
     pub(crate) fn apply_paragraph_numbering(
@@ -15938,6 +16040,8 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0xFC => '\u{2714}', // ✔ Heavy check mark
         0xFD => '\u{2612}', // ☒ Ballot box with X (근사값)
         0xFE => '\u{2611}', // ☑ Ballot box with check (근사값)
+        // Wingdings circleright의 표시 문자. 전진과 윤곽은 원 주소에서 결정한다.
+        0xDC => '\u{2B8A}', // ⮊ Rightwards black circled white arrow
         // 독립 한컴 2020 Print의 Wingdings barb4left 대응 문자다.
         0xE7 => '\u{1F878}', // 굵고 넓은 촉의 왼쪽 화살표
         // 화살표 (0xEF~0xF8)

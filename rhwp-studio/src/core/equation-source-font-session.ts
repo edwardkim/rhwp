@@ -5,7 +5,12 @@ import { getLocalFontState, hasHostFontProvider, loadLocalFontBytes } from './lo
  * 문서의 글꼴 목록으로 거르지 않는다. 그 목록은 문서 전체를 훑어야 하고, 편집 중에 넣은 수식도
  * 같은 face를 쓴다. 설치되지 않은 face는 프로그램을 읽지 못해 등록되지 않는다.
  */
-export const EQUATION_SOURCE_FAMILIES: readonly string[] = ['HyhwpEQ', 'HancomEQN'];
+export const EQUATION_SOURCE_FAMILIES: readonly string[] = [
+  'HyhwpEQ',
+  'HancomEQN',
+  // 구형 수식. 등록하지 않으면 엔진이 이 face의 빼기 기호('-')도 공개 글꼴의 U+2212로 바꾼다.
+  'RHWP Hancom Legacy Equation',
+];
 
 export function equationSourceFamily(primary: string): string | undefined {
   return EQUATION_SOURCE_FAMILIES.find(name => name.toLowerCase() === primary.toLowerCase());

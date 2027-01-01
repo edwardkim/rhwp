@@ -6,9 +6,11 @@
 pub mod accessibility;
 pub mod clipboard;
 pub mod commands;
+pub mod document_query;
 pub mod editable_object;
 pub mod editor;
 pub mod fonts;
+pub mod form_control;
 #[cfg(all(feature = "native-skia-d3d", target_os = "windows"))]
 pub mod gpu_d3d;
 #[cfg(all(
@@ -33,23 +35,35 @@ pub mod gpu_metal;
     all(feature = "native-skia-d3d", target_os = "windows"),
 ))]
 pub(crate) mod gpu_tiles;
+pub mod header_footer;
 #[cfg(feature = "native-skia")]
 mod live_pdf;
+pub mod memo_edit;
+pub mod object_arrange;
 mod object_deletion;
+pub mod page_border_fill;
 pub mod page_setup;
 pub mod paragraph_style;
 pub mod picture_object;
 pub mod presentation;
+pub mod reference_edit;
 #[cfg(feature = "native-skia")]
 pub mod region_cache;
 pub mod render_snapshot;
 pub mod runtime;
 pub mod save;
 pub mod search;
+pub mod section_edit;
+pub mod story_edit;
+pub mod style_edit;
 pub mod table_cell_selection;
+pub mod table_grid;
 pub mod table_object;
+pub mod table_tools;
+pub mod typing_edit;
 pub mod view;
 mod viewport;
+pub mod watermark_edit;
 
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -381,30 +395,23 @@ impl NativeDocumentSession {
         self.did_mutate_with_affected_page(None)
     }
 
+    // 편집기의 쪽 힌트와 무관하게 실제로 바뀐 쪽은 세대 번호로 판별한다.
     fn did_mutate_with_affected_page(
         &mut self,
-        affected_page: Option<u32>,
+        _affected_page: Option<u32>,
     ) -> Result<u64, NativeHostError> {
         self.revision = self
             .revision
             .checked_add(1)
             .ok_or_else(|| NativeHostError::LimitExceeded("document revision exhausted".into()))?;
         *self.search_index.get_mut() = None;
+        // Page generations cover both local edits and broader layout changes.
+        // Frame publication still checks the document revision.
+        // 렌더러의 그림·글리프·picture 캐시는 내용이 키이므로 편집 뒤에도 유효하다.
         #[cfg(feature = "native-skia")]
-        {
-            // Page generations cover both local edits and broader layout changes.
-            // Frame publication still checks the document revision.
-            self.region_cache
-                .get_mut()
-                .discard_changed_pages(&self.core);
-            if affected_page.is_none() {
-                if let Some(renderer) = self.renderer.get() {
-                    renderer.clear_caches();
-                }
-            }
-        }
-        #[cfg(not(feature = "native-skia"))]
-        let _ = affected_page;
+        self.region_cache
+            .get_mut()
+            .discard_changed_pages(&self.core);
         Ok(self.revision)
     }
 

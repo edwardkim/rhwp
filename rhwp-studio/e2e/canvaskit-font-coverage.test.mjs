@@ -222,7 +222,7 @@ assert.equal(oversizedResourceTableStatus.replayable, false);
 assert.equal(oversizedResourceTableStatus.reason, 'fontResourceTableTooLarge');
 
 // P46 admits proven horizontal synthetic instances; malformed instance metadata
-// still fails before selection. This checks admission only, without changing pixels.
+// still fails before selection. Compare cached and independently configured fonts below.
 for (const [syntheticBold, syntheticItalic] of [[true, false], [false, true], [true, true]]) {
   const run = {
     ...glyphRunOp,
@@ -255,6 +255,41 @@ for (const [name, mutate, expectedReason] of [
     'bidi-direction',
     op => ({ ...op, direction: 'rtl' }),
     'bidiDirectionAuthorityPending',
+  ],
+  [
+    'shape-key-direction',
+    op => ({ ...op, shapeKey: { ...op.shapeKey, direction: 'rtl' } }),
+    'bidiDirectionAuthorityPending',
+  ],
+  [
+    'shape-key-writing-mode',
+    op => ({ ...op, shapeKey: { ...op.shapeKey, writingMode: 'vertical-rl' } }),
+    'writingModeAuthorityPending',
+  ],
+  [
+    'null-transforms',
+    op => ({ ...op, glyphTransforms: null }),
+    'glyphRunMalformed',
+  ],
+  [
+    'single-transform',
+    op => ({ ...op, glyphTransforms: [{ xx: 1, xy: 0, yx: 0, yy: 1, tx: 0, ty: 0 }] }),
+    'glyphTransformAuthorityPending',
+  ],
+  [
+    'empty-transforms',
+    op => ({ ...op, glyphTransforms: [] }),
+    'glyphTransformAuthorityPending',
+  ],
+  [
+    'vertical-variant-only',
+    op => ({ ...op, variant: { ...op.variant, variantId: 'verticalGlyphRun' } }),
+    'boundedVerticalGlyphRunTupleMismatch',
+  ],
+  [
+    'vertical-reason-only',
+    op => ({ ...op, diagnostics: { ...op.diagnostics, reason: 'boundedVerticalHwp5TableCellV1' } }),
+    'boundedVerticalGlyphRunTupleMismatch',
   ],
   [
     'bidi-level',
@@ -296,10 +331,15 @@ for (const [name, mutate, expectedReason] of [
 const glyphSurface = CanvasKit.MakeSurface(64, 64);
 assert.ok(glyphSurface, 'exact-face GlyphRun smoke surface를 만들 수 있어야 한다');
 const glyphPaint = new CanvasKit.Paint();
-let glyphSnapshot = null;
+const referenceFaces = CanvasKit.FontMgr.FromData(exactFaceBytes);
+const exactTypeface = referenceFaces.matchFamilyStyle('RHWP Exact Face One', {
+  weight: CanvasKit.FontWeight.Normal,
+  width: CanvasKit.FontWidth.Normal,
+  slant: CanvasKit.FontSlant.Upright,
+});
+assert.ok(exactTypeface);
 try {
   const glyphCanvas = glyphSurface.getCanvas();
-  glyphCanvas.clear(CanvasKit.TRANSPARENT);
   glyphPaint.setColor(CanvasKit.BLACK);
   glyphPaint.setStyle(CanvasKit.PaintStyle.Fill);
   const replayGlyphRun = {
@@ -324,28 +364,59 @@ try {
     op => glyphRunFontCache.replayStatus(op, glyphRunFontResources).replayable,
   );
   assert.deepEqual([...selected], [replayGlyphRun]);
-  assert.equal(
-    drawCanvasKitGlyphRun(glyphCanvas, replayGlyphRun, exactFaceFont, glyphPaint),
-    true,
-    '선택한 GlyphRun을 renderer helper가 transform/baseline과 함께 그려야 한다',
-  );
-  glyphSurface.flush();
-  glyphSnapshot = glyphSurface.makeImageSnapshot();
-  const pixels = glyphSnapshot.readPixels(0, 0, {
-    width: 64,
-    height: 64,
-    colorType: CanvasKit.ColorType.RGBA_8888,
-    alphaType: CanvasKit.AlphaType.Unpremul,
-    colorSpace: CanvasKit.ColorSpace.SRGB,
-  });
-  assert.ok(pixels, 'exact-face GlyphRun pixels를 읽을 수 있어야 한다');
-  assert.ok(
-    Array.from({ length: 64 * 64 }, (_, index) => pixels[index * 4 + 3])
-      .some(alpha => alpha !== 0),
-    'TTC face 1 GlyphRun은 실제 ink pixel을 만들어야 한다',
-  );
+  function snapshot(draw) {
+    glyphCanvas.clear(CanvasKit.TRANSPARENT);
+    draw();
+    glyphSurface.flush();
+    const image = glyphSurface.makeImageSnapshot();
+    try {
+      const pixels = image.readPixels(0, 0, {
+        width: 64,
+        height: 64,
+        colorType: CanvasKit.ColorType.RGBA_8888,
+        alphaType: CanvasKit.AlphaType.Unpremul,
+        colorSpace: CanvasKit.ColorSpace.SRGB,
+      });
+      assert.ok(pixels?.some((channel, index) => index % 4 === 3 && channel !== 0),
+        'TTC face 1 GlyphRun은 실제 ink pixel을 만들어야 한다');
+      return bytesToHex(blake3(pixels));
+    } finally {
+      image.delete();
+    }
+  }
+
+  // The P46 instance includes both effects. Revisit the original font after
+  // drawing all combinations to catch shared mutable font state.
+  const hashes = [];
+  for (const [syntheticBold, syntheticItalic] of [
+    [false, false], [true, false], [false, true], [true, true], [false, false],
+  ]) {
+    const instance = { ...glyphRunOp.shapeKey.fontInstance, syntheticBold, syntheticItalic };
+    const run = { ...replayGlyphRun, shapeKey: { ...glyphRunOp.shapeKey, fontInstance: instance } };
+    const cached = glyphRunFontCache.font(run, glyphRunFontResources);
+    assert.ok(cached);
+    const actual = snapshot(() => {
+      assert.equal(drawCanvasKitGlyphRun(glyphCanvas, run, cached, glyphPaint), true);
+    });
+    const reference = new CanvasKit.Font(exactTypeface, 32);
+    try {
+      reference.setSubpixel(true);
+      reference.setEmbolden(syntheticBold);
+      reference.setSkewX(syntheticItalic ? -0.333 : 0);
+      const expected = snapshot(() => glyphCanvas.drawGlyphs(
+        Uint16Array.of(exactFaceGlyphId), Float32Array.of(0, 0), 8, 48, reference, glyphPaint,
+      ));
+      assert.equal(actual, expected, 'cached replay must preserve both synthetic style flags');
+    } finally {
+      reference.delete();
+    }
+    hashes.push(actual);
+  }
+  assert.equal(new Set(hashes).size, 4);
+  assert.equal(hashes[0], hashes.at(-1));
 } finally {
-  glyphSnapshot?.delete();
+  exactTypeface.delete();
+  referenceFaces.delete();
   glyphPaint.delete();
   glyphSurface.delete();
 }

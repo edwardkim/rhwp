@@ -137,6 +137,7 @@ fn search(
     let request = NativeSearchRequest {
         query: query.into(),
         case_sensitive: true,
+        include_stories: false,
         max_matches: 64,
         range: None,
     };
@@ -410,6 +411,7 @@ fn new_pdf_carries_unsaved_edits_and_leaves_history_untouched() {
         first_page: 0,
         page_count,
         max_output_bytes: MAX_LIVE_PDF_BYTES,
+        tagged: false,
     };
     // More pages than the document or the transport has: nothing is produced.
     let beyond = complete(&mut runtime, export(live.target(), live.page_count + 1));

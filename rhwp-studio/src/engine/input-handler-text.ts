@@ -374,8 +374,18 @@ export function handleDelete(this: InputHandler, pos: DocumentPosition, inCell: 
   }
 }
 
+/** 입력 요소에 비춘 문단을 뺀, 사용자가 새로 넣은 글. */
+export function typedText(this: InputHandler): string {
+  return this.textMirror ? this.textMirror.typedText() : this.textarea.value;
+}
+
+export function setTypedText(this: InputHandler, value: string): void {
+  if (this.textMirror) this.textMirror.setTypedText(value);
+  else this.textarea.value = value;
+}
+
 function clearCellBlockLetterImeFollowup(this: InputHandler): void {
-  this.textarea.value = '';
+  setTypedText.call(this, '');
   this.isComposing = false;
   this.compositionAnchor = null;
   this.compositionLength = 0;
@@ -407,12 +417,12 @@ export function onCompositionStart(this: InputHandler): void {
     && this.getNonEmptyHeaderFooterSelection()
   ) {
     if (!this.beginHeaderFooterSelectionComposition()) {
-      this.textarea.value = '';
+      setTypedText.call(this, '');
       return;
     }
   } else if (!this.cursor.isInHeaderFooter() && this.cursor.hasSelection()) {
     if (!this.canDeleteSelectionInFormMode?.()) {
-      this.textarea.value = '';
+      setTypedText.call(this, '');
       return;
     }
     this.deleteSelection();
@@ -426,7 +436,7 @@ export function onCompositionStart(this: InputHandler): void {
     basePos = this.prepareClickHereInputPosition?.() ?? basePos;
   }
   if (!this.canInsertTextInFormMode?.(basePos)) {
-    this.textarea.value = '';
+    setTypedText.call(this, '');
     this.isComposing = false;
     this.compositionAnchor = null;
     this.compositionLength = 0;
@@ -475,7 +485,7 @@ function stillAtComposition(ih: any, anchor: DocumentPosition, length: number, t
 }
 
 export function onCompositionEnd(this: InputHandler, event?: CompositionEvent): InsertTextCommand | undefined {
-  if (this._cellBlockLetterImeGuard?.consume('compositionend', event?.data || this.textarea.value)) {
+  if (this._cellBlockLetterImeGuard?.consume('compositionend', event?.data || typedText.call(this))) {
     clearCellBlockLetterImeFollowup.call(this);
     return;
   }
@@ -490,7 +500,7 @@ export function onCompositionEnd(this: InputHandler, event?: CompositionEvent): 
     const early = this._earlyCommittedComposition;
     this._pendingEarlyCompositionEnd = false;
     this._earlyCommittedComposition = null;
-    const nativeFinal = event?.data || this.textarea?.value || '';
+    const nativeFinal = event?.data || typedText.call(this) || '';
     if (pendingEarlyEnd && nativeFinal) {
       this._lastComposedText = nativeFinal;
     }
@@ -584,7 +594,7 @@ export function onCompositionEnd(this: InputHandler, event?: CompositionEvent): 
         }
       }
     }
-    this.textarea.value = '';
+    setTypedText.call(this, '');
     return;
   }
 
@@ -615,7 +625,7 @@ export function onCompositionEnd(this: InputHandler, event?: CompositionEvent): 
   this.compositionAnchor = null;
   this.compositionLength = 0;
   this.compositionBodyLogical = false;
-  this.textarea.value = '';
+  setTypedText.call(this, '');
   this.caret.hideComposition();
   this.updateCaret();
   this.resetRawTextMutationEffects();
@@ -757,7 +767,7 @@ export function finishIOSInput(this: InputHandler): void {
   this._iosCommittedText = '';
   this._iosBeforePageIndex = undefined;
   this._iosRequiresFullRefresh = false;
-  this.textarea.value = '';
+  setTypedText.call(this, '');
   if (text) this.executeOperation({ kind: 'record', command: iosInsertCommand.call(this, anchor, text, requestedOffset) });
 }
 
@@ -797,13 +807,13 @@ function applyIOSBufferCorrection(this: InputHandler, value: string): void {
 export function onInput(this: InputHandler, e?: InputEvent, committed?: string): boolean {
   if (!this.active) return false;
 
-  if (this._cellBlockLetterImeGuard?.consume('input', this.textarea.value)) {
+  if (this._cellBlockLetterImeGuard?.consume('input', typedText.call(this))) {
     e?.preventDefault();
     clearCellBlockLetterImeFollowup.call(this);
     return false;
   }
 
-  const value = normalizeTextNewlines(this.textarea.value);
+  const value = normalizeTextNewlines(typedText.call(this));
   const text = committed ?? (this.isComposing && this.compositionAnchor && !this._isIOS
     && e?.inputType === 'insertCompositionText' ? hangulCompositionText(value, e.data) : value);
 
@@ -813,7 +823,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
     let anchor = this.compositionAnchor;
     const beforePageIndex = this.cursor.getRect()?.pageIndex;
     if (!this.canInsertTextInFormMode?.(anchor)) {
-      this.textarea.value = '';
+      setTypedText.call(this, '');
       return false;
     }
     // Chrome은 확정 직전 같은 조합 문자열을 input으로 다시 보낸다. 문서와 캐럿이
@@ -860,7 +870,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
       if (this.compositionBodyLogical) {
         // 이 경로는 조각을 복구했으므로 같은 앵커에서 다음 조합 갱신을 받는다.
         log.warn('[InputHandler] 개체 뒤 조합 갱신 실패 — 이전 입력 유지:', err);
-        this.textarea.value = this._lastCompositionText || '';
+        setTypedText.call(this, this._lastCompositionText || '');
         this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
         this.afterEdit();
         return false;
@@ -892,7 +902,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
         this.replaceTextAtRaw(anchor, 0, text);
       } catch (err2) {
         log.warn('[InputHandler] 조합 재정박 삽입 실패 — 이번 업데이트 무시:', err2);
-        this.textarea.value = '';
+        setTypedText.call(this, '');
         return false;
       }
     }
@@ -931,7 +941,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
   if (this._isIOS && !this.isComposing) {
     if (committed === undefined) {
       // contentEditable의 줄 끝 공백은 다음 입력까지 NBSP로 표현된다.
-      const value = normalizeTextNewlines(this.textarea.value).replace(/\u00a0/g, ' ');
+      const value = normalizeTextNewlines(typedText.call(this)).replace(/\u00a0/g, ' ');
       if (!this._iosAnchor) {
         if (!value) return false;
         this._iosRequiresFullRefresh = false;
@@ -1018,7 +1028,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
     // 유지한 채 소비한다.
     if (this._pendingEarlyCompositionEnd
       && (e?.isComposing === true || e?.inputType === 'insertCompositionText')) {
-      this.textarea.value = '';
+      setTypedText.call(this, '');
       return false;
     }
     if (this._lastComposedText && text === this._lastComposedText) {
@@ -1026,14 +1036,14 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
       if (!this._pendingEarlyCompositionEnd) {
         this._earlyCommittedComposition = null;
       }
-      this.textarea.value = '';
+      setTypedText.call(this, '');
       return false;
     }
     this._lastComposedText = '';
     this._pendingEarlyCompositionEnd = false;
     this._earlyCommittedComposition = null;
   }
-  this.textarea.value = '';
+  setTypedText.call(this, '');
 
   // 머리말/꼬리말 편집 모드
   if (this.cursor.isInHeaderFooter()) {
@@ -1071,7 +1081,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
 
   // 누름틀 정규화는 선택을 해제할 수 있으므로 지원 범위를 먼저 검사한다.
   if (this.cursor.hasSelection() && !this.canDeleteSelectionInFormMode?.()) {
-    this.textarea.value = '';
+    setTypedText.call(this, '');
     return false;
   }
 
@@ -1086,7 +1096,7 @@ export function onInput(this: InputHandler, e?: InputEvent, committed?: string):
     refreshClickHereGuide = this.isClickHereGuidePosition?.(insertPos) === true;
   }
   if (!this.canInsertTextInFormMode?.(insertPos)) {
-    this.textarea.value = '';
+    setTypedText.call(this, '');
     return false;
   }
   // [#4162] 선택 없이 지정한 서식은 예약(pending)돼 있다 — 있으면 삽입 커맨드에 실어 보낸다.
@@ -1173,7 +1183,7 @@ export function insertCommittedText(this: InputHandler, text: string): boolean {
       this._earlyCommittedComposition.allowUpgrade = false;
     }
   }
-  this.textarea.value = '';
+  setTypedText.call(this, '');
   const runInsert = () => onInput.call(this, undefined, text) === true;
   const inserted = wasComposing && this.captureEarlyCompositionFollowup
     ? this.captureEarlyCompositionFollowup(runInsert)

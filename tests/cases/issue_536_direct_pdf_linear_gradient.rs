@@ -152,7 +152,7 @@ fn direct_pdf_rejects_collapsed_edges_and_nonportable_gradient_axes() {
         assert!(error.contains("invalid gradient replay bounds"));
     }
     for unstable_bounds in [
-        BoundingBox::new(0.0, 0.0, 0.5, 0.5),
+        BoundingBox::new(0.0, 0.0, 1e-5, 1e-5),
         BoundingBox::new(0.0, 0.0, 1e30, 1e30),
     ] {
         let error = layer_trees_to_pdf(&[tree("rectangle", gradient(90), unstable_bounds)])

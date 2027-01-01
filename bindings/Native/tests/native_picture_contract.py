@@ -83,8 +83,10 @@ def run(library):
 
         capabilities = worker.host.call("capabilities")
         assert capabilities["insertPicture"] and capabilities["pictureObjectProperties"]
+        assert capabilities["picturePlacement"]
         assert capabilities["maxPictureBytes"] == 16 * 1024 * 1024
         assert capabilities["maxPictureObjectSize"] == 200_000
+        assert capabilities["pictureObjectDescription"]
         opened = accepted(op="new", replace=None)["info"]
         target = {"documentId": opened["documentId"], "revision": opened["revision"]}
         assert accepted(op="pictureObjectAt", target=target, page=0, x=0, y=0)["picture"] is None
@@ -126,6 +128,22 @@ def run(library):
             assert hit["picture"] == picture, hit
             assert accepted(op="pictureObjectAt", target=target, page=0, x=0, y=0)["picture"] is None
 
+            def place(placement):
+                return call(op="executeCommand", target=target,
+                            command={"command": "updatePictureObject", "picture": address, "placement": placement})
+
+            previous = picture["properties"]["placement"]
+            assert previous["treatAsChar"] and not place(previous)["outcome"]["documentChanged"]
+            assert place({**previous, "horzOffset": -200001})["code"] == "invalidArgument"
+            floating = {"treatAsChar": False, "horzRelTo": "Page", "horzAlign": "Left", "horzOffset": -120,
+                        "vertRelTo": "Page", "vertAlign": "Top", "vertOffset": 1200, "allowOverlap": True,
+                        "textWrap": "InFrontOfText"}
+            assert advance(place(floating)["outcome"])["historyChanged"]
+            assert query()["properties"]["placement"] == floating
+            assert not place(floating)["outcome"]["documentChanged"]
+            advance(accepted(op="undo", target=target)["outcome"])
+            assert query()["properties"]["placement"] == previous
+
             def resize(**size):
                 return call(op="executeCommand", target=target,
                             command={"command": "resizePictureObject", "picture": address, **size})
@@ -152,6 +170,19 @@ def run(library):
 
             advance(accepted(op="undo", target=target)["outcome"])
             inspect(save(), ["앞", "", "뒤"], image, (300, 150))
+
+            assert query()["canDescribe"] and "description" not in query()["properties"]
+            assert not resize(description="그림입니다.")["ok"] and "description" not in query()["properties"]
+            too_long = "가" * (capabilities["maxPictureDescriptionUtf16"] + 1)
+            assert not resize(description=too_long)["ok"]
+            described = resize(width=600, height=300, description="작은 점")
+            assert described["ok"] and described["kind"] == "command", described
+            advance(described["outcome"])
+            assert query()["properties"]["description"] == "작은 점" and query()["properties"]["width"] == 600
+            assert not resize(description="작은 점")["outcome"]["documentChanged"]
+            assert "작은 점".encode() in ZipFile(BytesIO(save())).read("Contents/section0.xml")
+            advance(accepted(op="undo", target=target)["outcome"])
+            assert "description" not in query()["properties"] and query()["properties"]["width"] == 300
             outcome = advance(accepted(op="undo", target=target)["outcome"])
             assert outcome["selection"] == insertion
             assert query() is None

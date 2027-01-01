@@ -1,0 +1,66 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 17,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "한양중고딕",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 18,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "한양중고딕",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-386-evaluation",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "산돌명조 L"
+ ],
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY중고딕": "HYGothic-Medium",
+  "KoPub돋움체 Bold": "KoPubDotum Bold",
+  "KoPub돋움체 Light": "KoPubDotum Light",
+  "KoPub돋움체 Medium": "KoPubDotum Medium",
+  "KoPub바탕체 Bold": "KoPubBatang Bold",
+  "KoPub바탕체 Light": "KoPubBatang Light",
+  "KoPub바탕체 Medium": "KoPubBatang Medium",
+  "Times New Roman": "한컴바탕",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산돌명조 L": "Haansoft Batang",
+  "한컴돋움": "Haansoft Dotum",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYGothic-Medium",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Haansoft Dotum",
+  "KoPubBatang Bold",
+  "KoPubBatang Light",
+  "KoPubBatang Medium",
+  "KoPubDotum Bold",
+  "KoPubDotum Light",
+  "KoPubDotum Medium",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

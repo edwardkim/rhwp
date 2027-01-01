@@ -104,3 +104,101 @@ fn style_borders_fills_and_spacing_reach_the_style_and_its_paragraph() {
         "HWPX 저장본",
     );
 }
+
+#[test]
+fn linked_style_preserves_overrides_and_inheritance_after_reopen() {
+    let mut doc = blank_with("서식");
+    let base = doc.create_style(r#"{"name":"부모"}"#);
+    let child = doc.create_style(&json!({"name":"자식","parentStyleId":base}).to_string());
+    let grandchild = doc.create_style(&json!({"name":"손자","parentStyleId":child}).to_string());
+    assert!(base >= 0 && child > base && grandchild > child);
+    assert!(doc.update_style_shapes(child as u32, r#"{"bold":true}"#, "{}"));
+    assert!(doc.update_style_shapes(
+        base as u32,
+        r##"{"bold":false,"textColor":"#dd2244"}"##,
+        r#"{"alignment":"center"}"#
+    ));
+    assert!(doc.update_style(base as u32, r#"{"name":"부모 개정"}"#));
+    for bytes in [doc.export_hwp().unwrap(), doc.export_hwpx().unwrap()] {
+        let mut opened = HwpDocument::new(&bytes).unwrap();
+        assert_eq!(
+            parse(&opened.get_style_detail(child as u32))["baseStyleId"],
+            base
+        );
+        assert_eq!(
+            parse(&opened.get_style_detail(grandchild as u32))["baseStyleId"],
+            child
+        );
+        assert!(opened.update_style_shapes(
+            base as u32,
+            r##"{"bold":false,"textColor":"#1155bb"}"##,
+            "{}"
+        ));
+        for id in [child, grandchild] {
+            let props = parse(&opened.get_style_detail(id as u32));
+            assert_eq!(props["charProps"]["bold"], true);
+            assert_eq!(
+                props["charProps"]["textColor"]
+                    .as_str()
+                    .unwrap()
+                    .to_lowercase(),
+                "#1155bb"
+            );
+        }
+        assert!(opened.delete_style(base as u32));
+        assert!(parse(&opened.get_style_detail((child - 1) as u32))["baseStyleId"].is_null());
+        assert_eq!(
+            parse(&opened.get_style_detail((grandchild - 1) as u32))["baseStyleId"],
+            child - 1
+        );
+    }
+}
+
+#[test]
+fn inherited_tab_moves_body_text_but_a_child_can_disable_underline() {
+    let mut doc = blank_with("가\t나");
+    let child = doc.create_style(r#"{"name":"자식","parentStyleId":0}"#);
+    assert!(child > 0);
+    doc.apply_style(0, 0, child as u32).unwrap();
+    assert!(doc.update_style_shapes(child as u32, r#"{"underline":false}"#, "{}"));
+    for bytes in [doc.export_hwp().unwrap(), doc.export_hwpx().unwrap()] {
+        let mut opened = HwpDocument::new(&bytes).unwrap();
+        let tabs = json!({"tabStops":[{"position":30000,"type":0,"fill":0}]});
+        assert!(opened.update_style_shapes(0, r#"{"underlineType":"Top"}"#, &tabs.to_string()));
+        let props = parse(&opened.get_char_properties_at(0, 0, 0).unwrap());
+        assert_eq!(props["underline"], false);
+        assert_eq!(
+            parse(&opened.get_style_detail(0))["charProps"]["underlineType"],
+            "Top"
+        );
+        let gap = caret_x(&opened, 2) - caret_x(&opened, 0);
+        assert!(
+            (gap - 200.0).abs() < 0.5,
+            "상속한 탭 뒤 글자의 위치 {gap}px"
+        );
+    }
+}
+
+#[test]
+fn invalid_parents_and_duplicate_names_leave_the_existing_family_intact() {
+    let mut doc = blank_with("서식");
+    let base = doc.create_style(r#"{"name":"부모"}"#);
+    let child = doc.create_style(&json!({"name":"자식","parentStyleId":base}).to_string());
+    assert!(child > base && base > 0);
+    let before = doc.get_style_list();
+    for request in [
+        json!({"name":"없는 부모","parentStyleId":-1}),
+        json!({"name":"잘못된 번호","parentStyleId":1.5}),
+        json!({"name":"글자 스타일","type":1,"parentStyleId":base}),
+        json!({"name":"자식","parentStyleId":base}),
+    ] {
+        assert_eq!(doc.create_style(&request.to_string()), -1);
+    }
+    assert!(!doc.update_style(base as u32, &json!({"parentStyleId":child}).to_string()));
+    assert!(!doc.update_style(base as u32, r#"{"name":"자식"}"#));
+    assert_eq!(doc.get_style_list(), before);
+    assert_eq!(
+        parse(&doc.get_style_detail(child as u32))["baseStyleId"],
+        base
+    );
+}

@@ -57,7 +57,18 @@ pub(crate) fn clipped_rect(rect: BoundingBox, clip: BoundingBox) -> Option<Bound
     })
 }
 
-/// 외부 호출자가 주는 annotation도 페이지 경계와 실행 scheme을 검사한다.
+/// 출력에 없는 내부 목적지의 이름.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn missing_destination<'a>(
+    link: &'a PdfLink,
+    destinations: &HashSet<&str>,
+) -> Option<&'a str> {
+    link.uri
+        .strip_prefix('#')
+        .filter(|name| !destinations.contains(name))
+}
+
+/// 외부 호출자가 주는 annotation도 페이지 경계와 실행 scheme을 검사한다. 입력 순번을 함께 준다.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn page_links(
     links: &[PdfLink],
@@ -65,7 +76,7 @@ pub(crate) fn page_links(
     height: f64,
     destinations: &HashSet<&str>,
     source_index: usize,
-) -> Vec<PdfLink> {
+) -> Vec<(usize, PdfLink)> {
     let mut omitted = 0;
     let mut first_omitted = "";
     let page = BoundingBox {
@@ -76,22 +87,24 @@ pub(crate) fn page_links(
     };
     let page_links = links
         .iter()
-        .filter_map(|link| {
+        .enumerate()
+        .filter_map(|(at, link)| {
             let rect = clipped_rect(link.rect, page)?;
             crate::model::hyperlink::classify_destination(&link.uri)?;
-            if let Some(name) = link.uri.strip_prefix('#') {
-                if !destinations.contains(name) {
-                    if omitted == 0 {
-                        first_omitted = name;
-                    }
-                    omitted += 1;
-                    return None;
+            if let Some(name) = missing_destination(link, destinations) {
+                if omitted == 0 {
+                    first_omitted = name;
                 }
+                omitted += 1;
+                return None;
             }
-            Some(PdfLink {
-                uri: link.uri.clone(),
-                rect,
-            })
+            Some((
+                at,
+                PdfLink {
+                    uri: link.uri.clone(),
+                    rect,
+                },
+            ))
         })
         .collect();
     if omitted != 0 {

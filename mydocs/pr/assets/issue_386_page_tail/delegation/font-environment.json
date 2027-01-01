@@ -1,0 +1,31 @@
+{
+ "id": "hwp2020-print-386-delegation",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕120",
+  "-윤명조110"
+ ],
+ "substitutions": {
+  "-윤고딕120": "Haansoft Batang",
+  "-윤명조110": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY견고딕": "HYGothic-Extra",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "양재 튼튼B": "NotoSansKRThin-Bold",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "HYGothic-Extra",
+  "Haansoft Batang",
+  "휴먼명조"
+ ]
+}

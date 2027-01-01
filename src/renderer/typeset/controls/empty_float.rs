@@ -521,12 +521,23 @@ pub(super) fn prepare(
         return None;
     }
     let control_frame = closed_control_frame.or_else(|| {
+        // 빈 호스트의 양수 오프셋 꼬리(#2439)는 오프셋을 뒤 간격에 넣는다. 이 틀은 위 원점에
+        // 이미 오프셋을 넣었으므로 뒤에서 다시 세지 않는다(문서 #639 38쪽 표 6: 저장 간격
+        // 12989 = 오프셋 350 + 위 283 + 캡션 2050 + 표 10023 + 아래 283).
+        let offset_in_tail =
+            crate::renderer::float_placement::native_empty_host_rowbreak_line_advance_hu(
+                page.profile.hwp5_stored_pagination_layout(),
+                para,
+                table,
+                next_para,
+            )
+            .map_or(0.0, |_| v_offset_px.max(0.0));
         crate::renderer::float_placement::captioned_para_table_frame(
             table,
             (para_start_height + v_offset_px).max(para_start_height),
             ft.host_spacing.before,
             ft.effective_height,
-            ft.host_spacing.after,
+            ft.host_spacing.after - offset_in_tail,
         )
     });
     if is_topbottom_para_float

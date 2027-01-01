@@ -170,7 +170,7 @@ pub(crate) fn reflow_overfull_terminal_inline_table(
     true
 }
 
-/// 표가 있는 양쪽 정렬 문단에서 줄에 들어가는 글자를 표의 바깥 폭까지 포함해 다시 확인한다.
+/// 표나 도형이 글자처럼 놓인 양쪽 정렬 문단에서 줄에 들어가는 글자를 개체의 바깥 폭까지 포함해 다시 확인한다.
 /// 같은 본문 폭에서 줄 수와 표 소속이 유지될 때만 가로 경계를 교체한다.
 pub(crate) fn refresh_inline_table_row_boundaries(
     para: &mut Paragraph,
@@ -183,6 +183,7 @@ pub(crate) fn refresh_inline_table_row_boundaries(
         paragraph_box,
         styles,
         dpi,
+        false,
         &crate::storage::Unbounded,
     ) {
         Ok(changed) => changed,
@@ -195,6 +196,7 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     paragraph_box: &ParagraphBox,
     styles: &ResolvedStyleSet,
     dpi: f64,
+    only_narrowed: bool,
     storage: &S,
 ) -> Result<bool, S::Error> {
     use crate::model::style::Alignment;
@@ -207,11 +209,19 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
         || para.hwpx_axis_shift != 0
         || styles.source_hwp3_native
         || para.text.contains(['\t', '\n'])
-        || !styles.para_styles.get(para.para_shape_id as usize)
+        || !styles
+            .para_styles
+            .get(para.para_shape_id as usize)
             .is_some_and(|style| style.alignment == Alignment::Justify)
         || para.controls.is_empty()
-        || !para.controls.iter().all(|control| {
-            matches!(control, Control::Table(table) if table.common.treat_as_char && table.caption.is_none())
+        || !para.controls.iter().all(|control| match control {
+            Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
+            // 글머리 상자로 쓴 도형도 표와 같은 한 칸의 폭만 차지한다
+            // (문서 이슈 #279 9쪽: 문단 머리의 묶음 개체와 굵은 휴먼명조).
+            Control::Shape(shape) => {
+                shape.common().treat_as_char && super::shape_caption_for_layout(shape).is_none()
+            }
+            _ => false,
         })
         || para.line_segs.iter().any(|line| {
             line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
@@ -219,7 +229,10 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
                 || line.column_start != extent.start
                 || line.segment_width != extent.end - extent.start
         })
-        || para.line_segs.windows(2).any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
+        || para
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[0].vertical_pos >= pair[1].vertical_pos)
     {
         return Ok(false);
     }
@@ -248,26 +261,71 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
     {
         return Ok(false);
     }
+    // `only_narrowed` 는 굵은 휴먼명조의 전진이 저장 때보다 좁아져 다음 글자가 앞 줄에 더 드는 문단이다.
+    // 처음 달라지는 경계가 저장보다 앞이면 저장한 줄이 넘친다는 뜻이므로 전진이 좁아진 결과가 아니다.
+    // 한컴 2020 Print도 그런 문단은 저장한 줄을 그대로 쓴다(문서 #268 19·20쪽 `35.8%(1,171건)로`).
+    // 호환 세대를 되돌릴 때는 현재 줄이 저장한 줄이 아니므로 이 비교를 하지 않는다.
+    if only_narrowed
+        && rows
+            .iter()
+            .zip(&para.line_segs)
+            .find(|(new, old)| new.text_start != old.text_start)
+            .is_some_and(|(new, old)| new.text_start < old.text_start)
+    {
+        return Ok(false);
+    }
     // 표가 한 개라면 줄 앞의 표만 이 경로에 속한다. 문장 중간에 이미
     // 자리 잡은 표의 다음 단어를 다시 끌어오면 저장된 줄의 간격이 흔들린다.
-    if para.controls.len() == 1 {
-        let prefix = para.try_control_text_positions(storage)?[0];
-        if para
-            .text
-            .chars()
-            .take(prefix)
-            .filter(|ch| !ch.is_whitespace())
-            .count()
-            > 1
-        {
-            return Ok(false);
+    // 도형은 개수와 관계없이 문단 머리의 글머리 상자만 이 경로에 속한다. 문장 사이에 놓인 수식 개체
+    // 일곱 개가 있는 문단은 한컴 2020 Print에서 저장한 줄 경계를 그대로 쓴다(문서 #875 73쪽).
+    if para.controls.len() == 1
+        || para
+            .controls
+            .iter()
+            .any(|control| matches!(control, Control::Shape(_)))
+    {
+        for prefix in para.try_control_text_positions(storage)? {
+            if para
+                .text
+                .chars()
+                .take(prefix)
+                .filter(|ch| !ch.is_whitespace())
+                .count()
+                > 1
+            {
+                return Ok(false);
+            }
         }
     }
+    // 줄 끝 공백이 어느 줄에 붙는지는 저장한 대로 둔다. 겹친 공백(고정폭 빈칸 포함)을 다음 줄 머리로
+    // 옮기면 양쪽 정렬의 시작이 한 칸 밀린다(구미시 공공근로 공고 5쪽 `지역공동체  일자리`).
+    let blank_between = |a: u32, b: u32| {
+        let (from, to) = (a.min(b), a.max(b));
+        let at = |utf16: u32| para.char_offsets.partition_point(|&offset| offset < utf16);
+        para.text
+            .chars()
+            .skip(at(from))
+            .take(at(to) - at(from))
+            .all(|ch| matches!(ch, ' ' | '\u{2007}' | '\u{00A0}'))
+    };
+    let starts: Vec<_> = rows
+        .iter()
+        .zip(&para.line_segs)
+        .map(|(new, old)| {
+            if blank_between(new.text_start, old.text_start) {
+                old.text_start
+            } else {
+                new.text_start
+            }
+        })
+        .collect();
     // 저장한 세로 치수와 쪽 경계는 그대로 둔다.
-    for (stored, new) in para.line_segs.iter_mut().zip(rows) {
-        stored.text_start = new.text_start;
+    let mut changed = false;
+    for (stored, start) in para.line_segs.iter_mut().zip(starts) {
+        changed |= stored.text_start != start;
+        stored.text_start = start;
     }
-    Ok(true)
+    Ok(changed)
 }
 
 pub(super) fn supports_uncached_inline_host(para: &Paragraph) -> bool {

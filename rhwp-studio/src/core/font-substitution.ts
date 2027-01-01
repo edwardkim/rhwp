@@ -7,7 +7,7 @@
  * 3계층 해소:
  *   1. @font-face 등록 폰트 → 그대로 사용
  *   2. g_SubstFonts 치환 체인 → 등록된 폰트까지 체인 추적
- *   3. 최종 fallback → generic serif/sans-serif
+ *   3. 최종 fallback → generic serif/sans-serif, 그 뒤에 이모지 글꼴
  */
 
 import { getDetectedOSFonts, hasLoadedLocalFontFamily, REGISTERED_FONTS } from './font-loader.ts';
@@ -48,6 +48,9 @@ export interface FontRuleResolution {
 // 해소 결과 캐시
 const _resolveCache = new Map<string, FontRuleResolution>();
 const GENERIC_FONTS = new Set(['serif', 'sans-serif', 'monospace']);
+/** 이모지만 공급하는 face다. cmap에 숫자도 있어 본문 후보와 generic 뒤에만 둔다. */
+const EMOJI_FONT_FAMILIES = ['Segoe UI Emoji', 'Noto Emoji', 'Noto Color Emoji'];
+const EMOJI_FONT_KEYS = new Set(EMOJI_FONT_FAMILIES.map(name => name.toLocaleLowerCase('en-US')));
 
 export interface FontFamilyChainOptions {
   /** 감지 승인 후 확인된 로컬 글꼴 목록. 미지정 시 저장된 감지 결과를 사용한다. */
@@ -265,7 +268,7 @@ function formatCssFontFamilies(families: string[]): string {
  * CSS `font-family` 목록 문자열을 이름 배열로 가른다. (#6600)
  *
  * 엔진이 주는 체인은 인용 방식이 섞여 있다 — 앞쪽 설치 별칭은 `"..."`, 뒤쪽 generic
- * 체인은 `'...'`, 맨 끝 `sans-serif` 는 무인용이다. 셋을 모두 받는다.
+ * 체인은 `'...'`, `sans-serif` 같은 generic 은 무인용이다. 셋을 모두 받는다.
  */
 export function parseCssFontFamilyList(familyPart: string): string[] {
   const BACKSLASH = String.fromCharCode(92);
@@ -349,11 +352,20 @@ function systemFallbackFamilies(fontName: string): string[] {
   if (GENERIC_FONTS.has(fontName)) return body;
   // 본문 후보 뒤에 공개 문자 기호를 먼저 두어 누락 글자가 컬러 이모지로 바뀌지 않게 한다.
   // 명시적으로 요청한 이모지 face는 호출자가 앞에 보존한다.
+  // 이모지 face가 generic보다 앞이면 본문 후보가 없는 환경에서 숫자가 이모지 face로
+  // 그려지고 본문 폭에 맞춰 찌그러진다.
   const families: string[] = [];
-  for (const name of [...body.slice(0, -1), ...TEXT_SYMBOL_FONT_FAMILIES, 'Segoe UI Emoji', 'Noto Emoji', 'Noto Color Emoji', body.at(-1)!]) {
+  for (const name of [...body.slice(0, -1), ...TEXT_SYMBOL_FONT_FAMILIES, body.at(-1)!, ...EMOJI_FONT_FAMILIES]) {
     pushUniqueFontFamily(families, name);
   }
   return families;
+}
+
+/** 목록 끝에 자동으로 붙은 이모지 후보의 시작 위치다. 문서가 앞에서 요청한 이모지는 세지 않는다. */
+export function emojiFallbackStart(families: readonly string[]): number {
+  let start = families.length;
+  while (start > 0 && EMOJI_FONT_KEYS.has(families[start - 1].toLocaleLowerCase('en-US'))) start--;
+  return start;
 }
 
 /** 원래 선언은 유지하고, 빠진 글리프를 공급할 일반 텍스트 후보를 같은 순서로 준비·소비한다. */
@@ -434,7 +446,7 @@ export function resolveFontWithRules(
 
 /**
  * CSS font-family 문자열에 전 플랫폼 fallback 체인을 추가한다.
- * Windows → macOS/iOS → Android → 오픈소스 → generic
+ * Windows → macOS/iOS → Android → 오픈소스 → generic → 이모지 글꼴
  */
 export function fontFamilyWithFallback(fontName: string): string {
   if (GENERIC_FONTS.has(fontName)) {
@@ -451,6 +463,7 @@ export function fontFamilyWithFallback(fontName: string): string {
  *   2. rhwp 웹 대체 글꼴명(resolveFont 결과)
  *   3. OS/system fallback
  *   4. generic fallback
+ *   5. generic에 없는 이모지를 공급하는 글꼴
  */
 export function fontFamilyChainForDisplay(
   fontName: string,

@@ -32,6 +32,36 @@
       "format": "cases-v1"
     },
     {
+      "path": "mydocs/pr/assets/institution-084/print-receipts.json",
+      "sha256": "756d5b69dce14627c9f4efb839237a14abda8c79982b6dc0282712fb0dbee2d8",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-085/print-receipts.json",
+      "sha256": "5498691d93ee5e27a036a2d97389911f5de81c9c196d1e098860942458eae068",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-086/print-receipts.json",
+      "sha256": "70d6b1c4484bcde5a31abc53c8dca6a214054902cec42f673bcd580c1df3ea0f",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-087/print-receipts.json",
+      "sha256": "8e090609e1509a1133d10de4a69217b7faf818053adb5c0d76b63fdc195f89a4",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-096/print-receipts.json",
+      "sha256": "f12ff0de7f79692e3827351c9d6975f3efc5a7283248fe317f24658ca881e1e1",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-097/print-receipts.json",
+      "sha256": "d45f728b89234c8c3d1fea66b20815c1420345c5a268d38818a631e9c0e1bc4e",
+      "format": "cases-v1"
+    },
+    {
       "path": "mydocs/pr/assets/all_open_prs_20261116/mcp-print-references.json",
       "sha256": "fb2cea9ed6d62cd641ac47f926126908e958e79fae02aa128efeecc73467bad2",
       "format": "mcp-print-references-v1"
@@ -234,6 +264,31 @@
     {
       "path": "mydocs/pr/assets/pr10863/print-receipt.json",
       "sha256": "68f569198a868d78f1ae0246d37c4f80784d5ddec37aa4f9e7841534ffd8dca4",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-080/print-receipts.json",
+      "sha256": "01665d23bf55ceca541fa865f5070dc19d7fa1bb44db52a77784e2cb433d784b",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-083/print-receipts.json",
+      "sha256": "5e169a75ec64749f3ccf90c2dfd187855b578246a70e1eb338a5f84fb0b8e6e7",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-082/print-receipts.json",
+      "sha256": "8226334a039cd543c830386f6e5d43c2de22f352d53cff524e419d6d5ff062dd",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-098/print-receipts.json",
+      "sha256": "f250fdf82355a879bcc95623fba3df199993cc0756f8960062debebbd2720005",
+      "format": "cases-v1"
+    },
+    {
+      "path": "mydocs/pr/assets/institution-090/print-receipts.json",
+      "sha256": "ad548b284d1198c2ba97c2e7664037b70ccaa2048732e69987d93aa5ca59da39",
       "format": "cases-v1"
     }
   ]

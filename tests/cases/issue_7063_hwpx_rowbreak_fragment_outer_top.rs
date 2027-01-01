@@ -1,4 +1,5 @@
-//! [Issue #7063 레인①] 원본 HWPX 자리차지 RowBreak 표의 조각이 위쪽 바깥여백을
+//! 관계형. [Issue #7063 레인①] 원본 HWPX 자리차지 RowBreak 표의 조각이 위쪽 바깥여백을
+//! 주석 갱신 2026-12-31T23:44:32+09:00. 직전 파일 커밋 2026-10-04T19:03:36+09:00 (731de9e1b4bb946d76f35108ed7e186ebe4ebecb).
 //! 내지 않아 통째로 `outMargin.top` 만큼 위에 앉는다.
 //!
 //! [#7095](https://github.com/edwardkim/rhwp/issues/7095) 는 한/글이 이 형상의
@@ -103,4 +104,11 @@ fn issue_7063_hwpx_continuation_fragment_opens_outer_top_margin() {
 #[test]
 fn issue_7063_hwpx_zero_outer_top_fragment_is_untouched() {
     assert_source_outer_top(8, 74, true);
+}
+
+/// 머리말 정의가 함께 저장된 다행 표도 병합 행의 안쪽에서 이어받을 때
+/// 본문 상단에 원본 표의 위쪽 바깥여백을 정확히 한 번 연다.
+#[test]
+fn issue_7063_hwpx_header_in_split_table_host_preserves_outer_margin() {
+    assert_source_outer_top(13, 127, true);
 }

@@ -1,0 +1,29 @@
+{
+ "id": "hwp2020-print-635-checklist",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕120",
+  "-윤명조120"
+ ],
+ "substitutions": {
+  "-윤고딕120": "Haansoft Batang",
+  "-윤명조120": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY울릉도M": "HYwulM",
+  "Times New Roman": "한컴바탕",
+  "맑은 고딕": "Malgun Gothic",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "HCR Batang",
+  "HCR Dotum",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

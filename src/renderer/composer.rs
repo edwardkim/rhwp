@@ -54,6 +54,7 @@ mod stored_word_tail;
 pub(crate) use inline_picture_metrics::{
     inline_picture_ascent_ratio, inline_picture_occupied_size_hu, inline_picture_size_hu,
 };
+pub(crate) use line_breaking::inline_control_size_hwp;
 pub(crate) use stored_tac_host_frame::stored_tac_host_frame;
 pub(crate) use stored_word_tail::{has_scoped_natural_runs, hidden_field_guide_fits_one_row};
 pub(crate) use stored_word_tail::{
@@ -202,6 +203,7 @@ impl ComposedTextRun {
 mod auto_number_projection;
 mod conjoining_jamo;
 pub(crate) use auto_number_projection::keep_label_out_of_symbol_slot;
+pub(crate) use auto_number_projection::project as project_auto_numbers;
 pub(crate) use auto_number_projection::project_caption as project_caption_auto_numbers;
 pub(crate) use conjoining_jamo::{
     project_stored_rows_with_selected_program,

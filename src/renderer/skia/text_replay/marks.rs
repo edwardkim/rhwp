@@ -1,8 +1,7 @@
 //! 편집 화면의 공백·탭·문단 끝 표시를 본문 출력과 별도로 그린다.
 use super::super::font_lookup::{
     legacy_typeface_for_style, match_supplied_family, match_system_family_style,
-    resolve_typeface_for_character, select_typeface_for_character, text_typeface_candidates,
-    TypefaceCandidate,
+    resolve_typeface_for_character, select_typeface_for_character, TypefaceCandidate,
 };
 use super::SkiaTextReplay;
 use crate::renderer::{render_tree::BoundingBox, TextStyle};
@@ -147,13 +146,10 @@ fn paragraph_mark_font(replay: &SkiaTextReplay<'_>, style: &TextStyle, mut font:
         return font;
     }
     let normal = FontStyle::normal();
-    let (_, candidates) = text_typeface_candidates(
-        replay.font_mgr,
-        replay.system_families,
-        replay.custom_typefaces,
-        replay.bundled_typefaces,
+    let candidates = replay.family_candidates(
         &crate::renderer::native_font_family_for_style(style),
         normal,
+        false,
     );
     let fallback = resolve_typeface_for_character(
         &candidates,
@@ -162,6 +158,7 @@ fn paragraph_mark_font(replay: &SkiaTextReplay<'_>, style: &TextStyle, mut font:
         normal,
         replay.custom_typefaces,
         replay.bundled_typefaces,
+        replay.font_selection,
     )
     .map(|candidate| candidate.typeface.clone())
     .or_else(|| {

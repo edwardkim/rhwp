@@ -17,6 +17,7 @@ mod fraction_geometry;
 mod glyph_advances;
 mod hancom_decoration;
 mod hancom_sum;
+mod horizontal_brace;
 mod implicit_legacy;
 mod implicit_nested_fraction;
 mod integral_placement;
@@ -46,8 +47,11 @@ mod symbol_advances;
 mod symbol_spacing;
 mod variable_style;
 pub(crate) use variable_style::is_styled_variable;
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) use variable_style::plain_variable;
 
 pub use super::box_types::{FontGlyphPaint, LayoutBox, LayoutKind};
+pub(super) use source_greek_symbol::LEGACY_FAMILY as LEGACY_GREEK_FAMILY;
 pub(super) fn supports_implicit_legacy(node: &EqNode, allow_newline: bool) -> bool {
     implicit_legacy::supports(node, allow_newline)
 }
@@ -78,6 +82,8 @@ pub struct EqLayout {
     /// 생략 글꼴 수식이 큰 대괄호로 감싼 겹분수를 가진다.
     implicit_nested_fraction: bool,
     legacy_ole: bool,
+    /// 공개 글꼴 메트릭의 추정 배치도 여러 행 PILE의 빈 행을 예약한다.
+    reserve_empty_pile_rows: bool,
 }
 
 /// 비율 상수
@@ -169,6 +175,16 @@ impl EqLayout {
             implicit_legacy_font: false,
             implicit_nested_fraction: false,
             legacy_ole: false,
+            reserve_empty_pile_rows: false,
+        }
+    }
+
+    /// 한컴 대조 프레임이 없는 수식의 추정 배치. 공개 글꼴 메트릭은 그대로 쓰고
+    /// PILE의 빈 행만 표시 경로와 같은 조건으로 예약한다.
+    pub(crate) fn for_estimate(equation: &crate::model::control::Equation, font_size: f64) -> Self {
+        Self {
+            reserve_empty_pile_rows: equation.reserves_empty_pile_rows(),
+            ..Self::new(font_size)
         }
     }
 
@@ -208,6 +224,7 @@ impl EqLayout {
             implicit_legacy_font: equation.uses_implicit_legacy_font(),
             implicit_nested_fraction: false,
             legacy_ole: false,
+            reserve_empty_pile_rows: false,
         }
     }
 
@@ -254,7 +271,8 @@ impl EqLayout {
 
     /// AST를 레이아웃 박스로 변환
     pub fn layout(&self, node: &EqNode) -> LayoutBox {
-        let implicit = self.implicit_legacy_font && implicit_legacy::supports(node, true);
+        let implicit = self.implicit_legacy_font
+            && (implicit_legacy::supports(node, true) || implicit_legacy::is_barred_atom(node));
         let root = Self {
             implicit_legacy_font: implicit,
             implicit_nested_fraction: implicit && implicit_nested_fraction::supports(node),
@@ -523,11 +541,11 @@ impl EqLayout {
             if self.legacy_hft_metrics && !self.legacy_equation && index > 0 {
                 // Glyph projection changes paint data, not the AST operator's
                 // logical slot or the source-owned contextual spacing.
+                let (left, right) = (source_nodes[index - 1], source_nodes[index]);
                 x += self
-                    .original_group_boundary_gap(source_nodes[index - 1], source_nodes[index])
-                    .unwrap_or_else(|| {
-                        legacy_operator_gap(source_nodes[index - 1], source_nodes[index], fs)
-                    });
+                    .original_gap_after_script(&source_nodes[..index], right)
+                    .or_else(|| self.original_group_boundary_gap(left, right))
+                    .unwrap_or_else(|| legacy_operator_gap(left, right, fs));
             }
             let b = &mut boxes[index];
             b.x = x;
@@ -687,15 +705,12 @@ impl EqLayout {
             }
         }
         // 수식의 빼기 기호는 문장용 하이픈과 다른 글리프다.
-        let display = if self.legacy_hft_metrics {
-            text
-        } else {
-            match text {
-                "-" => "−",
-                // 인용 문자열과 달리 수식 기호의 작은따옴표는 미분 prime이다.
-                "'" => "′",
-                _ => text,
-            }
+        let display = match text {
+            // 굵은 구형 수식의 기호도 원 face가 아니라 공개 글꼴로 그린다. 전진은 아래에서 원 기호로 정한다.
+            "-" => "−",
+            // 인용 문자열과 달리 수식 기호의 작은따옴표는 미분 prime이다.
+            "'" if !self.legacy_hft_metrics => "′",
+            _ => text,
         };
         let source_operator = (self.hancom_math_face && !self.legacy_hft_metrics)
             .then(|| source_font_symbol::operator_metrics(display, fs, self.dpi))
@@ -731,6 +746,10 @@ impl EqLayout {
             baseline: fs * 0.8,
             kind: LayoutKind::Symbol(display.to_string()),
         }
+    }
+
+    fn uses_modern_hyhwpeq_commands(&self) -> bool {
+        self.hancom_math_face && !self.legacy_math_face && !self.legacy_hft_metrics
     }
 
     fn layout_math_symbol(&self, text: &str, fs: f64) -> LayoutBox {
@@ -781,8 +800,13 @@ impl EqLayout {
                 return value;
             }
         }
-        if self.hancom_math_face && !self.legacy_math_face && !self.legacy_hft_metrics {
+        if self.uses_modern_hyhwpeq_commands() {
             if let Some(result) = source_font_symbol::layout_command(text, fs, self.dpi) {
+                return result;
+            }
+        }
+        if self.legacy_hft_metrics && self.legacy_math_face && !self.implicit_legacy_font {
+            if let Some(result) = source_greek_symbol::legacy_command(text, fs) {
                 return result;
             }
         }
@@ -805,7 +829,10 @@ impl EqLayout {
                 LayoutKind::MathSymbol(text.to_string())
             }
         };
-        if self.hancom_math_face {
+        // 옛 HFT 명령은 점열과 작은 집합 연산자를 원래 수학 기호로 유지한다.
+        if self.hancom_math_face
+            && !(self.legacy_hft_metrics && symbol_spacing::is_dot_or_set_operator(text))
+        {
             if let Some(width) = source_roman_advance::measured(text, fs, self.dpi) {
                 return LayoutBox {
                     font_size: fs,
@@ -929,6 +956,9 @@ impl EqLayout {
         under: &Option<Box<EqNode>>,
         fs: f64,
     ) -> LayoutBox {
+        if arrow == super::symbols::UNDER_BRACE {
+            return self.layout_under_brace(over, under.as_deref(), fs);
+        }
         if let Some(relation) =
             self.layout_hyhwpeq_arrow_relation(arrow, over, under.as_deref(), fs)
         {

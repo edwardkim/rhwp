@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/nics-young-farmers-2026.hwpx",
+      "input_sha256": "a23f38f0ae4b78d7d639ac2fd67e433fad55281cccd8cac14c6a5a41dc7592de",
+      "pdf": "pdf/institution-rendering/nics-young-farmers-2026-hwpx-2020.pdf",
+      "pdf_sha256": "25424f6248b1f903d2ba53e83e527c78463a16dd9739c9a9c2611fb6bade689c",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "b47fc16d-33da-4636-814b-ff51e6552598",
+        "print_result": {
+          "job_id": "b47fc16d-33da-4636-814b-ff51e6552598",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 235023
+        },
+        "download_result": {
+          "job_id": "b47fc16d-33da-4636-814b-ff51e6552598",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 235023,
+          "sha256": "25424f6248b1f903d2ba53e83e527c78463a16dd9739c9a9c2611fb6bade689c"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/institution-rendering/nias-dairy-farm-visit-2025.hwpx",
+      "input_sha256": "eae9f771e6408450f0629dc51e7769ba57e2ce6b19683b8fd7c7d32439bb6ab8",
+      "pdf": "pdf/institution-rendering/nias-dairy-farm-visit-2025-hwpx-2020.pdf",
+      "pdf_sha256": "e6e64e2de6af520303bda3f6eabc39900c9e27623ac671036a5f7e177b31bd92",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "d4a1011c-c09b-4e8e-8965-b5ea8d5f7535",
+        "print_result": {
+          "job_id": "d4a1011c-c09b-4e8e-8965-b5ea8d5f7535",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 213719
+        },
+        "download_result": {
+          "job_id": "d4a1011c-c09b-4e8e-8965-b5ea8d5f7535",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 213719,
+          "sha256": "e6e64e2de6af520303bda3f6eabc39900c9e27623ac671036a5f7e177b31bd92"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    },
+    {
+      "input": "tests/fixtures/institution-rendering/nias-flood-response-2025.hwpx",
+      "input_sha256": "d07eaf983807f4159fe98bd0a9d26fd3be235c04d64543cd30069a6347541142",
+      "pdf": "pdf/institution-rendering/nias-flood-response-2025-hwpx-2020.pdf",
+      "pdf_sha256": "ff26fc1bb23eff630628bd90db8964754cd1b1ddcd050e5517156082223d38f7",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "8cf05f66-8940-4482-a7b6-be0e842df97f",
+        "print_result": {
+          "job_id": "8cf05f66-8940-4482-a7b6-be0e842df97f",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "bytes": 221161
+        },
+        "download_result": {
+          "job_id": "8cf05f66-8940-4482-a7b6-be0e842df97f",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "size": 221161,
+          "sha256": "ff26fc1bb23eff630628bd90db8964754cd1b1ddcd050e5517156082223d38f7"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

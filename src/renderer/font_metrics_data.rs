@@ -183,6 +183,13 @@ pub(crate) fn legacy_hft_space_advance_em(metric_face: &str) -> Option<f64> {
 pub(crate) fn is_verified_original_hft_advance(metric: &FontMetric, character: char) -> bool {
     (metric.name == super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
         && matches!(character, '×' | '⋅'))
+        // 신명 HFT의 가운뎃점은 한컴 2020 Print의 Type3 폭을 보존한다.
+        // #11175의 세 탐침과 #2809의 2~4쪽 모두 384/1000이다.
+        // 표시용 변환 OTF의 200/1000을 쓰면 반복한 점의 폭이 반 가까이 줄어든다.
+        || (character == '·'
+            && legacy_faces::sinmyeong::METRICS
+                .iter()
+                .any(|source| std::ptr::eq(source, metric)))
         || hci_poppy::METRICS
             .iter()
             .any(|source| std::ptr::eq(source, metric))
@@ -467,12 +474,19 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 농업직업교육 보고서 248쪽의 U+2024와 labor-survey-2022h1 15쪽의
         // U+2027은 독립 한컴 Print에서 모두 한컴바탕의 자연 전진을 사용한다.
         ("BatangChe", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Batang"),
+        // 같은 BatangChe face(51d9a8d4…c9d8)에는 U+2223도 없다. 기상 복사 관측 지침(docs#31)
+        // 10쪽의 한컴 2020 Print는 바탕체 사이의 `∣`만 Haansoft Batang CID 글꼴로 그리고
+        // 11pt에서 11.03pt(1024/1024em) 전진한다.
+        ("BatangChe", 1024, false, false, '\u{2223}') => Some("Haansoft Batang"),
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),
         // 광주 재개발 서식 4·7쪽의 한컴 2020 Print: 나눔명조 Regular에 없는
         // U+2024만 HBATANG의 178/1024em으로 전진한다. 원본 cmap과 다음 글자 원점을 확인했다.
         ("NanumMyeongjo", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // H2GPRM.TTF(HY그래픽)에도 U+2024가 없다. 한자교육 실태조사 보고서 59쪽의
+        // 한컴 2020 Print는 `혼․병용`의 이 글자만 HBATANG으로 178/1024em 전진시킨다.
+        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
         ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),
@@ -519,6 +533,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 14쪽 한컴 2020 Print 는 바탕 사이의 `∎`만 Haansoft Batang CID 글꼴로 그리고
         // 11pt 에서 11.03pt(1024/1024em) 전진한다(뒤 공백 0.5em, 다음 낱말 원점 일치).
         ("Batang", 1024, false, false, '\u{220E}') => Some("Haansoft Batang"),
+        // 글머리 U+2981 도 같은 Batang 프로그램에 없다. 문서 #635 3쪽 한컴 2020 Print 는
+        // 바탕 기호 슬롯의 `⦁`만 Haansoft Batang 으로 그리고 13pt 에서 17.4px(1em) 전진한다.
+        ("Batang", 1024, false, false, '\u{2981}') => Some("Haansoft Batang"),
         // H2GTRE.TTF(ca822120…5c234)에는 U+2027이 없다. 화학 원본의
         // 독립 한컴2020 Print는 견고딕 제목 사이의 이 문자만 HBATANG
         // glyph7(178/1024em)로 출력한다. HFT·다른 스타일은 별개다.
@@ -562,9 +579,6 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 독립 한컴 2020 Print 는 HY견명조 사이의 `․`만 Haansoft Batang 으로 그리고, 14pt 에서
         // 2.40pt·자간 −13% 30pt 에서 4.56pt(둘 다 178/1024em) 전진한다.
         ("HYMyeongJo-Extra", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
-        // H2GPRM.TTF 의 cmap 에도 U+2024 가 없다. 상장 리츠 보도자료(docs#646) 1쪽의 독립 한컴
-        // 2020 Print 는 HY그래픽M 사이의 `․`만 Haansoft Batang 으로 그린다.
-        ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         _ => None,
     }
 }
