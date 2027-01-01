@@ -132,6 +132,13 @@ fn verified_technical_symbol_entry(metric: &FontMetric, ch: char) -> Option<(boo
     {
         return Some((true, 1024));
     }
+    // 위 HBATANG.TTF 의 U+02B9 전진은 293/1024em 이다. 성북구 재활용 계획 156쪽의 한컴 2020 Print
+    // 에서 11pt 글자가 자간 6·8·12·17%마다 4.48·4.64·4.64·4.96px 전진한다.
+    if (metric.name, metric.em_size, metric.bold, metric.italic, ch)
+        == ("Haansoft Batang", 1024, false, false, '\u{02B9}')
+    {
+        return Some((true, 293));
+    }
     // HBATANG.TTF 35f84328…의 U+2981 hmtx는 1024/1024em이다. 36300012 4쪽의 독립 한컴
     // 2020 Print에서도 14pt 글머리 뒤의 글자가 18.56px 뒤에서 시작한다.
     if (metric.name, metric.em_size, metric.bold, metric.italic, ch)

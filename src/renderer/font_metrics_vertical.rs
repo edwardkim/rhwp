@@ -235,6 +235,11 @@ pub(crate) fn font_line_box_em(name: &str, bold: bool, italic: bool) -> Option<(
 pub(crate) fn win_descent_em(name: &str, bold: bool, italic: bool) -> Option<f64> {
     // 문서에 적힌 한글 이름이다. 본문 폭 표에는 별칭으로 넣지 않는다. 문서 #862 41쪽의 인쇄본은
     // 이 글꼴 글의 따옴표를 `HYnamL` 표의 폭으로 놓지 않는다.
+    // KoPub 원 프로그램 여섯의 usWinDescent 는 250/1000 이다. 문서 #685 4쪽의 KoPub돋움체 Medium 9pt
+    // 쪽번호는 한컴 2020 Print 에서 기준선이 103.52px 이다.
+    if !italic && is_kopub_original(name) {
+        return Some(0.25);
+    }
     let name = if name == "HY나무L" { "HYnamL" } else { name };
     let metric = exact_vertical_metric(name, bold, italic).filter(|m| m.page_number_frame)?;
     Some(f64::from(metric.win_descent) / f64::from(metric.units_per_em))

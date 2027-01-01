@@ -538,7 +538,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("HYGraphic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
         // 휴먼명조 HMKMM_MAC.TTF의 cmap에는 긴 줄표가 없다. tac-img-02의 한컴 2024
         // Print 24쪽과 29쪽에서는 HBATANG이 이 글리프를 881/1024em으로 공급한다.
-        ("HumanMyeongJo", 1024, false, false, '\u{2014}') => Some("Haansoft Batang"),
+        // 성북구 재활용 계획 155·156쪽의 독립 한컴 2020 Print 는 휴먼명조에 없는 `ʹ` 를 한컴바탕으로
+        // 그린다.
+        ("HumanMyeongJo", 1024, false, false, '\u{2014}' | '\u{02B9}') => Some("Haansoft Batang"),
         // 휴먼명조 TrueType에 없는 한점 리더는 치유농업 26쪽의 한컴 2020 Print에서
         // 한컴바탕으로 178/1024em 전진한다. 표시 글꼴이 대체돼도 확인된 원본의
         // 공급 계약을 유지한다. 원본 face의 명시 글리프 공급 체인은 우선하고,

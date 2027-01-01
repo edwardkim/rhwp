@@ -4898,6 +4898,22 @@ impl LayoutEngine {
             }
             let (reset, line, content_hu) = self.stored_cell_rewind_opening_content(table, cell)?;
             let units = self.cell_units(cell, table, styles);
+            // 쪽의 마지막 줄 뒤 간격은 칸 정렬이 나눌 여분이 아니다. 띠가 그 간격만큼만 크면 내용이
+            // 상자를 꽉 채운 것이다(고용형태 공시 12쪽: 저장 상자 70580HU, 띠는 줄 간격 600HU 만큼 크다).
+            let closing_spacing = units.get(end - 1).and_then(|unit| {
+                let lines = &cell.paragraphs.get(unit.para_idx)?.line_segs;
+                lines
+                    .get(unit.vis_end.checked_sub(1)?)
+                    .map(|line| line.line_spacing)
+            });
+            if closing_spacing.is_some_and(|spacing| {
+                spacing > 0
+                    && (inner_height - hwpunit_to_px(content_hu.saturating_add(spacing), self.dpi))
+                        .abs()
+                        <= hwpunit_to_px(2, self.dpi)
+            }) {
+                return None;
+            }
             (units.get(end).is_some_and(|unit| {
                 unit.para_idx == reset && (line == 0 || unit.vis_start == line)
             }) && units.get(end - 1).is_some_and(|unit| {

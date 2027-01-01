@@ -2009,11 +2009,25 @@ pub(crate) fn stored_ladder_skips_picture_band(
         return false;
     };
     let advance = line.line_height + line.line_spacing.max(0);
+    // 앵커 줄이 이미 띠 아래에 저장돼 있으면 사다리에 띠가 들어 있다. 그때 다음 줄이 앵커 줄에
+    // 붙는 것은 당연하다(kaf_table_section 33쪽: 그림 12615HU, 앵커 줄 12615).
+    let before = match para_idx.checked_sub(1).map(|index| &paragraphs[index]) {
+        None => 0,
+        Some(previous) => match previous.line_segs.last() {
+            Some(last) if last.vertical_pos <= line.vertical_pos => {
+                last.vertical_pos + last.line_height + last.line_spacing.max(0)
+            }
+            Some(_) => 0,
+            None => return false,
+        },
+    };
+    let gap = crate::renderer::hwpunit_to_px(line.vertical_pos - before, dpi);
     line.tag & synthetic == 0
         && next.tag & synthetic == 0
         && next.vertical_pos - line.vertical_pos == advance
-        && deferred_picture_band_height(para, dpi)
-            .is_some_and(|band| band > crate::renderer::hwpunit_to_px(advance, dpi) + 1.0)
+        && deferred_picture_band_height(para, dpi).is_some_and(|band| {
+            band > crate::renderer::hwpunit_to_px(advance, dpi) + 1.0 && band > gap + 1.0
+        })
 }
 
 /// A saved empty anchor may remain on the preceding page while its indivisible

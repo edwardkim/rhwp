@@ -1,5 +1,5 @@
 //! 관계형·고정형 — [#9285] WMF DIB 의 색상표 길이는 담는 레코드의 크기로 정한다. 색상표 없이 저장된 1비트 DIB 를 색상표가 있는 것으로 읽지 않는다.
-//! 주석 갱신: 2026-11-21 20:28 KST
+//! 주석 갱신: 2027-01-02T06:13:00+09:00. 예약 바이트 검사 추가(직전 변경 2026-11-22T19:52:33+09:00 622af208ee).
 //!
 //! 입력: 산업통상자원부 보도자료 공개 문서(「제4차 어린이제품 안전관리 기본계획 발표」, HWPX,
 //! `appVersion="11, 0, 0, 8658"`, 9쪽) `samples/issue9285/child-product-safety-plan-wmf-mask-dib.hwpx`.
@@ -78,9 +78,9 @@ fn record(func: u16, params: &[u8]) -> Vec<u8> {
 
 /// `META_DIBSTRETCHBLT`(0x0B41) — 8×8 1비트 DIB 를 `SRCPAINT` 로 옮긴다.
 ///
-/// `with_color_table` 이 거짓이면 실문서의 마스크처럼 `BITMAPINFOHEADER` 바로 뒤에 픽셀이 온다.
-/// 참이면 같은 비트 앞에 흑백 색상표 2항목을 둔다.
-fn mask_stretch_blt(with_color_table: bool) -> Vec<u8> {
+/// `color_table_reserved` 가 없으면 실문서의 마스크처럼 `BITMAPINFOHEADER` 바로 뒤에 픽셀이 온다.
+/// 값이 있으면 같은 비트 앞에 예약 바이트가 그 값인 흑백 색상표 2항목을 둔다.
+fn mask_stretch_blt(color_table_reserved: Option<u8>) -> Vec<u8> {
     let mut p = Vec::new();
     p.extend_from_slice(&u32le(SRCPAINT));
     for v in [8i16, 8, 0, 0] {
@@ -100,9 +100,9 @@ fn mask_stretch_blt(with_color_table: bool) -> Vec<u8> {
     p.extend_from_slice(&i32le(0));
     p.extend_from_slice(&u32le(0)); // ColorUsed
     p.extend_from_slice(&u32le(0));
-    if with_color_table {
-        p.extend_from_slice(&[0, 0, 0, 0]); // 0 = 검정
-        p.extend_from_slice(&[0xFF, 0xFF, 0xFF, 0]); // 1 = 흰색
+    if let Some(reserved) = color_table_reserved {
+        p.extend_from_slice(&[0, 0, 0, reserved]); // 0 = 검정
+        p.extend_from_slice(&[0xFF, 0xFF, 0xFF, reserved]); // 1 = 흰색
     }
     for row in 0..8u8 {
         let bits = if row < 4 { 0xF0 } else { 0x0F };
@@ -138,10 +138,10 @@ fn eof() -> Vec<u8> {
 }
 
 /// 마스크 `META_DIBSTRETCHBLT` 뒤에 단색 사각형이 오는 WMF.
-fn mask_then_rectangle(with_color_table: bool) -> Vec<u8> {
+fn mask_then_rectangle(color_table_reserved: Option<u8>) -> Vec<u8> {
     let mut b = header();
     for part in [
-        mask_stretch_blt(with_color_table),
+        mask_stretch_blt(color_table_reserved),
         solid_brush(TAIL_FILL),
         select_object(0),
         rectangle(),
@@ -171,14 +171,14 @@ fn has_tail_fill(svg: &str) -> bool {
 #[test]
 fn one_bit_dib_without_color_table_keeps_the_record_boundary() {
     // 대조군: 색상표를 명시한 같은 비트. 기존 해석이 그대로여야 한다.
-    let explicit = to_svg(&mask_then_rectangle(true), "색상표 있는 1비트 DIB");
+    let explicit = to_svg(&mask_then_rectangle(Some(0)), "색상표 있는 1비트 DIB");
     assert!(
         has_tail_fill(&explicit),
         "색상표 있는 마스크 뒤의 사각형이 그려져야 한다:\n{explicit}"
     );
 
     // 색상표 없는 마스크: 레코드에 남은 크기가 헤더 + 픽셀뿐이므로 색상표는 0항목이다.
-    let bare = to_svg(&mask_then_rectangle(false), "색상표 없는 1비트 DIB");
+    let bare = to_svg(&mask_then_rectangle(None), "색상표 없는 1비트 DIB");
     assert!(
         has_tail_fill(&bare),
         "색상표 없는 마스크 뒤의 레코드도 변환돼야 한다:\n{bare}"
@@ -187,6 +187,16 @@ fn one_bit_dib_without_color_table_keeps_the_record_boundary() {
         bare, explicit,
         "색상표 없는 1비트 DIB 는 흑백 색상표(0 = 검정, 1 = 흰색)를 명시한 것과 같게 그려야 한다"
     );
+}
+
+/// 색상표의 예약 바이트는 색에 쓰이지 않는다. 0 이 아니어도 그림을 버리지 않고 같게 그린다.
+/// 한컴 2020 Print 는 예약 바이트가 0 이 아닌 팔레트를 담은 문서 #789 의 그림(17·51·87쪽)을 그린다.
+#[test]
+fn reserved_palette_bytes_do_not_discard_the_picture() {
+    let zero = to_svg(&mask_then_rectangle(Some(0)), "예약 바이트 0");
+    let nonzero = to_svg(&mask_then_rectangle(Some(0x7F)), "예약 바이트 0x7F");
+    assert!(has_tail_fill(&zero));
+    assert_eq!(nonzero, zero);
 }
 
 #[test]

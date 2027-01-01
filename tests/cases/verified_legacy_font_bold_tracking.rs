@@ -1,5 +1,5 @@
 //! 관계형: 확인된 HFT 선언과 실제 CFF 공급자가 굵기 전진을 소유하고 가운데 정렬을 보존한다.
-//! 주석 갱신: 2026-12-29T04:39:03+09:00. 신원 없는 표시 글꼴 검사 추가(직전 변경 2026-12-22T13:41:05+09:00 ef9e25efc0).
+//! 주석 갱신: 2027-01-02T06:13:00+09:00. 고딕 선언 추가(직전 변경 2027-01-02T03:57:41+09:00 ed7a87b5f0).
 //! 측정: 2026-11-12, 96 DPI, PDFium 독립 한컴 2024 Print, raw 2px 실루엣.
 //! strawberry-tracking.hwpx 전체 1쪽: Native/fresh WASM 모두 89.84% → 100.00%, 전쪽 최저 100.00%.
 //! 12/18/24pt 보통·굵게의 같은 영역을 확대 판독했다. 실제 페이지 px를 고정하지 않는다.
@@ -152,10 +152,10 @@ fn fallback_program_does_not_borrow_verified_tracking_in_centered_layout() {
 
 /// 신원 없이 빌려 온 표시 글꼴은 전진을 소유하지 않아 확인된 선언의 굵기 전진 0.05em이 남는다.
 /// 폭은 인쇄 장치 격자로 반올림되어 0.1px 안에서 비교한다.
-/// 문서 #879 의 신명 태명조·양재 본목각M, 문서 #641 의 양재 다운명조M 이 이 경우다.
+/// 문서 #879 의 신명 태명조·양재 본목각M, 문서 #641 의 양재 다운명조M, 문서 #789 의 고딕이 이 경우다.
 #[test]
 fn display_font_without_identity_keeps_the_declared_tracking() {
-    for source in ["신명 태명조", "양재 본목각M", "양재 다운명조M"] {
+    for source in ["신명 태명조", "양재 본목각M", "양재 다운명조M", "고딕"] {
         let width = |bold| {
             let node = render_supplied(source, 2, "Display Only", CFF, "가 가", 1800, bold, false);
             let RenderNodeType::TextRun(run) = &node.node_type else {

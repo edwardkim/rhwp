@@ -99,3 +99,14 @@ fn docs_685_text_after_the_last_table_fragment_is_spaced_once() {
     let core = open(FORUM, 186);
     assert_printed(&core, &[(167, "조건하에사업자정보공개", 1009.0)]);
 }
+
+/// 9pt `KoPub돋움체 Medium` 쪽번호의 기준선은 글꼴의 내림 250/1000em 만큼 글자 칸 아래끝에서 올라온다.
+#[test]
+fn docs_685_page_number_uses_the_kopub_descent() {
+    let core = open(FORUM, 186);
+    let found = baselines(&core, 4, "4");
+    assert!(
+        matches!(found.as_slice(), [y] if (y - 103.52).abs() <= 1.0),
+        "4쪽 쪽번호: {found:?} ≠ 103.52"
+    );
+}
