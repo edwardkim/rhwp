@@ -243,10 +243,10 @@ impl Composition {
             .or_else(|| self.characters.first().map(|v| v.0))
             // 빈 겹침도 한컴 저장본의 전각 캐리어 한 칸을 점유한다.
             .unwrap_or('\u{3000}');
-        // 캐리어는 글자 한 칸의 전각 상자이지 본문의 전각 공백이 아니다. 원본 HFT가 U+3000을
-        // 반각으로 전진해도 겹침 칸은 1em을 지킨다(해양영재 보고서 2020 Print 160·161·194·203쪽).
-        // 글꼴에 글리프가 없는 전각 기호 U+303E로 재면 글자모양의 장평·자간만 소비한다.
-        let character = if character == '\u{3000}' {
+        // 원본 HFT가 본문의 U+3000을 반각으로 전진해도 그 글꼴의 겹침 칸은 1em을 지킨다(해양영재
+        // 보고서 2020 Print 160·161·194·203쪽). 글꼴에 글리프가 없는 전각 기호 U+303E로 재면
+        // 글자모양의 장평·자간만 소비한다. 다른 글꼴의 겹침 칸은 그 글꼴의 U+3000 폭을 따른다.
+        let character = if character == '\u{3000}' && self.owner_style.source_font_is_hft {
             '\u{303E}'
         } else {
             character
