@@ -58,7 +58,7 @@ import * as _format from './input-handler-format';
 import * as _formOverlay from './input-handler-form-overlay';
 import * as _clipboard from './input-handler-clipboard';
 import { highlightPenCursor } from './overlay-svg.ts';
-import { normalizeFormatCopyParaProps, isSameSelectionCellContainer, pickDefined, FORMAT_COPY_CHAR_KEYS, FORMAT_COPY_CELL_KEYS, type FormatCopyState } from './input-handler-format';
+import { isSameSelectionCellContainer, type FormatCopyState } from './input-handler-format';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
@@ -188,7 +188,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public pastedFieldEndOutsidePending = false;
   /** 모양 복사로 기억한 글자/문단 모양 */
-  private formatCopyState: FormatCopyState | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public formatCopyState: FormatCopyState | null = null;
 
   // 마우스 드래그 선택 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -4393,8 +4394,6 @@ export class InputHandler {
   /** 선택 영역이 있는가? */
   hasSelection(): boolean { return this.getNonEmptySelection() !== null; }
 
-  /** 모양 복사 상태가 있는가? */
-  hasCopiedFormat(): boolean { return this.formatCopyState !== null; }
 
   /** 현재 커서 위치를 반환한다 */
   getCursorPosition(): DocumentPosition { return this.cursor.getPosition(); }
@@ -5058,6 +5057,21 @@ export class InputHandler {
   /** Redo 실행 (커맨드 시스템용) */
   performRedo(): void { this.handleRedo(); }
 
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public hasCopiedFormat(): boolean {
+    return _format.hasCopiedFormat.call(this);
+  }
+
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public performFormatPaste(): void {
+    return _format.performFormatPaste.call(this);
+  }
+
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  private copyFormatAtCursor(): void {
+    return _format.copyFormatAtCursor.call(this);
+  }
+
   /** 본문은 input-handler-clipboard.ts(#11291 R2). */
   public performCopy(): void {
     return _clipboard.performCopy.call(this);
@@ -5107,12 +5121,9 @@ export class InputHandler {
     this.copyFormatAtCursor();
   }
 
-  /** 모양 붙여넣기만 수행한다 (커맨드 시스템용) */
-  performFormatPaste(): void {
-    this.applyCopiedFormatToCurrentTarget();
-  }
 
-  private applyCopiedFormatToCurrentTarget(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCopiedFormatToCurrentTarget(): boolean {
     if (!this.formatCopyState) return false;
 
     if (this.cursor.isInCellSelectionMode()) {
@@ -5140,36 +5151,6 @@ export class InputHandler {
     return true;
   }
 
-  private copyFormatAtCursor(): void {
-    const currentCharProps = this.getCharProperties();
-    const charProps = pickDefined(currentCharProps, FORMAT_COPY_CHAR_KEYS) as Partial<CharProperties>;
-    if (charProps.fontIds === undefined && charProps.fontId === undefined) {
-      const families = Array.from({ length: 7 }, (_, slot) => currentCharProps.fontFamilies?.[slot] ?? currentCharProps.fontFamily ?? null);
-      const fontSlotIds = this.wasm.resolveFontSlotIds(families);
-      if (fontSlotIds) charProps.fontSlotIds = fontSlotIds;
-    }
-    const paraProps = normalizeFormatCopyParaProps(this.getParaProperties('spacing'));
-    const pos = this.cursor.getPosition();
-    const cellProps = pos.parentParaIndex !== undefined
-      ? pickDefined(
-          (pos.cellPath?.length ?? 0) > 1
-            ? this.wasm.getCellOwnPropertiesByPath(
-                pos.sectionIndex,
-                pos.parentParaIndex,
-                pos.cellPath!,
-                pos.cellPath![pos.cellPath!.length - 1].cellIndex,
-              )
-            : this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
-          FORMAT_COPY_CELL_KEYS,
-        ) as Partial<CellProperties>
-      : undefined;
-    this.formatCopyState = {
-      charProps: JSON.parse(JSON.stringify(charProps)),
-      paraProps: JSON.parse(JSON.stringify(paraProps)),
-      cellProps: cellProps ? JSON.parse(JSON.stringify(cellProps)) : undefined,
-    };
-    this.focusTextarea();
-  }
 
   private applyCopiedCellPropsToSelection(cellProps: Partial<CellProperties>): boolean {
     const block = this.getSelectedCellBlock();

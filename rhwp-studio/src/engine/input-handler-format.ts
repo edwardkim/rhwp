@@ -824,3 +824,42 @@ export function applyHangingIndentAtCursor(this: InputHandler): boolean {
     return false;
   }
 }
+
+/** 모양 복사 상태가 있는가? */
+export function hasCopiedFormat(this: InputHandler): boolean { return this.formatCopyState !== null; }
+
+/** 모양 붙여넣기만 수행한다 (커맨드 시스템용) */
+export function performFormatPaste(this: InputHandler): void {
+  this.applyCopiedFormatToCurrentTarget();
+}
+
+export function copyFormatAtCursor(this: InputHandler): void {
+  const currentCharProps = this.getCharProperties();
+  const charProps = pickDefined(currentCharProps, FORMAT_COPY_CHAR_KEYS) as Partial<CharProperties>;
+  if (charProps.fontIds === undefined && charProps.fontId === undefined) {
+    const families = Array.from({ length: 7 }, (_, slot) => currentCharProps.fontFamilies?.[slot] ?? currentCharProps.fontFamily ?? null);
+    const fontSlotIds = this.wasm.resolveFontSlotIds(families);
+    if (fontSlotIds) charProps.fontSlotIds = fontSlotIds;
+  }
+  const paraProps = normalizeFormatCopyParaProps(this.getParaProperties('spacing'));
+  const pos = this.cursor.getPosition();
+  const cellProps = pos.parentParaIndex !== undefined
+    ? pickDefined(
+        (pos.cellPath?.length ?? 0) > 1
+          ? this.wasm.getCellOwnPropertiesByPath(
+              pos.sectionIndex,
+              pos.parentParaIndex,
+              pos.cellPath!,
+              pos.cellPath![pos.cellPath!.length - 1].cellIndex,
+            )
+          : this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
+        FORMAT_COPY_CELL_KEYS,
+      ) as Partial<CellProperties>
+    : undefined;
+  this.formatCopyState = {
+    charProps: JSON.parse(JSON.stringify(charProps)),
+    paraProps: JSON.parse(JSON.stringify(paraProps)),
+    cellProps: cellProps ? JSON.parse(JSON.stringify(cellProps)) : undefined,
+  };
+  this.focusTextarea();
+}
