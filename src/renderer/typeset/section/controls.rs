@@ -896,42 +896,6 @@ impl TypesetEngine {
                                 let hl =
                                     hwpunit_to_px(pic.common.horizontal_offset as i32, self.dpi);
                                 let hr = hl + hwpunit_to_px(pic.common.width as i32, self.dpi);
-                                // [#7470] 그림 띠에 흡수된 빈 host 줄은 이미 흐름에 더한 문단
-                                // 높이에서 돌려준다(배치 `layout_shape_item` #683 과 같은 판별).
-                                let absorbed_host_line =
-                                    crate::renderer::absorbed_host_line_return_px(
-                                        para,
-                                        &pic.common,
-                                        host_spacing_before,
-                                        host_spacing_after,
-                                        self.dpi,
-                                    );
-                                let host_line = hwpunit_to_px(
-                                    crate::renderer::hwp3_caption_host::line_advance_hwp(
-                                        para,
-                                        pic,
-                                        self.profile.get(),
-                                        paragraphs.get(para_idx + 1),
-                                    ),
-                                    self.dpi,
-                                );
-                                let source_end = ((st.pages.len(), st.current_column)
-                                    == (picture_host_origin.0, picture_host_origin.1))
-                                    .then(|| {
-                                        crate::renderer::hwp3_caption_host::stored_flow_end_px(
-                                            para,
-                                            pic,
-                                            self.profile.get(),
-                                            paragraphs.get(para_idx + 1),
-                                            picture_host_origin.2,
-                                            self.dpi,
-                                        )
-                                    })
-                                    .flatten()
-                                    .filter(|end| *end <= st.available_height());
-                                // 띠가 줄 상자 아래에서 시작하는 글 없는 host 는 줄이 띠 위에
-                                // 따로 있다 — 다음 문단은 문단 시작 + 오프셋 + 띠에서 시작한다
-                                // (배치 `layout_shape_item` 과 같은 판정).
                                 // 띠가 다음 문단의 앞 간격을 흡수한 저장 사다리는 그 간격만큼 위에서 넘긴다.
                                 let absorbing_band_end = (pic.caption.is_none()
                                     && !st.profile.session_edited()
@@ -969,6 +933,42 @@ impl TypesetEngine {
                                             + mb
                                             - absorbed
                                     });
+                                // [#7470] 그림 띠에 흡수된 빈 host 줄은 이미 흐름에 더한 문단
+                                // 높이에서 돌려준다(배치 `layout_shape_item` #683 과 같은 판별).
+                                let absorbed_host_line =
+                                    crate::renderer::absorbed_host_line_return_px(
+                                        para,
+                                        &pic.common,
+                                        host_spacing_before,
+                                        host_spacing_after,
+                                        self.dpi,
+                                    );
+                                let host_line = hwpunit_to_px(
+                                    crate::renderer::hwp3_caption_host::line_advance_hwp(
+                                        para,
+                                        pic,
+                                        self.profile.get(),
+                                        paragraphs.get(para_idx + 1),
+                                    ),
+                                    self.dpi,
+                                );
+                                let source_end = ((st.pages.len(), st.current_column)
+                                    == (picture_host_origin.0, picture_host_origin.1))
+                                    .then(|| {
+                                        crate::renderer::hwp3_caption_host::stored_flow_end_px(
+                                            para,
+                                            pic,
+                                            self.profile.get(),
+                                            paragraphs.get(para_idx + 1),
+                                            picture_host_origin.2,
+                                            self.dpi,
+                                        )
+                                    })
+                                    .flatten()
+                                    .filter(|end| *end <= st.available_height());
+                                // 띠가 줄 상자 아래에서 시작하는 글 없는 host 는 줄이 띠 위에
+                                // 따로 있다 — 다음 문단은 문단 시작 + 오프셋 + 띠에서 시작한다
+                                // (배치 `layout_shape_item` 과 같은 판정).
                                 let band_end_above_line = (pic.caption.is_none()
                                     && (crate::renderer::textless_host_line_above_topbottom_float(
                                         paragraphs,

@@ -1058,13 +1058,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             underline_line_descent: None,
             fixed_glyph_advances: false,
             source_font_is_hft: cs.source_hft_for_lang(lang_index),
-            hft_symbol_program: cs
-                .font_families_hft_symbol_program
-                .get(lang_index)
-                .copied()
-                .unwrap_or_default(),
+            hft_symbol_program: symbol_slot_supply::HftSymbolProgram::for_slot(
+                &cs.font_families_hft_symbol_program,
+                lang_index,
+            ),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
-            source_hangul_font_is_hft: cs.source_hft_for_lang(0),
             source_latin_slot_differs: cs
                 .original_glyph_metric_face_for_lang(1)
                 .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
@@ -2705,7 +2703,7 @@ fn measure_scalar_advance<'a>(
         // 한글 슬롯이 HFT 휴먼명조이면 영문 뒤에서도 그 전각 글리프를 쓴다(빅3 과제 보도자료 17쪽).
         let literal_hyphen_supplier = (c == '\u{00AD}'
             && (sinmyeongjo_symbol
-                || (!style.source_hangul_font_is_hft
+                || (style.hft_symbol_program == symbol_slot_supply::HftSymbolProgram::Unverified
                     && !style.italic
                     && css_primary_face(&style.font_family) == "휴먼명조"))
             && !style.hangul2024_layout
