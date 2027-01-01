@@ -1,5 +1,5 @@
 //! 관계형. Direct PDF는 배치한 그림의 원본 표본을 그대로 싣고 `raster_dpi`로 다시 표본화하지 않는다.
-//! 주석 갱신 2027-01-01T07:38:15+09:00. 직전 파일 변경 2026-12-31T23:25:56+09:00 (cce4ce8c6a423ed20669b72ab47592c94063511c).
+//! 주석 갱신 2027-01-01T09:19:43+09:00. 직전 파일 변경 2027-01-01T07:51:52+09:00 (d726da6ad8c780cd4dc954d932379546e9041f8c).
 //!
 //! 한컴 Print PDF는 전송한 그림을 원래 화소 수로 싣는다. 두 공개 문서는 그 PDF에서 읽은 그림
 //! 크기와 비교한다. 합성 그림은 PDF 안의 화소 수·압축 형식·바이트를 원본과 비교한다. 색조·효과·
@@ -7,6 +7,7 @@
 //! 큰 그림의 띠와 투명 PNG의 600dpi 마스크는 인쇄 전송의 계약이다. 같은 문서의 PDF가 그것 대신
 //! 그림 한 장과 원본 알파를 싣는지는 저장소 샘플로 확인한다.
 //! 실물 문서의 배치 좌표나 한컴 시각 일치율은 고정하지 않는다.
+//! 합성 EXIF JPEG는 방향 값만 1로 고친 압축 바이트, 표시 창과 사분면의 색을 대조한다.
 //! 그림 검사는 종전 태그 없는 Direct PDF를 사용한다. 접근성 태그는 issue_10643_tagged_pdf가 다룬다.
 #![cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 
@@ -620,8 +621,8 @@ fn cropped_pictures_stored_as_pixels_keep_only_the_window_once() {
 
 #[test]
 fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
-    // 왼쪽 위 사분면의 안쪽만 보인다. 래스터 쪽은 두 배 넘게 줄일 때와 아닐 때 방향을 다르게
-    // 읽으므로 둘 다 비교한다.
+    // 한/글과 Skia는 배치 크기와 무관하게 저장된 화소 순서를 따른다.
+    // 왼쪽 위 사분면 안쪽을 두 가지 축소율로 보여 주고, 원본 보존과 표시 영역을 따로 확인한다.
     for (gray, orientation, pad) in [
         (false, 3, 0),
         (false, 6, 0),
@@ -630,7 +631,10 @@ fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
         (false, 6, 0xff),
         (true, 6, 0xff),
     ] {
-        let mut image = picture(with_padded_exif(quadrants(gray), orientation, pad));
+        let data = quadrants(gray);
+        let source = image::load_from_memory(&data).unwrap().into_rgb8();
+        let upright = with_padded_exif(data.clone(), 1, pad);
+        let mut image = picture(with_padded_exif(data, orientation, pad));
         image.original_size_hu = Some((6000, 6000));
         image.crop = Some((500, 500, 2500, 2500));
         for size in [60.0, 120.0] {
@@ -638,20 +642,20 @@ fn cropped_exif_jpeg_shows_the_part_on_the_raster_page() {
             let pdf = export(std::slice::from_ref(&tree));
             let stored = only_picture(&pdf);
             assert!(stored.is_jpeg(), "{}", stored.dictionary);
-            if gray || size == 60.0 {
-                // 가려진 부분까지 압축 바이트 전체가 파일에 남고 방향 값만 1이 된다. 회색 JPEG는
-                // 래스터 쪽이 방향을 읽지 않으므로 줄이지 않아도 저장된 순서다.
-                assert!(
-                    stored.data == with_padded_exif(quadrants(gray), 1, pad),
-                    "{orientation}: 저장된 순서의 압축 바이트 {}",
-                    stored.dictionary
-                );
-            } else {
-                // 방향을 적용한 화소는 보이는 창만 남는다.
-                assert_eq!(stored.size(), (160, 160), "{orientation}: 보이는 창");
-            }
+            assert_eq!(stored.size(), source.dimensions());
+            assert!(
+                stored.data == upright,
+                "회색 {gray} 방향 {orientation} 채움 {pad} 크기 {size}: 방향 외 JPEG 변경"
+            );
+            // 6000 HU 중 500..2500 HU는 원본 480화소 중 40..200이다.
+            // 전체 그림의 폭은 창의 세 배이고 창 왼쪽과 위로 각각 창의 1/4만큼 더 그린다.
+            let edge = 20.0 - size / 4.0;
+            let span = size * 3.0;
+            assert_eq!(placements(&pdf), [[edge, edge, span, span]]);
+            assert!(clips(&pdf).contains(&[20.0, 20.0, size, size]));
             let center = 20.0 + size / 2.0;
             let shown = shown_pixel(&pdf, center, center);
+            assert!(close(shown, source.get_pixel(120, 120).0));
             let expected = raster_pixel(&tree, center as usize, center as usize);
             assert!(
                 close(shown, expected),
@@ -925,8 +929,7 @@ fn four_component_jpeg_is_stored_as_rgb() {
 
 #[test]
 fn jpeg_orientation_agrees_with_the_raster_page() {
-    // EXIF 방향의 해석은 그림 디코드가 정한다. PDF가 래스터 쪽과 다른 방향을 싣지 않는지만 본다.
-    // 두 축을 모두 줄이는 작은 배치에서는 래스터 쪽이 저장된 화소를 그대로 줄인다.
+    // 두 배치 크기 모두 EXIF 방향을 해제한 PDF와 래스터 쪽의 모서리 색을 비교한다.
     let mut data = Vec::new();
     let pixels = RgbImage::from_fn(240, 120, |x, _| {
         Rgb(if x < 60 { [220, 30, 30] } else { [30, 60, 220] })
