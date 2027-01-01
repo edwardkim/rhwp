@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = (rel: string): string => readFileSync(join(rootDir, rel), 'utf8');
@@ -53,7 +53,7 @@ test('#6453 HF 공개 커서 위치 API는 문단·문자 좌표만 받는다', 
 
 test('#6453 IME 조합 캐럿도 HF 대표 편집 페이지를 직접 사용한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const updateCaret = functionBodyFrom(handler, 'public updateCaret(');
+  const updateCaret = engineMemberSource('updateCaret').text;
 
   assert.match(
     updateCaret,

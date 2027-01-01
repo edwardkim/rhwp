@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = (rel: string): string => readFileSync(join(rootDir, rel), 'utf8');
@@ -285,7 +285,7 @@ test('#4121 HF 키보드는 Shift 선택과 Esc 2단계를 제공한다', () => 
 
 test('#4121 HF overlay는 visible page마다 코어 기하를 조회한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const update = functionBodyFrom(handler, 'public updateSelection()');
+  const update = engineMemberSource('updateSelection').text;
   assert.match(update, /getHeaderFooterSelectionOrdered\(\)/);
   assert.match(update, /getVisiblePages\(/);
   assert.match(update, /getSelectionRectsInHeaderFooter\(/);
