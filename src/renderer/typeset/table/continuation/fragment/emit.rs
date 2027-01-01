@@ -2685,8 +2685,11 @@ impl TypesetEngine {
                     (partial_height - header_overhead - before).max(split_end_limit)
                 } else {
                     // 앞 행을 이어받은 조각에서도 나뉜 블록의 상자는 스캔이 안 여백까지 예약한 몫이다.
-                    split_block_physical_height
-                        .unwrap_or(0.0)
+                    // 쪽 끝에 맞춰 마지막 행을 이미 줄였으면 그 수용 높이를 넘기지 않는다.
+                    let reserved = split_block_physical_height.unwrap_or(0.0);
+                    end_row_height_override
+                        .filter(|_| end_row == b_start + 1)
+                        .map_or(reserved, |accepted| accepted.min(reserved))
                         .max(split_end_limit)
                 };
                 let span_box = band_row

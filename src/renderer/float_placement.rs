@@ -8979,11 +8979,25 @@ pub(crate) fn stored_body_restart_past_overflow_picture(
             .para_styles
             .get(next.para_shape_id as usize)
             .map_or(0, |style| super::px_to_hwpunit(style.spacing_before, dpi));
-        return (matches!(
-            next.column_type,
-            crate::model::paragraph::ColumnBreakType::None
-                | crate::model::paragraph::ColumnBreakType::Page
-        ) && line == spacing_before
+        // 자기 자리차지 개체를 가진 문단은 그 개체가 줄을 다음 쪽으로 민 것일 수 있다. 그 개체는 넘긴
+        // 그림 바로 아래에 선다(고용률 로드맵 보도자료 16·17쪽).
+        let pushed_by_own_object = next.controls.iter().any(|control| {
+            let common = match control {
+                Control::Picture(picture) => &picture.common,
+                Control::Shape(shape) => shape.common(),
+                Control::Table(table) => &table.common,
+                Control::Equation(equation) => &equation.common,
+                _ => return false,
+            };
+            !common.treat_as_char && common.text_wrap == TextWrap::TopAndBottom
+        });
+        return (!pushed_by_own_object
+            && matches!(
+                next.column_type,
+                crate::model::paragraph::ColumnBreakType::None
+                    | crate::model::paragraph::ColumnBreakType::Page
+            )
+            && line == spacing_before
             && line < frame_height)
             .then_some(index);
     }

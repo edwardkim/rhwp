@@ -10,6 +10,7 @@ use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
 use rhwp::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType};
 
 const REPORT: &str = "samples/issue11313/food_poisoning_safety_evaluation.hwp";
+const FRANCHISE: &str = "samples/issue5966/1130000-202100008_franchise_review_report.hwp";
 
 fn bytes() -> &'static [u8] {
     static BYTES: OnceLock<Vec<u8>> = OnceLock::new();
@@ -106,7 +107,9 @@ fn cells(table: &RenderNode, row: u16) -> Vec<&RenderNode> {
     table
         .children
         .iter()
-        .filter(|node| matches!(&node.node_type, RenderNodeType::TableCell(cell) if cell.row == row))
+        .filter(
+            |node| matches!(&node.node_type, RenderNodeType::TableCell(cell) if cell.row == row),
+        )
         .collect()
 }
 
@@ -346,7 +349,7 @@ fn stored_restart_after_an_overflow_picture_opens_a_page() {
     let first = table(&root, 24).bbox;
     near(
         first.y - body(&root).bbox.y,
-        px(stored(&core, 6, 24, 0)),
+        px(stored(&core, 6, 24, 0) + i32::from(host_table(&core, 6, 24).outer_margin_top)),
         "다음 쪽 첫 문단",
     );
 }
@@ -390,4 +393,35 @@ fn cell_picture_below_text_is_centered_with_its_text() {
             "위·아래 남는 자리",
         );
     }
+}
+
+/// 가맹사업 보고서 34·35쪽: 표가 든 줄과 각주 영역이 겹치면 칸 각주 21번은 본문 각주처럼 다음 쪽
+/// 각주 영역의 맨 앞에 놓인다. 두 쪽을 통틀어 한 번만 나온다.
+#[test]
+fn inline_table_cell_note_moves_on_when_it_would_cover_the_line() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(FRANCHISE);
+    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let core = DocumentCore::from_bytes(&bytes).expect("open");
+    let notes = |number: u32| -> String {
+        let root = page(&core, number);
+        let area = all(&root, &|node| {
+            matches!(node.node_type, RenderNodeType::FootnoteArea)
+        });
+        assert_eq!(area.len(), 1, "{number}쪽 각주 영역");
+        runs(area[0]).into_iter().map(run_text).collect()
+    };
+    let (table_page, next_page) = (notes(34), notes(35));
+    assert!(
+        table_page.contains("가맹사업, 이른바 프랜차이즈"),
+        "{table_page}"
+    );
+    assert!(!table_page.contains("앞의 글, 18-27면"), "{table_page}");
+    let (moved, own) = (
+        next_page.find("앞의 글, 18-27면"),
+        next_page.find("2015헌마149"),
+    );
+    assert!(
+        moved.is_some() && moved < own,
+        "넘긴 각주가 먼저 나온다: {next_page}"
+    );
 }
