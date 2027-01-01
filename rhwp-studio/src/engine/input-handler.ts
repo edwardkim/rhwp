@@ -58,7 +58,8 @@ import * as _placement from './input-handler-placement';
 import * as _drop from './input-handler-drop';
 import * as _format from './input-handler-format';
 import * as _formOverlay from './input-handler-form-overlay';
-import { isSameSelectionCellContainer, pickDefined, FORMAT_COPY_CHAR_KEYS, FORMAT_COPY_PARA_KEYS, FORMAT_COPY_CELL_KEYS, type FormatCopyState } from './input-handler-format';
+import { highlightPenCursor } from './overlay-svg.ts';
+import { normalizeFormatCopyParaProps, isSameSelectionCellContainer, pickDefined, FORMAT_COPY_CHAR_KEYS, FORMAT_COPY_CELL_KEYS, type FormatCopyState } from './input-handler-format';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
@@ -125,28 +126,11 @@ type PagePoint = {
 
 
 
-function normalizeFormatCopyParaProps(props: Partial<ParaProperties>): Partial<ParaProperties> {
-  const normalized = pickDefined(props, FORMAT_COPY_PARA_KEYS);
-  // 구 엔진의 반올림된 px는 단위 비트를 잃는다. 확인된 저장값만 복사한다.
-  if (props.marginLeftRaw !== undefined) normalized.marginLeft = props.marginLeftRaw;
-  if (props.marginRightRaw !== undefined) normalized.marginRight = props.marginRightRaw;
-  if (props.indentRaw !== undefined) normalized.indent = props.indentRaw;
-  if (props.spacingBeforeRaw !== undefined) normalized.spacingBefore = props.spacingBeforeRaw;
-  if (props.spacingAfterRaw !== undefined) normalized.spacingAfter = props.spacingAfterRaw;
-  return normalized;
-}
 
 
 
 
 
-/** 연속 형광펜 모드 커서: 펜 몸통을 선택한 색으로 칠한 SVG (핫스팟 = 펜촉) */
-function highlightPenCursor(color: string): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>`
-    + `<path d='M13 2l5 5-9 9H4v-5z' fill='${color}' stroke='#333' stroke-width='1.2'/>`
-    + `<path d='M2 18h7' stroke='${color}' stroke-width='2.5'/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 2 18, text`;
-}
 
 /** 클릭 커서 배치 + 키보드 입력을 처리한다 */
 export class InputHandler {

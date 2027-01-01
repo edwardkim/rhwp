@@ -45,3 +45,11 @@ export function createOverlayLabel(x: number, y: number, text: string): HTMLDivE
   label.textContent = text;
   return label;
 }
+
+/** 연속 형광펜 모드 커서: 펜 몸통을 선택한 색으로 칠한 SVG (핫스팟 = 펜촉) */
+export function highlightPenCursor(color: string): string {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>`
+    + `<path d='M13 2l5 5-9 9H4v-5z' fill='${color}' stroke='#333' stroke-width='1.2'/>`
+    + `<path d='M2 18h7' stroke='${color}' stroke-width='2.5'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 2 18, text`;
+}

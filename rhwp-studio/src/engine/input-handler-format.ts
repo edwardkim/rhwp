@@ -87,6 +87,17 @@ export const FORMAT_COPY_CELL_KEYS: Array<keyof CellProperties> = [
   'borderFillId',
 ];
 
+export function normalizeFormatCopyParaProps(props: Partial<ParaProperties>): Partial<ParaProperties> {
+  const normalized = pickDefined(props, FORMAT_COPY_PARA_KEYS);
+  // 구 엔진의 반올림된 px는 단위 비트를 잃는다. 확인된 저장값만 복사한다.
+  if (props.marginLeftRaw !== undefined) normalized.marginLeft = props.marginLeftRaw;
+  if (props.marginRightRaw !== undefined) normalized.marginRight = props.marginRightRaw;
+  if (props.indentRaw !== undefined) normalized.indent = props.indentRaw;
+  if (props.spacingBeforeRaw !== undefined) normalized.spacingBefore = props.spacingBeforeRaw;
+  if (props.spacingAfterRaw !== undefined) normalized.spacingAfter = props.spacingAfterRaw;
+  return normalized;
+}
+
 export function pickDefined<T extends object, K extends keyof T>(source: T, keys: K[]): Partial<T> {
   const result: Partial<T> = {};
   for (const key of keys) {
