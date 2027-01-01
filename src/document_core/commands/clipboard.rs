@@ -1596,6 +1596,14 @@ impl DocumentCore {
             .unwrap_or(false)
     }
 
+    /// 본문에 문단을 넣은 만큼 재어 둔 높이의 문단 번호도 옮긴다. 편집 뒤 다시 잴 때 이 번호로 이전 행
+    /// 높이를 찾으므로, 옮기지 않으면 뒤 표가 다른 표의 높이를 물려받는다.
+    pub(super) fn shift_measured_tables_for_insert(&mut self, section_idx: usize, para_idx: usize) {
+        if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+            measured.shift_for_insert(para_idx);
+        }
+    }
+
     /// 내부 클립보드의 컨트롤 객체를 캐럿 위치에 붙여넣는다 (본문).
     ///
     /// 클립보드에 컨트롤이 없으면 `{"ok":false}` 반환.
@@ -1690,6 +1698,7 @@ impl DocumentCore {
             self.document.sections[section_idx]
                 .paragraphs
                 .insert(para_idx, clip_para);
+            self.shift_measured_tables_for_insert(section_idx, para_idx);
             insert_para_idx = para_idx;
         } else {
             if char_offset > 0 && !para.text.is_empty() {
@@ -1699,14 +1708,17 @@ impl DocumentCore {
                 self.document.sections[section_idx]
                     .paragraphs
                     .insert(para_idx + 1, new_para);
+                self.shift_measured_tables_for_insert(section_idx, para_idx + 1);
                 self.document.sections[section_idx]
                     .paragraphs
                     .insert(para_idx + 1, clip_para);
+                self.shift_measured_tables_for_insert(section_idx, para_idx + 1);
                 insert_para_idx = para_idx + 1;
             } else {
                 self.document.sections[section_idx]
                     .paragraphs
                     .insert(para_idx + 1, clip_para);
+                self.shift_measured_tables_for_insert(section_idx, para_idx + 1);
                 insert_para_idx = para_idx + 1;
             }
         }
@@ -1773,6 +1785,7 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .insert(insert_para_idx + 1, empty_para);
+        self.shift_measured_tables_for_insert(section_idx, insert_para_idx + 1);
 
         // [Task #2299] 신규 문단들(컨트롤 host·이웃 빈 문단·분할 우측)의 placeholder
         // vpos 를 흐름에 연결한다 — 방치하면 이후 편집의 vpos 재계산이 저장 단/쪽
@@ -1784,6 +1797,24 @@ impl DocumentCore {
                 &self.document.sections[section_idx].paragraphs[para_idx],
             );
             self.reflow_paragraph(section_idx, para_idx);
+        }
+        // 클립보드 문단과 아래 빈 문단의 줄은 임시값이다. 표는 새로 넣을 때처럼 줄을 다시 만든다. 임시값을
+        // 두면 한글이 저장한 줄로 읽혀, 표 뒤 간격이 새로 넣은 표와 달라지고 그 값이 저장된다.
+        let pasted_is_table = matches!(
+            self.document.sections[section_idx].paragraphs[insert_para_idx]
+                .controls
+                .first(),
+            Some(Control::Table(_))
+        );
+        if pasted_is_table {
+            for i in insert_para_idx..fresh_end {
+                if i <= insert_para_idx + 1 {
+                    self.document.sections[section_idx].paragraphs[i]
+                        .line_segs
+                        .clear();
+                }
+                self.reflow_paragraph(section_idx, i);
+            }
         }
         let doc_hwp3_layout = self.document.layout_profile().hwp3_layout();
         crate::renderer::composer::recalculate_section_vpos_with_start(

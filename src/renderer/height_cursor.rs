@@ -2446,7 +2446,19 @@ impl HeightCursor {
             && paragraphs.get(item_para).is_some_and(|current| {
                 rebuilt_ladder_omits_spacing_before(prev_para, current, curr_sb, self.dpi)
             });
+        // 줄 전체를 채운 인라인 그림이 자기 위 간격에서 다시 시작하면 그 간격은
+        // 새 단의 첫 줄에 속한다. 되감긴 첫 줄 대신 쓴 앞 줄 끝에서는 빼지 않는다.
+        // 일반 제목이나 저장 위치가 어긋난 그림은 되감김만으로 새 단을 열지 않는다(#10877).
+        let inline_box_after_rewind = vpos_rewind
+            && vpos_end == prev_vpos_end
+            && curr_tac_picture_only
+            && spacing_before_is_line_flow
+            && crate::renderer::float_placement::stored_column_top_spacing_before(
+                paragraphs, item_para, curr_sb, styles, self.dpi,
+            )
+            .is_some();
         let skip_prededuct = self.skip_spacing_before_prededuct
+            || inline_box_after_rewind
             || rebuilt_before_not_consumed
             || inline_host_without_stored_anchor
             || table_host_line_is_top_after_table_host;

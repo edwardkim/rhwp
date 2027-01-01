@@ -693,6 +693,8 @@ impl DocumentCore {
         let paragraphs = &mut self.document.sections[section_idx].paragraphs;
         paragraphs.insert(parent_para_idx + 1, between_para);
         paragraphs.insert(parent_para_idx + 2, back_para);
+        self.shift_measured_tables_for_insert(section_idx, parent_para_idx + 1);
+        self.shift_measured_tables_for_insert(section_idx, parent_para_idx + 2);
         if inherit_text_reflow {
             self.mark_table_text_reflowed_after_edit(section_idx, parent_para_idx + 2, 0)?;
         }
@@ -795,6 +797,12 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .drain(parent_para_idx + 1..=back_para_idx);
+        // 지운 문단만큼 재어 둔 높이의 문단 번호도 당긴다. 그대로 두면 뒤 표가 다른 표의 높이를 물려받는다.
+        if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+            for _ in parent_para_idx + 1..=back_para_idx {
+                measured.shift_for_remove(parent_para_idx + 1);
+            }
+        }
         if merged_text_reflow {
             self.mark_table_text_reflowed_after_edit(section_idx, parent_para_idx, control_idx)?;
         }
@@ -3945,6 +3953,9 @@ impl DocumentCore {
             let para = section.paragraphs.remove(parent_para_idx);
             section.paragraphs.insert(target, para);
             section.raw_stream = None;
+            if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+                measured.shift_for_move(parent_para_idx, target);
+            }
             crate::renderer::composer::recalculate_section_vpos(
                 &mut section.paragraphs,
                 first,

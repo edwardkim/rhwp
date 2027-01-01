@@ -1,0 +1,9 @@
+pr	backend	page	submitted_raw	candidate_raw	pixel_match_percent	visual_accuracy_proxy_percent	full_sweep_gate
+11109	native	1	100.00	100.00	96.27487	37.46278	passed
+11109	native	2	100.00	100.00	98.22263	25.7108	passed
+11109	wasm	1	100.00	100.00	96.16239	36.51018	passed
+11109	wasm	2	100.00	100.00	98.15966	24.95194	passed
+11114	native	1	100.00	100.00	95.98818	26.49267	passed
+11114	native	2	100.00	100.00	96.91975	19.32677	passed
+11114	wasm	1	100.00	100.00	95.95327	27.32972	passed
+11114	wasm	2	100.00	100.00	97.04569	22.54789	passed
