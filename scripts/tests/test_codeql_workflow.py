@@ -6,7 +6,9 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -58,12 +60,17 @@ class CodeQLWorkflowTests(unittest.TestCase):
         spec = [line.strip() for line in patterns[1].splitlines()]
         self.assertEqual(spec, ["/*", "!/mydocs/pr/assets/**/*.png", "/mydocs/pr/assets/**/*.png/"])
 
+        guard = analyze.split("      - name: Verify CodeQL checkout scope", 1)[1].split("          PY\n", 1)[0]
+        self.assertIn("github.event_name == 'pull_request' && matrix.language == 'rust' && contains(", guard)
+        script = textwrap.dedent(guard.split("python3 - <<'PY'\n", 1)[1])
+
         keep = [
             ".github/workflows/ci.yml", "src/lib.rs", "scripts/check.py", "tests/a.png",
+            ".github/codeql/rust-pr.yml", "mydocs/pr/assets/a.png.js", "mydocs/pr/assets/42/index.tsv",
             "mydocs/pr/assets/42/input.hwp", "mydocs/pr/assets/42/widget.ts",
             "mydocs/pr/assets/42/icons.png/source.rs", "mydocs/pr/assets/scripts.png/test.py",
         ]
-        omit = ["mydocs/pr/assets/direct.png", "mydocs/pr/assets/42/sub/page.png"]
+        omit = ["mydocs/pr/assets/direct.png", "mydocs/pr/assets/42/sub/first page.png"]
         with tempfile.TemporaryDirectory() as tmp:
             def git(*args, stdin=None):
                 subprocess.run(["git", *args], cwd=tmp, input=stdin, text=True, check=True)
@@ -81,6 +88,17 @@ class CodeQLWorkflowTests(unittest.TestCase):
             git("sparse-checkout", "set", "--no-cone", "--stdin", stdin="\n".join(spec) + "\n")
             for name in keep + omit:
                 self.assertEqual(Path(tmp, name).is_file(), name in keep, name)
+
+            def check():
+                return subprocess.run([sys.executable, "-c", script], cwd=tmp, capture_output=True, text=True)
+
+            result = check()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("2 evidence PNGs skipped", result.stdout)
+            git("sparse-checkout", "set", "--no-cone", "/*", "!/mydocs/pr/assets/**")
+            rejected = check()
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn("omitted a file outside", rejected.stderr)
 
     def test_reused_result_requires_candidate_bound_security_check(self) -> None:
         workflow = self.workflow

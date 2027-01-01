@@ -875,6 +875,19 @@ jobs:
           sparse-checkout: ${{ github.event_name == 'pull_request' && matrix.language == 'rust' && env.RUST_PR_CHECKOUT || '' }}
           sparse-checkout-cone-mode: false
 
+      - name: Verify CodeQL checkout scope
+        if: ${{ github.event_name == 'pull_request' && matrix.language == 'rust' && contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
+        run: |
+          python3 - <<'PY'
+          import subprocess
+
+          entries = subprocess.check_output(["git", "ls-files", "-t", "-z"]).split(b"\0")
+          skipped = [entry[2:] for entry in entries if entry.startswith(b"S ")]
+          if any(not (path.startswith(b"mydocs/pr/assets/") and path.endswith(b".png")) for path in skipped):
+              raise SystemExit("CodeQL checkout omitted a file outside PR evidence PNGs")
+          print(f"Rust CodeQL checkout: {len(skipped)} evidence PNGs skipped")
+          PY
+
       # [#3290] 호스티드 16GB VM 은 CodeQL 자동 감지 값이 적정하다. self-hosted 로
       # 되돌릴 경우 ram/threads 캡 필수 — #3289 사고(무캡 JVM 40~55GB×2 로 호스트
       # 포화·스톨) 및 task_m100_3289_report.md 거버넌스 절 참조.
