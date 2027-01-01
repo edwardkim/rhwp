@@ -2308,10 +2308,12 @@ pub(crate) fn zero_width_line_hosts_topbottom_table(
 /// 셀 안의 단일 단 정의는 글자·개체를 그리거나 세로 흐름을 전진하지 않는다.
 /// 원본 셀의 단 정의와 필드/링크 표식은 본문 글줄에 별도 상자를 추가하지 않는다.
 /// 필드 결과는 문단 텍스트가 소유하며, 원본 제어 주소는 그대로 보존한다.
+/// 새 번호는 카운터만 바꾸고 줄에 자리를 차지하지 않는다(문서 #685 87쪽: 칸 글에 낀 쪽 새 번호).
 /// 여러 단 정의와 실제 개체 컨트롤은 일반 텍스트 글줄로 재분류하지 않는다.
 pub(crate) fn cell_control_is_text_metadata(control: &crate::model::control::Control) -> bool {
     match control {
         crate::model::control::Control::ColumnDef(columns) => columns.column_count == 1,
+        crate::model::control::Control::NewNumber(_) => true,
         crate::model::control::Control::Field(_) | crate::model::control::Control::Hyperlink(_) => {
             composer::control_is_width_neutral_marker(control)
         }

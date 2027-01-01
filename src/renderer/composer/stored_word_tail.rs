@@ -28,6 +28,50 @@ pub(crate) fn has_empty_number(para: &Paragraph) -> bool {
     )
 }
 
+/// 번호·개요 머리 문단이고 보이는 글자의 폭을 모두 아는가.
+fn refills_numbered_text(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::model::style::HeadType;
+    styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .is_some_and(|style| matches!(style.head_type, HeadType::Number | HeadType::Outline))
+        && visible_text_has_metrics(para, styles)
+}
+
+/// 보이는 글자의 글꼴마다 폭 자료가 있는가. 자료가 없으면 어림 폭으로 다시 채운 줄보다
+/// 저장 줄이 한/글에 가깝다.
+fn visible_text_has_metrics(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::renderer::style_resolver::{detect_lang_category, primary_font_name};
+    let mut runs = para.char_shapes.iter().peekable();
+    let mut shape = runs.peek().map_or(0, |run| run.char_shape_id);
+    let mut checked = None;
+    para.text
+        .chars()
+        .zip(&para.char_offsets)
+        .filter(|(ch, _)| !ch.is_whitespace())
+        .all(|(ch, offset)| {
+            while let Some(run) = runs.next_if(|run| run.start_pos <= *offset) {
+                shape = run.char_shape_id;
+            }
+            let key = (shape, detect_lang_category(ch));
+            if checked == Some(key) {
+                return true;
+            }
+            checked = Some(key);
+            styles.char_styles.get(shape as usize).is_some_and(|style| {
+                let face =
+                    primary_font_name(style.font_family_for_lang(key.1)).trim_matches(['\'', '"']);
+                crate::renderer::layout::kopub_declared_space_em(face).is_some()
+                    || crate::renderer::font_metrics_data::find_metric_decision(
+                        face,
+                        style.bold,
+                        style.italic,
+                    )
+                    .is_some()
+            })
+        })
+}
+
 /// 각주 참조 번호는 채움이 그 폭을 재므로 다시 채우는 본문에 남아 있어도 된다.
 fn has_only_text_and_footnotes(para: &Paragraph) -> bool {
     use crate::model::control::Control;
@@ -109,8 +153,11 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
         // 이전 인쇄 세대에서 글머리 기호의 전진이 바뀌면 내어쓰기 영역도 바뀐다.
         // 첫 줄 경계가 같아도 뒤 줄은 다시 채운다. 쪽·단을 건널 때에는 같은 수와
         // 높이의 저장 줄에 새 문자 경계만 옮겨 원래 프레임을 보존한다.
-        let changed_advance =
-            empty_number || (styles.stored_rows_before_hancom_2024 && marker.advance_changed);
+        // 번호와 개요 머리의 글자는 저장하지 않으므로 열 때 다시 만들고, 첫 줄이 같아도 그 문단을
+        // 끝까지 다시 채운다(문서 #618 153쪽: 저장 열다섯 줄, 인쇄 열여섯 줄). 글머리표는 저장 줄을 쓴다.
+        let changed_advance = empty_number
+            || (styles.stored_rows_before_hancom_2024 && marker.advance_changed)
+            || refills_numbered_text(para, styles);
         let spans_frames = super::stored_row_fragments::crosses_physical_frame(para);
         if spans_frames && (marker_changes_height || !changed_advance) {
             return None;

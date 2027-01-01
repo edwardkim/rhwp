@@ -23,6 +23,12 @@ use crate::renderer::float_placement::{
 /// 102 HU 이상이면 받았다. 첫 조각도 같은 한계다(남은 높이 93 HU 넘김, 103 HU 받음).
 const CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 100;
 
+/// 표 속성 `noAdjust`(bit 3) 표의 조각 끝에 남아야 하는 높이.
+///
+/// 한/글 2020 으로 인쇄한 문서 #691 의 표 셋에서 남은 높이가 4·45·54·60 HU 인 행은 그 쪽에 있고,
+/// 0 HU(2231×7 표의 행 1792, 300쪽)와 1 HU(983×5 표의 행 253, 193쪽)인 행은 다음 쪽으로 간다.
+const NO_ADJUST_FRAGMENT_BOTTOM_RESERVE_HU: i32 = 2;
+
 /// 행에서 시작하는 칸이 편집되지 않은 원본 글줄만 가진다(표·그림 등 개체 없음).
 fn stored_row_owns_only_text_lines(table: &crate::model::table::Table, row: usize) -> bool {
     let mut owners = table
@@ -633,11 +639,20 @@ impl TypesetEngine {
         // 다른지 아직 가리지 못했다. 그래서 셀 간격이 있는 표에는 넣지 않는다(넣으면 383→384쪽).
         // [#10413] 첫 조각도 같다. 한/글 2020 은 첫 쪽에서 행을 받은 뒤 남는 높이가 93 HU 면
         // 그 행을 넘기고 103 HU 면 받는다(`samples/issue10413/firstfrag_reserve_boundary.hwpx`).
+        // 표 속성 `noAdjust`(bit 3) 표는 이 몫 없이 본문 아래까지 쓴다.
         let cellbreak_fragment_bottom_reserve = if table.layout_page_break()
             == crate::model::table::TablePageBreak::CellBreak
             && table.cell_spacing == 0
         {
-            hwpunit_to_px(CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU, self.dpi)
+            let reserve = if crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(
+                table,
+            ) == 0
+            {
+                NO_ADJUST_FRAGMENT_BOTTOM_RESERVE_HU
+            } else {
+                CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU
+            };
+            hwpunit_to_px(reserve, self.dpi)
         } else {
             0.0
         };

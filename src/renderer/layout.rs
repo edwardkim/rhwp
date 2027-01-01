@@ -15191,7 +15191,10 @@ impl LayoutEngine {
                                     // ls 가 lh 보다 크면 그 진행이 `shape_bottom` 을 넘어
                                     // 바닥값이 lh 를 잃는다. 입증된 꼬리 ls 를 포함한
                                     // 끝과 비교한다(#10865: lh 1000 · ls 1500 직선 줄).
-                                    if shape_bottom + trailing_ls > y_offset {
+                                    // 그 진행에는 문단 아래 간격이 이미 들어 있으므로 같은 끝끼리 견준다.
+                                    // 아래 간격이 줄 높이보다 크면 빼고 견줄 때 줄 높이를 잃는다
+                                    // (문서 #685 5·6쪽: lh 3400 묶음 줄, 아래 간격 4000).
+                                    if shape_bottom + trailing_ls + sa.max(0.0) > y_offset {
                                         y_offset = shape_bottom + trailing_ls + sa;
                                     }
                                 }

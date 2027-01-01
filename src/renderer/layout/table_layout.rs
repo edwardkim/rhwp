@@ -4300,8 +4300,20 @@ impl LayoutEngine {
             || self
                 .render_normalization
                 .borrow()
-                .table_text_reflowed(table)
-            || (!siblings_emitted && !matches!(host.controls.as_slice(), [Control::Table(_)]))
+                .table_lines_reflowed(table)
+            || (!siblings_emitted
+                && !matches!(
+                    host.controls
+                        .iter()
+                        .filter(|control| {
+                            !crate::renderer::float_placement::control_leaves_table_anchor_empty(
+                                control,
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                        .as_slice(),
+                    [Control::Table(_)]
+                ))
             || table.common.treat_as_char
             || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
             || !matches!(table.common.vert_rel_to, VertRelTo::Para)
@@ -4309,7 +4321,10 @@ impl LayoutEngine {
             || host.cell_format_vpos_dirty
             || next.stored_text_partition_is_dirty()
             || next.cell_format_vpos_dirty
-            || !next.controls.is_empty()
+            || !next
+                .controls
+                .iter()
+                .all(crate::renderer::float_placement::control_leaves_table_anchor_empty)
             || !matches!(
                 next.column_type,
                 crate::model::paragraph::ColumnBreakType::None
@@ -17279,11 +17294,11 @@ impl LayoutEngine {
         None
     }
 
-    /// 문단의 컨트롤이 저장 줄 상자 밖의 자리를 차지하지 않는가. 누름틀·책갈피·한 단 정의는 자리가 없고,
+    /// 문단의 컨트롤이 저장 줄 상자 밖의 자리를 차지하지 않는가. 누름틀·책갈피·구역 정의·한 단 정의는 자리가 없고,
     /// 글자처럼 취급한 표는 하나뿐인 저장 줄의 높이가 그 표의 바깥 상자와 같을 때만 줄이 닫는다.
     fn stored_line_closes_paragraph_controls(paragraph: &Paragraph) -> bool {
         paragraph.controls.iter().all(|control| match control {
-            Control::Field(_) | Control::Bookmark(_) => true,
+            Control::SectionDef(_) | Control::Field(_) | Control::Bookmark(_) => true,
             Control::ColumnDef(columns) => columns.column_count <= 1,
             Control::Table(table) => {
                 table.common.treat_as_char
@@ -17312,6 +17327,7 @@ impl LayoutEngine {
     /// 쪽 조각에 배치한 내용이다. 되감김 문단 번호와 줄 번호, 그 앞 내용의 끝(HU)을 돌려준다.
     /// 문단 중간 줄에서 되감겨도 같다(문서 #1193 15쪽: 둘째 문단 셋째 줄, 앞 내용 4700HU).
     /// 저장 줄을 믿을 수 없는 칸(편집·재조판·구현 표지, 줄이 닫지 않는 개체 문단)은 제외한다.
+    /// 앞 흐름 때문에 밀린 표는 칸의 글줄이 그대로이므로 칸 안의 거리를 그대로 쓴다(문서 #618 164쪽).
     pub(super) fn stored_cell_rewind_opening_content(
         &self,
         table: &crate::model::table::Table,
@@ -17323,7 +17339,7 @@ impl LayoutEngine {
             || self
                 .render_normalization
                 .borrow()
-                .table_text_reflowed(table)
+                .cell_text_partition_reflowed(table, cell)
             || table.common.treat_as_char
             || cell.dirty_flag
             || table.layout_page_break() != TablePageBreak::RowBreak
@@ -27016,6 +27032,33 @@ impl LayoutEngine {
         let Some(para) = cell.paragraphs.get(closing.para_idx) else {
             return 0.0;
         };
+        // 표가 앞 흐름 때문에 밀리면 저장된 쪽 경계는 쓸 수 없고 지금 자리에서 줄을 다시 센다.
+        // 이때도 쪽의 마지막 줄 뒤 간격은 본문에 들 필요가 없다(문서 #618 165쪽: 남은 21px에
+        // 줄 상자 13.3px은 들고 줄 간격까지 더한 21.3px은 들지 않는다).
+        let moved_stored_frame = {
+            let normalization = self.render_normalization.borrow();
+            normalization.cell_frame_reflowed(table, cell)
+                && !normalization.cell_text_partition_reflowed(table, cell)
+        };
+        if moved_stored_frame
+            && closing.vis_end == closing.vis_start + 1
+            && next.vis_start < next.vis_end
+            && next.nested_row.is_none()
+            && !next.mixed_nested_fragment
+            && next.non_inline_control_range.is_none()
+            && !self.profile.get().session_edited()
+            && plain_cell_flow::paragraph_has_plain_flow(para)
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+        {
+            if let Some(line) = para.line_segs.get(closing.vis_start).filter(|line| {
+                line.line_height > 0
+                    && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            }) {
+                return hwpunit_to_px(line.line_spacing.max(0), self.dpi)
+                    .min((closing.height - hwpunit_to_px(line.line_height, self.dpi)).max(0.0));
+            }
+        }
         // 원본 NO_LS와 정규화한 synthetic 줄은 같은 재조판 컷이다.
         // 저장 줄이 없는 입력만 예약에서 뒤 간격을 남기면 paint와 높이가 달라진다.
         // 같은 텍스트 문단의 다음 줄로 이어지는 간격은 다른 문단의 중첩 표가

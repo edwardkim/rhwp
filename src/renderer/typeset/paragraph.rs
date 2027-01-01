@@ -1616,6 +1616,29 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
     {
         st.record_vpos_lazy_origin(Some(0));
     }
+    // 쪽 첫 줄을 밀어낸 띠는 이 쪽의 저장 좌표에도 들어 있다. 첫 줄의 저장 자리가 띠 아래와 꼭
+    // 같으면 그 값은 본문 위에서 잰 거리이므로 기준은 0이다. 첫 줄 자체를 기준으로 삼으면 뒤
+    // 문단의 간격이 줄 때마다 흐름이 띠 높이까지 되감긴다(문서 #752 5쪽: 첫 줄 4255).
+    if st.current_height > before_bands
+        && before_bands == 0.0
+        && st.current_items.is_empty()
+        && st.col_count == 1
+        && st.current_start_height == 0.0
+        && st.current_zone_y_offset == 0.0
+        && !st.vpos_ladder_dirty
+        && !st.profile.session_edited()
+        && para.line_segs.first().is_some_and(|line| {
+            !super::is_synthetic_line_seg(line)
+                && line.vertical_pos != 0
+                && st.vpos_page_base == Some(line.vertical_pos)
+                && (line.vertical_pos
+                    - crate::renderer::px_to_hwpunit(st.current_height + fmt.spacing_before, dpi))
+                .abs()
+                    <= 2
+        })
+    {
+        st.record_vpos_page_origin(Some(0));
+    }
     // 배제 처리가 저장된 표 끝으로 커서를 다시 옮긴 경우에도 동일한
     // 원본 후속 줄 계약을 소비한다. paint는 같은 공유 간격을 적용한다.
     let shared = crate::renderer::float_placement::stored_visible_host_successor_spacing(

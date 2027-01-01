@@ -2934,6 +2934,44 @@ impl HeightMeasurer {
             })
             .fold(saved_picture_extent, f64::max)
             .max(self.cell_flow_objects_bottom_height(paragraphs, styles, flow_heights))
+            .max(self.cell_ladder_skipped_picture_extent(paragraphs))
+    }
+
+    /// 저장 줄 사다리가 건너뛴 그림 띠까지 더한 칸 내용의 끝(px).
+    ///
+    /// 그 줄들은 그림을 다음 쪽으로 보낸 뒤의 자리라서 띠가 들어 있지 않다. 줄의 끝만 재면 표가
+    /// 한 쪽에 통째로 들어가는 것으로 보여 그림이 뒤 줄 위에 겹친다(문서 #618 162쪽).
+    fn cell_ladder_skipped_picture_extent(&self, paragraphs: &[Paragraph]) -> f64 {
+        if self.session_edited || !self.is_native_hwp5 {
+            return 0.0;
+        }
+        let bands: f64 = (0..paragraphs.len())
+            .filter(|&index| {
+                crate::renderer::float_placement::stored_ladder_skips_picture_band(
+                    paragraphs, index, self.dpi,
+                )
+            })
+            .filter_map(|index| {
+                crate::renderer::float_placement::deferred_picture_band_height(
+                    &paragraphs[index],
+                    self.dpi,
+                )
+            })
+            .sum();
+        if bands <= 0.0 {
+            return 0.0;
+        }
+        bands
+            + paragraphs
+                .iter()
+                .flat_map(|para| &para.line_segs)
+                .map(|line| {
+                    hwpunit_to_px(
+                        line.vertical_pos.saturating_add(line.line_height.max(0)),
+                        self.dpi,
+                    )
+                })
+                .fold(0.0, f64::max)
     }
 
     /// 저장 줄 없는 칸에서 문단 기준 개체의 바닥(칸 내용 상단 기준, px).

@@ -1707,7 +1707,7 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
     None
 }
 
-/// KoPub돋움체·바탕체가 지닌 상자 그리기 글리프 68자의 전진폭(em).
+/// KoPub돋움체·바탕체가 지닌 상자 그리기 글리프 68자와 한컴바탕이 대신 그리는 기호의 전진폭(em).
 ///
 /// KOPUS 배포 프로그램의 `cmap`+`hmtx` 가 모두 900/1000em 이다. U+2504–250B 와
 /// U+254C 이후는 글리프가 없어 대체 글꼴의 폭에 맡긴다.
@@ -1716,11 +1716,14 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
 ///
 /// 블록 기호(U+2580–259F)는 `▒` 말고는 글리프가 없어 한컴바탕이 1024/1024em 으로 그린다.
 /// 같은 문서 1쪽 `▍연구책임`의 `▍` 는 Haansoft Batang CID 글꼴이고 자간 −3% 를 뺀 전진이 1em 이다.
+///
+/// `⋅`(U+22C5)도 여섯 프로그램의 cmap 에 없다. 문서 #618 50쪽 `사회⋅공동체`(14px·장평 98%·자간 −5%)의
+/// 한컴 2020 Print 는 이 글자를 Haansoft Batang 으로 그리고 12.95px(1em) 뒤에서 다음 글자를 시작한다.
 fn kopub_box_drawing_em(primary_name: &str, c: char) -> Option<f64> {
     let em = match c {
         '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}' => 0.9,
         '\u{2592}' => return None,
-        '\u{2580}'..='\u{259F}' => 1.0,
+        '\u{2580}'..='\u{259F}' | '\u{22C5}' => 1.0,
         _ => return None,
     };
     matches!(

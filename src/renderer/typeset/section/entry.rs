@@ -100,7 +100,23 @@ impl TypesetEngine {
                 .chars()
                 .filter(|c| !c.is_control())
                 .all(char::is_whitespace);
-        if is_terminal_empty_para && para.column_type == ColumnBreakType::Column {
+        // 저장 줄이 앞 문단에서 되감겨 쪽 위에서 시작하면 한/글이 실제로 빈 쪽을 연 자리다
+        // (문서 #841 4쪽: 64080 → 0).
+        let opens_stored_page = !profile.session_edited()
+            && para_idx
+                .checked_sub(1)
+                .and_then(|previous| paragraphs[previous].line_segs.last())
+                .zip(para.line_segs.first())
+                .is_some_and(|(previous, own)| {
+                    !super::super::is_synthetic_line_seg(previous)
+                        && !super::super::is_synthetic_line_seg(own)
+                        && own.vertical_pos == 0
+                        && previous.vertical_pos > 0
+                });
+        if is_terminal_empty_para
+            && para.column_type == ColumnBreakType::Column
+            && !opens_stored_page
+        {
             // 1단 구역 끝의 빈 단나누기 문단은 다음 단/밴드가 없으므로
             // 별도 빈 페이지를 만들지 않는다.
             return Ok(None);

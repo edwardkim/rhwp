@@ -1986,6 +1986,36 @@ pub(crate) fn cell_picture_band(
     Some(band)
 }
 
+/// 저장 줄 사다리가 빈 앵커의 그림 띠를 건너뛰고 다음 문단을 앵커 줄 바로 아래에 놓았는가.
+///
+/// 한/글은 남은 자리에 들지 않는 자리차지 그림만 다음 쪽으로 보내고 뒤 줄은 이 쪽에 이어 놓는다.
+/// 그 줄들은 쪽이 바뀐 표식 없이 저장된다(문서 #618 154·155쪽: 그림 44809HU 앵커 줄 42668,
+/// 다음 줄 44268, 인쇄본은 그림이 155쪽 맨 위에 있다).
+pub(crate) fn stored_ladder_skips_picture_band(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    dpi: f64,
+) -> bool {
+    let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    let Some(para) = paragraphs.get(para_idx) else {
+        return false;
+    };
+    let ([line], Some(next)) = (
+        para.line_segs.as_slice(),
+        paragraphs
+            .get(para_idx + 1)
+            .and_then(|next| next.line_segs.first()),
+    ) else {
+        return false;
+    };
+    let advance = line.line_height + line.line_spacing.max(0);
+    line.tag & synthetic == 0
+        && next.tag & synthetic == 0
+        && next.vertical_pos - line.vertical_pos == advance
+        && deferred_picture_band_height(para, dpi)
+            .is_some_and(|band| band > crate::renderer::hwpunit_to_px(advance, dpi) + 1.0)
+}
+
 /// A saved empty anchor may remain on the preceding page while its indivisible
 /// picture band moves to the next one. That band opens at the new fragment
 /// origin: the old page's paragraph offset is consumed, but object margins and
@@ -2013,6 +2043,9 @@ pub(crate) fn deferred_picture_band_height(para: &Paragraph, dpi: f64) -> Option
             Control::Shape(shape) => topbottom_shape_band_height(shape, dpi)?,
             // 같은 문단의 글 앞/뒤 표는 띠에 겹쳐 그려질 뿐 높이를 예약하지 않는다.
             Control::Table(table) if nested_table_is_overlay(table) => continue,
+            // 붙여 넣은 글에 딸려 온 구역 정의와 단 정의·필드 표식·새 번호는 자리를 차지하지 않는다.
+            Control::SectionDef(_) => continue,
+            control if super::cell_control_is_text_metadata(control) => continue,
             _ => return None,
         });
     }
@@ -14673,6 +14706,19 @@ fn native_folded_empty_rowbreak_host_advance_hu(
     rowbreak_empty_host_line_advance_hu(native_hwp5_layout, para, table, next, true, 0, 0, false)
 }
 
+/// 같은 문단의 어울림 개체가 표의 세로 오프셋이 비운 띠 안에 통째로 드는가. 그런 개체는 표
+/// 바깥 상자의 자리를 바꾸지 않는다(문서 #1086 1쪽: 로고 묶음 높이 5174, 표 오프셋 5460).
+fn fits_in_offset_band(common: &crate::model::shape::CommonObjAttr, offset_hu: i32) -> bool {
+    let top = signed_hwpunit(common.vertical_offset);
+    !common.treat_as_char
+        && common.text_wrap == TextWrap::Square
+        && common.vert_rel_to == VertRelTo::Para
+        && common.vert_align == VertAlign::Top
+        && top >= i32::from(common.margin.top)
+        && i64::from(top) + i64::from(common.height) + i64::from(common.margin.bottom)
+            <= i64::from(offset_hu)
+}
+
 /// 쪽 맨 위 빈 host 의 저장 줄이 자리차지 표의 바깥 상자 바로 아래에 있고, 다음 문단이 그 줄
 /// 상자와 자기 문단 앞 간격 뒤에서 시작할 때의 host 줄 전진량.
 ///
@@ -14692,11 +14738,11 @@ pub(crate) fn stored_page_top_empty_host_line_advance_hu(
     let objects = para
         .controls
         .iter()
-        .filter(|control| {
-            matches!(
-                control,
-                Control::Table(_) | Control::Picture(_) | Control::Shape(_) | Control::Equation(_)
-            )
+        .filter(|control| match control {
+            Control::Table(_) | Control::Equation(_) => true,
+            Control::Picture(picture) => !fits_in_offset_band(&picture.common, offset),
+            Control::Shape(shape) => !fits_in_offset_band(shape.common(), offset),
+            _ => false,
         })
         .count();
     let ([line], Some(follow)) = (para.line_segs.as_slice(), next.line_segs.first()) else {

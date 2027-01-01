@@ -73,8 +73,17 @@ impl LayoutEngine {
         let mut reordered = Vec::with_capacity(units.len());
         let mut pending = Vec::new();
         for (idx, mut unit) in units.into_iter().enumerate() {
-            if has_future_stored_frame[idx]
+            let skipped_by_ladder = !has_future_stored_frame[idx]
+                && stored_profile
                 && Self::is_delayable_empty_anchor_topandbottom_flow_unit(cell, &unit)
+                && crate::renderer::float_placement::stored_ladder_skips_picture_band(
+                    &cell.paragraphs,
+                    unit.para_idx,
+                    self.dpi,
+                );
+            if skipped_by_ladder
+                || (has_future_stored_frame[idx]
+                    && Self::is_delayable_empty_anchor_topandbottom_flow_unit(cell, &unit))
             {
                 // 저장 사다리가 다음 문단을 띠 끝에 놓았으면 띠는 앵커 자리에 있다.
                 // 저장 프레임의 끝으로 미루면 뒤 글이 띠 위로 올라온다(docs#897).
