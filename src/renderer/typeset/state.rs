@@ -1984,7 +1984,13 @@ impl TypesetState {
     }
 
     /// Preserve host-only rows; the table item owns the object and flow advance.
-    pub(super) fn record_square_host_flow(&mut self, para_index: usize, plan: InlineFlowPlan) {
+    /// 저장 줄이 없는 host 의 표는 뒤 문단의 저장 줄이 증언하지 않는다(`unwitnessed_side_wraps`).
+    pub(super) fn record_square_host_flow(
+        &mut self,
+        para_index: usize,
+        para: &Paragraph,
+        plan: InlineFlowPlan,
+    ) {
         if let (Some(control), Some(mut exclusion)) =
             (plan.square_host_control, plan.square_host_exclusion.clone())
         {
@@ -1995,6 +2001,11 @@ impl TypesetState {
             exclusion.horizontal.end += dx;
             exclusion.vertical.start += dy;
             exclusion.vertical.end += dy;
+            if crate::renderer::para_has_no_stored_line_segs(para) {
+                self.data
+                    .unwitnessed_side_wraps
+                    .insert((para_index, control));
+            }
             self.data
                 .side_wrap_exclusions
                 .insert((para_index, control), exclusion);

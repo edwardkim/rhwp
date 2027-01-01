@@ -6620,7 +6620,7 @@ impl TypesetEngine {
             st.advance_flow_by(advance);
             if let Some(mut plan) = fmt.square_host_plan.clone() {
                 plan.relative_to(0.0, -host_origin);
-                st.record_square_host_flow(para_idx, plan);
+                st.record_square_host_flow(para_idx, para, plan);
             }
         } else if let Some((table_top, below)) = empty_square_host_geometry {
             st.advance_flow_by(pre_height + table_top + table_total_height + below);
