@@ -453,7 +453,39 @@ impl TypesetEngine {
                 &split_end_cut,
                 styles,
             )
-            .or(saved_block_opening_frame);
+            .or(saved_block_opening_frame)
+            .map(|height| {
+                // 저장 첫 조각 높이는 세로 오프셋을 적용한 자리에서 잰 값이다. 호스트 줄을 앞 쪽에
+                // 먼저 놓아 오프셋이 거기서 쓰였으면 표는 그만큼 위에서 열리고, 닫는 선은 그대로다
+                // (문서 이슈 #887 44쪽: 62997 + 436HU = 본문 아래 − 바깥 아래 여백 − 100HU).
+                // 오프셋을 되돌린 상자가 그 닫는 선에 정확히 맞을 때만 저장 원점이 입증된다.
+                let offset = hwpunit_to_px(
+                    crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset),
+                    self.dpi,
+                );
+                let opens_page_after_host = !is_continuation
+                    && cursor_row == 0
+                    && st.current_items.is_empty()
+                    && st.current_height < 0.5
+                    && vert_offset_overhead <= 0.0
+                    && offset > 0.0
+                    && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+                    && st.pre_emitted_host_paras.contains(&para_idx);
+                if !opens_page_after_host {
+                    return height;
+                }
+                let closing = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+                    table,
+                    st.available_height(),
+                    self.dpi,
+                );
+                let bottom = fragment_top + caption_extra + height + offset;
+                if (bottom - closing).abs() <= hwpunit_to_px(2, self.dpi) {
+                    height + offset
+                } else {
+                    height
+                }
+            });
         // 마지막 행의 빈 물리 밴드는 다음 문단 원점과 전체 저장 행합으로 입증한다.
         // 첫 프레임과 종료 프레임은 같은 선언 공간을 나누며 내용 컷은 그대로 보존한다.
         let saved_closing_frame = (!st.profile.session_edited()
@@ -1636,7 +1668,12 @@ impl TypesetEngine {
                         input.source.paragraph,
                         ctrl_idx,
                     );
-                if tail_opens_page || sibling_carried_table {
+                // 앞 쪽에서 끝난 표 조각 뒤에 줄을 남기고 넘어온 표는 오프셋도 그 줄에서 썼다.
+                // 통째 들어간 표도 나뉜 첫 조각(#10555)과 같은 자리, 본문 위 + 바깥 위 여백에서 연다.
+                let offset_spent_table = opens_page
+                    && !st.profile.session_edited()
+                    && st.offset_spent_hosts.contains(&para_idx);
+                if tail_opens_page || sibling_carried_table || offset_spent_table {
                     // 호스트 줄을 앞 쪽에 두고 넘긴 표는 그 쪽 앵커에서 문단 거리를 이미 썼다.
                     // 새 쪽에서는 본문 위 + 바깥 위 여백에서 연다. 저장 사다리가 이를 적는다:
                     // 되감긴 줄 vpos = 바깥 위 + 높이 + 바깥 아래(00255 4쪽 30624 = 283 + 30058
