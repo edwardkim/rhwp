@@ -218,6 +218,7 @@ impl LayoutEngine {
                 _ => 0.0,
             }
             + stored_mixed_footer_leading;
+        let list_origin_y = y_offset;
         let frame = self.header_footer_frame(area, is_header);
         // 저장 줄이 차지하는 아래끝. 공백뿐인 줄은 그릴 글리프가 없어도 줄 상자를 가지므로
         // 그린 개체의 bbox 만으로는 꼬리말 내용 높이를 알 수 없다(세로 정렬 기준).
@@ -431,6 +432,11 @@ impl LayoutEngine {
                         None,
                     );
                     y_offset = y_offset.max(text_end);
+                }
+                // 표를 가진 글줄도 저장된 줄 상자를 차지한다. 다음 문단이 저장한 자리가 표 띠보다
+                // 아래면 그 자리에서 시작한다(문서 #538 꼬리말: 표 띠 713HU, 다음 문단 1600HU).
+                if let Some(next) = stored_successor_top_hu(source_paragraphs, i, styles, self.dpi) {
+                    y_offset = y_offset.max(list_origin_y + hwpunit_to_px(next, self.dpi));
                 }
             } else if has_picture {
                 // Picture 컨트롤이 있는 문단
@@ -1261,4 +1267,31 @@ fn header_footer_anchor_line_offset_hu(para: &Paragraph, control_index: usize) -
         .and_then(|index| para.line_segs.get(index))
         .unwrap_or(first);
     i32::try_from(i64::from(line.vertical_pos) - origin).ok()
+}
+
+/// 머리말·꼬리말 문단 `index` 의 다음 문단이 저장한 문단 상단(위 간격 제외, 목록 원점 기준).
+/// 첫 문단부터 다음 문단까지 저장 줄이 이어지고 위치가 앞으로만 갈 때만 읽는다.
+fn stored_successor_top_hu(
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<i32> {
+    let run = paragraphs.get(..=index + 1)?;
+    let mut end = 0i32;
+    for para in run {
+        let (first, last) = (para.line_segs.first()?, para.line_segs.last()?);
+        if first.vertical_pos < end || last.vertical_pos < first.vertical_pos {
+            return None;
+        }
+        end = last.vertical_pos.saturating_add(last.line_height);
+    }
+    let next = run.last()?;
+    let before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)
+        .map_or(0, |style| {
+            crate::renderer::px_to_hwpunit(style.spacing_before, dpi)
+        });
+    Some(next.line_segs.first()?.vertical_pos.saturating_sub(before))
 }

@@ -606,6 +606,12 @@ pub(crate) fn original_glyph_advance_em(
     {
         return Some(1.0);
     }
+    // 같은 TTC 첫 face(MoeumT R)의 줄임표도 hmtx 가 1em 이다. 문서 #268 38쪽의 한컴 2020 Print는
+    // 이 글꼴의 `…』`를 온 폭으로 전진시킨다.
+    if matches!(face, "휴먼모음T" | "MoeumT R") && !italic && matches!(character, '‥' | '…')
+    {
+        return Some(1.0);
+    }
     if face == "HCI Tulip" && !bold && !italic {
         return HCI_TULIP_REGULAR_ADVANCES
             .iter()

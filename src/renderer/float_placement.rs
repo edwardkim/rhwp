@@ -6,6 +6,7 @@ mod computed_host_origin;
 mod first_line;
 mod nested_wrap_flow;
 mod split_host;
+pub(crate) use split_host::stored_host_line_below_table;
 mod visible_host_successor;
 pub use column_frame::StoredColumnFrame;
 pub use first_line::FloatPushedFirstLine;
@@ -673,6 +674,9 @@ pub(crate) fn stored_complete_row_frame_heights(
 
     if let Some(rows) = stored_captioned_picture_row_heights(table) {
         return Some(rows.into());
+    }
+    if let Some(height) = stored_row_picture_frame::stored_pushed_line_row_height(table) {
+        return Some(vec![height]);
     }
     if table.cells.iter().any(|cell| cell.row_span > 1) {
         return stored_rowspan_frame::closed_row_heights(table)
@@ -3544,8 +3548,12 @@ pub(crate) fn stored_partitioned_picture_cell_flow(
 /// 흐름과 함께 이동하는 그림의 음수 오프셋은 앞 공간을 만들지 않는다.
 /// 측정에서 양수 부분만 예약한 뒤 출력에서 음수 변위를 다시 적용하면
 /// 세로 정렬한 프레임과 그림 원점이 갈라진다. 배경·절대배치 개체의
-/// 의도된 음수 변위는 그대로 보존한다.
+/// 의도된 음수 변위는 그대로 보존한다. 위쪽 정렬 자리차지 개체는 본문과 같은 규칙이다(문서 #1135
+/// 16쪽: 오프셋 -500 인 그림의 칸은 줄 위치 1920 + 높이 27699 + 안 여백 282 만큼 커진다).
 pub(crate) fn cell_wrap_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
+    if matches!(common.text_wrap, TextWrap::TopAndBottom) {
+        return body_para_topbottom_vertical_offset_hu(common);
+    }
     let offset = signed_hwpunit(common.vertical_offset);
     if !common.treat_as_char
         && common.flow_with_text
@@ -3590,6 +3598,33 @@ pub(crate) fn stored_cell_square_picture_margin_origin_hu(
         .then_some((left, i32::from(common.margin.top)))
 }
 
+/// 칸 안 어울림 개체가 아래로 차지하는 바깥 여백. 칸 높이와 세로 정렬은 이 여백까지 내용으로
+/// 센다(문서 #269 6쪽: 오프셋 331 + 높이 17008 + 아래 여백 1417 + 안 여백 282 = 표 높이 19038).
+pub(crate) fn cell_wrap_outer_bottom_hu(common: &CommonObjAttr) -> i32 {
+    if !common.treat_as_char
+        && matches!(common.vert_rel_to, VertRelTo::Para)
+        && matches!(
+            common.text_wrap,
+            TextWrap::Square | TextWrap::Tight | TextWrap::Through
+        )
+    {
+        i32::from(common.margin.bottom).max(0)
+    } else {
+        0
+    }
+}
+
+/// 칸 안 어울림 개체가 옆에 글줄 자리를 남기지 않으면 그 문단의 줄은 개체 아래로 밀리고,
+/// 저장 줄 위치는 음수 오프셋까지 더한 개체 바닥이다(문서 #269: 높이 16724 + 오프셋 -675 =
+/// 줄 위치 16049). 배치 높이는 [`cell_wrap_vertical_offset_hu`] 로 음수를 0 으로 올려 재므로,
+/// 줄이 개체 아래인지 가릴 때는 그 차이를 되돌린다.
+pub(crate) fn cell_wrap_raised_offset_hu(common: &CommonObjAttr) -> i32 {
+    if common.treat_as_char || !matches!(common.vert_rel_to, VertRelTo::Para) {
+        return 0;
+    }
+    cell_wrap_vertical_offset_hu(common) - signed_hwpunit(common.vertical_offset)
+}
+
 /// 문단 기준 위쪽에 붙은 글 앞·뒤 개체를 쪽 영역 안으로 제한하면
 /// 음수 오프셋은 문단 위끝까지 적용한다. 자유 배치의 저장 오프셋은 보존한다.
 pub(crate) fn para_overlay_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
@@ -3607,6 +3642,57 @@ pub(crate) fn para_overlay_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     } else {
         offset
     }
+}
+
+/// 칸 안 그림의 문단 기준 세로 오프셋. 측정(`cell_wrap_object_visual_bottom`)과 배치가 같은
+/// 값을 쓴다.
+pub(crate) fn cell_picture_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
+    match common.text_wrap {
+        TextWrap::InFrontOfText | TextWrap::BehindText => para_overlay_vertical_offset_hu(common),
+        _ => cell_wrap_vertical_offset_hu(common),
+    }
+}
+
+/// 글 없는 칸의 유일한 내용이 '쪽 영역 안으로 제한'한 글 앞 그림이면, 그림을 가진 문단 번호와
+/// 가장 큰 그림 상자 높이(HU). 이 그림은 줄을 밀지 않지만 쪽 아래로 넘칠 수 없어서, 행이
+/// 나뉘면 통째로 다음 조각에 놓인다.
+pub(crate) fn restricted_overlay_picture_cell(
+    cell: &crate::model::table::Cell,
+) -> Option<(usize, i32)> {
+    if cell.paragraphs.iter().any(|para| {
+        !para.text.trim().is_empty()
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+    }) {
+        return None;
+    }
+    let mut hosts = cell
+        .paragraphs
+        .iter()
+        .enumerate()
+        .filter(|(_, para)| !para.controls.is_empty());
+    let (index, host) = hosts.next()?;
+    if hosts.next().is_some() {
+        return None;
+    }
+    let mut height = 0;
+    for control in &host.controls {
+        let Control::Picture(picture) = control else {
+            return None;
+        };
+        let common = &picture.common;
+        if common.treat_as_char
+            || !common.flow_with_text
+            || common.text_wrap != TextWrap::InFrontOfText
+            || common.vert_rel_to != VertRelTo::Para
+            || common.vert_align != VertAlign::Top
+            || picture.caption.is_some()
+        {
+            return None;
+        }
+        height = height.max(i32::try_from(common.height).ok()?);
+    }
+    (height > 0 && u32::try_from(height).ok()? <= cell.height).then_some((index, height))
 }
 
 /// 본문 문단 기준 자리차지(TopAndBottom) 개체의 세로 오프셋. '쪽 영역 안으로 제한'
@@ -4367,11 +4453,20 @@ pub(crate) fn stored_picture_cell_flow(
                 return None;
             }
             let own_offset = signed_hwpunit(common.vertical_offset);
-            let offset = if side_by_side {
+            let mut offset = if side_by_side {
                 own_offset
             } else {
                 own_offset.max(picture_end)
             };
+            // 앞 줄 아래에서 열린 첫 그림의 음수 오프셋은 앞 줄을 되감지 않는다(문서 #1135 16쪽).
+            // 줄 원점은 같은 저장 흐름을 읽는 그림 프레임과 공유한다.
+            if index > 0 && !has_picture && control_index == 0 && origin == line.vertical_pos {
+                if let Some(frame) =
+                    stored_cell_flow_picture_frame(&cell.paragraphs, index, picture, true)
+                {
+                    offset = frame.top_hu.checked_sub(line.vertical_pos)?;
+                }
+            }
             if index == 0 && control_index == 0 {
                 initial_offset = offset.min(0);
             }
@@ -4891,6 +4986,47 @@ pub(crate) fn stored_inline_host_has_separate_float_frame(para: &Paragraph, tabl
         }
     }
     float_count == 1 && inline_band == Some(i64::from(line.line_height))
+}
+
+/// 글자처럼 취급한 표가 첫 줄을 채우고 둘째 줄에 자리차지 표가 걸린 빈 호스트에서, 둘째 줄이
+/// 표에 밀려나기 전의 자연 위끝(HWPUNIT, 첫 줄 원점 기준).
+///
+/// 한글은 이 표의 문단 기준 오프셋을 앵커 문자가 놓인 줄에서 잰다. 저장 둘째 줄은 표 아래로
+/// 밀려난 뒤의 자리라 앵커로 쓸 수 없다(문서 #1187 6·22쪽: 제목 표 줄 3214 + 줄 간격 1080 +
+/// 오프셋 257HU 아래에 본문 표의 위 괘선이 온다).
+pub(crate) fn stored_float_line_top_below_inline_table(
+    para: &Paragraph,
+    table: &Table,
+) -> Option<i32> {
+    let [first, second] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let [Control::Table(inline), Control::Table(float)] = para.controls.as_slice() else {
+        return None;
+    };
+    let line_index = |index| crate::renderer::layout::control_line_seg_index(para, index);
+    let natural = first.line_height.checked_add(first.line_spacing)?;
+    (std::ptr::eq(float.as_ref(), table)
+        && para.text.is_empty()
+        && !para.stored_text_partition_is_dirty()
+        && !para.cell_format_vpos_dirty
+        && inline.common.treat_as_char
+        && is_para_topbottom_float(&float.common)
+        && float.common.flow_with_text
+        && matches!(float.common.vert_align, VertAlign::Top | VertAlign::Inside)
+        && first.line_height > 0
+        && first.line_spacing >= 0
+        && [first, second].iter().all(|line| {
+            line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        })
+        && i64::from(first.line_height)
+            == i64::from(inline.common.height)
+                + i64::from(inline.outer_margin_top)
+                + i64::from(inline.outer_margin_bottom)
+        && line_index(0) == Some(0)
+        && line_index(1) == Some(1)
+        && second.vertical_pos.checked_sub(first.vertical_pos)? > natural)
+        .then_some(natural)
 }
 
 /// 바깥 여백은 셀 열 수와 무관하게 개체 프레임에 속한다.
@@ -7562,11 +7698,52 @@ pub(crate) fn stored_table_column_origin(
             .para_styles
             .get(para.para_shape_id as usize)
             .map(|style| super::px_to_hwpunit(style.spacing_before.max(0.0), dpi));
+        if spacing_before_hu
+            .is_some_and(|before| stored_carried_float_drops_offset(para, next, before))
+        {
+            return Some(0);
+        }
         Some(
             stored_textless_float_box_origin(para, next, source, spacing_before_hu)
                 .unwrap_or(source),
         )
     }
+}
+
+/// 앞 쪽에서 넘어온 글자 없는 host 의 자리차지 표는 세로 오프셋을 버리고 단 윗변에서 시작한다.
+/// 저장 host 줄이 되감겨도 다음 문단 줄이 `바깥 위 여백 + 표 높이 + 바깥 아래 여백` 과 정확히
+/// 같으면 오프셋은 이 쪽에 쓰이지 않은 것이다(문서 #1150 3쪽: 오프셋 301HU, host 줄 2000 =
+/// 앞 간격, 다음 줄 18306 = 141 + 18024 + 141, 한/글 Print 의 표도 단 윗변 + 141HU).
+pub(crate) fn stored_carried_float_drops_offset(
+    para: &Paragraph,
+    next: Option<&Paragraph>,
+    spacing_before_hu: i32,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let ([Control::Table(table)], [line], Some(next)) =
+        (para.controls.as_slice(), para.line_segs.as_slice(), next)
+    else {
+        return false;
+    };
+    let Some(following) = next.line_segs.first() else {
+        return false;
+    };
+    para.text.is_empty()
+        && is_para_topbottom_float(&table.common)
+        && matches!(table.common.vert_align, VertAlign::Top)
+        && signed_hwpunit(table.common.vertical_offset) > 0
+        && table.common.height < 0x8000_0000
+        && table.caption.is_none()
+        && spacing_before_hu >= 0
+        && line.vertical_pos == spacing_before_hu
+        && (line.tag | following.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        && ![para, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        && i64::from(following.vertical_pos)
+            == i64::from(table.outer_margin_top)
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom)
 }
 
 /// 한 문단의 첫 표 위에 인라인 표 줄이 들어가지 않는 경우, 그 줄이

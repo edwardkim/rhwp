@@ -336,10 +336,12 @@ impl TypesetEngine {
                     table,
                     &input.prepared.cut_row_heights,
                     cs,
+                    header_overhead,
                     self.dpi,
                 )
             })
             .flatten(),
+            closing_line_reserve: budget.closing_line_reserve,
             unreserved_outer_bottom: (crate::renderer::hwpunit_to_px(
                 i32::from(table.outer_margin_bottom),
                 self.dpi,

@@ -339,6 +339,53 @@ pub(super) fn page_still_holds_lines_before_anchor(
     before
 }
 
+/// 이 쪽에 놓인 문단 개체의 줄 번호.
+fn page_object_lines<'a>(
+    para_idx: usize,
+    para: &'a Paragraph,
+    items: &'a [crate::renderer::pagination::PageItem],
+) -> impl Iterator<Item = usize> + 'a {
+    use crate::renderer::pagination::PageItem;
+    items.iter().filter_map(move |item| match item {
+        PageItem::Table {
+            para_index,
+            control_index,
+        }
+        | PageItem::PartialTable {
+            para_index,
+            control_index,
+            ..
+        }
+        | PageItem::Shape {
+            para_index,
+            control_index,
+        } if *para_index == para_idx => {
+            crate::renderer::layout::control_line_seg_index(para, *control_index)
+        }
+        _ => None,
+    })
+}
+
+/// 이 쪽에 놓인 문단의 개체가 모두 첫 줄 뒤의 줄에 있는가. 앞 줄은 앞쪽에 남았다.
+pub(super) fn page_holds_only_later_lines(
+    para_idx: usize,
+    para: &Paragraph,
+    items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    let mut lines = page_object_lines(para_idx, para, items);
+    lines.next().is_some_and(|line| line > 0) && lines.all(|line| line > 0)
+}
+
+/// `row` 앞 줄의 개체가 이 쪽에 남아 있는가.
+pub(super) fn page_holds_line_before(
+    para_idx: usize,
+    para: &Paragraph,
+    row: usize,
+    items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    page_object_lines(para_idx, para, items).any(|line| line < row)
+}
+
 /// 개체의 제어 문자가 실린 저장 줄이 이미 이 쪽의 글줄 항목(전체·부분 문단)으로 놓였는가.
 /// 그 줄의 높이는 글줄 항목이 소비했다.
 pub(super) fn own_line_already_placed(

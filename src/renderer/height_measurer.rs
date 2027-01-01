@@ -350,6 +350,38 @@ pub(crate) fn stored_square_picture_empty_anchor_advance(
         .then_some(step)
 }
 
+/// 어울림 그림 옆에 저장된 빈 글줄의 전진량(HU).
+///
+/// 빈칸만 든 문단이 그림을 품고 그 글줄이 그림 옆 좁은 자리에 저장돼 있으며, 다음 문단이
+/// 바로 이어 같은 자리의 줄로 시작하면 빈 글줄도 한 줄을 차지한다(문서 #269 1쪽 머리 칸:
+/// 줄 위치 0 → 2080 → 4160). 옆에 실제 글이 붙은 안내 줄은 측정이 높이를 0 으로 두므로 뺀다.
+pub(crate) fn stored_square_lane_empty_line_advance_hu(
+    cell: &crate::model::table::Cell,
+    para_idx: usize,
+) -> Option<i32> {
+    let para = cell.paragraphs.get(para_idx)?;
+    let [Control::Picture(picture)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let next = cell.paragraphs.get(para_idx + 1)?.line_segs.first()?;
+    if !para.text.trim().is_empty()
+        || picture.common.treat_as_char
+        || !matches!(picture.common.text_wrap, TextWrap::Square)
+        || (line.tag | next.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || line.column_start <= 0
+        || (next.column_start, next.segment_width) != (line.column_start, line.segment_width)
+        || stored_square_picture_has_adjacent_text(cell, para_idx, 0)
+    {
+        return None;
+    }
+    let step = line.line_height.checked_add(line.line_spacing)?;
+    (step > 0 && next.vertical_pos.checked_sub(line.vertical_pos)? == step).then_some(step)
+}
+
 /// 원본 빈 줄의 높이·뒤 간격이 다음 저장 줄의 원점을 닫을 때의 전진량.
 /// 뒤 줄이 객체 호스트여도 이 정확한 연결은 빈 줄 자체의 흐름 소유를 증명한다.
 /// 객체의 로컬 좌표나 합성 줄만으로 빈 문단을 흐름 줄로 승격하지 않는다.
@@ -1733,17 +1765,27 @@ fn declared_height_lands_on_a_row_boundary(
     declared_rows: &[f64],
     target_body_height: f64,
 ) -> bool {
+    rows_close_at_height(
+        declared_rows.iter().copied(),
+        measured.cell_spacing,
+        target_body_height,
+    )
+}
+
+/// 앞에서부터 쌓은 행 높이의 경계 가운데 하나가 `height` 에 떨어지는가.
+fn rows_close_at_height(
+    row_heights: impl Iterator<Item = f64>,
+    cell_spacing: f64,
+    height: f64,
+) -> bool {
     let mut cumulative = 0.0f64;
-    for (row, &declared) in declared_rows.iter().enumerate() {
+    row_heights.enumerate().any(|(row, row_height)| {
         if row > 0 {
-            cumulative += measured.cell_spacing;
+            cumulative += cell_spacing;
         }
-        cumulative += declared;
-        if (cumulative - target_body_height).abs() <= 0.5 {
-            return true;
-        }
-    }
-    false
+        cumulative += row_height;
+        (cumulative - height).abs() <= 0.5
+    })
 }
 
 /// 개체 선언 높이가 선언 행 경계 `k` 에 떨어지고, 그 앞 행들은 측정이 선언과 같으며 경계를
@@ -2683,7 +2725,12 @@ impl HeightMeasurer {
         } else {
             0.0
         };
-        top_offset + object_height
+        top_offset
+            + object_height
+            + hwpunit_to_px(
+                crate::renderer::float_placement::cell_wrap_outer_bottom_hu(common),
+                self.dpi,
+            )
     }
 
     /// `flow_heights` 는 같은 칸을 측정한 문단별 흐름 높이(앞 간격·줄·뒤 간격)다.
@@ -2729,14 +2776,26 @@ impl HeightMeasurer {
                     .unwrap_or(0.0);
                 // 개체가 문단 시작~줄 상단 구간을 채우는 배치(줄이 개체 아래로
                 // 밀림)면 first_vpos 는 문단 시작이 아니다 — 기하 판정으로 전환.
+                let line_floor = |common: &CommonObjAttr| {
+                    let bottom = self.cell_wrap_object_visual_bottom(common);
+                    let raised = bottom
+                        - hwpunit_to_px(
+                            crate::renderer::float_placement::cell_wrap_raised_offset_hu(common),
+                            self.dpi,
+                        );
+                    // 오프셋이 개체보다 커서 문단 위로 다 올라가면 줄을 민 것은 형제 개체다.
+                    if raised > 0.0 {
+                        raised
+                    } else {
+                        bottom
+                    }
+                };
                 let probe_object_bottom = p
                     .controls
                     .iter()
                     .map(|ctrl| match ctrl {
-                        Control::Picture(pic) => self.cell_wrap_object_visual_bottom(&pic.common),
-                        Control::Shape(shape) => {
-                            self.cell_wrap_object_visual_bottom(shape.common())
-                        }
+                        Control::Picture(pic) => line_floor(&pic.common),
+                        Control::Shape(shape) => line_floor(shape.common()),
                         _ => 0.0,
                     })
                     .fold(0.0f64, f64::max);
@@ -7079,6 +7138,22 @@ let body_height=match nested_body_heights
             // 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
             // 차이는 모순이 아니라 다음 쪽으로 넘어간 줄이다.
             && !crate::renderer::stored_float_anchor::stored_row_split_inside_cell(table)
+            // 개체 높이가 행 경계에 정확히 떨어져도 첫 조각의 높이다(#7147). 뒤 행은 줄지
+            // 않고 다음 쪽으로 넘어간다.
+            && !(table.layout_page_break() != TablePageBreak::None
+                && rows_close_at_height(
+                    (0..row_count - 1).map(|row| declared_row_height_px(table, row, self.dpi)),
+                    cell_spacing,
+                    common_h,
+                ))
+            // 내용이 선언보다 키운 행이 앞에 있으면 실제 행 높이의 경계로 같은 판정을 한다
+            // (문서 #134 25쪽: 두 줄 머리 행이 자란 37행 표의 저장 높이는 앞 36행의 높이다).
+            && !(table.layout_page_break() != TablePageBreak::None
+                && rows_close_at_height(
+                    row_heights.iter().take(row_count - 1).copied(),
+                    cell_spacing,
+                    common_h,
+                ))
             && {
                 // [#5757] 비-TAC 표의 **선언끼리 모순** 축소: Σ셀선언(cellSz)이 표
                 // 선언높이(hp:sz)를 넘는 문서에서 한글은 표 선언을 지킨다

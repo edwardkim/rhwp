@@ -1360,22 +1360,33 @@ pub(crate) fn declared_space_advance_em(
     bold: bool,
     italic: bool,
 ) -> Option<f64> {
+    let primary = primary_font_face(css_family_chain);
+    // KoPub 은 메트릭 DB 가 아니라 전용 표가 폭을 소유한다 — 같은 출처에서 공백을 읽는다.
+    if let Some(em) = crate::renderer::layout::kopub_declared_space_em(primary) {
+        return Some(em);
+    }
+    declared_glyph_advance_em(css_family_chain, bold, italic, ' ')
+}
+
+/// 표시 체인 첫 face 의 메트릭 표가 선언한 한 글자의 전진폭(em).
+pub(crate) fn declared_glyph_advance_em(
+    css_family_chain: &str,
+    bold: bool,
+    italic: bool,
+    ch: char,
+) -> Option<f64> {
     let primary = css_family_chain
         .split(',')
         .next()?
         .trim()
         .trim_matches('\'')
         .trim_matches('"');
-    // KoPub 은 메트릭 DB 가 아니라 전용 표가 폭을 소유한다 — 같은 출처에서 공백을 읽는다.
-    if let Some(em) = crate::renderer::layout::kopub_declared_space_em(primary) {
-        return Some(em);
-    }
     let decision = crate::renderer::font_metrics_data::find_metric_decision(primary, bold, italic)?;
     let em = decision.metric.em_size;
     if em == 0 {
         return None;
     }
-    let width = decision.metric.get_width(' ')?;
+    let width = decision.metric.get_width(ch)?;
     if width == 0 {
         return None;
     }
@@ -1675,6 +1686,12 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
                 || ((font_families_source_ttf[0] || font_families_source_hft[0])
                     && font_families_source_ttf[1])));
 
+    let latin_face_classified = doc_info
+        .font_faces
+        .get(1)
+        .and_then(|faces| faces.get(cs.font_ids[1] as usize))
+        .is_some_and(|face| face.type_info.is_some());
+
     // 한국어(0번) 값을 기본값으로 사용
     let font_family = storage.string(&font_families[0])?;
     let letter_spacing = letter_spacings[0];
@@ -1724,6 +1741,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_metric_face,
         font_families_original_glyph_metric_face,
         font_space_em,
+        latin_face_classified,
         font_size,
         font_sizes,
         font_positions: storage.copy_slice(&cs.char_offsets)?,

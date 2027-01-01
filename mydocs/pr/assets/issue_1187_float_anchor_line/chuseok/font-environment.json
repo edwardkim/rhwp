@@ -1,0 +1,44 @@
+{
+ "id": "hwp2020-print-1187-chuseok",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕130",
+  "-윤고딕220",
+  "신명조■얒a"
+ ],
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "#신명조": "NotoSansKR-Regular",
+  "-윤고딕130": "Haansoft Batang",
+  "-윤고딕220": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY각헤드라인M": "Haansoft Batang",
+  "HY중고딕": "HYGothic-Medium",
+  "Noto Sans CJK KR": "Noto Sans CJK KR",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산세리프": "NotoSansKR-Regular",
+  "신명조■얒a": "Haansoft Batang",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYGothic-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

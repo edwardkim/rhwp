@@ -788,8 +788,15 @@ impl LayoutEngine {
             // 셀 내 비-TAC 도형: horz_align/vert_align 속성 기반 배치
             use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap, VertAlign, VertRelTo};
             let h_offset = hwpunit_to_px(child_common.horizontal_offset as i32, self.dpi);
-            let mut vertical_offset =
-                crate::renderer::float_placement::para_overlay_vertical_offset_hu(child_common);
+            // 어울림 도형은 측정과 같은 칸 규칙으로 음수 오프셋을 문단 위끝에서 막는다.
+            let mut vertical_offset = match child_common.text_wrap {
+                TextWrap::Square | TextWrap::Tight | TextWrap::Through => {
+                    crate::renderer::float_placement::cell_wrap_vertical_offset_hu(child_common)
+                }
+                _ => {
+                    crate::renderer::float_placement::para_overlay_vertical_offset_hu(child_common)
+                }
+            };
             // 한컴은 머리말 안의 문단 기준 글상자에서 음수 `문단 내 위`를 0처럼 배치한다.
             if clamp_header_negative_para_offset
                 && matches!(child_common.vert_rel_to, VertRelTo::Para)
@@ -822,10 +829,16 @@ impl LayoutEngine {
                 HorzAlign::Right | HorzAlign::Outside => ref_x + ref_w - child_w - h_offset,
                 HorzAlign::Center => ref_x + (ref_w - child_w) / 2.0 + h_offset,
                 _ => {
-                    // 셀 문단과 함께 흐르는 자리차지 도형은 바깥 여백의 왼쪽에서 정렬한다.
+                    // 셀 문단과 함께 흐르는 자리차지·어울림 도형은 바깥 여백의 왼쪽에서 정렬한다.
                     // 자식 변환이나 셀 clip을 적용하기 전에 내용 원점을 안쪽으로 옮긴다.
                     let margin = if child_common.horz_rel_to == HorzRelTo::Para
-                        && child_common.text_wrap == TextWrap::TopAndBottom
+                        && matches!(
+                            child_common.text_wrap,
+                            TextWrap::TopAndBottom
+                                | TextWrap::Square
+                                | TextWrap::Tight
+                                | TextWrap::Through
+                        )
                         && child_common.flow_with_text
                     {
                         hwpunit_to_px(i32::from(child_common.margin.left), self.dpi)
@@ -1765,8 +1778,13 @@ impl LayoutEngine {
                                         (inner_area.x + align_offset + preceding_width + left, y + top)
                                     });
                                 shape_area.x = shape_x;
-                                shape_area.width =
-                                    hwpunit_to_px(shape.common().width as i32, self.dpi);
+                                shape_area.width = hwpunit_to_px(
+                                    crate::renderer::stored_picture_metrics::stored_shape_size_hu(
+                                        shape,
+                                    )
+                                    .0,
+                                    self.dpi,
+                                );
                                 shape_y = inline_y;
                                 shape_alignment = Alignment::Left;
                             }

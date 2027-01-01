@@ -119,6 +119,89 @@ impl LayoutEngine {
         reordered
     }
 
+    /// 나뉘는 행에서 '쪽 영역 안으로 제한'한 글 앞 그림은 통째로 한 조각에 놓인다. 줄과 겹치므로
+    /// 줄 높이를 뺀 몫만 유닛으로 세고, 그림이 새 조각을 열면 겹친 몫을 되돌린다. 그림 상자는
+    /// 안 여백 안이 아니라 칸 상자에 맞춘다(문서 #606 21쪽: 넘어온 조각 237.4px = 그림
+    /// 17808HU, 22쪽 286px = 그림 21451HU).
+    pub(super) fn append_restricted_overlay_picture_unit(
+        &self,
+        units: &mut Vec<CellUnit>,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+    ) {
+        if table.common.treat_as_char
+            || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+            || cell.row_span != 1
+            || !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || units.is_empty()
+            || units.iter().any(|unit| {
+                unit.vis_start == unit.vis_end
+                    || unit.hard_break_before
+                    || unit.stored_frame_break_before
+            })
+        {
+            return;
+        }
+        let Some((para_idx, height)) =
+            crate::renderer::float_placement::restricted_overlay_picture_cell(cell)
+        else {
+            return;
+        };
+        let (_, _, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
+        let lines: f64 = units.iter().map(|unit| unit.height).sum();
+        let extra = hwpunit_to_px(height, self.dpi) - pad_top - pad_bottom - lines;
+        let count = units.len();
+        super::append_atomic_unit(
+            units,
+            para_idx,
+            extra,
+            Some((0, cell.paragraphs[para_idx].controls.len() - 1)),
+        );
+        if units.len() > count {
+            units[count].carried_float_lead = -lines;
+        }
+    }
+
+    /// 위 유닛을 가진 그림이 나뉜 행의 조각 안에 놓이는 위끝. 조각의 내용(그림과, 같은 조각에 남은
+    /// 줄 중 큰 쪽)을 칸 상자 안에서 세로로 맞춘다. 줄을 앞 조각에 두고 넘어온 그림은 문단 원점이
+    /// 이 조각에 없으므로 세로 오프셋을 버린다(문서 #606 21·22쪽: 넘어온 네 그림의 가운데가 모두
+    /// 같다. 24쪽 행 10: 줄과 함께 남은 그림은 오프셋 450HU 를 더한 상자가 가운데다).
+    pub(in crate::renderer::layout) fn restricted_overlay_picture_fragment_top(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        start: usize,
+        common: &crate::model::shape::CommonObjAttr,
+        cell_box: &crate::renderer::render_tree::BoundingBox,
+    ) -> Option<f64> {
+        crate::renderer::float_placement::restricted_overlay_picture_cell(cell)?;
+        let units = self.cell_units(cell, table, styles);
+        let owner = units.last().filter(|unit| unit.carried_float_lead < 0.0)?;
+        let offset = if start == 0 {
+            hwpunit_to_px(
+                crate::renderer::float_placement::cell_picture_vertical_offset_hu(common),
+                self.dpi,
+            )
+        } else {
+            0.0
+        };
+        let lines = if start == 0 {
+            -owner.carried_float_lead
+        } else {
+            0.0
+        };
+        let content = (offset + hwpunit_to_px(common.height as i32, self.dpi)).max(lines);
+        let slack = (cell_box.height - content).max(0.0);
+        let shift = match cell.vertical_align {
+            crate::model::table::VerticalAlign::Top => 0.0,
+            crate::model::table::VerticalAlign::Center => slack / 2.0,
+            crate::model::table::VerticalAlign::Bottom => slack,
+        };
+        Some(cell_box.y + shift + offset)
+    }
+
     /// `start`의 유닛이 앞 저장 프레임에서 이월된 띠이고 다음 저장 프레임이 그 띠 바로 아래에서
     /// 시작하면, 그 프레임의 첫 유닛 번호를 돌려준다. 저장 경계 표식은 띠 뒤의 줄에 있지만 물리
     /// 쪽 경계는 띠 앞이다(docs#897 30·31쪽: 차트 띠 11415HU, 다음 줄 vpos 11415).

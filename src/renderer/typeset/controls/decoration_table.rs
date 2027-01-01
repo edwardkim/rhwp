@@ -106,6 +106,7 @@ pub(super) fn continuation(
     base_available_height: impl FnOnce() -> f64,
     whole_row_fits: impl FnOnce(usize, f64) -> bool,
     partial_row: impl FnOnce(usize, f64) -> Option<OverlayRowFragment>,
+    closing_whole_row: impl FnOnce(usize, f64) -> Option<OverlayRowFragment>,
 ) -> Option<OverlayContinuation> {
     // [#7441] 잔여 행 컷은 흐름을 따라 쪽 하단에 닿는 문단 기준 표만 대상이다(#4568 원 범위).
     // 아래 앵커 식(흐름 높이 + 오프셋)도 문단 기준에서만 성립한다. 용지 기준 표는 흐름과
@@ -180,6 +181,19 @@ pub(super) fn continuation(
                     body_clip: Some(room),
                 });
             }
+            // 넘친 행을 통째로 넘기면 저장 첫 프레임에 남은 띠는 바로 앞의 온전한 행이 소유한다.
+            // 그 행을 닫는 조각으로 삼고 대기열은 그대로 넘친 행부터 연다.
+            let (first_unfit, row_fragment) = match row_fragment {
+                Some(fragment) => (first_unfit, Some(fragment)),
+                None => {
+                    let last = first_unfit - 1;
+                    let last_room = room - ft.cumulative_heights[last] - ft.cell_spacing;
+                    match closing_whole_row(first_unfit, last_room) {
+                        Some(fragment) => (last, Some(fragment)),
+                        None => (first_unfit, None),
+                    }
+                }
+            };
             let remaining_px = (ft.effective_height
                 - ft.cumulative_heights
                     .get(first_unfit)
@@ -233,6 +247,17 @@ pub(super) fn whole_row_fits_query(
     available: f64,
 ) -> bool {
     row_fragment::whole_row_fits(engine, state, table, formatted, styles, row, available)
+}
+
+pub(super) fn closing_whole_row_query(
+    engine: &crate::renderer::typeset::TypesetEngine,
+    state: &crate::renderer::typeset::TypesetState,
+    table: &Table,
+    formatted: &FormattedTable,
+    next: usize,
+    available: f64,
+) -> Option<OverlayRowFragment> {
+    row_fragment::closing_whole_row(engine, state, table, formatted, next, available)
 }
 
 pub(super) fn partial_row_query(

@@ -871,9 +871,35 @@ impl LayoutEngine {
                                 .flatten();
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
-                                } else if !has_visible_text
+                                } else if has_visible_text {
+                                    // 글줄 아래 띠가 다음 문단의 앞 간격을 삼키면 다음 문단 위끝은 띠
+                                    // 아래끝보다 그만큼 위다. 쪽 나눔과 같은 판정을 쓴다(문서 #714).
+                                    if !self.profile.get().session_edited()
+                                        && (self.profile.get().hwp5_stored_pagination_layout()
+                                            || self.profile.get().hwpx_stored_layout())
+                                    {
+                                        let spacing = |owner: Option<&Paragraph>| {
+                                            owner
+                                                .and_then(|p| {
+                                                    styles.para_styles.get(p.para_shape_id as usize)
+                                                })
+                                                .map_or(0.0, |style| style.spacing_before)
+                                        };
+                                        let next = paragraphs.get(para_index + 1);
+                                        result_y -=
+                                            crate::renderer::stored_text_host_line_above_topbottom_float(
+                                                para,
+                                                next,
+                                                &pic.common,
+                                                spacing(Some(para)),
+                                                spacing(next),
+                                                self.dpi,
+                                            )
+                                            .unwrap_or(0.0);
+                                    }
+                                } else if
                                     // 그림 아래에 이미 그린 글줄은 흐름에 들어 있다.
-                                    && !(own_line_below_band
+                                    !(own_line_below_band
                                         && picture_footnote::emitted_text_line_top(
                                             &col_node.children,
                                             page_content.section_index,

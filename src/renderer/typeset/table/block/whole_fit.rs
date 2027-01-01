@@ -874,17 +874,17 @@ impl TypesetEngine {
             });
         // 저장 개체 높이가 앞 행 몇 개의 합과 정확히 같으면 그 높이는 표 전체가 아니라
         // 첫 조각의 프레임이다. 전체 행이 남은 본문을 넘을 때 이 값으로 통째 수용하면
-        // 다음 쪽이 소유한 행까지 본문 아래에 그린다.
-        let declared_height_is_first_fragment =
-            st.current_height + table_total - host_spacing_total > available + 0.5
-                && mt.as_ref().is_some_and(|measured| {
-                    leading_rows_own_declared_height(
-                        &measured.row_heights,
-                        measured.cell_spacing,
-                        hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi),
-                        hwpunit_to_px(1, self.dpi),
-                    )
-                });
+        // 다음 쪽이 소유한 행까지 본문 아래에 그린다. 표가 차지하는 자리에는 바깥 여백도
+        // 들어간다(문서 #510 26쪽: 스물네 행은 들어가지만 위 여백 141HU를 더하면 넘친다).
+        let declared_height_is_first_fragment = st.current_height + table_total > available + 0.5
+            && mt.as_ref().is_some_and(|measured| {
+                leading_rows_own_declared_height(
+                    &measured.row_heights,
+                    measured.cell_spacing,
+                    hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi),
+                    hwpunit_to_px(1, self.dpi),
+                )
+            });
         let declared_fit_scope_ok = match table.layout_page_break() {
             crate::model::table::TablePageBreak::None => true,
             crate::model::table::TablePageBreak::RowBreak => {
@@ -965,6 +965,7 @@ impl TypesetEngine {
             && (!st.profile.hwp5_stored_pagination_layout()
                 || declared_excess_has_source_frame
                 || has_leading_rowspan_band)
+            && !declared_height_is_first_fragment
             && declared_object_total > host_spacing_total
             && st.current_height + declared_object_total <= available
             && st.current_height + near_measured_occupied_height

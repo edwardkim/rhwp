@@ -1,0 +1,45 @@
+{
+ "id": "hwp2020-print-1193-broadcast",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "Arial TUR",
+  "Arial-BoldMT"
+ ],
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "Arial TUR": "Haansoft Batang",
+  "Arial-BoldMT": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY그래픽": "NotoSansKR-Regular",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY울릉도M": "HYwulM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "궁서": "Gungsuh",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "Gungsuh",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

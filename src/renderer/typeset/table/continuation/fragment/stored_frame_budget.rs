@@ -623,7 +623,7 @@ fn stored_successor_origin(
         .map(|line| hwpunit_to_px(line.vertical_pos, dpi))
 }
 
-/// 표 뒤 문단의 저장 원점이 «`row` 부터 끝까지의 온전한 행 + 바깥 위·아래 여백»과 같으면
+/// 표 뒤 문단의 저장 원점이 «반복 머리행 + `row` 부터 끝까지의 온전한 행 + 바깥 위·아래 여백»과 같으면
 /// 한/글은 마지막 조각을 `row` 에서 시작했다. 첫 행이면 표가 한 쪽에 든 배치라 제외한다.
 pub(super) fn stored_successor_last_fragment_row(
     paragraphs: &[crate::model::paragraph::Paragraph],
@@ -631,6 +631,7 @@ pub(super) fn stored_successor_last_fragment_row(
     table: &crate::model::table::Table,
     row_heights: &[f64],
     cell_spacing: f64,
+    repeated_header: f64,
     dpi: f64,
 ) -> Option<usize> {
     let origin = stored_successor_origin(paragraphs, para_idx, dpi)?;
@@ -638,7 +639,7 @@ pub(super) fn stored_successor_last_fragment_row(
         i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
         dpi,
     );
-    let mut tail = 0.0;
+    let mut tail = repeated_header;
     for row in (1..row_heights.len()).rev() {
         tail += row_heights[row];
         if (origin - (tail + margins)).abs() <= 0.5 {

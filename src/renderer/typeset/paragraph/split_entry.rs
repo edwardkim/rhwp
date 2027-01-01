@@ -40,7 +40,26 @@ pub(super) fn stored_first_line_bottom_outside_body(
     para.line_segs
         .first()
         .filter(|line| !is_synthetic_line_seg(line))
-        .and_then(|line| line_seg_visible_bounds_px(line, page_vpos_base, dpi))
+        .and_then(|line| {
+            // 다음 줄에 놓인 글자처럼 개체의 높이가 이 줄 높이에 남았어도 저장된 다음 줄이
+            // 글자 높이만큼만 아래에서 시작하면 이 줄이 차지한 자리는 글자 높이다
+            // (문서 #289 5쪽 끝: 줄 70513·높이 3403·글자 1000, 다음 줄 71513).
+            let advance = line.text_height.saturating_add(line.line_spacing);
+            let occupied = para
+                .line_segs
+                .get(1)
+                .filter(|next| {
+                    line.text_height > 0
+                        && line.text_height < line.line_height
+                        && next.vertical_pos.checked_sub(line.vertical_pos) == Some(advance)
+                })
+                .map(|_| {
+                    let mut occupied = line.clone();
+                    occupied.line_height = line.text_height;
+                    occupied
+                });
+            line_seg_visible_bounds_px(occupied.as_ref().unwrap_or(line), page_vpos_base, dpi)
+        })
         .is_some_and(|(top, bottom)| {
             top + 0.5 >= current_height && top <= body_height && bottom > body_height
         })

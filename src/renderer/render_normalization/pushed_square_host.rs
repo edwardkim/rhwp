@@ -22,15 +22,20 @@ pub(crate) fn hosts<'a>(
         .enumerate()
         .filter(move |(_, pair)| {
             let (prev, para) = (&pair[0], &pair[1]);
-            let [Control::Table(table)] = para.controls.as_slice() else {
-                return false;
-            };
             let prev_spacing_after_hu = styles
                 .para_styles
                 .get(prev.para_shape_id as usize)
                 .map_or(0, |style| {
                     crate::renderer::px_to_hwpunit(style.spacing_after, dpi)
                 });
+            let [Control::Table(table)] = para.controls.as_slice() else {
+                return crate::renderer::stored_float_anchor::stored_square_table_pushes_inline_table_line(
+                    prev,
+                    prev_spacing_after_hu,
+                    para,
+                    dpi,
+                );
+            };
             crate::renderer::stored_float_anchor::stored_pushed_square_host_float_top_hu(
                 Some(prev),
                 prev_spacing_after_hu,

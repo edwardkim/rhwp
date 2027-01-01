@@ -1665,6 +1665,22 @@ impl LayoutEngine {
                             * self.render_table_width_scale(nested_table),
                         self.dpi,
                     )
+                })
+                .map(|mut frame| {
+                    // 이어받은 자식 표의 세로 오프셋과 문단 앞 간격은 첫 조각이 소비했다. 위 정렬
+                    // 칸이면 칸 안쪽 위끝에서 바깥 여백만 두고 시작하고(문서 이슈 #331 21·22쪽,
+                    // 두 단계 안쪽 표도 같다), 가운데·아래 정렬 칸은 조각 상자 안의 정렬이 정한
+                    // 자리를 지킨다(문서 이슈 #866 107쪽).
+                    if !owns_paragraph_entry
+                        && matches!(cell.vertical_align, VerticalAlign::Top)
+                        && nested_cursor_split
+                            .as_ref()
+                            .is_some_and(|split| split.start_row > 0 || split.content_offset > 0.0)
+                    {
+                        frame.table_top = pctx.inner_area.y
+                            + hwpunit_to_px(i32::from(nested_table.outer_margin_top), self.dpi);
+                    }
+                    frame
                 });
             // 문단 앞/뒤 개체는 글자 뒤 커서가 아닌 문단 앵커를 쓴다.
             // 전체 셀과 같은 query를 소비한다. 부분 컷은 이 문단의
@@ -2046,6 +2062,20 @@ impl LayoutEngine {
                 && pctx.cut_units.is_some_and(|range| {
                     self.cursor_split_owns_repeated_header(cell, table, styles, range, cp_idx)
                 });
+            // 자식이 부모 행보다 큰 상자를 저장했으면 조판이 정한 이 조각 상자를 끝까지 긋는다.
+            let tall_nested_box = (mixed_nested_split.is_some()
+                && cp_idx + 1 == cell.paragraphs.len()
+                && self.stored_tall_nested_cell_frame(table, cell).is_some())
+            .then(|| {
+                let margins = i32::from(nested_table.outer_margin_top)
+                    + i32::from(nested_table.outer_margin_bottom);
+                available_h - hwpunit_to_px(margins, self.dpi)
+            })
+            .filter(|&box_h| {
+                split_info
+                    .as_ref()
+                    .is_some_and(|split| box_h > split.visible_height)
+            });
             let split_info = split_info.map(|mut split| {
                 if let (Some((row, height)), Some(cut)) =
                     (remaining_child_row, split.recursive_cut.as_ref())
@@ -2060,6 +2090,11 @@ impl LayoutEngine {
                             split.visible_height += height - estimated;
                         }
                     }
+                }
+                if let Some(height) = tall_nested_box.filter(|&box_h| box_h > split.visible_height)
+                {
+                    split.flow_height += height - split.visible_height;
+                    split.visible_height = height;
                 }
                 self.with_nested_header_reservation(
                     nested_table,
@@ -2409,8 +2444,8 @@ impl LayoutEngine {
                     // 투영)이다. 투명 래퍼 벗기기는 별개 좌표계
                     // 판정(#4326)이라 여기서는 항상 false.
                     false,
-                    stored_page_band
-                        .map(|band| band.last_row_height)
+                    tall_nested_box
+                        .or(stored_page_band.map(|band| band.last_row_height))
                         .or(float_closing)
                         .or(source_frame_height.filter(|_| !recursive_cut.end_cut.is_empty()))
                         .or(joint_opening_height)
@@ -2420,13 +2455,17 @@ impl LayoutEngine {
                                 .as_ref()
                                 .map(|band| band.last_row_height)
                         }),
-                    remaining_child_row
-                        .filter(|(row, _)| {
-                            *row == recursive_cut.start_row
-                                && !recursive_cut.start_cut.is_empty()
-                                && !recursive_cut.start_cut_is_block
+                    tall_nested_box
+                        .filter(|_| !recursive_cut.start_cut.is_empty())
+                        .or_else(|| {
+                            remaining_child_row
+                                .filter(|(row, _)| {
+                                    *row == recursive_cut.start_row
+                                        && !recursive_cut.start_cut.is_empty()
+                                        && !recursive_cut.start_cut_is_block
+                                })
+                                .map(|(_, height)| height)
                         })
-                        .map(|(_, height)| height)
                         .or_else(|| {
                             super::table_layout::visible_host_table_lead(pctx.para, self.dpi)
                                 .and_then(|_| {
@@ -2920,9 +2959,16 @@ impl LayoutEngine {
                                 hwpunit_to_px(bottom, self.dpi),
                             )
                         });
+                    let picture_drop = super::table_inline_picture_origin::stored_line_picture_drop(
+                        pctx.para,
+                        *cursors.empty_tac_current_line,
+                        pic,
+                        clamped_h,
+                        self.dpi,
+                    );
                     let pic_area = LayoutRect {
                         x: stored_picture_left.unwrap_or(*cursors.empty_tac_x),
-                        y: (*cursors.empty_tac_y) + margin_t,
+                        y: (*cursors.empty_tac_y) + picture_drop + margin_t,
                         width: clamped_w,
                         height: clamped_h,
                     };
@@ -3055,12 +3101,19 @@ impl LayoutEngine {
                             )
                         })
                     };
+                let picture_drop = super::table_inline_picture_origin::stored_line_picture_drop(
+                    pctx.para,
+                    *cursors.inline_tac_line,
+                    pic,
+                    clamped_h,
+                    self.dpi,
+                );
                 // [#4068] `#2004` 정규화가 부동 그림 스택을 인라인으로
                 // 재분류하며 버린 `horzOffset` 을 되살린다.
                 let pic_area = LayoutRect {
                     x: stored_picture_left.unwrap_or((*cursors.inline_x) + margin_l)
                         + inline_para_horizontal_offset_px(&pic.common, pctx.para, self.dpi),
-                    y: (*cursors.inline_tac_y) + margin_t,
+                    y: (*cursors.inline_tac_y) + picture_drop + margin_t,
                     width: clamped_w,
                     height: clamped_h,
                 };
@@ -3252,7 +3305,7 @@ impl LayoutEngine {
             // 공간을 만들지 않는다 — 일반 표 경로와 같은 계약
             // (`cell_wrap_vertical_offset_hu`).
             let flow_offset =
-                crate::renderer::float_placement::cell_wrap_vertical_offset_hu(&pic.common);
+                crate::renderer::float_placement::cell_picture_vertical_offset_hu(&pic.common);
             let square_flow_common = (flow_offset
                 != crate::renderer::float_placement::signed_hwpunit(pic.common.vertical_offset))
             .then(|| {
@@ -3325,6 +3378,17 @@ impl LayoutEngine {
             {
                 // 쪽·종이 기준 그림은 칸 세로 정렬·흐름과 무관하게 용지 좌표에 놓인다.
                 pic_y
+            } else if let Some(top) = pctx.cut_units.and_then(|(start, _)| {
+                self.restricted_overlay_picture_fragment_top(
+                    cell,
+                    table,
+                    styles,
+                    start,
+                    &pic.common,
+                    &cell_node.bbox,
+                )
+            }) {
+                top
             } else if let Some(band) = reflow_lead.filter(|band| band.control == ctrl_idx) {
                 band.picture_top(&cell_node, section_index, cp_idx, *cursors.para_y)
             } else if continued_square_picture == Some(cp_idx) {
@@ -3722,7 +3786,10 @@ impl LayoutEngine {
             // 실제 소유 줄의 기준선이 포함된다. 온전한 셀과
             // 같이 그 결과를 소비하고, 등록 없는 경로만
             // 기존 순차 배치를 사용한다.
-            let shape_w = hwpunit_to_px(shape.common().width as i32, self.dpi);
+            let shape_w = hwpunit_to_px(
+                crate::renderer::stored_picture_metrics::stored_shape_size_hu(shape).0,
+                self.dpi,
+            );
             let occupied_width = hwpunit_to_px(
                 crate::renderer::composer::inline_shape_occupied_size_hu(shape).0,
                 self.dpi,
@@ -4797,10 +4864,13 @@ impl LayoutEngine {
             if start != 0 || end == 0 {
                 return None;
             }
-            let (reset, content_hu) = self.stored_cell_rewind_opening_content(table, cell)?;
+            let (reset, line, content_hu) = self.stored_cell_rewind_opening_content(table, cell)?;
             let units = self.cell_units(cell, table, styles);
-            (units.get(end).is_some_and(|unit| unit.para_idx == reset)
-                && units.get(end - 1).is_some_and(|unit| unit.para_idx < reset))
+            (units.get(end).is_some_and(|unit| {
+                unit.para_idx == reset && (line == 0 || unit.vis_start == line)
+            }) && units.get(end - 1).is_some_and(|unit| {
+                unit.para_idx < reset || line > 0 && unit.para_idx == reset && unit.vis_end == line
+            }))
             .then(|| hwpunit_to_px(content_hu, self.dpi))
         });
         // 부모가 비끝 자식 행에 수용한 물리 띠에서 실제 선택한 글줄만
@@ -5568,7 +5638,23 @@ impl LayoutEngine {
                 y_start + effective_vertical_offset
             }
         } else {
-            y_start + effective_vertical_offset
+            // 문단을 따르지 않는 글 앞·글 뒤 표의 첫 조각을 앵커 쪽에서 바로 그릴 때도 통째로 놓인
+            // 표처럼 바깥 상자를 문단 위끝에 맞춘다(문서 #1193 69쪽: 문단 위 262.9 + 141HU, 한/글
+            // 2020 Print 의 위 괘선 264.5).
+            let overlay_outer_top = (!is_continuation
+                && start_row == 0
+                && start_cut.is_empty()
+                && enclosing_cell_ctx.is_none())
+            .then(|| {
+                paragraphs.get(para_index).and_then(|host| {
+                    crate::renderer::float_placement::overlay_first_fragment_outer_top_hu(
+                        host, table,
+                    )
+                })
+            })
+            .flatten()
+            .unwrap_or(0);
+            y_start + effective_vertical_offset + hwpunit_to_px(overlay_outer_top, self.dpi)
         };
         // [#7095] 본문을 통째로 담은 1×1 RowBreak 표의 조각은 상단 바깥여백을 연다.
         //
@@ -5633,7 +5719,10 @@ impl LayoutEngine {
                 table,
                 is_continuation,
                 start_cut,
-            );
+            )
+            // 빈 호스트 어울림 표는 흐름이 이미 위 여백 아래에서 조각을 연다.
+            && (crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+                || (y_start - col_area.y).abs() <= 0.5);
         // 저장된 자리차지 RowBreak 표는 저장 앵커(첫 조각) 또는
         // 다음 쪽 본문 상단(이어지는 조각) 뒤에 상단 바깥여백을 연다.
         // 중첩 표와 쪽 중간에서 이어지는 조각은 별도 흐름 좌표를 쓴다.
@@ -5734,7 +5823,14 @@ impl LayoutEngine {
                     | crate::model::table::TablePageBreak::CellBreak
             )
             && enclosing_cell_ctx.is_none()
-            && col_node.children.is_empty()
+            // 글 앞·글 뒤 표의 이어진 조각은 본문을 다 놓은 뒤에 그린다. 본문이 이미 있어도
+            // 조각의 원점은 단 위이므로 같은 여백을 연다.
+            && (col_node.children.is_empty()
+                || matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::InFrontOfText
+                        | crate::model::shape::TextWrap::BehindText
+                ))
             && (y_start - col_area.y).abs() <= 0.5;
         // [#8105] 문단 기준 오프셋을 앞 쪽에서 소진한 첫 조각도 이 쪽에서 바깥 위 여백을 연다 —
         // 예산(`budget.rs` 첫 조각 host_before)과 같은 원점이다. 한/글 2024 `hwpx_sample2` 6쪽 표

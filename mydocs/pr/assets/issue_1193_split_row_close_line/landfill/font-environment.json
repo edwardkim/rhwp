@@ -1,0 +1,35 @@
+{
+ "id": "hwp2020-print-1193-landfill",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "폴라리스새바탕-함초롬바탕호환"
+ ],
+ "substitutions": {
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "폴라리스새바탕-함초롬바탕호환": "Haansoft Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

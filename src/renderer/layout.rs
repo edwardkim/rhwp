@@ -1995,7 +1995,7 @@ pub(crate) fn picture_vertical_caption_hu(picture: &crate::model::image::Picture
 }
 
 /// 개체 위·아래 캡션이 개체와 함께 차지하는 세로 공간. 좌우 캡션은 0이다.
-fn vertical_caption_hu(caption: &Option<crate::model::shape::Caption>, dpi: f64) -> i64 {
+pub(crate) fn vertical_caption_hu(caption: &Option<crate::model::shape::Caption>, dpi: f64) -> i64 {
     use crate::model::shape::CaptionDirection;
     let source = caption;
     let Some(caption) = source.as_ref() else {
@@ -2467,6 +2467,32 @@ fn preceding_topbottom_band_height_px(para: &Paragraph, control_index: usize, dp
                 + hwpunit_to_px(i32::from(common.margin.bottom), dpi)
         })
         .sum()
+}
+
+/// '쪽 영역 안으로 제한'한 글 앞·뒤 개체의 음수 오프셋은 문단 위끝까지만 올라간다
+/// (`para_overlay_vertical_offset_hu`). 앞선 자리차지 띠가 줄을 `band` 만큼 내렸으면 문단
+/// 위끝은 그 줄보다 `band` 위이므로, 그만큼은 오프셋대로 띠 위로 올라간다(한/글 2020:
+/// 수원시 지방공무원 인사 규칙 별표 3 — 줄은 24175HU 표 아래, 다각형 오프셋 −24359, 인쇄 위끝은
+/// 표 위끝).
+fn overlay_lift_into_preceding_band_px(
+    para: &Paragraph,
+    control_index: usize,
+    band: f64,
+    dpi: f64,
+) -> f64 {
+    let common = match para.controls.get(control_index) {
+        Some(Control::Table(table)) => &table.common,
+        Some(Control::Shape(shape)) => shape.common(),
+        _ => return 0.0,
+    };
+    let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
+    if band <= 0.0
+        || offset >= 0
+        || crate::renderer::float_placement::para_overlay_vertical_offset_hu(common) == offset
+    {
+        return 0.0;
+    }
+    hwpunit_to_px(offset, dpi).max(-band)
 }
 
 /// [#6133] `control_index` 앞에 놓인 비-TAC 자리차지(TopAndBottom, vert=문단) 개체의
@@ -12100,6 +12126,23 @@ impl LayoutEngine {
                             owner, styles, self.dpi,
                         )
                     });
+                let stored_line_below_own_table = own_table_precedes
+                    && !self.profile.get().session_edited()
+                    && (self.profile.get().hwp5_stored_pagination_layout()
+                        || self.profile.get().hwpx_stored_layout())
+                    && matches!(item, PageItem::PartialParagraph { start_line, .. }
+                    if *start_line > 0 && paragraphs.get(item_para).is_some_and(|owner| {
+                        let Some(Control::Table(table)) = owner.controls.first() else {
+                            return false;
+                        };
+                        let spacing = styles
+                            .para_styles
+                            .get(owner.para_shape_id as usize)
+                            .map_or(0.0, |style| style.spacing_before);
+                        crate::renderer::float_placement::stored_host_line_below_table(
+                            owner, table, spacing, self.dpi,
+                        ) == Some(*start_line)
+                    }));
                 // [#4613 · #4599 밴드-플로우] 잉크 없는(공백 전용·컨트롤 없음) 문단은 밴드와
                 // 충돌할 잉크가 없다 — 한글 2022 는 이런 빈 줄을 자리차지 표 밴드에
                 // 겹친 채 그대로 두고, 다음 잉크 줄부터 표 아래에서 재개한다
@@ -12160,7 +12203,11 @@ impl LayoutEngine {
                     // 문단은 그대로 표 아래로 밀린다.
                     // [#2439] 단, 같은 문단의 표 항목 뒤에 emit 된 post-text(서명란)는
                     // 이미 표 뒤 순서로 확정된 것이므로 자기 exclusion 도 소비해야 한다.
-                    if zone.owner_para == item_para && !same_owner_table_precedes {
+                    // 저장 사다리가 표 띠 아래끝에서 다시 시작한다고 적은 글줄도 표 뒤 조각이다.
+                    if zone.owner_para == item_para
+                        && !same_owner_table_precedes
+                        && !stored_line_below_own_table
+                    {
                         continue;
                     }
                     // [#5929] 어울림 그림 밴드는 본문 텍스트가 옆을 흐른다 — 자리차지
@@ -12206,7 +12253,9 @@ impl LayoutEngine {
                     let overlaps_zone = item_probe_height > 0.0
                         && jump_to < zone.top
                         && jump_to + item_spacing_before + item_probe_height > zone.top + 0.5;
-                    if starts_in_zone || overlaps_zone {
+                    let owns_tail_line =
+                        stored_line_below_own_table && zone.owner_para == item_para;
+                    if starts_in_zone || overlaps_zone || owns_tail_line {
                         let absorbed = if zone.fixed_textbox {
                             0.0
                         } else if stored_line_below_band {
@@ -16629,7 +16678,18 @@ impl LayoutEngine {
                         {
                             let outer_top_px = hwpunit_to_px(t.outer_margin_top as i32, self.dpi);
                             column_top_outer_box_inset_y =
-                                if stored_anchor_starts_column(paragraphs, para_index) {
+                                if stored_anchor_starts_column(paragraphs, para_index)
+                                    && !crate::renderer::float_placement::stored_carried_float_drops_offset(
+                                        para,
+                                        paragraphs.get(para_index + 1),
+                                        styles
+                                            .para_styles
+                                            .get(para.para_shape_id as usize)
+                                            .map_or(0, |style| {
+                                                super::px_to_hwpunit(style.spacing_before, self.dpi)
+                                            }),
+                                    )
+                                {
                                     outer_top_px
                                 } else {
                                     outer_top_px - v_offset_px.max(0.0)
@@ -21848,7 +21908,14 @@ impl LayoutEngine {
                     + paragraphs
                         .get(*para_index)
                         .map(|para| {
-                            preceding_topbottom_band_height_px(para, *control_index, self.dpi)
+                            let band =
+                                preceding_topbottom_band_height_px(para, *control_index, self.dpi);
+                            band + overlay_lift_into_preceding_band_px(
+                                para,
+                                *control_index,
+                                band,
+                                self.dpi,
+                            )
                         })
                         .unwrap_or(0.0);
                 // 글 앞·뒤 개체는 달린 줄에서 오프셋을 잰다(문서 이슈 #827).
@@ -22365,9 +22432,10 @@ impl LayoutEngine {
                     Control::Picture(p) if p.common.treat_as_char => {
                         hwpunit_to_px(p.common.width as i32, self.dpi)
                     }
-                    Control::Shape(s) if s.common().treat_as_char => {
-                        hwpunit_to_px(s.common().width as i32, self.dpi)
-                    }
+                    Control::Shape(s) if s.common().treat_as_char => hwpunit_to_px(
+                        crate::renderer::stored_picture_metrics::stored_shape_size_hu(s).0,
+                        self.dpi,
+                    ),
                     _ => return None,
                 };
                 Some((tp, w))

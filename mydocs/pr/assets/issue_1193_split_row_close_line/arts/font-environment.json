@@ -1,0 +1,137 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 23,
+   "languageSlot": 1,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 24,
+   "languageSlot": 1,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 27,
+   "languageSlot": 1,
+   "source": "신명 세고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 14,
+   "languageSlot": 2,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 17,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 19,
+   "languageSlot": 2,
+   "source": "신명 세고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 14,
+   "languageSlot": 3,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 18,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 13,
+   "languageSlot": 5,
+   "source": "#태고딕"
+  }
+ ],
+ "documentSubstitutions": [
+  {
+   "fontId": 26,
+   "languageSlot": 0,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "source": "#화명조A",
+   "target": "휴먼명조"
+  }
+ ],
+ "id": "hwp2020-print-1193-arts",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕110",
+  "-윤고딕120",
+  "-윤고딕310",
+  "-윤명조320",
+  "산돌고딕B",
+  "산돌명조 L"
+ ],
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "#중명조": "NotoSansKR-Regular",
+  "-윤고딕110": "한컴바탕",
+  "-윤고딕120": "한컴바탕",
+  "-윤고딕310": "Haansoft Batang",
+  "-윤명조320": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY수평선M": "Haansoft Batang",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "산돌고딕B": "Haansoft Batang",
+  "산돌명조 L": "Haansoft Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "새굴림": "NotoSansKRExtraLight",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "GulimChe",
+  "HYGothic-Extra",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}
