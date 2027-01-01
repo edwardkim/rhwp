@@ -7626,7 +7626,7 @@ impl LayoutEngine {
                 .stored_opening_row_frame(table)
         })
         .flatten();
-        if !self.profile.get().session_edited()
+        if (!self.profile.get().session_edited() || table.cells_keep_file_lines())
             && (self.profile.get().hwpx_stored_layout()
                 || self.profile.get().hwp5_stored_pagination_layout())
             && !self

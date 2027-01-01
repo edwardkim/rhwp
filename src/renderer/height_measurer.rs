@@ -6798,7 +6798,11 @@ let body_height=match nested_body_heights
         let stored_rows =
             if self.is_hwp3_variant || self.render_normalization.table_text_reflowed(table) {
                 None
-            } else if self.session_edited || merged_text_rewrapped {
+            } else if merged_text_rewrapped
+                || (self.session_edited && !table.cells_keep_file_lines())
+            {
+                // 병합 칸에서 줄을 다시 나눈 행은 새 높이를 쓴다. 표 밖만 편집해
+                // 저장 줄이 그대로라면 배치와 같은 원본 행 경계를 사용한다.
                 // 원본 격자의 합을 검증한 뒤에만, 글줄이 늘어난 칸이 덮지 않는
                 // 행의 높이를 보존한다. 높이 0인 행도 격자에 포함한다 (#9566).
                 if self.is_native_hwp5 && (recomposed_rows.is_empty() || merged_text_rewrapped) {
