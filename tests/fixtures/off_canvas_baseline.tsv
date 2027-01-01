@@ -17,6 +17,8 @@ basic/request.hwp	0
 basic/sungeo.hwp	105
 # 문서 #674: 3쪽 글자처럼 취급한 표가 용지 오른쪽을 넘는 것은 한글 2020 인쇄본과 같다(99.87%). 표와 그 글줄 2건이며 수정 전에도 2건이다. 근거: mydocs/pr/assets/docs674/plan-p003-native-review.png.
 docs674/water_industry_plan.hwp	2
+# 문서 #769: 86쪽 표 칸의 어울림 글상자는 저장 위치가 용지 왼쪽 밖(x −472..95px)이라 한글 2020 인쇄본에도 보이지 않는다(그 쪽 100.00%). 수정 전에는 이 글상자를 칸 안으로 끌어와 글줄을 밀었다. 근거: mydocs/pr/assets/issue_594_floats_and_relocated_tables/trade/.
+docs769/trade-rule-impact-report.hwp	1
 cell_negative_offset_stack/pr9339-review/grid-outside.hwpx	1
 hwp3-sample11-hwp5.hwp	4
 hwp3-sample11-hwpx.hwpx	4

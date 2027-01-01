@@ -10821,6 +10821,13 @@ impl LayoutEngine {
                 self.dpi,
             );
             let pinned_height = (box_bottom - row_top).max(0.0);
+            // 칸 높이는 부호 있는 값으로 저장된다. 음수로 적힌 칸은 상자 높이를 알려 주지 않으므로
+            // 쪽 끝까지 늘릴 근거가 아니다(문서 #769 82쪽 끝 행 −1482HU: 한/글 2020 Print 는 내용에서
+            // 닫는다).
+            let stored_cell_reaches = |cell: &crate::model::table::Cell| {
+                i32::try_from(cell.height)
+                    .is_ok_and(|height| hwpunit_to_px(height, self.dpi) + 0.5 >= pinned_height)
+            };
             // 여러 열이면 이 쪽에서 시작한 끝 행의 나뉜 칸이 모두 한/글의 쪽 되감김에서 잘려야
             // 한다. 그 되감김이 행 상자를 쪽 끝까지 썼다는 저장 증거이고, 다 담긴 형제 칸은
             // 행 높이를 바꾸지 않는다.
@@ -10844,11 +10851,7 @@ impl LayoutEngine {
                             && (!is_cut(cell, end)
                                 || (self
                                     .cell_unit_opens_stored_page_frame(cell, table, styles, end)
-                                    && hwpunit_to_px(
-                                        cell.height.min(i32::MAX as u32) as i32,
-                                        self.dpi,
-                                    ) + 0.5
-                                        >= pinned_height))
+                                    && stored_cell_reaches(cell)))
                     })
             } else {
                 table
@@ -10859,8 +10862,7 @@ impl LayoutEngine {
                         matches!(
                             cell.vertical_align,
                             crate::model::table::VerticalAlign::Center
-                        ) && hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
-                            >= pinned_height
+                        ) && stored_cell_reaches(cell)
                             && !self.cell_cut_has_projected_lines(
                                 cell,
                                 table,
