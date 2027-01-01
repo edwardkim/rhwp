@@ -6632,7 +6632,8 @@ let body_height=match nested_body_heights
 
         // Measurement and paint consume the same independently closed saved
         // row boxes, before any declared-height fitting can redistribute them.
-        let stored_rows = (!self.session_edited
+        // 다른 곳을 편집했어도 글이 파일 그대로인 표는 저장된 행 높이를 지킨다.
+        let stored_rows = ((!self.session_edited || table.cells_keep_file_lines())
             && !self.is_hwp3_variant
             && !self.render_normalization.table_text_reflowed(table))
         .then(|| {
