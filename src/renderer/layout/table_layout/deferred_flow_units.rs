@@ -172,6 +172,48 @@ impl LayoutEngine {
         }
     }
 
+    /// 칸의 첫 조각이 그림 띠를 닫는 뒤 문단의 줄까지 담으면 그 띠를 돌려준다.
+    /// 저장 줄이 되감긴 뒤의 문단은 다음 조각의 것이라 이 그림의 띠를 판정하지 않는다.
+    pub(in crate::renderer::layout) fn first_fragment_picture_band(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        (start, end): (usize, usize),
+        para_idx: usize,
+        picture: &crate::model::image::Picture,
+    ) -> Option<crate::renderer::float_placement::StoredCellFlowPictureFrame> {
+        let closes_band = start == 0
+            && self
+                .cell_units(cell, table, styles)
+                .iter()
+                .take(end)
+                .any(|unit| unit.para_idx == para_idx + 1 && unit.vis_end > 0);
+        if !closes_band {
+            return None;
+        }
+        let owned = cell
+            .paragraphs
+            .windows(2)
+            .position(|pair| {
+                matches!(
+                    (pair[0].line_segs.last(), pair[1].line_segs.first()),
+                    (Some(last), Some(next)) if next.vertical_pos < last.vertical_pos
+                )
+            })
+            .filter(|&rewind| para_idx < rewind)
+            .map_or(cell.paragraphs.len(), |rewind| rewind + 1);
+        crate::renderer::float_placement::stored_cell_flow_picture_frame(
+            &cell.paragraphs[..owned],
+            para_idx,
+            picture,
+            !self.profile.get().session_edited()
+                && (self.profile.get().hwp5_stored_pagination_layout()
+                    || self.profile.get().hwpx_stored_layout()),
+        )
+        .filter(|frame| frame.closed_by_next_line)
+    }
+
     /// 위 유닛을 가진 그림이 나뉜 행의 조각 안에 놓이는 위끝. 조각의 내용(그림과, 같은 조각에 남은
     /// 줄 중 큰 쪽)을 칸 상자 안에서 세로로 맞춘다. 줄을 앞 조각에 두고 넘어온 그림은 문단 원점이
     /// 이 조각에 없으므로 세로 오프셋을 버린다(문서 #606 21·22쪽: 넘어온 네 그림의 가운데가 모두

@@ -3442,6 +3442,22 @@ impl LayoutEngine {
                         ),
                         self.dpi,
                     )
+            } else if let Some(frame) = (cell_was_split || is_rowbreak_straddle)
+                .then(|| {
+                    self.first_fragment_picture_band(
+                        cell,
+                        table,
+                        styles,
+                        pctx.cut_units?,
+                        cp_idx,
+                        pic,
+                    )
+                })
+                .flatten()
+            {
+                // 첫 조각이 그림 띠를 닫는 줄까지 담으면 그림은 여전히 칸 내용 흐름의 일부다.
+                // 그림 하나만 칸 상자 가운데로 옮기지 않는다(문서 #618 138쪽).
+                pctx.text_y_start + hwpunit_to_px(frame.top_hu, self.dpi)
             } else if let Some(offset) = (!cell_was_split && !is_rowbreak_straddle)
                 .then(|| {
                     self.stored_picture_only_cell_alignment_offset(
@@ -3455,41 +3471,19 @@ impl LayoutEngine {
                 .flatten()
             {
                 pctx.cell_y + pad_top + offset
-            } else if let Some(frame) = ((!cell_was_split && !is_rowbreak_straddle)
-                // 첫 조각이 그림 띠를 닫는 줄까지 담으면 그림은 여전히 칸 내용 흐름의 일부다.
-                // 그림 하나만 칸 상자 가운데로 옮기지 않는다(문서 #618 138쪽).
-                || pctx.cut_units.is_some_and(|(start, end)| {
-                    start == 0
-                        && self
-                            .cell_units(cell, table, styles)
-                            .iter()
-                            .take(end)
-                            .any(|unit| unit.para_idx == cp_idx + 1 && unit.vis_end > 0)
-                }))
-            .then(|| {
-                // 저장 줄이 되감긴 뒤의 문단은 다음 조각의 것이라 이 그림의 띠를 판정하지 않는다.
-                let first_frame = cell
-                    .paragraphs
-                    .windows(2)
-                    .position(|pair| {
-                        matches!(
-                            (pair[0].line_segs.last(), pair[1].line_segs.first()),
-                            (Some(last), Some(next)) if next.vertical_pos < last.vertical_pos
-                        )
-                    })
-                    .filter(|&end| pctx.cut_units.is_some() && cp_idx < end)
-                    .map_or(cell.paragraphs.len(), |end| end + 1);
-                crate::renderer::float_placement::stored_cell_flow_picture_frame(
-                    &cell.paragraphs[..first_frame],
-                    cp_idx,
-                    pic,
-                    !self.profile.get().session_edited()
-                        && (self.profile.get().hwp5_stored_pagination_layout()
-                            || self.profile.get().hwpx_stored_layout()),
-                )
-            })
-            .flatten()
-            .filter(|frame| frame.closed_by_next_line)
+            } else if let Some(frame) = (!cell_was_split && !is_rowbreak_straddle)
+                .then(|| {
+                    crate::renderer::float_placement::stored_cell_flow_picture_frame(
+                        &cell.paragraphs,
+                        cp_idx,
+                        pic,
+                        !self.profile.get().session_edited()
+                            && (self.profile.get().hwp5_stored_pagination_layout()
+                                || self.profile.get().hwpx_stored_layout()),
+                    )
+                })
+                .flatten()
+                .filter(|frame| frame.closed_by_next_line)
             {
                 // 뒤 문단의 저장 줄이 닫은 그림 띠는 칸 내용 흐름의 일부다.
                 // 정렬이 옮긴 내용 원점에서 저장 그림 상자 위끝을 쓴다
