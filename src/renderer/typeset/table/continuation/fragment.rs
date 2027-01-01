@@ -87,11 +87,18 @@ impl FragmentInput<'_> {
                 return false;
             };
             let remaining = whole_height - height;
-            self.start.cursor_row < last
-                && !self
-                    .prepared
-                    .layout_engine
-                    .row_uses_reflow_physical_frame(self.source.row_geometry_table, last)
+            // 쪽 끝에서 나누는 자리차지 표는 글줄 기록이나 행 수와 상관없이 1282HU 까지의 꼬리를 버린다.
+            let page_end_float = self.source.table.layout_page_break()
+                == crate::model::table::TablePageBreak::RowBreak
+                && crate::renderer::float_placement::is_para_topbottom_float(
+                    &self.source.table.common,
+                );
+            (self.start.cursor_row < last || (page_end_float && !self.start.is_continuation))
+                && (page_end_float
+                    || !self
+                        .prepared
+                        .layout_engine
+                        .row_uses_reflow_physical_frame(self.source.row_geometry_table, last))
                 && remaining >= 0.0
                 && self
                     .prepared

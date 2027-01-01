@@ -1394,7 +1394,18 @@ impl TypesetEngine {
             .blank_bottom;
             let outer_bottom =
                 body_bottom - hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+            // 아래 캡션은 표가 끝나는 쪽에 놓이지만, 한/글은 앞 조각의 쪽 끝에서도 그 자리를 비운다.
+            let bottom_caption = table
+                .caption
+                .as_ref()
+                .filter(|cap| {
+                    matches!(cap.direction, CaptionDirection::Bottom) && ft.caption_height > 0.0
+                })
+                .map_or(0.0, |cap| {
+                    ft.caption_height + hwpunit_to_px(i32::from(cap.spacing), self.dpi)
+                });
             let rest_to = |bottom: f64| {
+                let bottom = bottom - bottom_caption;
                 // 남은 높이에서 이미 뺀 아래 여백은 닫는 선에도 들어 있으므로 되돌려 놓고 견준다.
                 let rest = remaining_on_page_for_first_unit + first_fragment_bottom_reserve
                     - (body_bottom - bottom).max(0.0);
