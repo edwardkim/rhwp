@@ -930,7 +930,12 @@ impl TypesetEngine {
             caption_base_overhead
         };
 
-        let (first_frag_overhead, first_fragment_bottom_reserve, pushed_stack_frag_overhead) = {
+        let (
+            first_frag_overhead,
+            first_fragment_bottom_reserve,
+            pushed_stack_frag_overhead,
+            declared_covers_rows,
+        ) = {
             let (host_before, fragment_outer_bottom) = partial_rowbreak_fragment_spacing_px(
                 table,
                 ft.host_spacing.before,
@@ -1001,6 +1006,7 @@ impl TypesetEngine {
                 host_before + vert_off + fragment_outer_bottom + empty_host_reserve,
                 fragment_outer_bottom + empty_host_reserve,
                 host_before + fragment_outer_bottom,
+                declared_covers_rows,
             )
         };
         let first_frag_origin = super::super::first_fragment_flow_origin(
@@ -1394,12 +1400,34 @@ impl TypesetEngine {
             .blank_bottom;
             let outer_bottom =
                 body_bottom - hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+            // 표가 저장한 자리에 그대로 놓이고 선언 높이가 첫 조각만 덮으면, 그 높이가 쪽 끝을 이미 정한 값이다.
+            let stored_first_piece_here = !declared_covers_rows
+                && para
+                    .line_segs
+                    .iter()
+                    .find(|line| !is_synthetic_line_seg(line))
+                    .is_some_and(|line| {
+                        let stored = hwpunit_to_px(
+                            line.vertical_pos
+                                .saturating_sub(st.vpos_page_base.unwrap_or(0)),
+                            self.dpi,
+                        );
+                        // 흐름은 문단 위 간격을 이미 내려놓았을 수도, 아직일 수도 있다.
+                        let flow = fragment_host_placement
+                            .and_then(|placement| placement.stored_host_origin)
+                            .unwrap_or(st.current_height);
+                        [flow, flow + fmt.spacing_before]
+                            .iter()
+                            .any(|host_line| (stored - host_line).abs() <= 1.0)
+                    });
             // 아래 캡션은 표가 끝나는 쪽에 놓이지만, 한/글은 앞 조각의 쪽 끝에서도 그 자리를 비운다.
             let bottom_caption = table
                 .caption
                 .as_ref()
                 .filter(|cap| {
-                    matches!(cap.direction, CaptionDirection::Bottom) && ft.caption_height > 0.0
+                    matches!(cap.direction, CaptionDirection::Bottom)
+                        && ft.caption_height > 0.0
+                        && !stored_first_piece_here
                 })
                 .map_or(0.0, |cap| {
                     ft.caption_height + hwpunit_to_px(i32::from(cap.spacing), self.dpi)
