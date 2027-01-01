@@ -430,3 +430,7 @@ docs348/organic-farming-rule-amendment.hwp	5
 # 문서 #788의 가로 쪽 표들은 수정 전(548f943d06)에도 같은 자리이고 넘침은 19건에서 18건으로 줄었다. 한글 2020 인쇄본의 아래 괘선도
 # 본문 바닥(703.0px) 아래 같은 자리다(6·11·13·14·39·127쪽 705·709·721·717.5·707.5·725.5px). 여섯 쪽 Native raw 99.72 이상. mydocs/pr/assets/issue_652_empty_numbers/
 docs788/rescue-team-role-model.hwp	12
+# 문서 #752: 192쪽은 한 쪽을 채운 그림 한 줄이 본문 바닥을 5.8px 넘는다. 한글 2020 인쇄본과 Native·fresh WASM 모두 100.00%다. mydocs/pr/assets/issue_685_group_line_spacing/
+docs752/social-policy-survey-2024-report.hwp	1
+# 문서 #841: 15·246쪽 표의 아래 괘선이 본문 바닥(1009.1px) 아래 1013.4·1012.9px 에 있다. 한글 2020 인쇄본의 괘선도 1013·1012px 이고 Native raw 는 100.00·99.95 다. mydocs/pr/assets/issue_685_group_line_spacing/
+docs841/ip-development-cooperation-study.hwp	2
