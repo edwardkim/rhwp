@@ -12027,15 +12027,9 @@ impl LayoutEngine {
                         continue;
                     }
                     let starts_in_zone = jump_to + 0.5 >= zone.top && jump_to < zone.bottom;
-                    // 그림·도형의 띠는 문단 앞 간격 아래에 놓일 첫 줄이 걸치는지로 본다(조판과 같은 판정).
-                    let line_lead = if zone.owner_table.is_none() && !zone.fixed_textbox {
-                        band_absorbed_spacing_before
-                    } else {
-                        0.0
-                    };
                     let overlaps_zone = item_probe_height > 0.0
                         && jump_to < zone.top
-                        && jump_to + line_lead + item_probe_height > zone.top + 0.5;
+                        && jump_to + item_spacing_before + item_probe_height > zone.top + 0.5;
                     if starts_in_zone || overlaps_zone {
                         let absorbed = if zone.fixed_textbox {
                             0.0
