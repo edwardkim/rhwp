@@ -92,3 +92,21 @@ fn docs_618_lines_after_a_moved_cell_picture_stay_on_the_page() {
         ],
     );
 }
+
+/// 다시 채운 번호 문단이 저장 줄과 같은 경계를 내면 저장한 쪽 되감김을 지킨다. 세 줄 가운데 두 줄이
+/// 앞쪽에 남고 셋째 줄이 다음 쪽을 연다.
+#[test]
+fn docs_618_refilled_cell_paragraph_keeps_its_stored_page_break() {
+    let core = open(
+        "mydocs/pr/assets/issue7445/education-curriculum-map/1342000_edu_curriculum_map.hwp",
+        415,
+    );
+    assert_printed(
+        &core,
+        &[
+            (294, "불가능하다", 692.5),
+            (294, "선택하여표", 709.8),
+            (295, "현해보고그증거를", 160.0),
+        ],
+    );
+}

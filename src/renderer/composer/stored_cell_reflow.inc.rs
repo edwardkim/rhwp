@@ -280,9 +280,23 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                 } else {
                     measured_inline_table_heights
                 };
+                let rows = frame.try_project_line_segs_since(0, storage)?;
+                // 다시 채운 줄이 쪽을 건너는 저장 줄과 경계·높이까지 같으면 저장 줄이 그대로 유효하다.
+                // 한 프레임으로 다시 쌓으면 쪽 되감김이 사라져 첫 조각에 드는 줄 수가 달라진다
+                // (교육과정 지도 294쪽: 번호 문단 세 줄 가운데 두 줄이 앞쪽에 남는다).
+                if stored_row_fragments::crosses_physical_frame(para)
+                    && rows.len() == para.line_segs.len()
+                    && rows.iter().zip(&para.line_segs).all(|(row, stored)| {
+                        row.text_start == stored.text_start
+                            && row.line_height == stored.line_height
+                            && row.line_spacing == stored.line_spacing
+                    })
+                {
+                    return Ok(None);
+                }
                 let mut reflowed_para = storage.clone_paragraph(para)?;
                 reflowed_para.replace_line_segs_with_space_metrics(
-                    frame.try_project_line_segs_since(0, storage)?,
+                    rows,
                     frame.try_project_space_metrics_since(0, storage)?,
                 );
                 // [#6102] 프레임이 새로 새긴 행 경계는 이미 HWP5 문단 축이다 —
