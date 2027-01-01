@@ -383,7 +383,7 @@ fn cell_picture_below_text_is_centered_with_its_text() {
             .paragraphs
             .iter()
             .enumerate()
-            .last()
+            .next_back()
             .expect("칸 문단");
         let Some(Control::Picture(picture)) = tail.controls.first() else {
             panic!("{number}쪽 칸 그림")
