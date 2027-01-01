@@ -31,6 +31,7 @@
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::DocumentCore;
+use rhwp::paint::RenderProfile;
 use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
 
 const HPV: &str = "samples/issue8842/1351000-201800239_hpv_cohort_final_report.hwp";
@@ -211,4 +212,46 @@ fn issue_11324_page_covering_pictures_keep_their_pages() {
         assert_eq!(page(&core, number).pictures, pictures, "{number}쪽 그림");
     }
     assert!(page(&core, 169).text.contains("[첨부2IRB승인서]"));
+}
+
+/// 원래 크기가 저장되지 않은 EMF도 자르기 창이 그림 전체이면 인쇄에서 잘리지 않는다.
+/// 기준 크기가 없으면 변환한 SVG의 픽셀 크기로 단위를 추정해 오른쪽과 아래가 잘린다.
+#[test]
+fn issue_11324_uncropped_emf_keeps_its_whole_extent() {
+    fn images(node: &serde_json::Value, found: &mut Vec<([i64; 4], Option<[i64; 2]>)>) {
+        match node {
+            serde_json::Value::Object(map) => {
+                if let Some(crop) = map.get("crop").filter(|crop| crop.is_object()) {
+                    let side = |name: &str| crop[name].as_i64().expect("자르기 변");
+                    let size = map
+                        .get("originalSizeHu")
+                        .map(|size| [size[0].as_i64().unwrap(), size[1].as_i64().unwrap()]);
+                    found.push((
+                        [side("left"), side("top"), side("right"), side("bottom")],
+                        size,
+                    ));
+                }
+                map.values().for_each(|value| images(value, found));
+            }
+            serde_json::Value::Array(items) => items.iter().for_each(|item| images(item, found)),
+            _ => {}
+        }
+    }
+    let core = open();
+    for number in [182, 187] {
+        let tree = core
+            .get_page_layer_tree_with_profile_native(number - 1, RenderProfile::Print)
+            .expect("인쇄 레이어");
+        let mut found = Vec::new();
+        images(&serde_json::from_str(&tree).expect("JSON"), &mut found);
+        assert!(!found.is_empty(), "{number}쪽 그림");
+        for ([left, top, right, bottom], size) in found {
+            let [width, height] = size.expect("자르기 기준 크기");
+            assert_eq!((left, top), (0, 0), "{number}쪽 자르기 시작");
+            assert!(
+                (width - right).abs() <= 60 && (height - bottom).abs() <= 60,
+                "{number}쪽 자르기 창 {right}x{bottom}, 그림 {width}x{height}"
+            );
+        }
+    }
 }
