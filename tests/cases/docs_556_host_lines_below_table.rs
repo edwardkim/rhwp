@@ -1,10 +1,10 @@
 //! 관계형·고정형. 문서 #556의 쪽을 넘긴 통째 표 앞뒤 글의 소속과, 표가 든 각주의 쪽 나눔을 검사한다.
-//! 주석 갱신 @STAMP@
+//! 주석 갱신 2027-01-01T20:47:00+09:00
 //! 관계형은 표·글줄·각주 조각의 쪽 소속과 순서이고, 고정형은 한글 2020 인쇄본의 괘선 자리(±2px)와 쪽수다.
 //! 측정 2027-01-01, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율).
 //! 기준 pdf/docs556/disabled-livelihood-eligibility-2020.pdf(한글 2020 11.0.0.9172 Print), 전체 4쪽.
-//!   Native / fresh WASM: @TARGET@.
-//!   전쪽 최저 @MIN@.
+//!   Native / fresh WASM: 1쪽 99.99 / 99.99, 2쪽 99.99 / 100.00, 3쪽 99.94 / 99.94.
+//!   전쪽 최저 Native 99.94, fresh WASM 99.94.
 //! 입력은 163쪽 장애인 기초생활보장 연구보고서의 116~118쪽 문단을 잘라 한글 2020으로 저장한 HWP다.
 //! 증거: mydocs/pr/assets/issue_556_host_lines_below_table/
 #![cfg(not(target_arch = "wasm32"))]
