@@ -1017,6 +1017,17 @@ pub(crate) fn resolve_styles_with_environment(
                 {
                     style.font_families_metric_face[lang] = Some("Palatino Linotype".to_owned());
                 }
+                // H2HDRM은 버전마다 영문·숫자의 폭이 다르다. 인쇄본에 실린
+                // 프로그램을 확인해 선언한 환경에서만 그 버전의 폭으로 잰다.
+                if decision.embedded != Some(true)
+                    && style.font_families_metric_face[lang].is_none()
+                    && super::layout::is_headline_print_face(&style.font_families[lang])
+                    && environment.and_then(|env| env.headline_program)
+                        == Some(super::font_environment::HeadlineProgram::Version600)
+                {
+                    style.font_families_metric_face[lang] =
+                        Some(super::legacy_font_advances::HEADLINE_600_METRIC_FACE.to_owned());
+                }
             }
             style.font_family = style.font_families[0].clone();
             if latin_program_changed && !kopub_latin_substituted {
@@ -1360,22 +1371,33 @@ pub(crate) fn declared_space_advance_em(
     bold: bool,
     italic: bool,
 ) -> Option<f64> {
+    let primary = primary_font_face(css_family_chain);
+    // KoPub 은 메트릭 DB 가 아니라 전용 표가 폭을 소유한다 — 같은 출처에서 공백을 읽는다.
+    if let Some(em) = crate::renderer::layout::kopub_declared_space_em(primary) {
+        return Some(em);
+    }
+    declared_glyph_advance_em(css_family_chain, bold, italic, ' ')
+}
+
+/// 표시 체인 첫 face 의 메트릭 표가 선언한 한 글자의 전진폭(em).
+pub(crate) fn declared_glyph_advance_em(
+    css_family_chain: &str,
+    bold: bool,
+    italic: bool,
+    ch: char,
+) -> Option<f64> {
     let primary = css_family_chain
         .split(',')
         .next()?
         .trim()
         .trim_matches('\'')
         .trim_matches('"');
-    // KoPub 은 메트릭 DB 가 아니라 전용 표가 폭을 소유한다 — 같은 출처에서 공백을 읽는다.
-    if let Some(em) = crate::renderer::layout::kopub_declared_space_em(primary) {
-        return Some(em);
-    }
     let decision = crate::renderer::font_metrics_data::find_metric_decision(primary, bold, italic)?;
     let em = decision.metric.em_size;
     if em == 0 {
         return None;
     }
-    let width = decision.metric.get_width(' ')?;
+    let width = decision.metric.get_width(ch)?;
     if width == 0 {
         return None;
     }
@@ -1533,7 +1555,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_metric_trusted.push(
             substitute_ttf.is_some()
                 || (decision.alt_type == Some(1)
-                    && !substituted
+                    && (!substituted || renamed_within_verified_program(&decision))
                     && decision
                         .requested_face
                         .as_deref()
@@ -1675,6 +1697,12 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
                 || ((font_families_source_ttf[0] || font_families_source_hft[0])
                     && font_families_source_ttf[1])));
 
+    let latin_face_classified = doc_info
+        .font_faces
+        .get(1)
+        .and_then(|faces| faces.get(cs.font_ids[1] as usize))
+        .is_some_and(|face| face.type_info.is_some());
+
     // 한국어(0번) 값을 기본값으로 사용
     let font_family = storage.string(&font_families[0])?;
     let letter_spacing = letter_spacings[0];
@@ -1724,6 +1752,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_metric_face,
         font_families_original_glyph_metric_face,
         font_space_em,
+        latin_face_classified,
         font_size,
         font_sizes,
         font_positions: storage.copy_slice(&cs.char_offsets)?,
@@ -2079,12 +2108,25 @@ fn metric_widths_verified_face(face: &str) -> bool {
             | "HY견고딕"
             | "HYGothic-Extra"
             | "HY그래픽"
+            | "HY그래픽M"
             | "HYGraphic-Medium"
             | "휴먼명조"
             | "HumanMyeongJo"
             | "Times New Roman"
             | "휴먼고딕"
     )
+}
+
+/// 이름만 줄인 같은 프로그램인가. 이 별칭은 다른 글꼴의 폭 표를 빌리지 않는다.
+///
+/// `HY그래픽M` 은 `H2GPRM.TTF` 의 family 이름이고 규칙표는 이를 `HY그래픽` 으로 줄인다. 한/글 2020 Print 는
+/// 이 이름으로 선언한 차례의 `·`·`‘`·`’` 를 1em 으로 놓는다(docs#797 3·4쪽, `H2gprM`).
+fn renamed_within_verified_program(decision: &FontNameDecision) -> bool {
+    decision
+        .requested_face
+        .as_deref()
+        .is_some_and(|face| face.trim() == "HY그래픽M")
+        && decision.normalized_face.as_deref() == Some("HY그래픽")
 }
 
 pub(crate) fn lookup_font_name_decision(

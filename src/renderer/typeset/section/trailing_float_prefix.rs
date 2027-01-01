@@ -367,3 +367,78 @@ pub(super) fn stored_float_after_inline_tail(
     }
     None
 }
+
+/// 본문보다 큰 나눌 수 없는 자리차지 표는 앵커 쪽에 들어가지 않는다. 다음 문단의 저장 줄이
+/// 빈 앵커 줄 바로 뒤에서 시작하면 한/글이 그 쪽을 뒤 글로 채우고 표만 다음 쪽에 놓은 것이다
+/// (docs#592 2·3쪽). 뒤 글의 저장 사다리가 쪽 처음으로 되감기는 문단이 표 쪽의 다음 경계다.
+/// 돌려주는 값은 그 경계와 앵커 줄의 전진량(HU)이다.
+pub(super) fn stored_body_overflowing_float(
+    st: &TypesetState,
+    paragraphs: &[Paragraph],
+    index: usize,
+    styles: &ResolvedStyleSet,
+    forced: &HashSet<usize>,
+    dpi: f64,
+) -> Option<(usize, i32)> {
+    if st.has_deferred_table_controls()
+        || !st.profile.hwp5_stored_pagination_layout()
+        || st.profile.session_edited()
+        || st.col_count != 1
+        || st.current_footnote_height != 0.0
+        || st.current_zone_y_offset != 0.0
+    {
+        return None;
+    }
+    let host = paragraphs.get(index)?;
+    let [Control::Table(float)] = host.controls.as_slice() else {
+        return None;
+    };
+    let anchor = stored_line_origin(host)?;
+    let line = &host.line_segs[0];
+    let advance = line.line_height.checked_add(line.line_spacing)?;
+    let margins = i32::from(float.outer_margin_top) + i32::from(float.outer_margin_bottom);
+    let occupied = i32::try_from(float.common.height)
+        .ok()?
+        .checked_add(margins)?;
+    if !crate::renderer::float_placement::is_para_topbottom_float(&float.common)
+        || float.layout_page_break() != crate::model::table::TablePageBreak::None
+        || float.caption.is_some()
+        || float.cells.iter().any(|cell| cell.dirty_flag)
+        || !unforced_style(host, styles)
+        || crate::renderer::hwpunit_to_px(occupied, dpi) <= st.base_available_height()
+        || anchor != crate::renderer::px_to_hwpunit(st.current_height, dpi)
+    {
+        return None;
+    }
+    let first_line = |p: &Paragraph| {
+        p.line_segs
+            .first()
+            .filter(|line| {
+                !p.stored_text_partition_is_dirty()
+                    && !p.cell_format_vpos_dirty
+                    && p.source_line_seg_vertical_pos.is_none()
+                    && !super::is_synthetic_line_seg(line)
+            })
+            .map(|line| line.vertical_pos)
+    };
+    let mut previous = anchor.checked_add(advance)?;
+    if first_line(paragraphs.get(index + 1)?)? != previous {
+        return None;
+    }
+    for (i, p) in paragraphs.iter().enumerate().skip(index + 1) {
+        let origin = first_line(p)?;
+        if p.column_type == ColumnBreakType::Page || origin == 0 {
+            return (i > index + 1).then_some((i, advance));
+        }
+        // 뒤 글도 한 쪽 안에서 차례로 내려가야 앵커 쪽의 본문이라고 볼 수 있다.
+        if origin < previous
+            || forced.contains(&i)
+            || p.controls.iter().any(|c| matches!(c, Control::Table(_)))
+            || crate::renderer::hwpunit_to_px(origin, dpi) > st.base_available_height()
+        {
+            return None;
+        }
+        previous = origin;
+    }
+    None
+}

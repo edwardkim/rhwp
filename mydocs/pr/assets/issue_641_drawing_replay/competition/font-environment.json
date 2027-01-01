@@ -1,0 +1,146 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 9,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "id": "hwp2020-print-584",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕110",
+  "-윤고딕120",
+  "-윤고딕130",
+  "-윤명조130",
+  "-윤명조150",
+  "MS Mincho",
+  "산돌고딕 L",
+  "산돌고딕 M",
+  "소망B",
+  "판결서체"
+ ],
+ "substitutions": {
+  "#신태명조": "NotoSerifKRExtraLight-Regular",
+  "#태명조": "NotoSerifKRExtraLight-Regular",
+  "-윤고딕110": "휴먼고딕",
+  "-윤고딕120": "한컴바탕",
+  "-윤고딕130": "한컴바탕",
+  "-윤명조130": "한컴바탕",
+  "-윤명조150": "한컴바탕",
+  "Calibri": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견명조": "HYMyeongJo-Extra",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "MS Mincho": "ShipporiMincho-Regular",
+  "Times New Roman": "Times New Roman",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "산돌고딕 L": "한컴바탕",
+  "산돌고딕 M": "한컴바탕",
+  "소망B": "한컴바탕",
+  "판결서체": "Haansoft Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼옛체": "휴먼옛체"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "Times New Roman",
+  "휴먼고딕",
+  "휴먼명조",
+  "휴먼옛체"
+ ],
+ "selectedPrograms": {
+  "HY견명조": {
+   "family": "HYMyeongJo-Extra",
+   "openTypeCff": false,
+   "programId": "35daf599834e0558d0f2edf58f79ed7268eb4cfaeab1e9c2e7bb958869bf7e44",
+   "query": "HY견명조",
+   "trueType": true
+  },
+  "HY헤드라인M": {
+   "family": "HYHeadLine-Medium",
+   "openTypeCff": false,
+   "programId": "ac1b909a6c44c48abc008484ee604de3031269067fedfd1e3e9786c3175e1dbb",
+   "query": "HY헤드라인M",
+   "trueType": true
+  },
+  "Times New Roman": {
+   "family": "Times New Roman",
+   "openTypeCff": false,
+   "programId": "b685ad310e09d282c75f0988db0809d4023300170e6139064b95db70de3c2ac0",
+   "query": "Times New Roman",
+   "trueType": true
+  },
+  "굴림": {
+   "collectionFace": true,
+   "family": "Gulim",
+   "openTypeCff": false,
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "굴림",
+   "trueType": true
+  },
+  "맑은 고딕": {
+   "family": "Malgun Gothic",
+   "openTypeCff": false,
+   "programId": "97fcea8302848cd4dd23a76a757e82a216458a3bf2134bba4a6765a35df617b5",
+   "query": "맑은 고딕",
+   "trueType": true
+  },
+  "바탕": {
+   "collectionFace": true,
+   "family": "Batang",
+   "openTypeCff": false,
+   "programId": "c7c4d58eb469ac8efd3a6a357b530eef1f909bc0ff406301c87c06835716b856",
+   "query": "바탕",
+   "trueType": true
+  },
+  "판결서체": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "한컴바탕": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "휴먼고딕": {
+   "family": "휴먼고딕",
+   "openTypeCff": false,
+   "programId": "e4569928193e96698ca77ebb16919a770dfe2d91345cdc12bb9426d0ed06152f",
+   "query": "휴먼고딕",
+   "trueType": true
+  },
+  "휴먼명조": {
+   "family": "휴먼명조",
+   "openTypeCff": false,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "trueType": true
+  },
+  "휴먼옛체": {
+   "family": "휴먼옛체",
+   "openTypeCff": false,
+   "programId": "a5851385b7c5bebcdb595a1eaa4f508b9eb764eff5ec2bcda2686fc609218bbc",
+   "query": "휴먼옛체",
+   "trueType": true
+  }
+ }
+}

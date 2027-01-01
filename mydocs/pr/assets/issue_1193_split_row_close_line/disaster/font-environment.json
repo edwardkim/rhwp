@@ -1,0 +1,139 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 0,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 1,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 2,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 3,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 4,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 5,
+   "source": "새굴림"
+  },
+  {
+   "faces": [
+    "Haansoft Dotum"
+   ],
+   "fontId": 4,
+   "languageSlot": 6,
+   "source": "새굴림"
+  }
+ ],
+ "id": "hwp2020-print-268",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "(한)태고딕",
+  "-구름L",
+  "-아이리스M",
+  "-윤고딕130",
+  "-윤고딕230",
+  "-윤고딕250",
+  "-윤명조130",
+  "-파랑새B",
+  "-햇살B",
+  "HY목판L",
+  "HY신문명조",
+  "HY엽서M",
+  "MD솔체",
+  "산돌고딕B",
+  "산돌단아B",
+  "산돌명조 L",
+  "산돌신문제비B"
+ ],
+ "substitutions": {
+  "#견고딕": "NotoSansKR-Regular",
+  "#신문견고": "NotoSansKR-Regular",
+  "#신태명조": "NotoSansKR-Regular",
+  "#태명조": "NotoSansKR-Regular",
+  "(한)태고딕": "Haansoft Batang",
+  "-구름L": "Haansoft Batang",
+  "-아이리스M": "Haansoft Batang",
+  "-윤고딕130": "Haansoft Batang",
+  "-윤고딕230": "Haansoft Batang",
+  "-윤고딕250": "Haansoft Batang",
+  "-윤명조130": "Haansoft Batang",
+  "-파랑새B": "Haansoft Batang",
+  "-햇살B": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY각헤드라인M": "Haansoft Batang",
+  "HY견고딕": "HYGothic-Extra",
+  "HY견명조": "HYMyeongJo-Extra",
+  "HY그래픽M": "NotoSansKR-Regular",
+  "HY목판L": "한컴바탕",
+  "HY신문명조": "Haansoft Batang",
+  "HY엽서M": "한컴바탕",
+  "HY울릉도M": "HYwulM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "MD솔체": "한컴바탕",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "바탕": "Batang",
+  "산돌고딕B": "Haansoft Batang",
+  "산돌단아B": "Haansoft Batang",
+  "산돌명조 L": "Haansoft Batang",
+  "산돌신문제비B": "Haansoft Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "새굴림": "NotoSansKRExtraLight",
+  "양재 튼튼B": "NotoSansKRThin-Bold",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼모음T": "MoeumT R",
+  "휴먼엑스포": "Expo M"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Expo M",
+  "Gulim",
+  "GulimChe",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "HYwulM",
+  "Haansoft Batang",
+  "Haansoft Dotum",
+  "MoeumT R",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

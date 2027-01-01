@@ -181,7 +181,6 @@ impl LayoutEngine {
         let [Control::Table(child)] = host.controls.as_slice() else {
             return None;
         };
-        let host_line = host.line_segs.first()?;
         let line = successor.line_segs.first()?;
         if child.caption.is_some()
             || child.common.treat_as_char
@@ -195,7 +194,6 @@ impl LayoutEngine {
             })
             || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
             || line.line_height <= 0
-            || line.vertical_pos >= host_line.vertical_pos
         {
             return None;
         }

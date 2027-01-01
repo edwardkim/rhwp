@@ -121,6 +121,40 @@ impl TypesetEngine {
         };
         matches_flow.then_some(frame)
     }
+
+    /// 떠 있는 표 띠와 그 아래 글자처럼 취급 표의 줄이 지금 쪽에 함께 들어갈 때의 띠 높이(px).
+    pub(super) fn stored_float_band_above_inline_table(
+        &self,
+        st: &TypesetState,
+        paragraphs: &[Paragraph],
+        para_idx: usize,
+        fmt: &FormattedParagraph,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        if st.col_count != 1
+            || !st.profile.hwp5_stored_pagination_layout()
+            || st.profile.session_edited()
+            || fmt.spacing_before != 0.0
+        {
+            return None;
+        }
+        let previous = paragraphs.get(para_idx.checked_sub(1)?)?;
+        let after = styles
+            .para_styles
+            .get(previous.para_shape_id as usize)
+            .map_or(0, |style| {
+                crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
+            });
+        let band = crate::renderer::stored_float_anchor::stored_float_band_above_inline_table_hu(
+            previous,
+            after,
+            paragraphs.get(para_idx)?,
+            self.dpi,
+        )?;
+        let band = hwpunit_to_px(i32::try_from(band).ok()?, self.dpi);
+        (st.current_height + band + fmt.line_heights.first()? <= st.available_height() + 0.5)
+            .then_some(band)
+    }
 }
 
 // The page's accepted opening table may be whole or the last part of a split.
@@ -293,6 +327,21 @@ pub(in crate::renderer::typeset) fn place(
                 });
             }
             st.align_flow_to(placement.occupied_bottom);
+            return false;
+        }
+    }
+
+    // 떠 있는 표 아래에 글자처럼 취급 표의 줄이 저장돼 있으면 그 줄은 표 띠 뒤에서 시작한다
+    // (문서 #269 32쪽 건설기성 표 아래의 건설수주 제목 표).
+    if ctrl_idx == 0 {
+        if let Some(band) =
+            engine.stored_float_band_above_inline_table(st, paragraphs_all, para_idx, fmt, styles)
+        {
+            st.append_item(crate::renderer::pagination::PageItem::Table {
+                para_index: para_idx,
+                control_index: ctrl_idx,
+            });
+            st.advance_flow_by(band);
             return false;
         }
     }

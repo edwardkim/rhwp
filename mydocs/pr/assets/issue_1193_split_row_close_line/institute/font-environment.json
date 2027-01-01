@@ -1,0 +1,33 @@
+{
+ "id": "hwp2020-print-538-institute",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "가는둥근제목체",
+  "굵은으뜸체"
+ ],
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY수평선M": "한컴바탕",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "가는둥근제목체": "Haansoft Batang",
+  "굴림체": "GulimChe",
+  "굵은으뜸체": "Haansoft Batang",
+  "나눔고딕": "NanumGothic",
+  "나눔고딕 ExtraBold": "NanumGothicExtraBold",
+  "맑은 고딕": "Malgun Gothic",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "GulimChe",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "NanumGothic",
+  "NanumGothicExtraBold",
+  "휴먼명조"
+ ]
+}

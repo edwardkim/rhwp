@@ -1,0 +1,38 @@
+{
+ "id": "hwp2020-print-1104-wide",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕320",
+  "-윤고딕330",
+  "Asia중명조"
+ ],
+ "substitutions": {
+  "-윤고딕320": "Haansoft Batang",
+  "-윤고딕330": "Haansoft Batang",
+  "Arial": "한컴바탕",
+  "Asia중명조": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "태 나무": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조",
+  "휴먼옛체": "휴먼옛체"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조",
+  "휴먼옛체"
+ ]
+}

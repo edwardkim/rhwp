@@ -751,6 +751,57 @@ impl LayoutEngine {
             .1
     }
 
+    /// 한 칸짜리 자식 표의 선언 높이가 되감김 앞 마지막 줄의 상자에서 정확히 끝나면, 그 컷은
+    /// 원본이 저장한 첫 조각이다. 다음 줄이 0 이 아닌 자리로 되감겨도 같은 증거다
+    /// (문서 #348 57쪽: 선언 12442HU = 안 여백 282 + 원점 11360 + 줄 800, 다음 줄 원점 800).
+    pub(super) fn opening_closes_declared_child_frame(
+        &self,
+        child: &Table,
+        cut: &NestedTableCut,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let ([cell], [end]) = (child.cells.as_slice(), cut.end_cut.as_slice()) else {
+            return false;
+        };
+        if !self.stored_cell_objects_keep_origin()
+            || child.common.treat_as_char
+            || child.common.height >= 0x8000_0000
+            || cell.dirty_flag
+            || cut.start_cut.iter().any(|unit| *unit != 0)
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+        {
+            return false;
+        }
+        let units = self.cell_units(cell, child, styles);
+        let Some((last_unit, next_unit)) = end
+            .checked_sub(1)
+            .and_then(|last| Some((units.get(last)?, units.get(*end)?)))
+        else {
+            return false;
+        };
+        let line = |unit: &CellUnit, last: bool| {
+            let lines = super::stored_frame_picture_lines::source_physical_lines(
+                cell.paragraphs.get(unit.para_idx)?,
+                unit,
+            )?;
+            let line = if last { lines.last() } else { lines.first() }?;
+            (line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0).then_some(line)
+        };
+        let (Some(last), Some(next)) = (line(last_unit, true), line(next_unit, false)) else {
+            return false;
+        };
+        let (_, _, top, bottom) = self.resolve_cell_padding(cell, child);
+        let closed = hwpunit_to_px(last.vertical_pos.saturating_add(last.line_height), self.dpi)
+            + top
+            + bottom;
+        next.vertical_pos < last.vertical_pos
+            && (hwpunit_to_px(child.common.height as i32, self.dpi) - closed).abs()
+                <= hwpunit_to_px(2, self.dpi)
+    }
+
     /// 한 셀의 원본 유닛을 그대로 투영한 부모도 같은 컷의 후행 전진을 넘긴다.
     /// 줄 뒤 간격만 감소 한도로 사용하며, 자식의 선언된 빈 물리 띠는 회수하지 않는다.
     pub(super) fn projected_cut_trailing_advance(
@@ -847,6 +898,46 @@ impl LayoutEngine {
             })
     }
 
+    /// 이어받은 자리차지 표의 컷을 나란한 칸이 함께 저장한 쪽 되감김으로 되돌려 예산에 드는 컷을 준다.
+    #[allow(clippy::too_many_arguments)]
+    fn shared_stored_frame_cut_within(
+        &self,
+        table: &Table,
+        row: usize,
+        start_cut: &[usize],
+        cut: &RowCutResult,
+        physical_budget: f64,
+        padding: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<RowCutResult> {
+        let profile = self.profile.get();
+        if start_cut.is_empty()
+            || cut.fully_consumed
+            || table.common.treat_as_char
+            || table.common.text_wrap != crate::model::shape::TextWrap::TopAndBottom
+            || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return None;
+        }
+        let end =
+            self.row_cut_at_shared_stored_page_frame(table, row, start_cut, &cut.end_cut, styles)?;
+        let height = self.row_cut_height(table, row, start_cut, &end, styles, CutHeight::Capacity);
+        if height > physical_budget + ROW_CUT_CAPACITY_FP_EPSILON_PX {
+            return None;
+        }
+        let mut fitted = cut.clone();
+        fitted.end_cut = end;
+        fitted.hit_hard_break = true;
+        fitted.consumed_height = (height - padding).max(0.0);
+        fitted.physical_height = None;
+        Some(fitted)
+    }
+
     /// 실제 칸별 안여백과 같은 컷의 내용 점유로 물리 밴드 안의 유닛을 고른다.
     /// 안여백이 같아도 논리 전진 예산으로 되돌아가지 않는다.
     pub(crate) fn advance_row_cut_for_physical_band(
@@ -869,6 +960,7 @@ impl LayoutEngine {
         let mut physical_cut_budget = physical_budget;
         let mut previous_cut = None;
         let mut allow_stored_tail = true;
+        let mut shared_frame: Option<(RowCutResult, f64)> = None;
         loop {
             let budget = (physical_cut_budget - max_padding).max(0.0);
             let deltas: Vec<f64> = padding
@@ -886,15 +978,24 @@ impl LayoutEngine {
                     allow_stored_tail,
                 },
             );
-            if let Some(fitted) = self.advance_reflow_nested_closing_band(
-                table,
-                row,
-                start_cut,
-                cut.clone(),
-                physical_budget,
-                styles,
-            ) {
-                return (fitted, budget);
+            // 예산을 줄여 고른 컷도 되감김에서 끝나면 그 컷의 높이를 그대로 쓴다.
+            if shared_frame
+                .as_ref()
+                .is_some_and(|(fitted, _)| fitted.end_cut == cut.end_cut)
+            {
+                return (cut, budget);
+            }
+            if shared_frame.is_none() {
+                if let Some(fitted) = self.advance_reflow_nested_closing_band(
+                    table,
+                    row,
+                    start_cut,
+                    cut.clone(),
+                    physical_budget,
+                    styles,
+                ) {
+                    return (fitted, budget);
+                }
             }
             let required = self.row_cut_height(
                 table,
@@ -928,6 +1029,22 @@ impl LayoutEngine {
                     cut.end_cut,
                 );
             }
+            // 나란한 칸 하나만 저장 쪽 되감김을 넘겨 예산이 넘쳤으면 그 칸을 되감김으로 되돌린다.
+            // 예산을 줄여 다시 가르면 되감김에서 맞게 끝난 칸까지 한 줄 물러난다
+            // (한/글 2020: 문서 #348 49쪽 — 왼쪽 칸이 저장된 되감김보다 한 줄 먼저 끝났다).
+            if excess > ROW_CUT_CAPACITY_FP_EPSILON_PX && shared_frame.is_none() {
+                if let Some(fitted) = self.shared_stored_frame_cut_within(
+                    table,
+                    row,
+                    start_cut,
+                    &cut,
+                    physical_budget,
+                    max_padding,
+                    styles,
+                ) {
+                    shared_frame = Some((fitted, budget));
+                }
+            }
             // 실제 상자가 예산을 넘으면 옛 저장 reset까지의 꼬리 흡수는
             // 현재 컷의 수용 근거가 아니다. 원래 물리 예산에서 다시 선택해
             // 초과를 일으킨 허용량 때문에 정상 앞부분까지 물러나지 않는다.
@@ -941,7 +1058,7 @@ impl LayoutEngine {
                 || physical_cut_budget <= 0.0
                 || previous_cut.as_ref() == Some(&cut.end_cut)
             {
-                return (cut, budget);
+                return shared_frame.unwrap_or((cut, budget));
             }
             previous_cut = Some(cut.end_cut);
             // 논리 컷이 아직 예약하지 않은 자식 상자·전진 전체를 다음 예산에 반영한다.

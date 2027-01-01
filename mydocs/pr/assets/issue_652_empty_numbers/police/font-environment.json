@@ -1,0 +1,84 @@
+{
+ "id": "hwp2020-print-542",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "양재튼튼체B"
+ ],
+ "selectedPrograms": {
+  "HY견고딕": {
+   "family": "HYGothic-Extra",
+   "openTypeCff": false,
+   "programId": "e3dd2d7bb4c42b4106db5106cc8a567c679f2382114e3209293645cae02e36f0",
+   "query": "HY견고딕",
+   "trueType": true
+  },
+  "HY울릉도M": {
+   "family": "HYwulM",
+   "openTypeCff": false,
+   "programId": "2bfc4b9a2aec38799eccacf078d5b1194071806c8c285821da4bb9e176095352",
+   "query": "HY울릉도M",
+   "trueType": true
+  },
+  "굴림": {
+   "collectionFace": true,
+   "family": "Gulim",
+   "openTypeCff": false,
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "굴림",
+   "trueType": true
+  },
+  "돋움": {
+   "collectionFace": true,
+   "family": "Dotum",
+   "openTypeCff": false,
+   "programId": "7309bde2eabf039f38567863809d22c1c957026396c7a7fed433f25b39aa1655",
+   "query": "돋움",
+   "trueType": true
+  },
+  "돋움체": {
+   "collectionFace": true,
+   "family": "DotumChe",
+   "openTypeCff": false,
+   "programId": "5854a784ccc47783bd834bc2f6235a7fdc3d2681519b4953943123861d50e95d",
+   "query": "돋움체",
+   "trueType": true
+  },
+  "맑은 고딕": {
+   "family": "Malgun Gothic",
+   "openTypeCff": false,
+   "programId": "97fcea8302848cd4dd23a76a757e82a216458a3bf2134bba4a6765a35df617b5",
+   "query": "맑은 고딕",
+   "trueType": true
+  },
+  "바탕": {
+   "collectionFace": true,
+   "family": "Batang",
+   "openTypeCff": false,
+   "programId": "c7c4d58eb469ac8efd3a6a357b530eef1f909bc0ff406301c87c06835716b856",
+   "query": "바탕",
+   "trueType": true
+  }
+ },
+ "substitutions": {
+  "HY견고딕": "HYGothic-Extra",
+  "HY울릉도B": "한컴바탕",
+  "HY울릉도M": "HYwulM",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "양재튼튼체B": "NotoSansKRThin-Bold",
+  "한양중고딕": "NotoSansKR-Regular"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HYGothic-Extra",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic"
+ ]
+}

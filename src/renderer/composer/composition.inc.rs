@@ -490,6 +490,7 @@ fn try_compose_paragraph_with_owners<S: crate::storage::Storage>(
     };
 
     if let Some(styles) = metric_styles {
+        wrapped_right_tab::settle(&mut composed, para, styles);
         equation_line_metrics::try_refresh_equation_rows(&mut composed, para, styles, storage)?;
         empty_line_metrics::refresh_with_storage(&mut composed, para, styles, storage)?;
         inline_picture_metrics::refresh_picture_rows_with_storage(
@@ -978,9 +979,34 @@ pub(crate) fn tac_next_line_full_spacing(
                                     current_spacing_after_px,
                                     next_spacing_before_px,
                                     dpi,
-                                ).is_some())
+                                ).is_some()
+                                || stored_line_displaced_by_own_float(
+                                    next,
+                                    first,
+                                    i64::from(seg.vertical_pos)
+                                        + i64::from(seg.line_height)
+                                        + i64::from(seg.line_spacing)
+                                        + i64::from(current_spacing_after_hu)
+                                        + i64::from(next_spacing_before_hu),
+                                ))
                     }))
         })
+}
+
+/// 다음 빈 문단의 유일한 줄이 자기 자리차지 표에 밀려 표 아래로 내려갔는지 확인한다.
+/// 그 저장 원점은 앞 줄의 간격을 증명하지도 부정하지도 않으므로 앞 줄은 저장한 줄 간격을
+/// 전부 소비한다(문서 #1187 9쪽: 제목 표 줄 3214 + 간격 600HU 바로 아래에 본문 표가 온다).
+fn stored_line_displaced_by_own_float(next: &Paragraph, line: &LineSeg, closed_end: i64) -> bool {
+    let [Control::Table(float)] = next.controls.as_slice() else {
+        return false;
+    };
+    next.text.is_empty()
+        && next.line_segs.len() == 1
+        && crate::renderer::float_placement::is_para_topbottom_float(&float.common)
+        && float.common.flow_with_text
+        && float.common.vertical_offset == 0
+        && float.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && i64::from(line.vertical_pos) > closed_end
 }
 
 /// 다음 저장 원점과 표 소유 줄의 거리. 쪽으로 통째 이월된 단일 TAC 줄은

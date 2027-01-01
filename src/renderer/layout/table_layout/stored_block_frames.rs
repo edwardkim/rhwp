@@ -431,6 +431,8 @@ impl LayoutEngine {
                 && line.line_height > 0
                 && line.line_spacing >= 0
         };
+        // 글자처럼 취급한 중첩 표는 한 줄이 한 유닛이다.
+        let inline = child.common.treat_as_char;
         if !para.text.trim().is_empty()
             || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
@@ -438,11 +440,11 @@ impl LayoutEngine {
             || next.cell_format_vpos_dirty
             || !source_line(line)
             || !source_line(next_line)
-            || child.common.treat_as_char
-            || !child.common.flow_with_text
-            || child.common.allow_overlap
-            || child.common.vert_align != VertAlign::Top
-            || !crate::renderer::float_placement::is_para_topbottom_float(&child.common)
+            || (!inline
+                && (!child.common.flow_with_text
+                    || child.common.allow_overlap
+                    || child.common.vert_align != VertAlign::Top
+                    || !crate::renderer::float_placement::is_para_topbottom_float(&child.common)))
             || child.caption.is_some()
             || child.common.height == 0
             || child.common.height > i32::MAX as u32
@@ -465,9 +467,14 @@ impl LayoutEngine {
                             })
                     })
             })
-            || units.len() != usize::from(child.row_count)
+            || units.len()
+                != if inline {
+                    1
+                } else {
+                    usize::from(child.row_count)
+                }
             || units.iter().enumerate().any(|(row, unit)| {
-                unit.nested_row != Some(row)
+                (!inline && unit.nested_row != Some(row))
                     || unit.nested_table_fragment.is_some()
                     || unit.mixed_nested_fragment
                     || unit.reflowed_line_slot
@@ -479,7 +486,17 @@ impl LayoutEngine {
             + i64::from(child.outer_margin_top)
             + i64::from(child.outer_margin_bottom);
         let source_advance = i64::from(next_line.vertical_pos) - i64::from(line.vertical_pos);
-        if source_advance != declared || source_advance <= 0 || source_advance > i64::from(i32::MAX)
+        // 인라인 표의 줄은 표의 바깥 상자이고, 다음 줄은 그 줄 간격 뒤에서 시작한다(문서 #1193
+        // 16쪽: 줄 23494 = 표 23212 + 바깥 여백 282, 다음 줄까지 24154 = 23494 + 660).
+        let expected = if inline {
+            if i64::from(line.line_height) != declared {
+                return false;
+            }
+            declared + i64::from(line.line_spacing)
+        } else {
+            declared
+        };
+        if source_advance != expected || source_advance <= 0 || source_advance > i64::from(i32::MAX)
         {
             return false;
         }

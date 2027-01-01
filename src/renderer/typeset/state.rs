@@ -449,7 +449,16 @@ impl TypesetState {
     /// 개체의 가시 영역이나 밴드 부재만으로 빈 줄의 본문 소유를 추정하지 않는다.
     pub(super) fn stored_wrap_rows_start_at_flow_pen(&self, para: &Paragraph, dpi: f64) -> bool {
         let Some(base) = self.data.vpos_page_base.or(self.data.vpos_lazy_base) else {
-            return false;
+            // 쪽을 여는 문단은 아직 기준이 없다. 첫 저장 줄이 쪽 위끝이면 단 위끝이 곧 펜이다
+            // (문서 #710 122쪽: 쪽 첫 제목에 달린 왼쪽 그림).
+            return self.data.current_items.is_empty()
+                && self.data.current_height == 0.0
+                && self.data.current_start_height == 0.0
+                && self.data.current_zone_y_offset == 0.0
+                && para
+                    .line_segs
+                    .first()
+                    .is_some_and(|line| line.vertical_pos == 0);
         };
         let Some(offset) = para
             .line_segs
@@ -1140,7 +1149,7 @@ impl TypesetState {
         let EmptyFloatPlacement {
             x_start,
             x_end,
-            raw_top,
+            lane_top,
             reserved_height,
             resolved,
         } = placement;
@@ -1151,7 +1160,7 @@ impl TypesetState {
             para_index: para_idx,
             control_index: ctrl_idx,
         });
-        lanes.place(Some(ctrl_idx), x_start, x_end, raw_top, reserved_height);
+        lanes.place_at(Some(ctrl_idx), x_start, x_end, lane_top, reserved_height);
         let flow_end = match resolved {
             Some(frame)
                 if matches!(

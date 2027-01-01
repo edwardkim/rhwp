@@ -19,6 +19,43 @@ impl LayoutEngine {
         )
     }
 
+    /// 행 사이에서 이어받아 자식 표의 끝까지 담은 조각이 여는 위 바깥 여백.
+    ///
+    /// 나뉘지 않은 행의 유닛은 제 높이만 담고 배치는 이어받은 상자의 위 여백을 한 번 연다. 부모가 그 몫을
+    /// 예약하지 않으면 닫는 선이 여백만큼 올라간다(한/글 2020: issue6764 59쪽 — 닫는 선 276.6px).
+    pub(super) fn stored_closing_rows_outer_top(
+        &self,
+        cell: &Cell,
+        units: &[CellUnit],
+        run_start: usize,
+        run_end: usize,
+        lo: usize,
+        hi: usize,
+    ) -> f64 {
+        if lo <= run_start
+            || lo >= run_end
+            || hi < run_end
+            || units[lo].nested_table_fragment.is_some()
+            || units[lo].nested_row.is_none_or(|row| row == 0)
+            || cell.dirty_flag
+            || !self.stored_cell_objects_keep_origin()
+        {
+            return 0.0;
+        }
+        let Some(host) = cell.paragraphs.get(units[lo].para_idx) else {
+            return 0.0;
+        };
+        match host.controls.as_slice() {
+            [Control::Table(child)]
+                if !child.common.treat_as_char
+                    && !self.stored_hwpx_cut_owns_outer_frame(host, child) =>
+            {
+                hwpunit_to_px(i32::from(child.outer_margin_top), self.dpi)
+            }
+            _ => 0.0,
+        }
+    }
+
     /// 첫·마지막 원본 유닛의 여백은 중복 예약하지 않고 중간 컷이 여는 몫만 보충한다.
     pub(super) fn stored_nested_cut_outer_margin_extra(
         &self,
@@ -99,14 +136,17 @@ impl LayoutEngine {
                         // 이미 예약한다(배치도 그 여백을 한 번 그린다 — KAF 36쪽 칸 r6·c5
                         // 중첩 표 위 괘선 119.0px = 칸 내용 위 117.13 + 1.88). 용량 컷에서
                         // 이어받는 조각은 이 프레임 인증이 없어 종전 예약을 유지한다.
+                        // 자식의 끝까지 담는 조각은 용량 컷에서 이어받아도 시작 띠가 위 여백을,
+                        // 끝 띠가 아래 여백을 이미 소유한다(문서 #348 50쪽 행 4).
                         // [#10663] 뒤 호스트 줄의 저장 원점이 확인한 되감김도 같은 인증이다.
                         let om_top = hwpunit_to_px(child.outer_margin_top as i32, self.dpi);
                         let header_reserves_top = start == lo
-                            && units[lo].hard_break_before
-                            && (units[lo].stored_frame_break_before
-                                || self
-                                    .stored_nested_restart_height(cell, units, lo, styles)
-                                    .is_some())
+                            && (end == run_end
+                                || units[lo].hard_break_before
+                                    && (units[lo].stored_frame_break_before
+                                        || self
+                                            .stored_nested_restart_height(cell, units, lo, styles)
+                                            .is_some()))
                             && !child.common.treat_as_char
                             && self.nested_continuation_header_height(cell, units, lo, styles)
                                 >= om_top - 0.01;

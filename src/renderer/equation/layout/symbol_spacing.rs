@@ -40,6 +40,8 @@ fn reserves_operator_gap(node: &EqNode, hancom_eqn: bool) -> bool {
                 | super::super::symbols::DecoKind::Dyad,
             ..
         } => true,
+        // 글꼴 이름을 저장하지 않은 수식도 같다(docs#788 34·36쪽 `hat{Y} =162`, 한컴 2020 Print 16pt:
+        // Y 원점에서 등호까지 16.96px = Y 전진 0.795em).
         EqNode::Decoration {
             kind: super::super::symbols::DecoKind::Hat,
             ..
@@ -150,7 +152,10 @@ impl EqLayout {
             EqNode::Symbol(text) | EqNode::MathSymbol(text)
                 if super::super::hancom_glyphs::is_operator(text)
                     || super::super::symbols::is_binary_symbol(text)
-                    || matches!(text.as_str(), "=" | "≡" | "≠" | "<" | ">" | "≤" | "≥")
+                    || matches!(
+                        text.as_str(),
+                        "=" | "≡" | "≠" | "<" | ">" | "≤" | "≥" | "≺" | "≻"
+                    )
                     || (!self.legacy_hft_metrics && is_dot_or_set_operator(text)) =>
             {
                 Some(text)
@@ -177,7 +182,7 @@ impl EqLayout {
                 .operator_text(boundary_element(previous, false))
                 .is_some())
             || opening_delimiter(previous)
-            || (source && adjacent && reserves_operator_gap(previous, self.hancom_eqn))
+            || (source && adjacent && reserves_operator_gap(previous, self.hat_holds_operator_gap))
         {
             0.0
         } else if source && ends_with_script(previous) {

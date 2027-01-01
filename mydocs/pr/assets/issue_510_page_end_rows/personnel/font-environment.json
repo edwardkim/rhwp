@@ -1,0 +1,37 @@
+{
+ "id": "hwp2020-print-510-personnel",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕130"
+ ],
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "#신명조": "NotoSansKR-Regular",
+  "#태신명조": "NotoSansKR-Regular",
+  "-윤고딕130": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견명조": "HYMyeongJo-Extra",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Dotum",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "HYSinMyeongJo-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

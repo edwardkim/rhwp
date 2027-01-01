@@ -1,0 +1,46 @@
+# 견본과 기준 PDF
+
+| 파일 | SHA-256 |
+|---|---|
+| `samples/docs510/education-office-duty-table.hwp` | `477b127a4a8092c45264b8a555bcd8258e1684ed669ed3079b0f7256ccb73977` |
+| `pdf/docs510/education-office-duty-table-2020.pdf` | `aea62b344e7d5b393c951db2092246a9ec2bbe9000951cc4a85d82f28d94f95d` |
+| `samples/docs465/personnel-rule-appendix-tables.hwp` | `df7798f94dcfe73c4f5b91b2bcf5c7378840828a2c09b25162ed004c095840d7` |
+| `pdf/docs465/personnel-rule-appendix-tables-2020.pdf` | `f722e72f6c4215e980e7d412c7c83bdbc5da79b03612e5db0218f8f6b54362d4` |
+| `samples/docs519/handover-forms.hwp` | `5c0a2ba94f65d50fc7146cb1769fe5da898275308d7048a65ccbf2ae3f9ac57a` |
+| `pdf/docs519/handover-forms-2020.pdf` | `388b8e6ce6032911f2440e178af8d5a9eab5b24a44e147da202c20ee7860660f` |
+| `samples/docs331/laboratory-safety-manager-regulatory-analysis.hwp` | `526a0fc887e90f93897470582d2aac04858d22f4a1b4bd729785a88bb72fbc5e` |
+| `pdf/docs331/laboratory-safety-manager-regulatory-analysis-2020.pdf` | `0f610cf1b4203f41efae8c87e4998d341cea3e62109b05b991c7c0937a11ea4f` |
+| `samples/docs269/industrial-activity-trends.hwp` | `d85750184265ea2e264b73bbdc6879efb054fe01842003f3750794805d4c5abc` |
+| `pdf/docs269/industrial-activity-trends-2020.pdf` | `53a293a0573954a3a18c403efa5724864d6e1d52c68ac61296db44ad533e713a` |
+| `samples/docs1187/regional-industry-ksic-codes.hwp` | `04f851998e7241477fc9e3ccc67951d498ed2cd44820b3e49e6a676d9cea5731` |
+| `pdf/docs1187/regional-industry-ksic-codes-2020.pdf` | `3e7acfca3518e3bdc6db3889e4707a452241514e3911f465d1dbfc35bdcecf64` |
+| `samples/docs1150/chuseok-119-dispatch-release.hwpx` | `b89eb3f5a69de1eb3901702af760b87e23ebc92ca59167f9f32acb94ede364a3` |
+| `pdf/docs1150/chuseok-119-dispatch-release-2020.pdf` | `e83f7e269ec566865cc0cd654221aebabad7ad9ce4f1206f9d6b5b6ed9d4e954` |
+| `samples/docs1135/covid-domestic-cases-release.hwp` | `d267348be202750dd5a366256508b2e2021d9f7215b1f081aeabbdf0eba9e393` |
+| `pdf/docs1135/covid-domestic-cases-release-2020.pdf` | `513a7e269285f6751234130a5f830801b57bcedf766a25d81153ec8c18ba2496` |
+| `samples/docs701/eco-friendly-aquaculture-agenda.hwp` | `632ec6021967b2ebd6d8a0d473c7e29c7863425175e9468fbd0f7c932661f379` |
+| `pdf/docs701/eco-friendly-aquaculture-agenda-2020.pdf` | `0dc4ca1e768fe3f38ec9812dd72c9d7865700d0cc6b84dd2fd179ea2ca5435d2` |
+| `samples/docs1193/broadcast-info-system-rfp.hwp` | `121fb69c8564f26294c914d4c57baca353df428590205a5654166803189fe8ba` |
+| `pdf/docs1193/broadcast-info-system-rfp-2020.pdf` | `327b40ac9bb3e47a34fc5d671af5b4472d3f924db32de7be99a55ff8040e9950` |
+| `samples/docs606/hs-commentary-interim-report.hwp` | `682a9ffe6a5a13d2f09926a78752e1c8425d7ac9956b3d2a619e5c83c713bebc` |
+| `pdf/docs606/hs-commentary-interim-report-2020.pdf` | `fb8e1d22051ae75a3506dd5e0118026399367a0abcc0db2390e35d75bf91db76` |
+| `samples/docs783/sejong-green-growth-plan.hwp` | `08bf32838d77df2d5993e4cb720dc9d37b799ae23f29f1ed3c269d3ae4709b8a` |
+| `pdf/docs783/sejong-green-growth-plan-2020.pdf` | `81a497fe423cbe92a2c968cf48fff7daf1ef76e013e0b6f477b925eaff34f2eb` |
+| `samples/docs686/exceptional-landfill-report.hwp` | `66a1c651ce07b195c293382a3c32588120079c9e614ecd06069278c093e0910f` |
+| `pdf/docs686/exceptional-landfill-report-2020.pdf` | `20a08fa5f207c616ec5ac2d973739f20644ba425f97394c1bcf08c6868201ef4` |
+| `samples/docs523/public-market-management-study.hwp` | `6dc96e6d14139728a58e983d9ac78a079e9674ea7a503bd8fcdbb4ddd99117f1` |
+| `pdf/docs523/public-market-management-study-2020.pdf` | `1a8217b110cd3b82f28b8afac434f86cd2d2285b461fc035ced932ae551855d7` |
+| `samples/docs134/summer-climate-press-release.hwpx` | `70cbdf1ba21e9059d8fdbb4c49fbc4d9f63b96af7e5c9028a88019a6f121f164` |
+| `pdf/docs134/summer-climate-press-release-2020.pdf` | `abe9785d22b7305aee47a1660e191ccb0180a372ad9f676bc88122cc7c37512e` |
+| `samples/docs285/integrity-survey-report.hwp` | `64ddb54a69c598eba3b5c91b4a4c769b53956d3b44a85422cf18996d4b8e07f2` |
+| `pdf/docs285/integrity-survey-report-2020.pdf` | `a6a7ebbd1e445a4208f321c671b44d66fa8623c2deab1098d38db72f43ab3dc1` |
+| `samples/docs289/industrial-activity-trends-august.hwp` | `43ba618c729d4a2683e2b54ca67b10c099be9b32f5f9c3f50ac14d428f6711e7` |
+| `pdf/docs289/industrial-activity-trends-august-2020.pdf` | `d5f336cf54c974749eabbc3328d7639f6ec38cc3f6fd3823783be35b47ef80c4` |
+| `samples/docs268/monthly-disaster-outlook.hwp` | `9a20d5cc25a5b3b895edfd2238e42c015b76d6f1c2f966012973bf2140cbd5f8` |
+| `pdf/docs268/monthly-disaster-outlook-2020.pdf` | `e89e9fb0fa71d5a51ade81b351d247244d662ddaebf86f7147b540937939130f` |
+| `samples/docs714/performing-arts-promotion-plan.hwp` | `be24634caf158911a95a55e889baf069dbb7303ebd78dca434d00849b9d7b096` |
+| `pdf/docs714/performing-arts-promotion-plan-2020.pdf` | `341ec76d1be717367e143e9b7d97a50fdacffa6425d4bc2ff054e97a9a1cd07c` |
+| `samples/docs28/onmap-symbol-guide.hwp` | `b0a136f2a69ff2e6e1313cab5c964057e847096a0da1899e94d5b50c901ccf21` |
+| `pdf/docs28/onmap-symbol-guide-2020.pdf` | `2039629a0023935eceedb35fb612cffd405b1ee896fc3252cc5b65097f94a645` |
+| `samples/docs538/training-institute-relocation-summary.hwp` | `134f7228c632900b0eb27749ae976cb4b65e5b92586ccea1323c10359aebf9b0` |
+| `pdf/docs538/training-institute-relocation-summary-2020.pdf` | `ba824a9ef82a0dd766e9fb70fb3c5c310b10c9e68b8094df852c2f186b34be44` |

@@ -263,6 +263,41 @@ impl LayoutEngine {
             .flatten()
     }
 
+    /// 저장된 첫 조각 상자가 되감기 전 글보다 커서, 저장할 때 남아 있던 자리를 끝까지 채운 상자인가.
+    ///
+    /// 글 끝에서 닫힌 상자는 그 자리에 얼마가 남아 있었는지 말하지 않는다. 그때는 저장 재시작이
+    /// 쪽의 경계다(한/글 2020: 항공교통관제사 보고서 122쪽 2×2 표 — 상자 10162HU = 다섯 줄 9880 +
+    /// 안 여백 282HU, 아래에 한 줄이 더 들지만 여섯째 줄부터 123쪽으로 간다).
+    pub(super) fn stored_opening_frame_was_filled(&self, table: &Table, cell: &Cell) -> bool {
+        let Some(frame) = self.stored_first_cell_frame_height(table, cell) else {
+            return false;
+        };
+        table
+            .cells
+            .iter()
+            .filter(|sibling| sibling.row == cell.row && sibling.row_span == 1)
+            .filter_map(|sibling| {
+                let mut lines = sibling
+                    .paragraphs
+                    .iter()
+                    .flat_map(|p| &p.line_segs)
+                    .peekable();
+                let mut bottom = 0;
+                while let Some(line) = lines.next() {
+                    bottom = bottom.max(line.vertical_pos.saturating_add(line.line_height));
+                    if lines
+                        .peek()
+                        .is_some_and(|next| next.vertical_pos < line.vertical_pos)
+                    {
+                        let padding = sibling.effective_vertical_padding_hu(&table.padding);
+                        return Some(hwpunit_to_px(bottom.saturating_add(padding), self.dpi));
+                    }
+                }
+                None
+            })
+            .all(|content| frame > content + hwpunit_to_px(2, self.dpi))
+    }
+
     /// 표 예산이 저장된 첫 조각 상자를 지금 쪽의 경계로 받았는지 적는다.
     pub(crate) fn record_superseded_opening_frame(&self, table: &Table, superseded: bool) {
         let key = table as *const Table as usize;
@@ -630,6 +665,49 @@ impl LayoutEngine {
         (content > 0.0
             && self.row_aligned_content_bottom(table, row, content, band, styles) <= band)
             .then_some(band)
+    }
+
+    /// 다음 행이 다음 쪽으로 넘어간 첫 조각에서 저장 첫 프레임의 남은 띠는 마지막 온전한 행의 몫이다.
+    ///
+    /// 저장 표 높이가 첫 조각의 높이인 표에서만 답한다. 그 행까지의 선언 높이 합과 표 높이의
+    /// 차이가 넘긴 행의 선언 높이보다 작아야 넘긴 행을 놓지 못한 빈 띠다. `next` 는 넘긴 행이다.
+    pub(crate) fn stored_overlay_closing_whole_row(
+        &self,
+        table: &Table,
+        next: usize,
+        measured_rows: &[f64],
+        available: f64,
+    ) -> Option<f64> {
+        if self.profile.get().session_edited()
+            || table.caption.is_some()
+            || table.cell_spacing != 0
+            || next < 2
+            || next >= usize::from(table.row_count)
+            || !self.stored_row_boxes_exceed_first_frame(table)
+            || !crate::renderer::float_placement::complete_declared_column_grid(table)
+        {
+            return None;
+        }
+        let rows = self.indexed_raw_row_heights(table);
+        let unit = hwpunit_to_px(1, self.dpi);
+        let source = rows.get(..next)?;
+        let measured = measured_rows.get(..next)?;
+        // 글이 선언 높이를 넘은 행은 실제 높이로 띠를 줄인다(문서 #1193 69쪽: 머리 행이 선언
+        // 5664HU 보다 높아 남은 띠가 2436HU 가 아니라 975HU 이다).
+        if source.iter().zip(measured).any(|(&source, &measured)| {
+            source == 0
+                || source >= 0x8000_0000
+                || hwpunit_to_px(source as i32, self.dpi) - measured > unit
+        }) {
+            return None;
+        }
+        let frame = hwpunit_to_px(i32::try_from(table.common.height).ok()?, self.dpi);
+        let band = frame - measured.iter().sum::<f64>();
+        if band <= unit || band >= hwpunit_to_px(i32::try_from(*rows.get(next)?).ok()?, self.dpi) {
+            return None;
+        }
+        let height = measured.last()? + band;
+        (height <= available).then_some(height)
     }
 
     pub(super) fn stored_span_partial_first_frame_owner(

@@ -1029,10 +1029,12 @@ fn render_bars(
     let zero_x = px + pw * zero_fraction;
     let zero_y = py + ph * (1.0 - zero_fraction);
     let mut data_labels = String::new();
+    // 이웃 범주의 막대 사이에서 같은 계열의 끝을 잇는 선(`c:serLines`).
+    let mut series_ends = vec![Vec::<Option<f64>>::new(); cat_count];
     if stacked {
         // 누적: 카테고리당 단일 막대, 시리즈를 아래/왼쪽부터 쌓음.
         // percent → 카테고리 합으로 정규화(전체 길이 = 100%), stacked → vmax로 정규화.
-        for ci in 0..cat_count {
+        for (ci, ends) in series_ends.iter_mut().enumerate() {
             let denom = if percent {
                 let s = category_positive_sum(chart, ci);
                 if s > 0.0 {
@@ -1048,6 +1050,7 @@ fn render_bars(
             let mut preceding_label_y = None::<f64>;
             for (si, ser) in chart.series.iter().enumerate() {
                 if ser.missing_values.binary_search(&ci).is_ok() {
+                    ends.push(None);
                     continue;
                 }
                 let signed_value = ser.values.get(ci).copied().unwrap_or(0.0);
@@ -1075,6 +1078,11 @@ fn render_bars(
                     } else {
                         base + acc
                     };
+                    ends.push(Some(if signed_value < 0.0 {
+                        start_x
+                    } else {
+                        start_x + seg
+                    }));
                     svg.push_str(&format!(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         start_x, cell.min(cell + bar_span_total), seg, bar_span_total.abs(), color, line_attr(ser.shape_line, "")
@@ -1093,11 +1101,17 @@ fn render_bars(
                             Some("inBase") => (base + acc + 2.0, "start"),
                             _ => (base + acc + seg + 2.0, "start"),
                         };
+                        // 선언한 글자색은 그대로 쓰고, 색이 없을 때만 흰 테두리로 막대와 구별한다.
+                        let paint = ser.data_label_color.map_or_else(
+                            || "fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\"".to_owned(),
+                            |color| format!("fill=\"{}\"", color_hex(color)),
+                        );
                         data_labels.push_str(&format!(
-                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"#000000\" stroke=\"#ffffff\" stroke-width=\"1.5\" paint-order=\"stroke\" text-anchor=\"{}\">{}</text>\n",
+                            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" {} text-anchor=\"{}\">{}</text>\n",
                             label_x,
                             cell + bar_span_total / 2.0 + font * 0.35,
                             font,
+                            paint,
                             anchor,
                             xml_escape(&label)
                         ));
@@ -1114,6 +1128,7 @@ fn render_bars(
                     } else {
                         zero_y - acc - seg
                     };
+                    ends.push(Some(if signed_value < 0.0 { by + seg } else { by }));
                     svg.push_str(&format!(
                         "<rect x=\"{:.2}\" y=\"{:.2}\" width=\"{:.2}\" height=\"{:.2}\" fill=\"{}\" {}/>\n",
                         cell, by.min(by + seg), bar_span_total, seg.abs(), color, line_attr(ser.shape_line, "")
@@ -1224,6 +1239,34 @@ fn render_bars(
                         cx, by, bar_w * 0.95, bh, color, line_attr(ser.shape_line, "")
                     ));
                 }
+            }
+        }
+    }
+
+    if let Some(line) = chart.bar_series_lines.filter(|_| stacked) {
+        let attr = line_attr(line, hancom_default::GRID_STYLE);
+        let near = |ci: usize| {
+            let origin = if horizontal { py } else { px };
+            origin + cat_slot(ci) + (cat_span - bar_span_total) / 2.0
+        };
+        for ci in 1..cat_count {
+            // 화면에서 앞에 놓인 막대의 뒤 모서리에서 뒤 막대의 앞 모서리까지 잇는다.
+            let (first, second) = if near(ci - 1) < near(ci) {
+                (ci - 1, ci)
+            } else {
+                (ci, ci - 1)
+            };
+            let (from, to) = (near(first) + bar_span_total, near(second));
+            for (a, b) in series_ends[first].iter().zip(&series_ends[second]) {
+                let (Some(a), Some(b)) = (a, b) else { continue };
+                let (x1, y1, x2, y2) = if horizontal {
+                    (*a, from, *b, to)
+                } else {
+                    (from, *a, to, *b)
+                };
+                svg.push_str(&format!(
+                    "<line class=\"hwp-chart-series-line\" x1=\"{x1:.2}\" y1=\"{y1:.2}\" x2=\"{x2:.2}\" y2=\"{y2:.2}\" {attr}/>\n"
+                ));
             }
         }
     }
@@ -2503,6 +2546,11 @@ fn render_category_labels(
     horizontal: bool,
     layout: CategoryLabelLayout,
 ) {
+    let tick = if horizontal && cartesian_layout::bar_axes_are_tickless(chart) {
+        layout.label_font * hancom_default::TICK_EM
+    } else {
+        0.0
+    };
     render_category_labels_at(
         svg,
         chart,
@@ -2512,7 +2560,7 @@ fn render_category_labels(
         ph,
         cat_count,
         horizontal,
-        FRAME_PAD + TICK_GAP,
+        FRAME_PAD + TICK_GAP - tick,
         true,
         layout,
     );

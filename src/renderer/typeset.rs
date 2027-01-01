@@ -1086,6 +1086,7 @@ fn stored_terminal_tac_reset_prefix(
     current_height: f64,
     source_base: Option<i32>,
     column_anchor: f64,
+    spacing_before: f64,
     dpi: f64,
 ) -> bool {
     let Some((Control::Table(table), leading)) = para.controls.split_last() else {
@@ -1157,7 +1158,11 @@ fn stored_terminal_tac_reset_prefix(
         && !is_synthetic_line_seg(object)
         && source_base.is_some_and(|base| {
             let top = column_anchor + hwpunit_to_px(first.vertical_pos.saturating_sub(base), dpi);
-            (top - current_height).abs() <= dpi / 7200.0
+            // 저장 첫 줄은 문단 앞 간격 아래에서 시작한다. 앞 간격은 아직 흐름에 더하지 않았을 수
+            // 있다(문서 #608 73쪽: 흐름 62835 + 앞 간격 500 = 저장 63335).
+            [0.0, spacing_before]
+                .into_iter()
+                .any(|spacing| (top - spacing - current_height).abs() <= dpi / 7200.0)
         })
 }
 
@@ -5221,6 +5226,7 @@ impl TypesetEngine {
                     st.current_height,
                     source_base,
                     st.vpos_col_anchor,
+                    fmt.spacing_before,
                     self.dpi,
                 ) || is_first_placed
                     && stored_table_stack_reset_prefix(
@@ -5419,6 +5425,14 @@ impl TypesetEngine {
             remaining_table_height(
                 crate::renderer::composer::stored_split_float_before_tac_reset(para),
             )
+        } else if controls::composed_table_row_opened_page(
+            para_idx,
+            para,
+            tac_seg_idx,
+            &st.current_items,
+        ) {
+            // 앞 개체 줄은 앞쪽에 남았으므로 이 쪽은 표가 앉은 줄만 쓴다(문서 #523 11쪽).
+            fmt.line_content_height(tac_seg_idx..tac_seg_idx + 1, 0.0)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
@@ -7575,18 +7589,43 @@ impl TypesetEngine {
                         .1,
                 );
             } else {
-                st.record_host_text_fragment(
-                    para_idx,
-                    post_table_start..total_lines,
-                    para,
-                    fmt,
-                    self.dpi,
-                );
-                st.append_item(PageItem::PartialParagraph {
-                    para_index: para_idx,
-                    start_line: post_table_start,
-                    end_line: total_lines,
-                });
+                // 저장 줄이 표 띠 아래끝에서 다시 시작하면 그 줄부터는 표 뒤 조각이다. 배치가 앞 줄을
+                // 표 위에, 뒤 줄을 표 아래에 놓고 뒤 줄의 전진도 표 아래에서 센다(문서 #714 16쪽).
+                let stored_tail = (is_first_table
+                    && post_table_start == 0
+                    && !st.profile.session_edited()
+                    && total_lines == para.line_segs.len()
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout()))
+                .then(|| {
+                    crate::renderer::float_placement::stored_host_line_below_table(
+                        para,
+                        table,
+                        fmt.spacing_before,
+                        self.dpi,
+                    )
+                })
+                .flatten();
+                let tail_start = stored_tail.unwrap_or(total_lines);
+                for (start_line, end_line) in
+                    [(post_table_start, tail_start), (tail_start, total_lines)]
+                {
+                    if start_line == end_line {
+                        continue;
+                    }
+                    st.record_host_text_fragment(
+                        para_idx,
+                        start_line..end_line,
+                        para,
+                        fmt,
+                        self.dpi,
+                    );
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line,
+                        end_line,
+                    });
+                }
                 st.advance_flow_by(post_height);
             }
             if is_visible_para_float && is_last_table {
@@ -9730,6 +9769,7 @@ mod tests {
         let prepared = BlockTableContinuationPreparedState {
             computed_host_tail: None,
             first_anchor_offset_consumed: false,
+            host_lines_left_on_previous_page: false,
             opening_rowspan_block_cuts_after_first_row: false,
             host_placement: None,
             empty_opening_row_frame: None,

@@ -1,0 +1,207 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 23,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 29,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 27,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 28,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 23,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "-윤고딕130",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "HY울릉도L",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 28,
+   "languageSlot": 2,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 23,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 28,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Times New Roman",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 23,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 25,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 23,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "-윤고딕130",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 24,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HY울릉도L",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-1193-sejong",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "(한)문화방송",
+  "-윤고딕110",
+  "-윤고딕120",
+  "-윤고딕130",
+  "-윤고딕310",
+  "-윤명조110",
+  "-윤명조120",
+  "HY울릉도L",
+  "Yoon 윤고딕 520_TT",
+  "가는각진제목체"
+ ],
+ "substitutions": {
+  "(한)문화방송": "Haansoft Batang",
+  "-윤고딕110": "Haansoft Batang",
+  "-윤고딕120": "Haansoft Batang",
+  "-윤고딕310": "Haansoft Batang",
+  "-윤명조110": "Haansoft Batang",
+  "-윤명조120": "Haansoft Batang",
+  "Century Gothic": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY울릉도B": "HYwulB",
+  "HY울릉도M": "HYwulM",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "Yoon 윤고딕 520_TT": "Haansoft Batang",
+  "가는각진제목체": "Haansoft Batang",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "궁서": "Gungsuh",
+  "나눔고딕": "NanumGothic",
+  "나눔고딕 ExtraBold": "NanumGothicExtraBold",
+  "나눔고딕 Light": "Haansoft Batang",
+  "나눔명조 ExtraBold": "NanumMyeongjoExtraBold",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조",
+  "휴먼엑스포": "Expo M"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Expo M",
+  "Gulim",
+  "GulimChe",
+  "Gungsuh",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "HYwulB",
+  "HYwulM",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "NanumGothic",
+  "NanumGothicExtraBold",
+  "NanumMyeongjoExtraBold",
+  "휴먼명조"
+ ]
+}

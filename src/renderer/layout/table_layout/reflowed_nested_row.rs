@@ -167,15 +167,82 @@ impl LayoutEngine {
                 && units.iter().all(|unit| unit.nested_row.is_some()))
     }
 
-    /// 원자 행 사이의 이어받기도 새 자식 표의 바깥 위 프레임을 연다.
+    /// 행 사이에서 이어받은 조각도 새 자식 표의 바깥 위 프레임을 연다.
     /// 부모 예약과 실제 자식 원점에서 같은 원본 여백을 한 번 소비한다.
     pub(in crate::renderer::layout) fn nested_row_continuation_outer_top(
         &self,
         child: &Table,
         cut: &NestedTableCut,
     ) -> Option<f64> {
-        (!child.common.treat_as_char && cut.start_row > 0)
+        // 행 안에서 이어받은 저장 어울림·자리차지 표도 조각마다 바깥 위 여백을 연다. 이어받은 첫
+        // 유닛이 그 여백을 이미 예약했다(한/글 2020: 문서 #348 29쪽 어울림 표, 59쪽 자리차지 표 —
+        // 둘 다 여백 283HU 만큼 아래에서 시작한다).
+        let resumed_row = matches!(
+            child.common.text_wrap,
+            crate::model::shape::TextWrap::Square | crate::model::shape::TextWrap::TopAndBottom
+        ) && cut.start_cut.iter().any(|&unit| unit > 0)
+            && self.stored_cell_objects_keep_origin();
+        (!child.common.treat_as_char && (cut.start_row > 0 || resumed_row))
             .then(|| crate::renderer::hwpunit_to_px(i32::from(child.outer_margin_top), self.dpi))
+    }
+
+    /// 행의 열린 칸이 모두 저장 줄 좌표가 되감긴 줄부터 이어지는가.
+    ///
+    /// 한 칸 안에서 다음 줄의 저장 위치가 앞 줄보다 아래가 아니면 그 줄은 새 쪽의 첫 줄이다.
+    pub(super) fn row_cut_opens_at_stored_restart(
+        &self,
+        table: &Table,
+        row: usize,
+        start_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        if profile.session_edited()
+            || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return false;
+        }
+        let mut reopened = false;
+        for (index, &start) in self
+            .indexed_row_cut_cell_order(table, row)
+            .iter()
+            .zip(start_cut)
+        {
+            let Some(cell) = table.cells.get(*index) else {
+                return false;
+            };
+            let units = self.cell_units(cell, table, styles);
+            if start >= units.len() {
+                continue;
+            }
+            let origin = |unit: &CellUnit| {
+                let para = cell.paragraphs.get(unit.para_idx)?;
+                let line = para.line_segs.get(unit.vis_start)?;
+                (unit.vis_start < unit.vis_end
+                    && unit.nested_row.is_none()
+                    && !unit.mixed_nested_fragment
+                    && !para.stored_text_partition_is_dirty()
+                    && !para.cell_format_vpos_dirty
+                    && line.line_height > 0
+                    && line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+                    .then_some(line.vertical_pos)
+            };
+            let restarts = start
+                .checked_sub(1)
+                .and_then(|last| origin(&units[last]))
+                .zip(origin(&units[start]))
+                .is_some_and(|(closing, next)| next <= closing);
+            if cell.dirty_flag || !restarts {
+                return false;
+            }
+            reopened = true;
+        }
+        reopened
     }
 
     /// 독립 저장 줄로 닫힌 전체 표의 마지막 빈 행 공간을 같은 계산으로 회수한다.

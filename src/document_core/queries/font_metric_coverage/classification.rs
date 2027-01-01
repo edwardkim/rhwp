@@ -23,6 +23,7 @@ pub(super) fn classify_decision(
         "clusterContinuation"
         | "figureSpace"
         | "literalFigureSpace"
+        | "literalNbSpace"
         | "hwpPuaFiller"
         | "inlineObjectPlaceholder"
         | "tabAdvance" => {

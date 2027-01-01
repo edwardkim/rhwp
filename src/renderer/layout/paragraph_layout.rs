@@ -491,10 +491,18 @@ fn stored_top_aligned_text_ascent(line: &ComposedLine, styles: &ResolvedStyleSet
                 .original_glyph_metric_face_for_lang(slot)
                 .unwrap_or_else(|| style.font_family_for_lang(slot));
             let face = crate::renderer::style_resolver::primary_font_name(face);
-            // HWP5 의 글꼴 유형 비트는 믿을 수 없어 비워 둔다. 함초롬 글꼴은 TTF 로만 있다.
+            // HWP5 의 글꼴 유형 비트는 믿을 수 없어 비워 둔다. 함초롬 글꼴과 맑은 고딕은 TTF 로만 있다
+            // (맑은 고딕: 문서 #797 42쪽 본문, 저장 정렬점 0 에서 1.09em 아래).
             let ttf_only = matches!(
                 face,
-                "함초롬바탕" | "함초롬돋움" | "HCR Batang" | "HCR Dotum" | "HCRBatang" | "HCRDotum"
+                "함초롬바탕"
+                    | "함초롬돋움"
+                    | "HCR Batang"
+                    | "HCR Dotum"
+                    | "HCRBatang"
+                    | "HCRDotum"
+                    | "맑은 고딕"
+                    | "Malgun Gothic"
             );
             if !ttf_only && !style.source_ttf_for_lang(slot) {
                 return None;
@@ -5143,6 +5151,8 @@ impl LayoutEngine {
         // 저장 머리말의 한 줄에 표만 있고 표가 줄 높이에 영향을 주지 않으면
         // 저장 기준선에 표 높이의 85% 지점을 맞춘다. 한/글 2020에서 같은
         // 1행 표의 호스트 줄을 1000→1400 HU로 바꾸면 괘선과 글자가 함께 내려간다.
+        // 바깥 여백이 있으면 여백까지 담은 상자의 85% 지점이 기준선에 온다(문서 #641 머리말:
+        // 줄 기준선 850, 표 380 + 여백 140×2 → 850 - 660×0.85 + 140 = 429HU, 인쇄본 괘선 427HU).
         let header_table_baseline = match (para.controls.as_slice(), para.line_segs.as_slice()) {
             ([Control::Table(table)], [line])
                 if matches!(col_node.node_type, RenderNodeType::Header)
@@ -5153,8 +5163,6 @@ impl LayoutEngine {
                     && !table.common.affect_line_spacing
                     && table.row_count == 1
                     && table.caption.is_none()
-                    && table.outer_margin_top == 0
-                    && table.outer_margin_bottom == 0
                     && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                         == 0
                     && line.baseline_distance > 0
@@ -5818,7 +5826,10 @@ impl LayoutEngine {
                     .then(|| self.tac_line_owner_frame(para, &inline_tables, *ctrl_idx))
                     .flatten();
                 let tbl_y = header_table_baseline
-                    .map(|baseline| current_y + (baseline - tbl_h * 0.85).max(0.0))
+                    .map(|baseline| {
+                        let top = hwpunit_to_px(i32::from(tbl.outer_margin_top), self.dpi);
+                        current_y + (baseline - (top + tbl_h + om_bottom) * 0.85).max(0.0) + top
+                    })
                     .or(stored_outer_top)
                     .or_else(|| {
                         line_owner.map(|(owner_h, owner_om_top)| {
@@ -8645,21 +8656,11 @@ impl LayoutEngine {
                 && !cs_is_own_margin
                 && comp_line.segment_width > 0
                 && comp_line.segment_width < col_area_w_hu;
-            // [#5818] 어울림(Square 계열) float 그림이 있는 **셀** 의 줄도 저장
-            // cs/sw(한컴이 인코딩한 wrap 배제)를 존중한다. 종전 게이트는 전부
-            // cell_ctx.is_none() 이라 셀 줄이 배제를 무시하고 셀 왼끝에서 시작해
-            // 로고를 파고들었다(156599239 머리 표: 저장 cs=4037HU=53.8px, 한글
-            // 실측 x=151.7 = 셀 콘텐츠 왼끝+cs ↔ rhwp 102.2). 신호는 같은 셀에
-            // Square float 가 실재할 때만 켜져(#547 문단 테두리 inset 오인 차단),
-            // cs>0 && sw<셀폭 인 줄에 한정한다.
-            let cell_square_wrap_stored_line = cell_ctx.is_some()
-                && self.cell_has_square_float.get()
-                && comp_line.column_start > 0
-                && comp_line.segment_width > 0
-                && comp_line.segment_width < col_area_w_hu
-                // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
-                // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
-                && !para.is_some_and(|source| {
+            // 셀에 어울림 개체가 있어도 양 끝이 문단 여백과 같은 전폭 줄은
+            // 배제 영역이 아니다. 저장 시작점과 여백을 두 번 더하지 않는다.
+            // 개체를 든 문단 자신의 줄과 같은 셀의 다른 문단 줄이 같은 판정을 쓴다.
+            let cell_row_is_full_paragraph_frame = cell_ctx.is_some()
+                && para.is_some_and(|source| {
                     stored_wrap_frame::is_full_paragraph_row(
                         source,
                         line_idx,
@@ -8672,6 +8673,19 @@ impl LayoutEngine {
                         ),
                     )
                 });
+            // [#5818] 어울림(Square 계열) float 그림이 있는 **셀** 의 줄도 저장
+            // cs/sw(한컴이 인코딩한 wrap 배제)를 존중한다. 종전 게이트는 전부
+            // cell_ctx.is_none() 이라 셀 줄이 배제를 무시하고 셀 왼끝에서 시작해
+            // 로고를 파고들었다(156599239 머리 표: 저장 cs=4037HU=53.8px, 한글
+            // 실측 x=151.7 = 셀 콘텐츠 왼끝+cs ↔ rhwp 102.2). 신호는 같은 셀에
+            // Square float 가 실재할 때만 켜져(#547 문단 테두리 inset 오인 차단),
+            // cs>0 && sw<셀폭 인 줄에 한정한다.
+            let cell_square_wrap_stored_line = cell_ctx.is_some()
+                && self.cell_has_square_float.get()
+                && comp_line.column_start > 0
+                && comp_line.segment_width > 0
+                && comp_line.segment_width < col_area_w_hu
+                && !cell_row_is_full_paragraph_frame;
             // [#6175] 문단 **전체**가 개체 옆에 들어가면 같은 문단 안에 넓은 줄이
             // 없어 `precomputed_body_wrap_line`(혼합 폭)이 발화하지 않는다. 그때는
             // 문서에 실재하는 같은 세로 band의 어울림 개체가 증거다 — 저장 행이 남긴
@@ -8782,7 +8796,8 @@ impl LayoutEngine {
                 || (stored_geometry_source
                     && ((has_picture_shape_square_wrap
                         && !stored_row_is_own_margin_to_column_end
-                        && !stored_row_is_full_paragraph_frame)
+                        && !stored_row_is_full_paragraph_frame
+                        && !cell_row_is_full_paragraph_frame)
                         || (line_has_inline_tac_table && !inline_tac_segment_is_paragraph_width)
                         || precomputed_body_wrap_line
                         || empty_stored_wrap_line
@@ -9095,7 +9110,16 @@ impl LayoutEngine {
                 } else if let Some((base_cs, base_end)) = anchor
                     .host_line_start
                     .map(|start| (start, cs + sw))
-                    .or_else(|| para.and_then(stored_full_width_line_box))
+                    .or_else(|| {
+                        // 모든 줄이 개체 옆에 있으면 가장 넓은 줄도 전폭이 아니다
+                        // (문서 #710 123쪽: 두 그림 옆 줄 16185·15891).
+                        let content = |px| crate::renderer::px_to_hwpunit(px, self.dpi);
+                        para.and_then(stored_full_width_line_box)
+                            .filter(|&(start, end)| {
+                                start - content(margin_left.max(effective_margin_left)) <= 200
+                                    && content(col_area.width - margin_right) - end <= 200
+                            })
+                    })
                     .filter(|_| seg.is_some())
                 {
                     // [#7548] 같은 문단의 전폭 저장 줄을 기준으로 이 줄이 얼마나 좁혀졌는지만
@@ -9529,38 +9553,6 @@ impl LayoutEngine {
                 stored_single_line_fits_cell && total_text_width > available_width * 1.15;
             let is_hancom_company_pua_logo_line =
                 is_hancom_company_pua_logo_line(comp_line, alignment);
-            // 저장된 본문 글줄 뒤에 글자취급 표만 있는 마지막 줄이 오면,
-            // 한컴 2020·2024 Print는 글줄의 원문 선두 공백에도 양쪽 정렬 여분을
-            // 나눈다. 응시원서에서 숨은 선두 공백 28칸을 자연 폭으로 고정하면
-            // 나머지 여분을 낱말 사이 두 칸이 모두 받아 제목 앞 단어가 밀린다.
-            let justify_prefix_before_saved_table = needs_justify
-                && cell_ctx.is_none()
-                && profile.hwp5_stored_pagination_layout()
-                && !profile.session_edited()
-                && !source_metrics_reflowed
-                && !has_tabs
-                && line_indent == 0.0
-                && line_tac_offsets_for_width.is_empty()
-                && line_idx + 2 == composed.lines.len()
-                && composed.lines[line_idx + 1]
-                    .runs
-                    .iter()
-                    .all(|run| effective_text_for_metrics(run).trim().is_empty())
-                && para.is_some_and(|paragraph| {
-                    // inline_controls의 초기 줄 번호는 소유 증거가 아니다.
-                    // 표 제어의 원본 UTF-16 위치와 다음 저장 줄 시작점을 맞춘다.
-                    paragraph.line_segs.get(line_idx + 1).is_some_and(|next| {
-                        paragraph
-                            .controls
-                            .iter()
-                            .zip(paragraph.control_utf16_positions())
-                            .any(|(control, position)| {
-                                position == next.text_start
-                                    && matches!(control, Control::Table(table) if table.common.treat_as_char)
-                            })
-                    })
-                });
-
             // 생성한 soft-wrap 구분 공백과 개체/탭은 기존 소유·측정 계약을
             // 유지한다. 각주·미주 참조가 따로 배치되는 줄도 참조 폭을 포함한
             // 측정을 사용한다. 순수 비분배 정렬 줄은 가시 점유로 fit을 판정한다.
@@ -9597,7 +9589,8 @@ impl LayoutEngine {
             // 같은 분배 배열이 남은 압축을 소비한다.
             // 글줄 소유 개체/각주는 가시 문자열 바깥에도 있으므로 선행 공백의 끝을 제한한다.
             // [#10183] 자리차지 개체 앵커도 줄 요소다. 앵커 뒤 공백은 들여쓰기가 아니라
-            // 본문 배분 공백이다(한/글 2020 Print, `justified_space_share_before_control`).
+            // 본문 배분 공백이다(한/글 2020 Print, `justified_space_share_before_control`). 다음 저장 줄을 표가 통째로
+            // 차지해도 앵커가 없으면 앞 줄의 선두 공백은 늘지 않는다(문서 #608 73쪽 문단 359).
             let floating_anchors = floating_object_anchor_positions(
                 para,
                 comp_line.char_start..composed_line_char_end(composed, line_idx),
@@ -9611,10 +9604,7 @@ impl LayoutEngine {
                 .chain(field_start_positions.iter().copied())
                 .filter(|pos| *pos >= comp_line.char_start)
                 .min();
-            let mut first_inline_pos = if needs_justify
-                && !is_hancom_company_pua_logo_line
-                && !justify_prefix_before_saved_table
-            {
+            let mut first_inline_pos = if needs_justify && !is_hancom_company_pua_logo_line {
                 first_owned_inline
             } else {
                 Some(comp_line.char_start)
@@ -9830,10 +9820,7 @@ impl LayoutEngine {
                     .map(|run| effective_text_for_metrics(run).matches('\t').count())
                     .sum();
                 fixed_tab_prefix_by_run(&leading_space_plan.line, tabs)
-            } else if needs_justify_spacing
-                && !is_hancom_company_pua_logo_line
-                && !justify_prefix_before_saved_table
-            {
+            } else if needs_justify_spacing && !is_hancom_company_pua_logo_line {
                 // Both measurement and emitted advances stop indentation at
                 // the same visible owner, including a note marker outside
                 // text runs. A following space belongs to body distribution.
@@ -16007,6 +15994,9 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0x81..=0x8A => char::from_u32(0x2460 + (w as u32 - 0x81)).unwrap_or(ch), // ①..⑩
         0x8B => '\u{24FF}', // ⓿ Negative circled digit zero
         0x8C..=0x95 => char::from_u32(0x2776 + (w as u32 - 0x8C)).unwrap_or(ch), // ❶..❿
+        // 꽃봉오리 장식. 독립 한컴 2020 Print(문서 이슈 #800 141쪽)의 Wingdings 윤곽과 같은 방향이다.
+        0x96 => '\u{1F662}', // 줄기가 왼쪽, 봉오리가 오른쪽 위
+        0x97 => '\u{1F660}', // 봉오리가 왼쪽 위, 줄기가 오른쪽
         // 체크/별/점 (0x9E~0xAF)
         0x9E => '\u{00B7}', // · Middle dot
         0x9F => '\u{2022}', // • Bullet
