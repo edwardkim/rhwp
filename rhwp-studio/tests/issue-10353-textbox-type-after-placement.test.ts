@@ -16,7 +16,7 @@ const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = (rel: string): string => readFileSync(join(rootDir, rel), 'utf8');
 
 test('[#10353] 그린 글상자는 곧바로 글상자 편집으로 들어간다', () => {
-  const body = functionBodyFrom(src('src/engine/input-handler.ts'), 'public finishTextboxPlacement(e: MouseEvent): void');
+  const body = functionBodyFrom(src('src/engine/input-handler.ts'), 'public finishTextboxPlacement(_e: MouseEvent): void');
   const textbox = body.indexOf('if (result.ok && isTextbox)');
   assert.ok(textbox >= 0, '글상자 갈래가 있어야 한다');
   const editing = body.indexOf('this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx)', textbox);

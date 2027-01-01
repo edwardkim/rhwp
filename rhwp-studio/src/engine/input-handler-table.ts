@@ -132,26 +132,6 @@ function findSingleCellResizeTarget(
   return { cellIdx: fallback.cellIdx, side: fallback.side };
 }
 
-function findSingleCellResizeNeighbor(
-  edge: BorderEdge,
-  target: { cellIdx: number; side: 'start' | 'end' },
-  bboxes: CellBbox[],
-): number | null {
-  const targetBox = bboxes.find(b => b.cellIdx === target.cellIdx);
-  if (!targetBox) return null;
-
-  if (edge.type === 'col') {
-    const neighbor = target.side === 'end'
-      ? bboxes.find(b => b.row === targetBox.row && b.col === targetBox.col + targetBox.colSpan)
-      : bboxes.find(b => b.row === targetBox.row && b.col + b.colSpan === targetBox.col);
-    return neighbor?.cellIdx ?? null;
-  }
-
-  const neighbor = target.side === 'end'
-    ? bboxes.find(b => b.col === targetBox.col && b.row === targetBox.row + targetBox.rowSpan)
-    : bboxes.find(b => b.col === targetBox.col && b.row + b.rowSpan === targetBox.row);
-  return neighbor?.cellIdx ?? null;
-}
 
 function findAlignedLogicalResizeAffectedCells(
   edge: BorderEdge,
@@ -317,7 +297,6 @@ export function updateResizeDrag(this: InputHandler, e: MouseEvent): void {
   const contentY = e.clientY - contentRect.top;
   const pageIdx = this.resizeDragState.edge.pageIndex;
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
   const pageX = (contentX - pageLeft) / zoom;
   const pageY = (contentY - pageOffset) / zoom;
@@ -378,7 +357,6 @@ export function finishResizeDrag(this: InputHandler, e: MouseEvent): void {
   const contentY = e.clientY - contentRect.top;
   const pageIdx = state.edge.pageIndex;
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
   const pageX = (contentX - pageLeft) / zoom;
   const pageY = (contentY - pageOffset) / zoom;
@@ -829,7 +807,6 @@ export function updateMoveDrag(this: InputHandler, e: MouseEvent): void {
   const cy = e.clientY - cr.top;
   const pi = this.virtualScroll.getPageAtPoint(cx, cy);
   const po = this.virtualScroll.getPageOffset(pi);
-  const pw = this.virtualScroll.getPageWidth(pi);
   const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
   const px = (cx - pl) / zoom;
   const py = (cy - po) / zoom;
