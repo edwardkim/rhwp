@@ -93,7 +93,10 @@ impl FragmentInput<'_> {
                     .layout_engine
                     .row_uses_reflow_physical_frame(self.source.row_geometry_table, last)
                 && remaining >= 0.0
-                && remaining < crate::renderer::typeset::MIN_TOP_KEEP_PX
+                && self
+                    .prepared
+                    .layout_engine
+                    .complete_row_blank_tail_is_absorbed(remaining)
                 && !self
                     .prepared
                     .layout_engine

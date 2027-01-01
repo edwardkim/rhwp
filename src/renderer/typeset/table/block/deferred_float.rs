@@ -5,11 +5,27 @@ use super::BlockTableInput;
 use crate::model::table::TablePageBreak;
 use crate::renderer::float_placement::{
     computed_empty_table_host, control_leaves_table_anchor_empty, is_para_topbottom_float,
-    signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
+    signed_hwpunit, single_cell_page_fragment_bottom, ParagraphFloatFlow, ParagraphFloatPlacement,
 };
 use crate::renderer::hwpunit_to_px;
 use crate::renderer::pagination::PageItem;
 use crate::renderer::typeset::{DeferredStoredFrameControl, DeferredStoredFrameKind, TypesetState};
+
+/// 첫 행의 첫 줄과 안 여백이 쪽 끝에 들지 않는가. 쪽 끝에서 나뉜 표는 바깥 아래 여백과 닫는 선의 안쪽 몫까지
+/// 비우므로, 첫 줄도 그 하단에 들어야 이 쪽에 남는다(한/글 2024 Print: 칸의 줄 수·행 수·바깥 여백과 상관없이 같다).
+pub(super) fn opening_line_misses_page_end(
+    st: &TypesetState,
+    table: &crate::model::table::Table,
+    mt: &crate::renderer::height_measurer::MeasuredTable,
+    spacing_before: f64,
+    dpi: f64,
+) -> bool {
+    let first_unit = mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0);
+    let top =
+        st.current_height + spacing_before + hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
+    first_unit > 0.0
+        && top + first_unit >= single_cell_page_fragment_bottom(table, st.available_height(), dpi)
+}
 
 pub(super) fn try_defer(
     st: &mut TypesetState,
@@ -62,13 +78,9 @@ pub(super) fn try_defer(
     };
     let defer_rowbreak = table.layout_page_break() == TablePageBreak::RowBreak
         && input.mt.is_some_and(|mt| {
-            let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
-            let outer_bottom = hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
-            let first_unit = mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0);
-            let whole = outer_top + ft.effective_height + outer_bottom;
-            let first_unit_does_not_fit = first_unit > 0.0
-                && st.current_height + host_spacing + outer_top + first_unit + outer_bottom
-                    > st.available_height();
+            let whole = bottom;
+            let first_unit_does_not_fit =
+                opening_line_misses_page_end(st, table, mt, host_spacing, dpi);
             // 저장 사다리가 호스트 줄 바로 뒤에 본문이 같은 쪽에 남았음을 증명하면
             // 첫 행만 들어가더라도 개체 전체가 다음 쪽을 소유한다 (#9387).
             let stored_body_follows_host = saved_host

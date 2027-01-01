@@ -1041,6 +1041,23 @@ impl TypesetEngine {
                 },
                 physical_minimum_splittable,
             );
+            // 가를 수 없는 한 줄 행도 글과 안 여백이 쪽 끝 닫는 선 안에 들면 한/글은 상자를 그 선까지
+            // 줄여 이 쪽에 둔다. 아래 선언 초과 수용이 그 판정과 높이를 정한다.
+            let splittable = splittable
+                || (mt.allows_row_break_split()
+                    && (r > cursor_row || !is_continuation)
+                    && row_start_cut.is_empty()
+                    && !rowspan_touched[r]
+                    && matches!(
+                        table.common.text_wrap,
+                        crate::model::shape::TextWrap::TopAndBottom
+                    )
+                    && !table.common.treat_as_char
+                    && row_total > avail_for_rows - consumed - cs_before
+                    && layout_engine.row_content_fits_page_rest(
+                        layout_engine.row_complete_cut_content_height(table, r, styles),
+                        (avail_for_rows - consumed - cs_before).max(0.0),
+                    ));
             if !splittable {
                 if r == cursor_row {
                     // 페이지 시작 행 — 강제 통째 배치(오버플로 감수).
@@ -1547,6 +1564,8 @@ impl TypesetEngine {
                         .stored_empty_row_frame_height(table, r, styles)
                         .is_some_and(|height| height <= rest)
                     && res.consumed_height + padding <= rest
+                    // 쪽 경계에서 버리는 빈 꼬리보다 큰 선언 몫은 아래 선언 초과 수용이 다음 쪽으로 잇는다.
+                    && layout_engine.complete_row_blank_tail_is_absorbed(row_total - rest)
                 {
                     consumed += cs_before + rest;
                     end_row = r + 1;
@@ -1695,7 +1714,8 @@ impl TypesetEngine {
                 ) || declared_overflow_rest >= MIN_TOP_KEEP_PX;
                 if mt.allows_row_break_split()
                     && page_rest_admits_content_row
-                    && r > cursor_row
+                    // 표가 시작하는 쪽의 첫 행도 같다. 행이 하나뿐인 표는 이 행이 마지막 행이다.
+                    && (r > cursor_row || !is_continuation)
                     && !rowspan_touched[r]
                     && row_start_cut.is_empty()
                     && !res.end_cut.is_empty()

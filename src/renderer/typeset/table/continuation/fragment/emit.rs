@@ -3,7 +3,6 @@
 use crate::renderer::typeset::{
     hwpunit_to_px, is_synthetic_line_seg, table, BlockTableRowScan, PageItem,
     TableContinuationIteration, TypesetEngine, TypesetState, VisibleFloatExclusion,
-    MIN_TOP_KEEP_PX,
 };
 
 use super::super::TableContinuationCursor;
@@ -1367,7 +1366,7 @@ impl TypesetEngine {
                 && !start_cut_is_block
                 && mt.allows_row_break_split()
                 && caption_overhead <= 0.5
-                && partial_height < MIN_TOP_KEEP_PX
+                && layout_engine.complete_row_blank_tail_is_absorbed(partial_height)
                 && !layout_engine.carried_span_has_visible_content(
                     row_geometry_table,
                     straddle_page_bands,

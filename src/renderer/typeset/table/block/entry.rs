@@ -3360,6 +3360,9 @@ impl TypesetEngine {
         // 종이 아래 여백 허용을 여기까지 전달하면 분할할 두 행을 통째 수용한다.
         let whole_frame_budget = if closed_source_frame_placement.is_none()
             && source_text_origin.is_some()
+            // 쪽 끝에서 나눌 수 있는 자리차지 표는 본문 아래로 넘치지 않고 쪽 끝에서 닫힌다.
+            && !(is_para_topbottom_float(&table.common)
+                && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak)
             // A text origin does not certify that common.height describes the
             // whole table. It may describe an opening fragment. Only a saved
             // object frame covering the actual measured rows can retain the
@@ -3596,10 +3599,18 @@ impl TypesetEngine {
         } else {
             0.0
         };
+        // 선언 높이로 수용하는 판정도 그 거리를 센다. 쪽 끝에서 나눌 수 있는 표만 해당한다. 세로 오프셋은 문단 윗변에서
+        // 재므로, 같은 문단의 앞 줄이 이미 흐름을 내려놓은 만큼은 다시 더하지 않는다.
+        let advanced_in_host = (st.current_height - para_start_height).clamp(0.0, unplaced_offset);
+        let declared_fits_below_offset = declared_table_whole_fits
+            && (unplaced_offset == 0.0
+                || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+                || st.current_height - advanced_in_host + unplaced_offset + declared_object_total
+                    <= available);
         let unplaced_whole_fits = legacy_whole_fits
             && (st.current_height + unplaced_offset + whole_fit_table_total <= available
                 || fits_after_overlay_shapes
-                || declared_table_whole_fits
+                || declared_fits_below_offset
                 || saved_host_line_after_stack_fits
                 || saved_table_source_frame.is_some());
         if split_host_fragment.is_none()
@@ -3836,6 +3847,15 @@ impl TypesetEngine {
                 crate::model::table::TablePageBreak::RowBreak
             )
             && !para_has_stored_line_seg
+            // 첫 줄이 쪽 끝에 들어가면 한/글은 칸 안에서 나눈다. 글이 없는 호스트의 표 위에는 문단 위 간격이 없다.
+            && (!is_para_topbottom_float(&table.common)
+                || super::deferred_float::opening_line_misses_page_end(
+                    st,
+                    table,
+                    mt,
+                    if crate::renderer::float_placement::computed_empty_table_host(para, table) { 0.0 } else { fmt.spacing_before },
+                    self.dpi,
+                ))
             && !para_has_visible_text(para)
             && single_cell_uses_table_padding_center
             && declared_table_does_not_fit_remaining
