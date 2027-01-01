@@ -358,7 +358,7 @@ impl TypesetEngine {
             && !st.current_items.is_empty()
         {
             st.force_new_page_with_storage(storage)?;
-            // [#8471] 앞 문단의 넘긴 표가 이 쪽을 차지했으면 쪽 나누기는 그다음 쪽에서 시작한다.
+            // [#8471] 앞 문단이 넘긴 표나 그림이 이 쪽을 차지했으면 쪽 나누기는 그다음 쪽에서 시작한다.
             if force_page_break || para_style_break {
                 // 쪽 기준 장식 표의 잔여 행도 앞 문단에 소속된다. 명시적 쪽
                 // 나눔은 그 조각을 담은 쪽을 먼저 확정한 뒤 적용한다.
@@ -373,7 +373,7 @@ impl TypesetEngine {
                 if owns_page_overlay {
                     st.flush_column_always_with_storage(storage)?;
                     st.push_new_page_with_storage(storage)?;
-                } else if st.page_start_owns_deferred_table_before(para_idx) {
+                } else if st.page_start_owns_carried_object_before(para_idx) {
                     st.force_new_page_with_storage(storage)?;
                 }
             }
