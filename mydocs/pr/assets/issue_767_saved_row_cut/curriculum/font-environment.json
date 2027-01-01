@@ -1,0 +1,159 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 12,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 14,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HCI Poppy",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 16,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 2,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 14,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "HCI Poppy",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 12,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 14,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HCI Poppy",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 10,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HCI Poppy",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 13,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 14,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HCI Poppy",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 9,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "KoPubWorld바탕체 Light",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 11,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "HCI Poppy",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-767-curriculum",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "Arial-BoldMT",
+  "KoPubWorld바탕체 Light",
+  "KoPub바탕체 Light",
+  "양재참숯체B"
+ ],
+ "substitutions": {
+  "Arial-BoldMT": "Haansoft Batang",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "KoPub바탕체 Light": "Haansoft Batang",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "신명조 간자": "NotoSansKR-Regular",
+  "양재참숯체B": "한컴바탕",
+  "중고딕 간자": "NotoSansKR-Regular",
+  "한양신명조V": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한양중고딕V": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HCR Batang",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

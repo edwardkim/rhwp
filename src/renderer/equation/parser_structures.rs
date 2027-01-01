@@ -162,7 +162,7 @@ impl EqParser {
             }
         }
 
-        if !current_row.is_empty() || rows.is_empty() {
+        if !current_row.is_empty() || rows.is_empty() || self.retain_trailing_pile_row {
             rows.push(EqNode::Row(current_row).simplify());
         }
 

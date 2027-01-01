@@ -251,6 +251,7 @@ rhwp --password '문서비밀번호' export-text protected.hwp -o output/
 | 2 | 사용법 오류 — 인자 없음, 알 수 없는 옵션/명령, 페이지 범위 초과 | `rhwp export-svg` (인자 없음), `--fontpath` 오타 |
 | 3 | 검증·판정 실패 | `convert` / `export-hwpx` 의 `--verify` (아래 §3), `ir-diff --json`, `layout-anomaly --strict`, 계획 단언·영수증 재현·정책 게이트 불일치 |
 | 4 | `--verify-pages` 페이지 수 불일치 | `convert` / `export-hwpx` 전용 (아래 §3) |
+| 5 | 검사 미완료 — 작업 상한까지 문제를 찾지 못함 | `export-pdf --preflight` 전용 |
 
 - 알 수 없는 명령·옵션은 **경고 후 진행하지 않고** 즉시 2로 끝난다. 안내는 stderr 로 나간다.
 - **정형 수복 줄 (#4220 T4)** — 사용법 오류(2) 중 다음 호출이 결정론적으로 정해지는
@@ -364,8 +365,12 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   예시 명령은 `rhwp export-pdf input.hwpx --font-observation final --json -o result.pdf`다.
 - `--backend direct --preflight`는 선택한 쪽의 정적 지원 범위를 검사한다. `--json`을
   함께 주면 `issues`에 원본 쪽 번호, 노드·연산 위치와 사유가 담긴다. 검사를 모두
-  통과하면 종료 코드 0, 문제가 있거나 검사 한도에 도달하면 1이다. 이 모드에서는
-  출력 파일을 지정할 수 없다. 글꼴 공급과 이미지 디코딩은 실제 내보내기에서 확인한다.
+  통과하면 종료 코드 0, 문제가 있으면 1이다. 쪽·레이어·연산을 합해 100만 개까지 검사하며,
+  그때까지 문제를 찾지 못했는데 검사할 내용이 남으면 5다. 이 경우 JSON은
+  `admitted: false`, `truncated: true`, `limitReached: "workItems"`이고 `issues`는 비어 있다.
+  지원하지 않는다는 뜻이 아니다. 실제 내보내기에는 이 한도가 없고, 쪽마다 확인하려면
+  `-p`를 사용한다. 이 모드에서는 출력 파일을 지정할 수 없다. 글꼴 공급과 이미지
+  디코딩은 실제 내보내기에서 확인한다.
 - 일부 쪽만 SVG PDF에 기록하면 파일을 보존하고 종료 코드 1을 반환한다. JSON에서는
   `exportStatus: "partial"`과 생략한 쪽의 `outputPage: null`을 확인할 수 있다.
   전체 쪽을 기록하면 `exportStatus`는 `complete`다. PDF 생성 자체가 실패하면 stdout은 비운다.
@@ -402,11 +407,21 @@ HWP/HWPX → PDF (svg2pdf + pdf-writer).
   `direct`는 `PageLayerTree → PDF` direct/vector 경로. `direct`는 `native-skia` feature로
   빌드한 native CLI가 필요하며, 해당 feature 없이 빌드된 CLI에서 `--backend direct`를 쓰면
   종료코드 1과 함께 오류 메시지를 반환한다.
+  배치한 그림은 `--raster-dpi`와 관계없이 원본 화소로 싣는다.
   Direct PDF의 실패는 `--json`을 지정하면 stderr에 `pdfDiagnostic` JSON으로 출력한다.
   `sourcePage`는 원본 쪽, `selectionIndex`는 내보내기 요청 안의 순서이며 모두 0부터 시작한다.
   `stage`는 사전 검사·디코딩·재생 등을 구분한다. `suggestedBackend`가 있으면 해당 백엔드로 다시 요청할 수 있다.
 - `--raster-dpi <DPI>` — `direct` backend fallback raster DPI(기본값: 144). `direct` backend
   에서만 사용할 수 있다.
+- `--tagged` — `direct` backend에서 구조 태그와 읽기 순서를 함께 내보낸다. 제목·문단·목록·표(병합·중첩
+  포함)·각주·글상자·캡션·양식·링크와 설명이 있는 그림·수식을 태그로 쓰고, 머리말·꼬리말·장식은 읽지
+  않게 표시한다. 설명이 없는 그림은 태그 없이 남기고 개수를 stderr에 알린다. 문서 제목과
+  XMP 메타데이터, 링크 설명도 함께 적는다. PDF/UA 적합성을 보증하지 않는다.
+- `--pdf-ua` — `--tagged`의 내용에 PDF/UA-1 표시를 더한다. 제목, 언어, 그림·수식의 설명, 읽기 순서 가운데
+  하나라도 빠지면 이유를 모두 알리고 실패한다. 읽기 순서와 설명이 알맞은지는 사람이 확인해야 한다.
+- `--title <제목>` — `direct` backend 문서 제목. 태그를 붙일 때 생략하면 문서 정보의 제목, 첫 제목 문단 순으로 쓴다.
+- `--lang <언어>` — `direct` backend 문서 언어(BCP 47, 예: `ko-KR`). 생략하면 `--tagged`이고 한글이 있을 때만
+  `ko-KR`로 적는다.
 - `--fallback-serif <family>` — PDF serif generic fallback family
 - `--fallback-sans <family>` — PDF sans-serif generic fallback family
 - `--fallback-mono <family>` — PDF monospace generic fallback family

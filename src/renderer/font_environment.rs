@@ -1203,6 +1203,34 @@ impl FontEnvironment {
             .or_else(|| self.replacement(face))
     }
 
+    /// 구형 슬롯별 선택은 조회 이름 없이 프로그램 ID만 가질 수 있다.
+    /// 명시한 선택을 보호할 때는 해시 인증이나 조회 이름의 유무를 요구하지 않는다.
+    pub(crate) fn has_program_selection_for(
+        &self,
+        source: &str,
+        language_slot: usize,
+        font_id: u16,
+    ) -> bool {
+        self.document_substitution(source, language_slot, font_id)
+            .is_some()
+            || self.selected_family_query(source).is_some()
+    }
+
+    /// 표시용 대체가 아니라 원본 이름의 프로그램 자체를 골랐는지 본다.
+    /// 프로그램 ID는 표기용일 수 있으므로 해시 인증을 요구하지 않는다.
+    pub(crate) fn selects_source_program_for(
+        &self,
+        source: &str,
+        language_slot: usize,
+        font_id: u16,
+    ) -> bool {
+        let selected = match self.document_substitution(source, language_slot, font_id) {
+            Some(slot) => Some(slot.query.as_deref().unwrap_or(&slot.target)),
+            None => self.selected_family_query(source),
+        };
+        selected.is_some_and(|query| program_names(source).iter().any(|name| name == query))
+    }
+
     /// 선택 대상이 그대로일 때 실제 조회한 원본·문서 지정 이름을 반환한다.
     pub(crate) fn selected_program_query_for(
         &self,
@@ -1213,8 +1241,12 @@ impl FontEnvironment {
         if let Some(selection) = self.document_substitution(source, language_slot, font_id) {
             return selection.query.as_deref();
         }
+        self.selected_family_query(source)
+    }
+
+    fn selected_family_query(&self, source: &str) -> Option<&str> {
         let selected = self.selected_programs.get(source)?;
-        (self.replacement_for(source, language_slot, font_id) == Some(selected.family.as_str()))
+        (self.replacement(source) == Some(selected.family.as_str()))
             .then_some(selected.query.as_str())
     }
 

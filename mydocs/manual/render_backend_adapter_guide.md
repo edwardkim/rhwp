@@ -188,8 +188,11 @@ impl RenderBackend for PdfBackend {
 | `deterministic` | 같은 op 시퀀스 → 같은 바이트 | 기준선 비교 대상이 아님 |
 | `raster_only` | 픽셀만. `vector_text` 와 동시에 켜면 `is_consistent() == false` | — |
 
-얇은 어댑터는 공통으로 `clipping: false` 다. SVG 본체·Skia 본체가 clip 을
-지원해도, 이 경로가 `ClipRect` 를 넘기지 않으면 광고할 수 없다.
+`replay_page`는 원본을 `RenderBackend::replay_layer_tree`에 넘긴다. 기본 구현은
+각 plane의 leaf만 `draw`에 넘기므로 SVG와 PNG 어댑터는 `clipping: false`다.
+Native Skia 어댑터는 원래 그룹과 `ClipRect`·`ClipPath`를 직접 재생해
+`clipping: true`를 선언한다. 트리의 프로파일을 따르며 명시적 `with_profile`이나
+`with_options`가 우선한다. 개별 `draw` 호출로 받은 op는 한 leaf로 묶는다.
 
 한 장짜리 형식(SVG 문서, PNG 파일, 래스터 문서)은 `multi_page: false` 이고
 두 번째 `begin_page` 를 거절한다. 문서 단위 형식(직접 PDF)만 `true` 다.
@@ -198,7 +201,7 @@ impl RenderBackend for PdfBackend {
 
 Png/Skia 는 `native-skia` 가 켜진 네이티브 빌드에서만 실제로 래스터한다.
 기본 CI·wasm 에서는 어댑터가 컴파일되고 생명주기는 지키지만 `finish` 는
-빈 바이트/빈 문서다. 그때 `images`·`gradients` 도 끈다.
+빈 바이트/빈 문서다. 그때 `images`·`gradients`·`clipping`을 모두 끈다.
 
 ```rust
 pub const fn raster_available() -> bool {

@@ -11,6 +11,7 @@ pub mod explain;
 /// [#gym] `explore` 명령의 어포던스 라우터 — 기존 조회 개수에서 문서별 행동 메뉴를 유도.
 pub mod explore;
 mod flow_equation_hit;
+mod story_geometry;
 /// [#9748] ←/→ 가 글자처럼 취급한 표를 지나는 자리의 캐럿 이동 조회.
 mod table_arrow_step;
 pub mod text_anchor;
@@ -21,11 +22,13 @@ pub mod field_query;
 mod font_decision;
 mod font_metric_coverage;
 pub mod form_action;
+pub mod form_control;
 mod form_query;
 pub mod hwpctrl_sets;
 pub mod hyperlink_geometry;
 pub(crate) mod memo_query;
 mod memo_shape_query;
+pub mod object_description;
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub mod png_export;
 pub mod rendering;

@@ -30,7 +30,18 @@ impl LayoutEngine {
             return None;
         };
         let next = successor.line_segs.first()?;
-        if !self.profile.get().hwp5_stored_pagination_layout()
+        // HWPX 한 칸 표도 다음 저장 원점이 잔여 높이와 양쪽 여백을
+        // 증명하면 내용이 없는 끝 조각까지 같은 컷으로 배치하고 그린다.
+        let profile = self.profile.get();
+        let stored_single_cell = profile.hwpx_stored_layout()
+            && !profile.session_edited()
+            && crate::renderer::stored_float_anchor::stored_single_cell_first_frame_height_hu(
+                host,
+                Some(successor),
+                table,
+            )
+            .is_some();
+        if !(profile.hwp5_stored_pagination_layout() || stored_single_cell)
             || host.stored_flow_shifted
             || successor.stored_flow_shifted
             || host.stored_text_partition_is_dirty()

@@ -744,6 +744,92 @@ fn test_compose_multi_line() {
     assert_eq!(composed.lines.len(), 2);
     assert_eq!(composed.lines[0].runs[0].text, "첫줄텍스트");
     assert_eq!(composed.lines[1].runs[0].text, "두번째줄");
+
+    // 둘째 줄의 기호 한 글자를 다른 글꼴로 그려도 앞줄까지 다시 나눌
+    // 근거가 되지는 않는다. 실제 프로그램 교체와 기호 공급을 구분한다.
+    use crate::renderer::style_resolver::{ResolvedCharStyle, SourceProgramRowOwner, LANG_COUNT};
+    let mut para = para;
+    para.text = "첫줄텍스트가․나줄".into();
+    para.char_shapes[0].char_shape_id = 0;
+    let composed = compose_paragraph(&para);
+    let leader = composed.lines[1]
+        .runs
+        .iter()
+        .find(|run| run.text == "․")
+        .expect("한점 리더의 독립 기호 슬롯");
+    assert_eq!(leader.lang_index, 5);
+    let mut styles = ResolvedStyleSet {
+        hangul2024_layout: true,
+        char_styles: vec![ResolvedCharStyle {
+            font_families: vec![String::new(); LANG_COUNT],
+            font_families_glyph_fallback_advance_explicit: vec![true; LANG_COUNT],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    use crate::renderer::symbol_slot_supply::BatangSubstituteSource::*;
+    for (chain, declared, rewrap) in [
+        ("바탕,함초롬바탕", Unverified, true),
+        ("KoPub바탕체 Light,함초롬바탕", Unverified, true),
+        (
+            "KoPub바탕체 Light,Noto Serif,HCR Batang,한컴바탕",
+            Unverified,
+            true,
+        ),
+        (
+            "KoPub바탕체 Light,Noto Serif,HCR Batang,한컴바탕",
+            KoPubBatangLight,
+            false,
+        ),
+        ("KoPubDotumLight,Haansoft Batang", KoPubDotumLight, false),
+    ] {
+        styles.char_styles[0].font_families[5] = chain.into();
+        styles.char_styles[0].batang_substitutes[5] = declared;
+        assert_eq!(
+            crate::renderer::font_metrics_data::verified_named_program_has_glyph(
+                chain, false, false, '․',
+            ),
+            Some(false),
+        );
+        assert_eq!(
+            has_scoped_natural_runs(&composed, &styles),
+            rewrap,
+            "{chain}"
+        );
+    }
+    // 같은 기호 슬롯에 원 프로그램이 공급하지 않는 다른 글자까지 들어 있다.
+    para.text = "첫줄텍스트가․↚나".into();
+    assert!(has_scoped_natural_runs(&compose_paragraph(&para), &styles));
+    // 관계형. #8153 편람의 KoPub바탕체 Light 대체 선언만 남긴 합성 문단이다.
+    // 대조 입력에 대응하는 인쇄본이 없어 좌표 대신 저장 줄의 재분할 여부를 본다.
+    // 2026-12-20T07:12:29+09:00 갱신. 직전 검사는 5245222b368(2026-12-20T06:56:32+09:00)에 추가.
+    para.text = "첫줄텍스트가〇나줄".into();
+    let zero = compose_paragraph(&para);
+    for (chain, declared, rewrap) in [
+        ("KoPubDotumLight,Haansoft Batang", KoPubDotumLight, true),
+        ("KoPub바탕체 Light,HCRBatang", Unverified, true),
+        (
+            "KoPub바탕체 Light,Noto Serif,HCRBatang,KoPubBatang Light,한컴바탕",
+            KoPubBatangLight,
+            false,
+        ),
+    ] {
+        styles.char_styles[0].font_families[5] = chain.into();
+        styles.char_styles[0].batang_substitutes[5] = declared;
+        assert_eq!(
+            crate::renderer::font_metrics_data::verified_named_program_has_glyph(
+                chain, false, false, '〇',
+            ),
+            Some(false),
+        );
+        assert_eq!(has_scoped_natural_runs(&zero, &styles), rewrap, "{chain}");
+    }
+    para.text = "첫줄텍스트가〇↚나".into();
+    assert!(has_scoped_natural_runs(&compose_paragraph(&para), &styles));
+    std::sync::Arc::make_mut(&mut styles.source_program_projection_slots)
+        .insert((0, 5), SourceProgramRowOwner::ScopedNaturalReplacement);
+    assert!(has_scoped_natural_runs(&composed, &styles));
+    assert!(has_scoped_natural_runs(&zero, &styles));
 }
 
 /// 단일 LINE_SEG 안의 Shift+Enter 강제 줄바꿈도 실제 visual line 으로 분리한다.

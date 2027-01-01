@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { codeOnly, functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 // [#6741] F5 셀 블록에서 Delete / 되돌리기의 동작을 한컴에 맞춘다.
 //
@@ -117,7 +117,7 @@ test('되돌리기·다시실행은 셀 블록을 해제하지 않고 통과한�
 
 test('셀 블록 내용 지우기는 스냅샷으로 기록하고 지우기 전 블록을 함께 싣는다', () => {
   const ih = codeOnly(source('src/engine/input-handler.ts'));
-  const fn = functionBodyFrom(ih, 'private clearSelectedCellBlock()');
+  const fn = engineMemberSource('clearSelectedCellBlock').text;
 
   assert.match(fn, /kind: 'snapshot'/,
     '내용 지우기는 문단·서식·인라인 컨트롤까지 지우므로 스냅샷이어야 한다(#3230 분류)');
@@ -132,13 +132,13 @@ test('셀 블록 내용 지우기는 스냅샷으로 기록하고 지우기 전 
 test('undo 는 셀 블록을 되살리고 redo 는 되살리지 않는다 — 한컴 실측', () => {
   const ih = codeOnly(source('src/engine/input-handler.ts'));
 
-  const undoFn = functionBodyFrom(ih, 'private restoreSelectionAfterUndo(');
+  const undoFn = engineMemberSource('restoreSelectionAfterUndo').text;
   assert.match(undoFn, /range\.mode === 'cellBlock'/, 'undo 복원에 셀 블록 분기가 없다');
   assert.match(undoFn, /this\.cursor\.restoreCellSelection\(range\.state\)/,
     'undo 가 캡처한 셀 블록으로 복원하지 않는다');
 
   // 한컴은 redo 에서 선택을 해제한다(#3416 본문 선택과 같은 규약) — 되살리면 안 된다.
-  const redoFn = functionBodyFrom(ih, 'private restoreSelectionAfterRedo(');
+  const redoFn = engineMemberSource('restoreSelectionAfterRedo').text;
   assert.doesNotMatch(redoFn, /cellBlock/,
     'redo 가 셀 블록을 되살린다 — 한컴은 redo 에서 해제한다');
 });

@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type { EventBus } from '@/core/event-bus';
 import type { CommandRegistry } from './registry';
 import type { CommandResult, CommandServices, EditorContext } from './types';
@@ -52,7 +53,7 @@ export class CommandDispatcher {
   dispatchWithResult(commandId: string, params?: Record<string, unknown>): CommandResult {
     const def = this.registry.get(commandId);
     if (!def) {
-      console.warn(`[CommandDispatcher] 미등록 커맨드: ${commandId}`);
+      log.warn(`[CommandDispatcher] 미등록 커맨드: ${commandId}`);
       return { ok: false, reason: 'unregistered' };
     }
 
@@ -71,7 +72,7 @@ export class CommandDispatcher {
       this.eventBus.emit('command-state-changed');
       return { ok: true };
     } catch (err) {
-      console.error(`[CommandDispatcher] 커맨드 실행 실패: ${commandId}`, err);
+      log.error(`[CommandDispatcher] 커맨드 실행 실패: ${commandId}`, err);
       return { ok: false, reason: 'threw', message: err instanceof Error ? err.message : String(err) };
     }
   }

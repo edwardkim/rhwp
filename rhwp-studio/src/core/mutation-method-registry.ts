@@ -88,6 +88,9 @@ export const MUTATING_METHODS: readonly string[] = [
   'insertMemo', 'insertMemoReply', 'updateMemo', 'removeMemo',
   'setFieldValue', 'setFieldValueByName', 'removeFieldAt', 'insertClickHereField',
   'updateClickHereProps', 'setFormValue', 'setFormValueInCell', 'applyFormActionUpdates',
+  'setFormControl', 'applyFormControlValues',
+  // 그림 설명 (#10643)
+  'setObjectDescription',
   'replaceText', 'replaceOne', 'replaceAll',
   'addBookmark', 'deleteBookmark', 'renameBookmark',
   // lineseg 재계산 (#177 — 저장 lineseg 를 실제로 변경)

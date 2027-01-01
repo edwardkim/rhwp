@@ -14,11 +14,18 @@ use crate::renderer::render_tree::{BoundingBox, ImageNode};
 
 const MAX_PIXELS: u64 = 4_194_304;
 
-pub(crate) fn print_alpha_payload(
-    image: &ImageNode,
-    source_frame: PrintRasterFrame,
-    dpi: f64,
-) -> Option<(BoundingBox, ResolvedImagePayload)> {
+/// 원본 픽셀을 정수 장치 간격으로 펼친 RGB 운반체의 장치 격자.
+struct Carrier {
+    left: f64,
+    top: f64,
+    step_x: f64,
+    step_y: f64,
+    columns: f64,
+    rows: f64,
+}
+
+/// 이 전달을 쓰는 그림의 PNG와 운반체. 연속 알파인지는 화소를 읽는 쪽에서 확인한다.
+fn carrier(image: &ImageNode, source_frame: PrintRasterFrame) -> Option<(&[u8], Carrier)> {
     if image.hancom2024_print_bitmap
         || image.effect != ImageEffect::RealPic
         || image.brightness != 0
@@ -30,8 +37,6 @@ pub(crate) fn print_alpha_payload(
             image.fill_mode,
             None | Some(ImageFillMode::FitToSize | ImageFillMode::Total)
         )
-        || !dpi.is_finite()
-        || dpi <= 0.0
     {
         return None;
     }
@@ -52,8 +57,7 @@ pub(crate) fn print_alpha_payload(
             return None;
         }
     }
-    let values = source_frame.values();
-    let [pw, ph, l, t, mw, mh, r, b] = values;
+    let [_, _, l, t, mw, mh, r, b] = source_frame.values();
     // 축소·회전·부분 crop은 서로 다른 인쇄 전달 계약이다.
     if mw < f64::from(header.width) || mh < f64::from(header.height) {
         return None;
@@ -76,6 +80,71 @@ pub(crate) fn print_alpha_payload(
     if left + width < r - 0.5 || top + height < b - 0.5 {
         return None;
     }
+    Some((
+        data,
+        Carrier {
+            left,
+            top,
+            step_x,
+            step_y,
+            columns,
+            rows,
+        },
+    ))
+}
+
+/// 연속 알파 그림이 인쇄에서 보이는 범위. 운반체의 시작점을 원본 픽셀 간격에 올림하므로 그림 틀의
+/// 왼쪽과 위에서 원본 한 픽셀보다 좁은 띠가 빈다. 작은 그림을 크게 펼치면 그 띠가 눈에 띈다.
+/// 원본 화소를 `frame`에 그대로 싣는 출력은 이 범위로 클립하면 한컴과 같은 부분을 보인다.
+/// 비는 띠가 장치 한 픽셀보다 좁으면 `None`이다.
+pub(crate) fn print_alpha_visible_frame(
+    image: &ImageNode,
+    source_frame: PrintRasterFrame,
+    frame: BoundingBox,
+) -> Option<BoundingBox> {
+    let (data, carrier) = carrier(image, source_frame)?;
+    let [_, _, l, t, mw, mh, _, _] = source_frame.values();
+    let (x, y) = (carrier.left - l, carrier.top - t);
+    if x < 1.0 && y < 1.0 {
+        return None;
+    }
+    memoized(Conversion::PrintContinuousAlpha, data, || {
+        let source = decode_image_with_format_limited(data, image::ImageFormat::Png)?.to_rgba8();
+        has_continuous_alpha(&source).then(Vec::new)
+    })?;
+    let (x, y) = (x * frame.width / mw, y * frame.height / mh);
+    Some(BoundingBox::new(
+        frame.x + x,
+        frame.y + y,
+        frame.width - x,
+        frame.height - y,
+    ))
+}
+
+fn has_continuous_alpha(source: &image::RgbaImage) -> bool {
+    source.pixels().any(|pixel| pixel[3] > 0 && pixel[3] < 255)
+}
+
+pub(crate) fn print_alpha_payload(
+    image: &ImageNode,
+    source_frame: PrintRasterFrame,
+    dpi: f64,
+) -> Option<(BoundingBox, ResolvedImagePayload)> {
+    if !dpi.is_finite() || dpi <= 0.0 {
+        return None;
+    }
+    let (data, carrier) = carrier(image, source_frame)?;
+    let values = source_frame.values();
+    let [pw, ph, l, t, mw, mh, r, b] = values;
+    let Carrier {
+        left,
+        top,
+        step_x,
+        step_y,
+        columns,
+        rows,
+    } = carrier;
+    let (width, height) = (columns * step_x, rows * step_y);
     let output = memoized(
         Conversion::PrintAlpha {
             frame: values.map(f64::to_bits),
@@ -86,7 +155,7 @@ pub(crate) fn print_alpha_payload(
                 decode_image_with_format_limited(data, image::ImageFormat::Png)?.to_rgba8();
             // 이진 투명도는 한컴이 RGB 행 조각으로 출력한다. 연속 알파와
             // 같은 마스크 경로로 추정하지 않고 기존 전달을 유지한다.
-            if !source.pixels().any(|pixel| pixel[3] > 0 && pixel[3] < 255) {
+            if !has_continuous_alpha(&source) {
                 return None;
             }
             let (width, height) = (width as u32, height as u32);

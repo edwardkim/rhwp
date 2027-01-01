@@ -300,7 +300,8 @@ fn invalid(message: &str) -> NativeHostError {
     NativeHostError::InvalidArgument(message.into())
 }
 
-pub(super) fn resolve_table<'a>(
+/// 경로 끝의 표. 셀 번호는 보지 않으므로 표를 고친 뒤 옛 셀 자리로도 찾는다.
+pub(super) fn table_of<'a>(
     core: &'a DocumentCore,
     position: &NativeTextPosition,
 ) -> Result<&'a Table, NativeHostError> {
@@ -309,6 +310,21 @@ pub(super) fn resolve_table<'a>(
         position.paragraph as usize,
         &legacy_cell_path(&position.cell_path),
     )?)
+}
+
+/// 그 자리의 셀이 든 표.
+pub(super) fn resolve_table<'a>(
+    core: &'a DocumentCore,
+    position: &NativeTextPosition,
+) -> Result<&'a Table, NativeHostError> {
+    let table = table_of(core, position)?;
+    // 표 캡션의 글도 표 경로를 쓰지만 어느 셀에도 들지 않는다.
+    if cell_index(position)? >= table.cells.len() {
+        return Err(NativeHostError::Unsupported(
+            "the position is not in a table cell".into(),
+        ));
+    }
+    Ok(table)
 }
 
 pub(super) fn cell_index(position: &NativeTextPosition) -> Result<usize, NativeHostError> {

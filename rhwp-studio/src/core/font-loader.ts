@@ -5,6 +5,7 @@
  * URL FontFace.load의 취소 불가 요청이 문서 초기화를 붙잡지 않게 한다.
  */
 
+import { log } from './log.ts';
 import {
   FONT_RULE_WEBFONT_ENTRIES,
   getProjectedWebFontRuleIds,
@@ -361,6 +362,7 @@ function isSystemFontAvailable(name: string): boolean {
 /** OS 폰트 감지 실행 (@font-face 등록 전에 호출) */
 function detectOSFonts(fontNames: readonly string[]): void {
   const candidates = new Set([...OS_FONT_CANDIDATES, ...fontNames]);
+  let newlyDetected = 0;
   for (const name of candidates) {
     const normalized = normalizeFontFamily(name);
     if (!normalized || detectedOSFontFamilies.has(normalized) || isRegisteredFontFamily(name)) continue;
@@ -368,11 +370,14 @@ function detectOSFonts(fontNames: readonly string[]): void {
       if (isSystemFontAvailable(name)) {
         detectedOSFonts.add(name);
         detectedOSFontFamilies.add(normalized);
+        newlyDetected += 1;
       }
     } catch { /* 무시 */ }
   }
-  if (detectedOSFonts.size > 0) {
-    console.log(`[FontLoader] OS 폰트 감지: ${Array.from(detectedOSFonts).join(', ')}`);
+  // 호출(부트·문서 열기)마다 누적 목록을 반복 출력하지 않는다 — 이번 호출에서
+  // 새로 감지된 것이 있을 때만 전체 목록을 낸다.
+  if (newlyDetected > 0 && detectedOSFonts.size > 0) {
+    log.info(`[FontLoader] OS 폰트 감지: ${Array.from(detectedOSFonts).join(', ')}`);
   }
 }
 
@@ -427,7 +432,7 @@ export async function loadWebFonts(
   detectOSFonts(detectionNames);
   const systemFontNames = [...new Set(targetNames.filter(isDetectedOSFont))];
   if (systemFontNames.length > 0) {
-    console.debug(`[FontLoader][debug] 시스템 글꼴 사용: ${systemFontNames.join(', ')}`);
+    log.debug(`[FontLoader][debug] 시스템 글꼴 사용: ${systemFontNames.join(', ')}`);
   }
 
   // 1) 문서에서 요청한 글꼴과 초기 필수 글꼴만 대상으로 삼는다.
@@ -444,7 +449,7 @@ export async function loadWebFonts(
     !failedFontFiles.has(entry.file) && targetSet.has(normalizeFontFamily(entry.name)) && !isDetectedOSFont(entry.name)
   ));
   if (requestedEntries.length > 0) {
-    console.debug(
+    log.debug(
       `[FontLoader][debug] CDN 후보: ${requestedEntries.map(entry => entry.name).join(', ')}`,
     );
   }
@@ -464,7 +469,7 @@ export async function loadWebFonts(
   if (uniqueToLoad.length === 0) return;
 
   const total = uniqueToLoad.length;
-  console.log(`[FontLoader] 웹폰트 로드 시작: ${total}개 파일 (이미 요청함: ${loadedFiles.size}개)`);
+  log.info(`[FontLoader] 웹폰트 로드 시작: ${total}개 파일 (이미 요청함: ${loadedFiles.size}개)`);
 
   let loaded = 0;
   let failed = 0;
@@ -475,18 +480,18 @@ export async function loadWebFonts(
     await Promise.all(batch.map(async (f) => {
       const entries = entriesByFile.get(f.file) ?? [f];
       const fontNames = entries.map(entry => entry.name).join(', ');
-      console.debug(`[FontLoader][debug] CDN 로드 시작: ${fontNames} <- ${f.file}`);
+      log.debug(`[FontLoader][debug] CDN 로드 시작: ${fontNames} <- ${f.file}`);
       try {
         for (const entry of entries) {
           await loadFontFace(entry, options);
         }
         loadedFiles.add(f.file);
         loaded++;
-        console.debug(`[FontLoader][debug] CDN 로드 성공: ${fontNames} <- ${f.file}`);
+        log.debug(`[FontLoader][debug] CDN 로드 성공: ${fontNames} <- ${f.file}`);
       } catch (error) {
         failed++;
         removeFailedFontFile(f.file, options);
-        console.debug(`[FontLoader][debug] CDN 로드 실패: ${fontNames} <- ${f.file}`, error);
+        log.debug(`[FontLoader][debug] CDN 로드 실패: ${fontNames} <- ${f.file}`, error);
       }
       onProgress?.(loaded + failed, total);
     }));
@@ -495,5 +500,5 @@ export async function loadWebFonts(
     }
   }
 
-  console.log(`[FontLoader] 폰트 로드 완료: ${loaded}개 성공, ${failed}개 실패 (총 ${loadedFiles.size}개 파일 요청)`);
+  log.info(`[FontLoader] 폰트 로드 완료: ${loaded}개 성공, ${failed}개 실패 (총 ${loadedFiles.size}개 파일 요청)`);
 }

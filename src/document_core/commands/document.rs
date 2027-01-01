@@ -42,6 +42,7 @@ use std::collections::HashMap;
 
 type ManagedLineCachePlan = Vec<(usize, Vec<Paragraph>)>;
 
+mod renumbered_outline_flow;
 mod reparsed_split_cache;
 #[path = "stored_body_frames.rs"]
 mod stored_body_frames;
@@ -494,6 +495,7 @@ impl DocumentCore {
         crate::renderer::layout::assign_numbering_markers(&mut document.sections, &styles);
         // [#9379] 글꼴에 어울리는 줄 높이를 적용하지 않고 저장된 줄의 세로 치수를 먼저 고친다.
         font_line_height::refresh_stale_font_line_heights(&mut document);
+        renumbered_outline_flow::refresh(&mut document, &styles, DEFAULT_DPI);
         Self::reflow_zero_height_paragraphs(
             &mut document,
             &styles,
@@ -584,6 +586,7 @@ impl DocumentCore {
             deferred_pagination_descriptor: None,
             pending_pagination_job: None,
             viewport_layout: None,
+            inline_object: None,
             page_generations: Default::default(),
             page_tree_cache: RefCell::new(PageCache::new(PAGE_TREE_BUDGET)),
             print_page_tree_cache: RefCell::new(None),
@@ -1237,7 +1240,16 @@ impl DocumentCore {
                     }
                     changed_body_lines[pi] = true;
                     reflowed_paras.insert(pi);
-                } else if source_table_frames && current_single_column && cell_grid.is_none() {
+                } else if source_table_frames
+                    && current_single_column
+                    && cell_grid.is_none()
+                    && para
+                        .controls
+                        .iter()
+                        .any(|control| matches!(control, Control::Table(_)))
+                {
+                    // 글머리 도형 문단은 굵은 휴먼명조가 좁아진 경우에만 조판 투영에서 다시 구한다.
+                    // 그 밖의 도형 문단은 저장한 줄 경계가 정본이다(문서 #268 20쪽).
                     // 가로 경계만 바뀌면 같은 쪽의 저장 세로 원점을 다시 계산하지 않는다.
                     crate::renderer::composer::refresh_inline_table_row_boundaries(
                         para,
@@ -1478,6 +1490,14 @@ impl DocumentCore {
                 // 스냅샷 — TopAndBottom 개체 host 의 저장 관례(개체-선행 vs
                 // lh-포함)를 lead = host_first − prev_last_end 로 판별하기 위한
                 // 사전 수집 (재구성 루프가 vpos 를 덮어쓰기 전).
+                // 문단마다 바로 앞 문단의 자리차지 표가 파일 좌표에서 끝나는 자리.
+                let previous_float_band_bottoms: Vec<Option<i32>> = (0..section.paragraphs.len())
+                    .map(|index| {
+                        crate::renderer::stored_float_anchor::float_table_band_bottom(
+                            section.paragraphs.get(index.checked_sub(1)?)?,
+                        )
+                    })
+                    .collect();
                 let orig_span: Vec<Option<(i32, i32)>> = section
                     .paragraphs
                     .iter()
@@ -1940,6 +1960,20 @@ impl DocumentCore {
                             line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
                                 == 0
                         });
+                    // 앞 문단의 자리차지 표가 저장 쪽에서 차지한 아래끝. 표 아래에 남은 자리가 없으면 그 표를
+                    // 비킨 줄은 쪽 가운데의 줄 뒤에서도 다음 쪽 원점에 적힌다.
+                    let previous_float_bottom = pi
+                        .checked_sub(1)
+                        .filter(|_| {
+                            !was_reflowed
+                                && !para.stored_text_partition_dirty
+                                && para.line_segs.iter().all(|line| {
+                                    line.tag
+                                        & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY
+                                        == 0
+                                })
+                        })
+                        .and_then(|_| previous_float_band_bottoms[pi]);
                     // [#8894] 위 경계 간격이 이 문단의 앞 간격을 이미 담았으면 다시 더하지 않는다.
                     if reflowed_text_advances[pi].is_some() && !boundary_spacing_in_ladder {
                         running_vpos = running_vpos.saturating_add(
@@ -1997,6 +2031,17 @@ impl DocumentCore {
                             inner_vpos = source_vpos;
                             pending_float_band = None;
                         }
+                        let passes_float_to_next_page = line_index > 0
+                            && source_vpos == 0
+                            && previous_float_bottom.is_some_and(|bottom| {
+                                previous_source_end.is_some_and(|end: i32| {
+                                    end > 0 && end.saturating_add(seg.line_height) <= bottom
+                                }) && bottom.saturating_add(seg.line_height) > body_height_hu
+                            });
+                        if passes_float_to_next_page {
+                            inner_vpos = source_vpos;
+                            pending_float_band = None;
+                        }
                         if let Some((band_top, band_bottom, source_band_bottom)) =
                             pending_float_band
                         {
@@ -2013,6 +2058,15 @@ impl DocumentCore {
                                     inner_vpos.max(band_bottom.saturating_add(boundary_gap));
                                 pending_float_band = None;
                             }
+                        } else if include_empty
+                            && line_index > 0
+                            && !(owns_float_bands || owns_pushed_shape_line)
+                        {
+                            // 파일에서 앞 문단의 표를 비켜 표 아래로 내려간 줄은 다시 쌓아도 그만큼
+                            // 내려간 자리에 둔다.
+                            let skipped = previous_source_end
+                                .map_or(0, |end| source_vpos.saturating_sub(end).max(0));
+                            inner_vpos = inner_vpos.saturating_add(skipped);
                         }
                         previous_source_end = Some(
                             source_vpos
@@ -2416,6 +2470,57 @@ impl DocumentCore {
             styles,
             dpi,
         )
+    }
+
+    /// 새 자리차지 표 뒤의 본문은 재열기와 같은 글자 높이로 쌓는다.
+    /// 옛 글자 크기가 남은 연속 단일 줄만 다시 재고, 저장된 쪽 경계와
+    /// 여러 줄 문단의 되감김은 기존 세로 위치 계산에 맡긴다.
+    pub(super) fn reflow_stale_lines_after_block_table(
+        &mut self,
+        section_idx: usize,
+        start: usize,
+    ) {
+        let profile = self.document.layout_profile();
+        if !profile.hwpx_container() || !profile.hwpx_stored_layout() {
+            return;
+        }
+        let info = &self.document.doc_info;
+        let section = &mut self.document.sections[section_idx];
+        if section.section_def.cell_grid().is_some()
+            || !section
+                .paragraphs
+                .get(start)
+                .is_some_and(|para| Self::stored_plain_line_has_stale_text_height(para, info))
+        {
+            return;
+        }
+        let columns = Self::find_column_def_for_paragraph(&section.paragraphs, start);
+        if columns.column_count > 1 {
+            return;
+        }
+        let layout =
+            PageLayoutInfo::from_page_def(&section.section_def.page_def, &columns, self.dpi);
+        let width = layout
+            .column_areas
+            .first()
+            .map_or(layout.body_area.width, |area| area.width);
+        for para in &mut section.paragraphs[start..] {
+            if para.column_type != crate::model::paragraph::ColumnBreakType::None
+                || !Self::stored_plain_line_has_stale_text_height(para, info)
+            {
+                break;
+            }
+            let style = self.styles.para_styles.get(para.para_shape_id as usize);
+            let frame = ParagraphBox::body_for_style(width, style, self.dpi);
+            let mut trial = para.clone();
+            trial.replace_line_segs(Vec::new());
+            reflow_line_segs_in_stored_section(&mut trial, frame, &self.styles, self.dpi);
+            let [line] = trial.line_segs.as_mut_slice() else {
+                break;
+            };
+            line.vertical_pos = para.line_segs[0].vertical_pos;
+            para.replace_line_segs(trial.line_segs);
+        }
     }
 
     /// 단일 일반 글자모양보다 큰 옛 글자 상자가 줄·텍스트 높이에 함께 남은 경우만 재구성한다.

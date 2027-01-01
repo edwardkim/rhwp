@@ -5,6 +5,7 @@ pub mod device_context;
 mod device_stroke;
 mod pattern_brush;
 pub mod player;
+mod source_rop_pair;
 pub mod svg;
 mod text_origin;
 pub(crate) use text_origin::display_text;

@@ -38,6 +38,33 @@ fn flag(json: &Value, key: &str, default: bool) -> Result<bool, HwpError> {
 }
 
 impl DocumentCore {
+    /// Return the existing or prospective 1-based resource ID without mutating the document.
+    pub(crate) fn default_bullet_id(&self, character: char) -> Option<u16> {
+        let bullets = &self.document.doc_info.bullets;
+        let index = bullets
+            .iter()
+            .position(|bullet| {
+                crate::renderer::layout::map_pua_bullet_char(bullet.bullet_char) == character
+            })
+            .unwrap_or(bullets.len());
+        u16::try_from(index.checked_add(1)?).ok()
+    }
+
+    pub(crate) fn ensure_default_bullet_native(&mut self, character: char) -> Option<u16> {
+        let id = self.default_bullet_id(character)?;
+        if usize::from(id) > self.document.doc_info.bullets.len() {
+            self.document.doc_info.bullets.push(Bullet {
+                bullet_char: character,
+                attr: AUTO_INDENT,
+                text_distance: 50,
+                char_shape_id: u32::MAX,
+                ..Default::default()
+            });
+            self.document.doc_info.raw_stream_dirty = true;
+        }
+        Some(id)
+    }
+
     /// 글머리표 정의를 새로 만들고 그 번호(1부터)를 돌려준다.
     ///
     /// `json`: `{"char":"❏","align":1,"useInstWidth":false,"autoIndent":false,"widthAdjust":1000,

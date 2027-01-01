@@ -7,6 +7,8 @@
 //! 정정: layout 이 미지정 그림을 Placeholder(MissingPicture) 노드로 방출 —
 //! web_canvas(편집 뷰) = 편집기식 표시 / svg·skia(export) = 무방출.
 
+#[cfg(feature = "native-skia")]
+use rhwp::renderer::render_tree::BoundingBox;
 use rhwp::renderer::render_tree::{PlaceholderKind, RenderNode, RenderNodeType};
 use std::fs;
 use std::path::Path;
@@ -26,6 +28,16 @@ fn count_kinds(n: &RenderNode, missing: &mut usize, images: &mut usize) {
     }
     for c in &n.children {
         count_kinds(c, missing, images);
+    }
+}
+
+#[cfg(feature = "native-skia")]
+fn missing_picture_bbox(node: &RenderNode) -> Option<BoundingBox> {
+    match &node.node_type {
+        RenderNodeType::Placeholder(ph) if ph.kind == PlaceholderKind::MissingPicture => {
+            Some(node.bbox)
+        }
+        _ => node.children.iter().find_map(missing_picture_bbox),
     }
 }
 
@@ -113,32 +125,47 @@ fn issue_2225_export_png_defaults_to_screen_skia_profile() {
     let screen_image = image::open(screen_dir.join(&file_name))
         .expect("decode screen PNG")
         .to_rgba8();
-    assert!(default_image.width() >= 722 && default_image.height() >= 131);
     assert_eq!(default_image.dimensions(), screen_image.dimensions());
-
-    let count_placeholder_ink = |image: &image::RgbaImage| {
-        (55..131)
-            .flat_map(|y| (646..722).map(move |x| image.get_pixel(x, y)))
-            .filter(|pixel| {
-                pixel.0[3] > 0 && (pixel.0[0] < 250 || pixel.0[1] < 250 || pixel.0[2] < 250)
-            })
-            .count()
-    };
-    let default_ink = count_placeholder_ink(&default_image);
-    let screen_ink = count_placeholder_ink(&screen_image);
     let _ = fs::remove_dir_all(&output_root);
 
+    // 편집용 표시는 바탕을 채우지 않고 회색 점선 테두리·회색 아이콘 윤곽·붉은 사선만 그린다.
+    let doc = rhwp::wasm_api::HwpDocument::from_bytes(&fs::read(&sample_path).unwrap()).unwrap();
+    let bbox = missing_picture_bbox(&doc.build_page_render_tree(0).unwrap().root)
+        .expect("MissingPicture placeholder");
+    let (left, top) = (bbox.x as u32, bbox.y as u32);
+    let (right, bottom) = (
+        (bbox.x + bbox.width).ceil() as u32,
+        (bbox.y + bbox.height).ceil() as u32,
+    );
+    let count_marks = |image: &image::RgbaImage| {
+        let (mut frame, mut icon, mut slash, mut ink) = (0usize, 0usize, 0usize, 0usize);
+        for (x, y) in (top..bottom).flat_map(|y| (left..right).map(move |x| (x, y))) {
+            let [r, g, b, _] = image.get_pixel(x, y).0;
+            let on_frame = x < left + 2 || y < top + 2 || x + 2 >= right || y + 2 >= bottom;
+            ink += usize::from(r.min(g).min(b) < 250);
+            if r > g.saturating_add(64) && r > b.saturating_add(64) {
+                slash += 1;
+            } else if r < 0xD8 && r.abs_diff(g) <= 4 && r.abs_diff(b) <= 4 {
+                *(if on_frame { &mut frame } else { &mut icon }) += 1;
+            }
+        }
+        (frame, icon, slash, ink)
+    };
+    let marks = count_marks(&default_image);
     assert_eq!(
-        default_ink, screen_ink,
+        marks,
+        count_marks(&screen_image),
         "default export-png did not match the explicit screen profile"
     );
+    let (frame, icon, slash, ink) = marks;
     assert!(
-        default_ink > 1_000,
-        "default export-png did not emit the missingPicture editor visual: {default_ink}"
+        frame > 0 && icon > 0 && slash > 0,
+        "export-png did not emit the missingPicture editor visual: {marks:?}"
     );
+    let area = ((right - left) * (bottom - top)) as usize;
     assert!(
-        screen_ink > 1_000,
-        "explicit screen profile did not emit the missingPicture editor visual: {screen_ink}"
+        ink < area / 2,
+        "missingPicture editor visual filled its box: {marks:?} of {area}"
     );
 }
 

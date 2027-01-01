@@ -73,6 +73,27 @@ fn level(value: &Value) -> Result<(NumberingHead, String, u32, Option<String>), 
 }
 
 impl DocumentCore {
+    /// Return the first numbering definition, creating Studio's seven-level default if needed.
+    pub(crate) fn ensure_default_numbering_native(&mut self) -> u16 {
+        if self.document.doc_info.numberings.is_empty() {
+            let mut numbering = Numbering::default();
+            numbering.start_number = 1;
+            numbering.level_start_numbers.fill(1);
+            for (i, format) in [0, 8, 0, 8, 1, 10, 5].into_iter().enumerate() {
+                numbering.level_formats[i] =
+                    format!("^{}{}", i + 1, if i == 0 { "." } else { ")" });
+                numbering.heads[i].number_format = format;
+                numbering.heads[i].attr = AUTO_INDENT;
+            }
+            for head in &mut numbering.heads {
+                head.char_shape_id = u32::MAX;
+            }
+            self.document.doc_info.numberings.push(numbering);
+            self.document.doc_info.raw_stream_dirty = true;
+        }
+        1
+    }
+
     /// 번호 정의 `numbering_id`(1부터)의 10수준 값을 `json`으로 통째로 바꾼다. 0이면 새로 만든다.
     /// 고친(만든) 정의의 번호를 돌려준다.
     ///

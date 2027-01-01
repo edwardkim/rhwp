@@ -1,7 +1,7 @@
 import { fontProgramOwnsFamily, intrinsicCanvasFontAlias, intrinsicCanvasSourceFamily } from './canvas-intrinsic-font.mjs';
 import { getHostFontState, localFontFaceKey, loadRendererLocalFont,
   onHostFontsChanged, resolveRendererLocalFontCandidates, type LocalFontRecord } from './local-fonts.ts';
-import { parseCssFontFamilyList, formatCssFontFamilyList } from './font-substitution.ts';
+import { emojiFallbackStart, parseCssFontFamilyList, formatCssFontFamilyList } from './font-substitution.ts';
 import { ordinaryTextFontFaceData, type OrdinaryTextFontSource } from './ordinary-text-font.ts';
 import { fontSymbolDescriptors, type FontSymbolInspector } from './font-symbol-coverage.ts';
 import { equationSourceFamily } from './equation-source-font-session.ts';
@@ -328,14 +328,19 @@ export class HostCanvasFontSession {
     const weight = weightToken ? Number(weightToken) : tokens.includes('bold') ? 700 : 400;
     const slant = tokens.includes('italic') ? 'italic' : tokens.includes('oblique') ? 'oblique' : 'normal';
     const families = parseCssFontFamilyList(match[3]);
-    if (this.aliases.has(families[0])) return cssFont;
+    if (profile === 'print' ? this.aliases.has(families[0]) : families.some(family => this.aliases.has(family))) return cssFont;
     // 인쇄 본문은 portable 글꼴을 유지한다. 수식 전용 코드만 등록된 원 face로 보낸다.
     // 낱글자 뒤의 일반 대체 글꼴까지 호스트 별칭으로 치환하지 않는다.
     if (profile === 'print' && !equationSourceFamily(families[0] ?? '')) return null;
     const intrinsic = families[0] ? intrinsicCanvasSourceFamily(families[0]) : null;
-    const prepared: string[] = [];
+    // 호스트의 이모지 face도 숫자 글리프를 갖는다. 자동 이모지 후보의 별칭은 원래 자리에 두어
+    // 본문 웹 글꼴과 generic보다 먼저 쓰지 않는다.
+    const emojiStart = emojiFallbackStart(families);
+    const preparedText: string[] = [];
+    const preparedEmoji: string[] = [];
     for (const [index, family] of families.entries()) {
       if (profile === 'print' && index > 0) break;
+      const prepared = index < emojiStart ? preparedText : preparedEmoji;
       const ttfPrefix = '__rhwp_ttf__';
       const sourceTtf = family.startsWith(ttfPrefix);
       const requested = sourceTtf ? family.slice(ttfPrefix.length) : index === 0 ? intrinsic ?? family : family;
@@ -358,10 +363,12 @@ export class HostCanvasFontSession {
         const ownsIntrinsic = index === 0 && intrinsic !== null && loaded.ownership.get(intrinsic) === true;
         if (index === 0 && intrinsic !== null && !ownsIntrinsic) return null;
         const selectedAlias = ownsIntrinsic ? loaded.intrinsicAlias : loaded.alias;
-        if (!prepared.includes(selectedAlias)) prepared.push(selectedAlias);
+        if (!preparedText.includes(selectedAlias) && !prepared.includes(selectedAlias)) prepared.push(selectedAlias);
       }
     }
-    return prepared.length ? `${match[1]}${match[2]} ${formatCssFontFamilyList([...prepared, ...families])}` : null;
+    if (!preparedText.length && !preparedEmoji.length) return null;
+    return `${match[1]}${match[2]} ${formatCssFontFamilyList([...preparedText, ...families.slice(0, emojiStart),
+      ...preparedEmoji, ...families.slice(emojiStart)])}`;
   }
 
   /** The asynchronous metric session receives a scoped synchronous context. */

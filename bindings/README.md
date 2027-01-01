@@ -45,6 +45,9 @@ Print profile로 출력한다. `target`과 `fontGeneration`을 전달하고 `fir
 `pageCount`는 1부터 32까지 지정한다. `maxOutputBytes`는 1부터 32 MiB까지 지정한다.
 요청을 받으면 이 크기를 worker의 `maxPendingBytes`에서 예약하며, 완료를 poll하면 예약을
 반납한다. 활성 IME 조합이 있으면 `unsupported`를 반환한다.
+`sessionCapabilities`의 `taggedPdf`가 참이면 `tagged: true`로 구조 태그와 읽기 순서를 함께 담을 수 있다
+(기본값 `false`). 문서 제목, XMP 메타데이터, 링크 설명도 함께 적는다. `exportPdfBackground`도 같은 필드를 받는다.
+PDF/UA 적합성을 보증하지는 않는다.
 
 성공 완료의 `kind`는 `exportedPdf`이며 `target`, `fontGeneration`, `firstPage`,
 `pageCount`, `buffer`, `byteLength`를 포함한다. 호스트는 `sessionBufferCopy/Release`로
@@ -55,6 +58,12 @@ target 및 font generation을 현재 값과 비교한다. Worker는 출력 파�
 
 `livePdfExport`가 활성화된 `native-skia` 빌드에서 실행할 수 있다. 상한은 capabilities의
 `maxLivePdfPages`와 `maxLivePdfBytes`로 조회한다.
+
+### 그림 설명
+
+`pictureObjectDescription`이 참이면 `pictureObject`의 `properties.description`이 작성자가 쓴 그림 설명을 주고,
+`resizePictureObject`에 `description`을 넣어 크기와 함께 한 번에 바꿀 수 있다. 빈 글은 설명을 지우며, 길이 상한은
+`maxPictureDescriptionUtf16`이다. 바꿀 수 있는지는 `canDescribe`로 확인한다.
 
 ## 지속 문서 세션 (P51)
 
@@ -125,7 +134,12 @@ scratch N32와 출력 RGBA의 합계는 128 MiB 이하다. 초과하면 할당 �
 frame의 `revision`과 `fontGeneration`을 함께 보관하고 `isFrameCurrent`에 전달해 폐기 여부를 판단한다.
 폰트 변경은 문서 revision을 올리지 않고 fontGeneration을 올린다. `clearCaches`는 보관한 Skia
 리소스와 통계를 비우며 `cacheStats`는 picture/glyph/image별 사용량을 반환한다. 각 cache는
-64항목/8 MiB 한도이며 전체 process 메모리 상한은 아니다.
+64항목/8 MiB 한도이며 전체 process 메모리 상한은 아니다. image의 `approximateBytes`는 cache가
+실제로 보유한 압축 바이트이며, 미리 복호해 둔 축소 JPEG 미리보기만 픽셀 크기를 더한다. 그릴 때
+복호한 픽셀은 Skia 공용 cache가 따로 제한하므로 세지 않는다. 압축 바이트가 8 MiB를 넘는 그림은
+보관하지 않으므로 타일마다 다시 복호하고 `skippedOversized`로 센다.
+세 cache와 누적 횟수는 `clearCaches`나 글꼴 변경에서 비우고, viewport로 연 문서는 점진 조판이
+끝나거나 쪽이 줄어들 때도 비운다. 편집과 실행 취소는 내용이 같은 항목을 다시 쓰므로 비우지 않는다.
 
 ## 입력 위치와 좌표 (P54)
 
@@ -141,8 +155,9 @@ cellPath의 `{control, cell, paragraph}` 항목은 바깥 문단에서 안쪽 �
 반환한다. `moveVertical{position,direction:"up"|"down",preferredX}`는 다음 위치와 preferredX를
 반환한다. 화면 위치는 P52 원점/scale 식으로 먼저 페이지 좌표로 변환한다. 유효한 위치만 있고
 실제 caret geometry가 없으면 null이며, 임의의 (0,0) 사각형을 만들어내지 않는다.
-본문·중첩 표 셀·글상자를 조회하며 caption/note/header/footer와 서로 다른 container를
-가로지르는 선택은 명시적으로 unsupported 오류를 반환한다.
+본문·중첩 표 셀·글상자·캡션·머리말·꼬리말·각주·미주를 조회하며, 서로 다른 container를 가로지르는
+선택은 명시적으로 unsupported 오류를 반환한다. 캡션 글의 `cellPath`에서 표와 도형 캡션의 셀 번호는
+65534, 그림 캡션의 셀 번호는 0이다.
 
 ## 본문 편집, IME와 undo (P55)
 
@@ -244,8 +259,8 @@ core/renderer를 스레드 사이로 이동하지 않는다. 요청과 읽지 �
 
 호스트 JSON 요청은 workerCreate{config}, workerSubmit{worker,command},
 workerOpen{worker,replace,password,pdfLayout}, workerPoll{worker}, workerCancel{worker,requestId},
-workerClose{worker}, workerStatus{worker}, workerRelease{worker}다. workerOpen만 별도 binary data
-span으로 문서 바이트를 받는다. worker handle은 생성한 OS 스레드의 소유다.
+workerClose{worker}, workerStatus{worker}, workerRelease{worker}다. 문서 열기, 그림 삽입,
+조각과 HTML 붙여넣기는 별도 binary data span을 받는다. worker handle은 생성한 OS 스레드의 소유다.
 workerOpen의 `pdfLayout`은 선택 항목이며 capability `pdfImportLayouts`가 나열한
 `"fidelity"`(위치를 지킨 본문 글상자) 또는 `"editable"`(인식한 본문을 문단으로)을 받는다. 생략하면
 이전처럼 형식을 자동 판별한다. 지정하면 입력이 PDF인지 확인하고(`%PDF-` 서명, 아니면
@@ -283,10 +298,11 @@ Home/End는 현재 문단 경계, selectAll은 현재 본문 구역이다. 좌�
 IME 조합 중 일반 명령은 commit/cancel을 먼저 요구한다. vertical 응답의 preferredX를 다음
 vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 
-셀 안에서 `splitParagraph`는 한 문단에 속한 선택을 지운 뒤 그 자리를 나누고 새 문단의
-시작에 커서를 둔다. `joinPreviousParagraph`는 커서가 속한 문단을 같은 셀의 바로 앞 문단과
+셀 안에서 `splitParagraph`는 선택한 글을 지운 뒤 그 자리를 나누고 새 문단의 시작에
+커서를 둔다. `joinPreviousParagraph`는 커서가 속한 문단을 같은 셀의 바로 앞 문단과
 합친 뒤 접합점에 커서를 둔다. 셀의 첫 문단에서 합치기를 요청하면 현재 선택을 반환한다.
-편집 대상은 보호되지 않은 셀 안에 있으며, 컨트롤이나 필드 경계가 없는 문단이어야 한다.
+편집 대상은 보호되지 않은 셀 안에 있어야 한다. 문단에 든 개체와 필드는 나누거나 합친 뒤에도
+제자리에 남으며, 다른 문단에서 시작한 필드의 끝이 있는 문단은 거절한다.
 
 `tableCellNavigation` capability를 지원하면 Tab과 Shift+Tab을 각각
 `{command:"navigateTableCell",direction:"next"}`와
@@ -303,6 +319,78 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 바로 앞 단위를 선택하고 공백 내부에서는 캐럿을 유지한다. 문단 끝은 마지막 단위에 속한다.
 문장 사이의 공백은 바로 앞 문장에 속한다. 결과는 앞에서 뒤로 향하는 선택이며 문서 revision,
 저장 상태, 실행 취소와 다시 실행 기록을 그대로 유지한다.
+
+글자판 명령은 capability로 나뉜다. `wordEditing`은 `moveWordLeft`·`moveWordRight`(`extendSelection`)와
+`deleteWordBackward`·`deleteWordForward`, `documentEdgeMovement`는 문서의 처음과 끝으로 가는
+`moveDocumentStart`·`moveDocumentEnd`(`extendSelection`), `insertTextControls`는 `{command:"insertTextControl",control}`에
+`tab`·`lineBreak`·`nonBreakingSpace`·`fixedWidthSpace`를 받는다. `tabKeyCommands`는 커서 자리에
+내어쓰기를 맞추는 `setHangingIndent`와, 다음 칸으로 가되 마지막 칸이면 줄을 더하는
+`advanceTableCell`을 뜻한다. `overwriteTyping`이면 `{command:"overwriteText",text}`로 다음 글자들을
+덮어쓰고, 조합 입력은 `beginComposition` 대신 `beginOverwriteComposition`으로 시작한다. 조합을
+취소하면 덮으려던 글자가 그대로 남는다.
+
+`storyTextEditing`이 있으면 `editStory` 명령으로 머리말·꼬리말·각주·미주를 열어 본문과 같은 편집
+명령으로 고친다. 이 글의 위치도 `cellPath`로 가리킨다. `leave`는 주석에서는 그 번호 뒤로, 머리말·
+꼬리말에서는 들어오기 전 본문 선택으로 돌아간다. 머리말은 여러 쪽에 그려지므로 `caretRect`와
+`selectionRects`에 편집 중인 `page`를 함께 준다. `hitTest`의 `headerFooter:true`는 머리말·꼬리말
+영역까지, `within`은 지금 편집하는 글 안에서만 위치를 찾는다. 모두 생략하면 이전과 같다.
+
+`documentQuery {target,query}`는 문서를 바꾸지 않고 화면에 필요한 정보를 하나씩 읽는다.
+`query.kind`는 `headerFooter {page,isHeader}`, `headerFooterNeighbor {page,isHeader,forward}`,
+`noteAt {position}`, `pageHide {page}`다.
+
+`referenceEditing`이 있으면 `editReference` 명령의 `action.kind`로 링크·책갈피·누름틀을 다룬다.
+
+| 대상 | 명령 | 읽기(`documentQuery`) |
+| --- | --- | --- |
+| 링크 | `insertLink`, `updateLink`, `removeLink` | `linkAt {position}` |
+| 책갈피 | `insertBookmark`, `renameBookmark`, `deleteBookmark` | `bookmarks` |
+| 누름틀 | `insertField`, `updateField`, `removeField`, `fillFields` | `fieldAt {position}`, `fields` |
+
+링크의 `destination`은 `{url}`이나 `{bookmark}`다. 읽은 링크의 `destination`은 주소의 종류이며,
+열면 안 되는 주소에서는 `null`이다. 책갈피의 `place`와 `control`은 목록이 준 값을 그대로 돌려준다.
+`fillFields`는 누름틀 여러 개를 실행 취소 한 건으로 채운다.
+
+`storySearch`가 있으면 검색 `request`의 `includeStories:true`로 머리말·꼬리말, 각주·미주와 글상자까지
+찾고 바꾼다. 생략하면 전처럼 본문과 표 셀만 본다. 구조로 읽는 `accessibility` 요청도 같은 값을 받는다.
+
+`shapeKinds`가 있으면 `insertShape`의 `shape`가 `textBox`, `triangle`, `diamond`, `pentagon`, `hexagon`,
+`arc`와 `connectorStraight`, `connectorStroke`, `connectorArc`도 받는다. 연결선 이름 뒤에 `Arrow`를 붙이면 끝에
+화살표가 생긴다. 글상자를 넣은 뒤의 선택은 그 글상자 안이다. `inlineEquation`이 있으면 `insertEquation`의
+`inline:true`로 수식을 커서가 있는 문장 안에 넣는다. 생략하면 전처럼 수식만 든 문단을 만든다.
+
+`textShapeFormatting`이 있으면 `textShape {selection,cellBlock?,cells?}`로 고른 글이나 셀의 글자·문단 모양을
+읽고 `formatTextShape`로 바꾼다. 고른 글의 값이 서로 다르면 `null`로 준다. `paragraph`와 `character`에는 바꿀
+값만 넣으며, 나머지 값은 글마다 지금 모양을 지킨다. `fontFamilies`, `ratios`, `spacings`, `relativeSizes`,
+`charOffsets`는 한글부터 사용자까지 일곱 언어의 배열이고 `null`은 바꾸지 않는다. 길이는 문서에 저장된 단위다.
+커서만 있으면 문단 모양만 바꾸며, 글자 모양은 빈 문단에서만 받는다.
+
+아래 명령은 `action.kind`로 할 일을 고른다. 모두 실행 취소 한 건이며, 달라지는 것이 없으면 문서와 실행
+취소 기록을 그대로 둔다.
+
+| 기능 표시 | 명령과 `action.kind` | 읽기(`documentQuery`) |
+| --- | --- | --- |
+| `memoEditing` | `editMemo`: `insert`, `setText`, `reply`, `remove`, `setShape` | `memos`, `memoShape` |
+| `sectionEditing` | `editSection`: `setSection`, `setNoteShape` | `sectionSettings`, `noteShape` |
+| `styleEditing` | `editStyle`: `create`, `update`, `delete`, `defineNumbering`, `defineBullet`, `applyList`, `restartNumbering`, `changeLevel`, `copyFormat`, `pasteFormat` | `styles`, `styleShape`, `listDefinitions` |
+| `tableGridEditing` | `editTableGrid`: `insertRowAbove`, `insertRowBelow`, `insertColumnLeft`, `insertColumnRight`, `deleteRow`, `deleteColumn`, `merge`, `split`, `unmerge` | `tableCellSelection`(worker 요청) |
+| `tableTools` | `editTableTools`: `split`, `joinNext`, `equalizeWidths`, `equalizeHeights`, `copyTransposed`, `pasteTransposed`, `transpose`, `setFormula`, `removeFormula`, `blockFormula`, `recalculate`, `numberFormat` | `cellFormula`, `formulaPreview` |
+| `objectArrange` | `arrangeObjects`: `group`, `ungroup`, `order`, `setCaption`, `removeCaption`, `delete`, `setChartData` | `objectState`, `chartData` |
+
+- `memos`의 `parent`는 댓글이 달린 메모다. `anchor`와 `anchorEnd`는 메모를 단 글의 처음과 끝이다.
+- `setSection`과 `setNoteShape`는 바꿀 값만 받고, `section`을 빼면 문서 전체에 적용한다.
+- `copyFormat {position}`은 모양을 편집 세션에 기억하고 문서를 바꾸지 않는다. `pasteFormat`은
+  `cellBlock:true`이고 셀에서 복사했으면 셀의 여백·선·배경만, 그 밖에는 글자·문단 모양을 입힌다. 셀 이름과
+  보호, 제목 셀 표시는 옮기지 않는다. 커서만 있으면 문단 모양만 입힌다.
+- `editTableGrid`는 `selection`과 `all`, `cells`로 직사각형 셀 범위를 받는다. 줄과 칸은 `focus` 셀을 기준으로
+  넣고 지우며, 안쪽 표도 고친다. 잠긴 표와 보호 셀이 있는 표는 바꾸지 않는다.
+- `editTableTools`는 `selection`과 `all`, `cells`로 셀을 고른다. `copyTransposed`는 문서를 바꾸지 않는다.
+  계산식과 행·열 바꾸기는 본문에 놓인 표에서만 쓸 수 있다. 계산식이 든 표의 셀을 고치면 결과도 같은 편집으로
+  다시 계산한다.
+- `arrangeObjects`의 개체 주소는 본문 개체의 `{section,paragraph,control}`이다. `editableObjectAt`은 누른 자리의
+  맨 위 개체가 묶은 개체나 차트여도 그 주소를 `address`로 준다. `group`은 새 묶음의 주소를 응답의 `object`로
+  준다. `objectState`는 그 개체에 쓸 수 있는 명령과 캡션 글의 첫 위치를 알려 준다. 표는 `deleteTableObject`로
+  지운다.
 
 `imeContext`는 조합 중에도 읽을 수 있는 최대4096 scalar 주변 문맥과 scalar cursor/anchor,
 선택 텍스트 및 truncation 정보를 반환한다. worker는 target, 동기 세션은 expectedRevision을
@@ -332,8 +420,8 @@ vertical 입력에 전달하고 다른 명령 뒤에는 초기화한다.
 `paragraphStyles` 기능은 현재 편집 선택에 적용할 수 있는 문단 스타일을 조회하고 적용한다.
 worker 조회는 `target`, 동기 세션 조회는 `expectedRevision`을 받으며 둘 다 현재 `selection`이 필요하다.
 응답은 `currentStyleId`와 `styles: [{id, name}]`를 반환한다. `currentStyleId`는 현재 스타일을
-목록에서 찾을 수 없으면 null이다. `{command:"applyParagraphStyle",styleId:1}`은 본문 또는
-최상위 표 셀의 단일 문단에 스타일을 적용한다. 직접 지정한 글자 및 문단 모양과 선택은 유지하며,
+목록에서 찾을 수 없으면 null이다. `{command:"applyParagraphStyle",styleId:1}`은 본문,
+표 셀(안쪽 표 포함), 글상자, 머리말·꼬리말, 주석의 단일 문단에 스타일을 적용한다. 직접 지정한 글자 및 문단 모양과 선택은 유지하며,
 변경은 한 번의 undo로 되돌릴 수 있다. 현재 스타일을 다시 적용해도 revision은 바뀌지 않는다.
 
 ### Native clipboard (P61)
@@ -342,10 +430,30 @@ worker 조회는 `target`, 동기 세션 조회는 `expectedRevision`을 받으�
 
 본문은 section 안의 텍스트를 지원하며 출력 payload와 입력은 1 MiB, 한 번의 붙여넣기는 256 문단으로 제한합니다. CRLF/CR을 LF로 정규화하며 하나의 undo로 복원합니다. HTML은 기존 core importer/exporter를 사용하고 object/control/table의 미지원 결과는 rollback합니다. HTML parser의 peak RSS까지 제한하는 계약은 아닙니다. 빈 문단을 HTML exporter가 생략하는 선택은 정확한 plain text와 `html:null`을 반환합니다.
 
-capabilities의 `tableCellTextClipboard`가 `true`면 표 셀은 중첩 경로를 포함해 같은 셀의 한 문단에서 텍스트를 복사하거나 잘라낼 수 있으며 `html:null`을 반환합니다. `pasteText`는 한 줄을 지원합니다. 셀에서 여러 문단이나 HTML을 붙여넣으면 `unsupported`를 반환합니다. 보호된 셀의 텍스트는 읽을 수 있으며 잘라내기와 붙여넣기는 편집 권한을 확인합니다.
+capabilities의 `tableCellTextClipboard`가 `true`면 표 셀은 중첩 경로를 포함해 같은 셀의 한 문단에서 텍스트를 복사하거나 잘라낼 수 있으며 `html:null`을 반환합니다. `pasteText`에 여러 줄을 주면 줄마다 셀 문단이 됩니다. 셀에서 `pasteHtml`은 `unsupported`를 반환하며, 표나 그림이 든 HTML은 `workerPasteHtml`로 붙여넣습니다. 보호된 셀의 텍스트는 읽을 수 있으며 잘라내기와 붙여넣기는 편집 권한을 확인합니다.
 
-한 문단 안의 텍스트 편집은 그 문단에 있는 개체와 책갈피를 지킵니다. 여러 문단에 걸친 범위의 편집·clipboard는 대상 문단에 floating object나 필드/책갈피 등 semantic control이 있으면 명시적으로 거절합니다(구조용 SectionDef/ColumnDef는 예외). 문단 합치기에도 같은 guard를 적용하며 선택 조회와 동일 텍스트 no-op는 보존합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
+한 문단 안의 텍스트 편집은 그 문단에 있는 개체와 책갈피를 지킵니다. 여러 문단에 걸친 범위를 지우거나 바꾸면 그 안의 표·그림·책갈피도 함께 지우고, 실행 취소 한 번으로 되돌립니다. 잠긴 개체가 있거나 필드의 한쪽 끝만 걸친 범위는 `unsupported`입니다. 일반 텍스트 복사와 잘라내기는 개체를 담지 못하므로 그런 범위를 거절합니다. 개체까지 옮기려면 조각 복사를 사용합니다. HTML은 lexical preflight로 객체 태그를 거절하고 주석을 제거한 뒤 기존 importer에 전달합니다. 일반 HTML sanitizer나 객체/필드 복사 기능은 아닙니다.
 
+
+### 문서 사이의 클립보드
+
+`richClipboardFragments`가 있는 worker에서 다음 순서로 본문, 표 셀, 그림을 옮긴다.
+
+1. `copyFragment {target,source}`를 제출한다. 본문이나 한 셀 안의 범위는
+   `{"kind":"text","selection":...}`, 표 전체는 `{"kind":"table","position":...}`,
+   그림은 `{"kind":"picture","address":...}`로 지정한다. 표의 position은 내부 셀을 가리킨다.
+2. `kind:"clipboardFragment"` 완료의 `buffer`에서 `byteLength`만큼 복사하고
+   버퍼를 해제한다. 이 HWPX 조각에는 선택한 문단·표·그림과 참조하는 서식·이미지가
+   들어 있다. Windows 등록 형식은 `application/vnd.rhwp.fragment.v1+hwpx`다.
+   `payload.plainText`와 선택적인 `payload.html`도 표준 클립보드 형식으로 제공할 수 있다.
+3. 잘라내기는 OS 클립보드 게시가 성공한 후 원래의 `target`과 `source`로
+   `removeFragment`를 제출한다. 붙여넣기는 호스트 요청
+   `workerPasteFragment {worker,target}`에 별도 바이너리 입력으로 조각을 전달한다.
+   한 번의 붙여넣기가 실행 취소 한 건이며, 입력 크기 상한은 `maxClipboardFragmentBytes`다.
+
+`htmlObjectPaste`가 있으면 표와 그림이 든 HTML을 호스트 요청 `workerPasteHtml {worker,target}`의
+바이너리 입력으로 붙여넣는다. 표는 문서의 표가 되고, `data:` 주소로 담긴 그림만 가져온다.
+네트워크나 파일 주소는 읽지 않는다. 상한은 `maxHtmlObjectBytes`다.
 
 ### Native 파일 저장·복구 예제 (P62)
 
@@ -362,11 +470,33 @@ session의 `accessibility` 요청은 `request:{}`를 기본으로 본문·표 �
 
 요청은 최대 1000 nodes/UTF-8 text 1 MiB/깊이 32/방문 10000개로 제한합니다. `geometry:true`는 기존 core caret/selection query를 사용하며 최대 128 query/256 selection rect와 개별 문단 64 KiB 등 추가 상한을 적용합니다. `complete`, `truncated`, `limitations`를 확인해야 합니다. 노드 key는 revision+주소로 구성되며 revision 사이 identity를 보장하지 않습니다. worker는 완료를 읽을 때까지 snapshot에 8 MiB byte credit을 예약하며 이는 layout/Skia 전체 RSS 상한이 아닙니다.
 
-`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. header/footer·notes·shape text·읽기 순서 추론과 OS adapter 연결은 후속입니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락으로 보고하지 않습니다.
+`native_scalar_to_utf16`/`native_utf16_to_scalar`는 OS adapter offset 변환을 지원하고 surrogate 내부 주소는 거절합니다. 이 API는 OS 접근성 등록이나 screen reader 지원의 증거가 아닙니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락으로 보고하지 않습니다.
 
 `accessibilityPageTextRanges:true`인 호스트는 `request.page`에 그 쪽에 배치된 글만 반환합니다. 여러 쪽에 걸친 문단은 쪽마다 겹치지 않는 조각으로 나뉘며, 모든 쪽의 조각을 순서대로 이으면 원문이 됩니다. 노드의 `start`·`end`는 문단 전체를 기준으로 한 scalar 주소이고 `text`는 그 사이의 글입니다. `pageFragment`는 문단 전체 길이 `paragraphLength`, 앞뒤 쪽으로 이어지는지 나타내는 `continuedFromPreviousPage`·`continuesOnNextPage`, 이어지는 표에서 다시 그려진 제목 행인지 나타내는 `repeatedHeader`, 글 사이에 놓인 인라인 개체의 위치 `inlineOffsets`를 담습니다. 노드 순서는 표와 셀의 구조 순서입니다.
 
 한도에 걸려 노드가 남으면 `nextNodeOffset`이 반환됩니다. 같은 `page`와 `nodeOffset`으로 다시 요청하면 이어서 읽습니다. 한 조각이 텍스트 한도보다 길면 `textComplete:false`로 잘린 노드를 반환하므로 한도를 늘려 그 노드를 다시 읽어야 합니다. `nodeOffset`은 `page`와 함께만 쓸 수 있고 revision이 바뀌면 처음부터 다시 읽어야 합니다. `page`가 없는 문서·`range` 조회는 기존 문단 범위와 C ABI를 유지합니다. 글자가 없는 머리말·꼬리말·바탕쪽은 누락 경고에서 제외합니다.
+
+`accessibilitySemantics:true`인 호스트는 쪽 조회에 `includeSemantics:true`를 함께 받습니다. 기본값은 `false`이고 문서·`range` 조회에는 영향이 없습니다. 켜면 다음이 달라집니다.
+
+- 개요 문단은 `headingLevel`, 번호·글머리표 문단은 `listLevel`을 1부터 센 값으로 담고, 그 쪽에 그린 번호나 글머리표는 `marker`에 담습니다. `text`와 scalar 주소는 그대로입니다.
+- 본문 노드에 담기지 않는 내용은 `regions`에 읽는 순서로 옵니다. `kind`는 `masterPage`·`header`·`footer`·`footnotes`·`endnotes`·`noteReference`·`textBox`·`caption`·`table`·`picture`·`equation`·`drawing`·`object`·`form`입니다. 이 가운데 전달한 내용은 `limitations`에 남기지 않습니다.
+- `nodeIndex`는 그 영역보다 먼저 읽는 노드 수입니다. 노드를 차례로 읽다가 `nodeIndex`가 다음 노드의 순번 이하인 영역을 먼저 읽으면 됩니다. 나누어 읽어도 첫 응답에만 오며 순번은 쪽 처음부터 셉니다.
+- `anchor`는 개체를 소유한 문단의 글 위치와 컨트롤 순번입니다. `inline`이 참이면 글줄 안의 그 위치에 놓인 개체입니다. 캡션은 자기 개체와 같은 `anchor`를 갖습니다. 쪽 자체에 속한 영역에는 `anchor`가 없습니다.
+- `label`은 작성자가 쓴 설명, 수식 스크립트, 화면의 각주 번호입니다. 한글이 자동으로 채운 “그림입니다.”나 원본 파일 이름은 설명으로 보지 않습니다. 설명이 없는 그림도 `label` 없이 전달하지만 설명이 없는 선과 도형은 전달하지 않습니다.
+- `items`의 글은 화면에 그린 그대로이므로 쪽 번호가 채워져 있으며, 편집 위치로는 쓸 수 없습니다.
+
+한 쪽의 영역은 1,000개, 글은 1 MiB로 제한하고 넘으면 `traversalLimit`을 보고합니다.
+
+`formControls:true`인 호스트는 양식 개체를 `kind:"form"` 영역으로 전달하고 값을 바꿀 수 있습니다.
+
+- `form`은 종류 `type`(`pushButton`·`checkBox`·`radioButton`·`comboBox`·`edit`), `enabled`·`readOnly`·`password`·`multiLine`, 선택 상태 `value`(0·1, 선택 상자의 중간 상태는 2), 글 `text`, 목록 `items`를 담습니다. 이름은 `label`에 있습니다. 암호 입력란의 `text`는 화면에 보이는 가린 글입니다.
+- 값은 worker의 `executeCommand`에 `{"command":"setFormControl","form":{"position":…,"control":…},"change":{"value":1}}`로 바꿉니다. `form`에는 영역 `anchor`의 `position`과 `control`을 그대로 넣고, `change`에는 `value`와 `text` 가운데 하나만 넣습니다. 한 번에 되돌릴 수 있는 편집 하나로 기록됩니다. 글을 선택하지 않아도 되므로 `beginEdit` 없이 보낼 수 있습니다. 그때는 캐럿을 놓을 수 있는 가장 앞 문단에서 편집을 시작하며, 그런 문단이 없으면 `unsupported`입니다.
+- 사용할 수 없거나 읽기 전용인 개체, 직접 입력을 허용하지 않는 목록 상자에서 목록에 없는 글, 한도 64 KiB를 넘는 글은 거절합니다. 라디오 단추를 고르면 같은 이름의 묶음을 문서 전체에서 해제합니다. 묶음 이름이 없으면 같은 문단의 이름 없는 단추만 해제합니다. 단추의 스크립트는 실행하지 않습니다.
+- 글상자·캡션·머리말·꼬리말·각주·미주·바탕쪽 안의 양식은 `cellPath`가 그 컨트롤을 지납니다. 이들은 표가 아니므로 `cellLayouts`에는 그 앞의 표까지만 있습니다.
+  - `cell`은 머리말·꼬리말·각주·미주와 그림 캡션에서 0, 표와 도형의 캡션에서 65534입니다.
+  - 바탕쪽은 첫 단계가 구역 정의 컨트롤이고 `cell`이 그 구역의 바탕쪽 순번입니다.
+- 머리말·꼬리말·바탕쪽의 양식은 쪽마다 전달하며, 값을 바꾸면 그것을 쓰는 모든 쪽에서 바뀝니다.
+- 캡션 안에 든 표의 양식처럼 화면에서 주소를 찾지 못한 양식은 글만 읽고 `otherControlSemantics`를 남깁니다.
 
 
 ### Native Qt 창 예제 (P63)

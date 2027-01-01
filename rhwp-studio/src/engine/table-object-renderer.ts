@@ -91,7 +91,8 @@ interface HandleInfo {
 
 /** 표/그림 객체 선택 시 외곽선 + 8개 리사이즈 핸들(+회전 핸들)을 표시한다 */
 export class TableObjectRenderer {
-  private layer: HTMLDivElement;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public layer: HTMLDivElement;
   private borders: HTMLDivElement[] = [];
   private handles: HandleInfo[] = [];
   private tableLocked = false;

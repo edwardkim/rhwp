@@ -55,6 +55,10 @@ export function matchingIndex(src: string, openIdx: number): number {
  * (정규식 리터럴은 다루지 않는다 — 가드 대상 소스에 괄호를 담은 정규식이 나오면
  *  그때 확장할 것.)
  */
+export function skipNonCodePublic(src: string, i: number): number {
+  return skipNonCode(src, i);
+}
+
 function skipNonCode(src: string, i: number): number {
   const ch = src[i];
   if (ch === '/' && src[i + 1] === '/') {
@@ -144,4 +148,119 @@ export function codeOnly(src: string): string {
     i += 1;
   }
   return out;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// [#11291 N1] 이름 기반·위치 내성 멤버 추출.
+//
+// 화이트박스 가드가 "파일 경로 + 가시성 서명"을 하드코딩하면, 순수 이동
+// 리팩터(클래스 메서드 → sibling 모듈 함수)마다 테스트가 깨진다 — #11291
+// 1라운드에서 7파일·25단언이 이 이유로 이동을 막았다. 이 추출기는 engine 의
+// input-handler 계열 전 파일에서 멤버를 이름으로 찾고, 한 줄 위임 래퍼
+// (`return _mod.name.call(...)`)는 실체가 아니므로 건너뛴다. 본문 텍스트는
+// 이동 전후 바이트 동일(순수 이동 원칙)이라 내용 단언은 그대로 성립한다.
+// ───────────────────────────────────────────────────────────────────────────
+
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ENGINE_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../src/engine');
+
+function engineMemberFiles(): string[] {
+  return readdirSync(ENGINE_DIR)
+    .filter((f) => f === 'input-handler.ts' || (f.startsWith('input-handler-') && f.endsWith('.ts')))
+    .sort();
+}
+
+function isDelegateWrapper(text: string, name: string): boolean {
+  // 한 줄 위임(return _mod.x.call) 또는 effect 수집형 위임처럼 본문이 3줄 이하이고
+  // 모듈 함수로 call 위임하는 형태는 실체가 아니다.
+  if (!new RegExp(`_\\w+\\.${name}\\.call\\(`).test(text)) return false;
+  const bodyLines = text.split('\n').slice(1, -1).filter((l) => l.trim().length > 0);
+  return bodyLines.length <= 3;
+}
+
+/**
+ * 멤버(클래스 메서드 또는 모듈 함수)의 전체 텍스트를 이름으로 찾는다.
+ * 반환: { file(상대), text }. 위임 래퍼는 제외하고, 실체가 여럿이면 던진다
+ * (동명 모듈 함수가 여러 파일에 있으면 opts.file 로 지목할 것).
+ */
+export function engineMemberSource(
+  name: string,
+  opts: { file?: string; includeDelegates?: boolean } = {},
+): { file: string; text: string } {
+  const headerPatterns = [
+    new RegExp(`^  (?:public |private |protected )?(?:async )?${name}\\(`, 'm'),
+    new RegExp(`^export (?:async )?function ${name}\\(`, 'm'),
+  ];
+  const found: Array<{ file: string; text: string }> = [];
+  const files = opts.file ? [opts.file] : engineMemberFiles();
+  for (const file of files) {
+    const src = readFileSync(join(ENGINE_DIR, file), 'utf8');
+    for (const pattern of headerPatterns) {
+      let searchFrom = 0;
+      for (;;) {
+        const m = pattern.exec(src.slice(searchFrom));
+        if (!m) break;
+        const at = searchFrom + (m.index ?? 0);
+        // 멤버 끝은 코드 인지 깊이 걷기로 찾는다: depth 가 0 으로 돌아오는 `}` 중
+        // **줄 끝(공백 뒤 개행/EOF)에 있는 것**만 종료로 친다. 이 규칙은
+        // ① 객체 리터럴 반환 타입(`): { … } | null {` — 닫는 `}` 뒤에 타입이
+        // 이어짐), ② 매개변수 기본값 `= { … }`(뒤에 `,`/`)`), ③ 한 줄 본문
+        // (`{ return …; }` — 닫는 `}` 가 줄 끝) 을 모두 올바르게 가른다.
+        // (리뷰 검출: 종전 "줄 끝 `{`" 탐색은 한 줄 본문을 지나쳐 다음 멤버의
+        //  본문을 조용히 반환할 수 있었다.)
+        let end = -1;
+        let depth = 0;
+        let seenOpen = false;
+        for (let i = at; i < src.length; i += 1) {
+          const skipped = skipNonCodePublic(src, i);
+          if (skipped !== i) { i = skipped - 1; continue; }
+          const ch = src[i];
+          if (ch === '{') { depth += 1; seenOpen = true; }
+          else if (ch === '}') {
+            depth -= 1;
+            if (seenOpen && depth === 0) {
+              let j = i + 1;
+              while (src[j] === ' ' || src[j] === '\r') j += 1;
+              if (src[j] === '\n' || j >= src.length) { end = i; break; }
+            }
+          }
+        }
+        if (end === -1) throw new Error(`멤버 끝을 찾지 못함: ${name} (${file})`);
+        const text = src.slice(at, end + 1);
+        searchFrom = at + m[0].length;
+        if (!opts.includeDelegates && isDelegateWrapper(text, name)) continue;
+        found.push({ file, text });
+      }
+    }
+  }
+  if (found.length === 0) throw new Error(`engine 멤버를 찾지 못함: ${name}`);
+  if (found.length > 1) {
+    throw new Error(`engine 멤버가 여럿: ${name} → ${found.map((f) => f.file).join(', ')} (opts.file 로 지목)`);
+  }
+  return found[0];
+}
+
+/** 부재 단언용 — input-handler 계열 전 파일의 연결 소스(파일 경계 주석 포함). */
+export function engineMembersCorpus(): string {
+  return engineMemberFiles()
+    .map((file) => `// ── ${file} ──\n` + readFileSync(join(ENGINE_DIR, file), 'utf8'))
+    .join('\n');
+}
+
+/**
+ * [#11291 N1] 멤버 본문을 **객체 리터럴 메서드** 형태로 정규화해 돌려준다 —
+ * eval 조립형 fixture(`const holder = { <method> }`)용. 클래스 메서드든 sibling
+ * 모듈 함수(`export function x(this: InputHandler, …)`)든 같은 결과를 준다.
+ */
+export function engineMemberAsObjectMethod(name: string, opts: { file?: string; includeDelegates?: boolean } = {}): string {
+  let text = engineMemberSource(name, opts).text;
+  text = text.replace(/^export (async )?function (\w+)\(this: InputHandler\)/,
+    (_m, asyncKw, fn) => `${asyncKw ?? ''}${fn}()`);
+  text = text.replace(/^export (async )?function (\w+)\(this: InputHandler, /,
+    (_m, asyncKw, fn) => `${asyncKw ?? ''}${fn}(`);
+  text = text.replace(/^\s*(?:private|public|protected)\s+/, '');
+  return text;
 }

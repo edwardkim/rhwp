@@ -8,6 +8,18 @@
 /// 파일 경로는 [`SCAN_ROOT`] 기준 상대 경로다. 병합 `devel` 기준 46건(2026-08-30 동결).
 const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
     (
+        "commands/style_ops.rs",
+        "update_style_shapes_native",
+        Exempt::DelegatesTo("apply_style_shapes"),
+        "기준 스타일과 각 자식의 모양을 적용할 때 DocInfo와 해당 구역의 원본 스트림을 무효화한다.",
+    ),
+    (
+        "commands/style_ops.rs",
+        "delete_style_native",
+        Exempt::DelegatesTo("remap_style_ids"),
+        "스타일을 지우기 전 참조 번호를 옮기는 함수에서 각 구역과 DocInfo 원본 스트림을 무효화한다.",
+    ),
+    (
         "commands/foreign_paste.rs",
         "paste_foreign_document_native",
         Exempt::DelegatesTo("paste_foreign_document_impl"),
@@ -24,6 +36,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "delete_range_in_cell_by_path_logical_native",
         Exempt::DelegatesTo("delete_cell_range_by_path"),
         "논리 캐럿 축 셀 삭제 공통 함수가 개체 변경·구역 원본 스트림 무효화를 함께 수행한다.",
+    ),
+    (
+        "commands/object_ops/equation.rs",
+        "set_equation_properties_native",
+        Exempt::DelegatesTo("edit_equation_properties"),
+        "본문과 셀의 수식 속성을 바꾸는 공통 함수가 해당 구역의 원본 스트림을 비운다.",
+    ),
+    (
+        "commands/object_ops/equation.rs",
+        "set_cell_equation_properties_by_path_native",
+        Exempt::DelegatesTo("edit_equation_properties"),
+        "중첩 셀의 수식 경로를 공통 편집 함수에 넘긴다. 해당 함수가 구역 원본 스트림을 비운다.",
     ),
     (
         "commands/object_ops/shape.rs",
@@ -48,6 +72,18 @@ const EXEMPT: &[(&str, &str, Exempt, &str)] = &[
         "set_cell_zone_properties_native",
         Exempt::DelegatesTo("set_cell_zone_properties_at_path_native"),
         "최상위 표의 셀 영역 편집을 Native 경로 함수에 위임한다. 위임 함수가 구역 원본 스트림을 무효화한다.",
+    ),
+    (
+        "queries/form_action.rs",
+        "apply_form_action_updates_native",
+        Exempt::DelegatesTo("finish_form_edits"),
+        "양식 동작이 바꾼 주소를 모아 해당 구역의 원본 스트림을 비우고 바탕쪽 사본을 맞춘다.",
+    ),
+    (
+        "queries/form_control.rs",
+        "apply_form_control_values_native",
+        Exempt::DelegatesTo("finish_form_edits"),
+        "양식 값을 바꾼 뒤 변경된 주소를 공통 처리에 넘겨 해당 구역의 원본 스트림을 비운다.",
     ),
     (
         "queries/memo_query.rs",

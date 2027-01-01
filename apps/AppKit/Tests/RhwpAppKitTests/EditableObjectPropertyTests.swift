@@ -4,7 +4,7 @@ import XCTest
 @testable import RhwpAppKit
 
 final class EditableObjectPropertyTests: XCTestCase {
-    func testPictureWithoutEditableBodyKeepsInspectionAndOriginalExport() throws {
+    func testInlinePictureHasAnEditStartAndKeepsInspectionAndOriginalExport() throws {
         let viewer = NativeViewer()
         defer { try? viewer.shutdown() }
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -16,9 +16,19 @@ final class EditableObjectPropertyTests: XCTestCase {
         let address = DocumentObjectAddress(section: 0, paragraph: 0, control: 2)
         let object = try XCTUnwrap(viewer.pictureProperties(on: page, lookup: .address(address), capabilities: capabilities, editing: false))
         XCTAssertGreaterThan(object.picture.properties.width, 0)
-        XCTAssertFalse(object.picture.canResize)
-        XCTAssertNotEqual(object.picture.canDelete, true)
-        XCTAssertNil(object.editStart)
+        // Inline affinity now makes the leading edge of this picture a valid body position.
+        XCTAssertTrue(object.picture.canResize)
+        XCTAssertEqual(object.picture.canDelete, true)
+        let start = try XCTUnwrap(object.editStart)
+        XCTAssertEqual(start, TextPosition(section: 0, paragraph: 0, scalarOffset: 0, cellPath: []))
+
+        // Inspection must still be possible when the section supplies no editing position.
+        var readOnly = object.picture
+        readOnly.requireEditStart(nil)
+        XCTAssertFalse(readOnly.canResize)
+        XCTAssertEqual(readOnly.canDelete, false)
+        XCTAssertEqual(readOnly.properties.width, object.picture.properties.width)
+        XCTAssertEqual(readOnly.properties.height, object.picture.properties.height)
         if capabilities["exportPictureOriginal"] as? Bool == true {
             let original = try viewer.originalPicture(object)
             XCTAssertEqual(original.fileExtension, "png")
@@ -26,6 +36,9 @@ final class EditableObjectPropertyTests: XCTestCase {
             XCTAssertTrue(original.bytes.starts(with: [0x89, 0x50, 0x4e, 0x47]))
         }
         XCTAssertEqual(try viewer.currentInfo()["editing"] as? Bool, false)
+        let size = object.picture.properties
+        let changed = try viewer.resizePicture(object, width: Int(size.width) + 1, height: Int(size.height))
+        XCTAssertEqual(changed.document.revision, document.revision + 1)
     }
 
     func testResizingOneAxisPreservesHorizontalAndVerticalLines() throws {

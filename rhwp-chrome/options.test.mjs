@@ -6,13 +6,16 @@ import { LOCAL_BACKUP_KEY, SETTINGS_SCHEMA_VERSION } from './sw/settings-store.j
 import { initializeOptionsPage } from './options.js';
 
 const INPUT_IDS = ['autoOpen', 'showBadges', 'hoverPreview', 'disableExternalWebFonts'];
+const SELECT_IDS = ['viewerLogLevel'];
 
-function createElement({ checked = false, disabled = false } = {}) {
+function createElement({ checked = false, disabled = false, tagName = 'INPUT', value = '' } = {}) {
   const listeners = new Map();
   const classes = new Set();
   return {
     checked,
     disabled,
+    tagName,
+    value,
     textContent: '',
     classList: {
       add(...names) {
@@ -46,6 +49,11 @@ function createDocumentMock() {
     'labelHoverPreview',
     'labelDisableExternalWebFonts',
     'descDisableExternalWebFonts',
+    'labelViewerLogLevel',
+    'descViewerLogLevel',
+    'optViewerLogLevelWarn',
+    'optViewerLogLevelInfo',
+    'optViewerLogLevelDebug',
     'saved',
     'privacy',
     'version',
@@ -53,6 +61,7 @@ function createDocumentMock() {
     elements.set(id, createElement());
   }
   for (const id of INPUT_IDS) elements.set(id, createElement({ disabled: true }));
+  for (const id of SELECT_IDS) elements.set(id, createElement({ disabled: true, tagName: 'SELECT', value: 'warn' }));
   return {
     elements,
     documentRef: {
@@ -235,4 +244,30 @@ test('content settings enabled reply still starts the normal scan and observer',
   const result = await contentSettingsProbe({ showBadges: true, hoverPreview: false }, undefined);
   assert.equal(result.scans, 1);
   assert.equal(result.observers, 1);
+});
+
+test('viewerLogLevel select 는 value 로 저장되고 checkbox 계약을 건드리지 않는다 (#11268)', async () => {
+  const initial = {
+    autoOpen: true,
+    showBadges: true,
+    hoverPreview: true,
+    disableExternalWebFonts: false,
+    viewerLogLevel: 'warn',
+  };
+  const env = createChromeStorageMock({
+    sync: initial,
+    local: { [LOCAL_BACKUP_KEY]: backup(initial) },
+  });
+  addI18n(env.chrome);
+  const { documentRef, elements } = createDocumentMock();
+
+  await initializeOptionsPage({ chromeApi: env.chrome, documentRef, setTimeoutFn() {} });
+  assert.equal(elements.get('viewerLogLevel').value, 'warn');
+
+  elements.get('viewerLogLevel').value = 'debug';
+  await elements.get('viewerLogLevel').dispatch('change');
+
+  assert.equal(env.syncArea.dump().viewerLogLevel, 'debug');
+  assert.equal(env.syncArea.dump().autoOpen, true);
+  assert.equal(elements.get('viewerLogLevel').value, 'debug');
 });

@@ -137,11 +137,20 @@ impl NativeDocumentSession {
         profile: RenderProfile,
         limits: NativeRenderSnapshotLimits,
     ) -> Result<NativeRenderSnapshot, NativeHostError> {
+        self.snapshot_layer_tree(page, limits, |core| {
+            core.build_page_layer_tree_shared_with_profile(page, profile)
+        })
+    }
+
+    pub(super) fn snapshot_layer_tree(
+        &self,
+        page: u32,
+        limits: NativeRenderSnapshotLimits,
+        build: impl FnOnce(&crate::DocumentCore) -> Result<Arc<PageLayerTree>, crate::HwpError>,
+    ) -> Result<NativeRenderSnapshot, NativeHostError> {
         limits.validate()?;
         self.check_page(page)?;
-        let tree = self
-            .core
-            .build_page_layer_tree_shared_with_profile(page, profile)?;
+        let tree = build(&self.core)?;
         let usage = account_inputs(&tree, &self.font_data, limits)
             .map_err(|message| NativeHostError::LimitExceeded(message.into()))?;
         Ok(NativeRenderSnapshot {

@@ -719,7 +719,11 @@ impl LayoutEngine {
         true
     }
 
-    pub(super) fn stored_plain_text_cell_frame(&self, table: &Table, cell: &Cell) -> bool {
+    pub(in crate::renderer::layout) fn stored_plain_text_cell_frame(
+        &self,
+        table: &Table,
+        cell: &Cell,
+    ) -> bool {
         self.stored_body_text_cell_frame(table, cell)
             && cell
                 .paragraphs
@@ -741,6 +745,26 @@ impl LayoutEngine {
     }
 
     fn stored_cell_content_frame(&self, table: &Table, cell: &Cell, inline_objects: bool) -> bool {
+        self.stored_cell_content_is_intact(table, cell, inline_objects)
+            && (!self.profile.get().session_edited()
+                || (cell.row_span == 1 && self.original_rowbreak_source(table)))
+    }
+
+    /// 끝 행을 닫는 호출자가 편집 중인 표의 원본 여부와 끝 행 높이를 먼저 확인한다.
+    pub(super) fn stored_terminal_text_cell_is_intact(&self, table: &Table, cell: &Cell) -> bool {
+        self.stored_cell_content_is_intact(table, cell, false)
+            && cell
+                .paragraphs
+                .iter()
+                .all(crate::renderer::cell_paragraph_has_only_text_metadata)
+    }
+
+    fn stored_cell_content_is_intact(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        inline_objects: bool,
+    ) -> bool {
         let profile = self.profile.get();
         (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
             && !self
@@ -760,6 +784,8 @@ impl LayoutEngine {
                             crate::model::control::Control::Header(_)
                                 | crate::model::control::Control::Footer(_)
                         ) || crate::renderer::cell_control_is_text_metadata(control)
+                            // 글자 겹침은 자기 줄 상자 안의 한 글자다(문서 #554 17쪽).
+                            || matches!(control, crate::model::control::Control::CharOverlap(_))
                             || (inline_objects
                                 && control.is_treat_as_char_object()
                                 && !matches!(control, crate::model::control::Control::Table(_)))

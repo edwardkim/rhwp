@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { EquationProperties, NoteControlRef } from '@/core/types';
@@ -281,7 +282,7 @@ export class EquationEditorDialog {
         ? this.wasm.getNoteEquationProperties(noteRef)
         : this.wasm.getEquationProperties(sec, para, ci, cellIdx, cellParaIdx);
     } catch (err) {
-      console.warn('[EquationEditor] 수식 속성 가져오기 실패:', err);
+      log.warn('[EquationEditor] 수식 속성 가져오기 실패:', err);
       return;
     }
 
@@ -705,7 +706,7 @@ export class EquationEditorDialog {
       appendSvgMarkup(this.previewContainer, svg);
     } catch (err) {
       this.showPreviewMessage('eq-preview-error', i18nText('dialog.equationEditor.showPreviewMessage.label.xf1847f'));
-      console.warn('[EquationEditor] 미리보기 오류:', err);
+      log.warn('[EquationEditor] 미리보기 오류:', err);
     }
   }
 
@@ -767,7 +768,7 @@ export class EquationEditorDialog {
           this.eventBus.emit('document-changed');
         }
       } catch (err) {
-        console.warn('[EquationEditor] 수식 속성 설정 실패:', err);
+        log.warn('[EquationEditor] 수식 속성 설정 실패:', err);
       }
     }
 

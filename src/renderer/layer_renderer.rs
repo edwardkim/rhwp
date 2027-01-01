@@ -18,8 +18,6 @@ use std::io::Cursor;
 const MAX_CANVASKIT_BITMAP_RESOURCE_BYTES: usize = 4 * 1024 * 1024;
 const MAX_CANVASKIT_BITMAP_DIMENSION: u32 = 8192;
 const MAX_CANVASKIT_BITMAP_PIXELS: u64 = 32 * 1024 * 1024;
-const BOUNDED_VERTICAL_HWP5_TABLE_CELL_REASON: &str = "boundedVerticalHwp5TableCellV1";
-const BOUNDED_VERTICAL_GLYPH_VARIANT_ID: &str = "verticalGlyphRun";
 
 pub type LayerRenderResult<T> = Result<T, HwpError>;
 
@@ -139,7 +137,8 @@ pub struct LayerRenderDiagnostics {
     pub raster_total_time_ns: u64,
     /// Approximate RGBA bytes processed for image-effect intermediates.
     pub image_effect_preprocessed_bytes: usize,
-    /// Approximate RGBA bytes retained by image-effect caches after rendering.
+    /// Approximate encoded bytes retained by image-effect caches after rendering.
+    /// 그릴 때 복호한 픽셀은 Skia 공용 캐시가 따로 제한하므로 세지 않는다.
     pub image_effect_cache_approx_bytes: usize,
     /// Approximate retained picture/resource bytes, not allocator telemetry.
     pub static_picture_cache_approx_bytes: usize,
@@ -694,8 +693,7 @@ fn collect_glyph_run_reject_reasons(
     resources: &ResourceArena,
     reasons: &mut BTreeSet<VariantRejectReason>,
 ) {
-    let bounded_vertical_declared =
-        run.diagnostics.reason.as_deref() == Some(BOUNDED_VERTICAL_HWP5_TABLE_CELL_REASON);
+    let bounded_vertical_declared = run.declares_bounded_vertical();
     let bounded_vertical_supported =
         is_bounded_vertical_hwp5_replay_candidate(run, options.backend);
     if bounded_vertical_declared && !bounded_vertical_supported {
@@ -832,8 +830,8 @@ pub(crate) fn is_bounded_vertical_hwp5_replay_candidate(
         VariantSelectionBackend::CanvasKit
             | VariantSelectionBackend::CanvasKitBrowser
             | VariantSelectionBackend::NativeSkia
-    ) && run.diagnostics.reason.as_deref() == Some(BOUNDED_VERTICAL_HWP5_TABLE_CELL_REASON)
-        && run.variant.variant_id == BOUNDED_VERTICAL_GLYPH_VARIANT_ID
+    ) && run.diagnostics.reason.as_deref() == Some(LayerGlyphRunPaint::BOUNDED_VERTICAL_REASON)
+        && run.variant.variant_id == LayerGlyphRunPaint::VERTICAL_VARIANT
         && run.variant.variant_kind == TextVariantKind::GlyphRun
         && run.variant.part_index == 0
         && run.variant.part_count == 1

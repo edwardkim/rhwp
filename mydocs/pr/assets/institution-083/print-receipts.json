@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/apec-poster.hwpx",
+      "input_sha256": "df874d597a384d9853bf645411c183cef488f893381a35d50c777254faa04443",
+      "pdf": "pdf/institution-rendering/apec-poster-hwpx-2020.pdf",
+      "pdf_sha256": "cbe714769ae54582babe9a1896e8d57b587ad5a96e5bee801f4ea1fa2a98966a",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f1961952-24bd-44c9-bb71-2545d0aa9658",
+        "print_result": {
+          "job_id": "f1961952-24bd-44c9-bb71-2545d0aa9658",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "bytes": 126064
+        },
+        "download_result": {
+          "job_id": "f1961952-24bd-44c9-bb71-2545d0aa9658",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 1,
+          "size": 126064,
+          "sha256": "cbe714769ae54582babe9a1896e8d57b587ad5a96e5bee801f4ea1fa2a98966a"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

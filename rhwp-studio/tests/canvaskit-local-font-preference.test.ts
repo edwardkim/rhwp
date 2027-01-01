@@ -88,6 +88,40 @@ test('실제 host 준비 뒤 분할 family의 가용성·일반 글리프·선�
   } finally { await localFonts.setHostFontProvider(null); }
 });
 
+test('기본 글꼴은 generic 자리에서 자동 이모지 후보보다 먼저 글리프를 공급한다', async () => {
+  const faces = [['Document', 'Document Face'], ['NotoColorEmoji', 'Noto Color Emoji']].map(([id, family]) => ({
+    id, family, fullName: family, postscriptName: id, style: 'Regular', weight: 400, slant: 'normal' }));
+  const typefaces = [{ name: 'Document', chars: '가' }, { name: 'Emoji', chars: '8⚡' }];
+  const defaultTypeface = { name: 'Default', chars: '가8' };
+  const renderer = Object.create(prototype);
+  Object.assign(renderer, { documentGeneration: 1, disposed: false,
+    localTypefaces: new Map(), localTypefacePending: new Map(), localTypefaceLoadFailures: new Set(),
+    fallbackFamilyCache: new Map(), bundledTypefaceAliases: new Map(),
+    defaultFontFamily: 'Noto Sans KR', defaultTypeface, defaultFontManager: null,
+    paragraphFonts: { remember() {} },
+    invalidateFontCaches() { this.fallbackFamilyCache.clear(); },
+    canvasKit: { Typeface: { MakeFreeTypeFaceFromData(bytes: ArrayBuffer) {
+      return typefaces[new Uint8Array(bytes)[0]];
+    } }, FontMgr: { FromData() { return null; } } },
+  });
+  try {
+    await localFonts.setHostFontProvider({
+      getSnapshot: async () => ({ revision: 'emoji-after-default', faces }),
+      readFace: async (id: string) => ({ bytes: Uint8Array.of(faces.findIndex(face => face.id === id)).buffer }),
+      subscribe: () => () => {},
+    });
+    const records = faces.flatMap(face => localFonts.resolveRendererLocalFontCandidates(face.family,
+      { weight: 400, slant: 'normal' }));
+    assert.equal(await renderer.prepareHostFonts(records, (bytes: ArrayBuffer) => bytes), 2);
+    const candidates = renderer.ordinaryTextTypefaces('Document Face', {});
+    assert.deepEqual(candidates.map((face: any) => face.typeface.name), ['Document', 'Default', 'Emoji']);
+    assert.deepEqual([...'가8⚡'].map(ch => candidates.find((face: any) => face.typeface.chars.includes(ch))?.typeface.name),
+      ['Document', 'Default', 'Emoji']);
+    assert.deepEqual(renderer.ordinaryTextTypefaces('"Noto Color Emoji", "Document Face"', {})
+      .map((face: any) => face.typeface.name).slice(0, 2), ['Emoji', 'Document'], '문서가 요청한 이모지 글꼴의 순서는 유지한다');
+  } finally { await localFonts.setHostFontProvider(null); }
+});
+
 test('중복 PostScript 식별자의 모호성을 준비된 임의 face로 덮어쓰지 않는다', async () => {
   try {
     await localFonts.setHostFontProvider({

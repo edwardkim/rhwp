@@ -3,7 +3,7 @@
   "created_at": "2026-11-08T22:37:56.286882+09:00",
   "baseline_kind": "수용된 전쪽 검증과 개별 승인 조정을 반영한 보호 하한. CI·병합 상태는 별도 기록한다.",
   "table": "final.tsv",
-  "table_sha256": "9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6",
+  "table_sha256": "32a05c9ff56f2baca27bf79a09b12aafc5e6c712a62ae51b8a9979b7665a06c5",
   "row_count": 5264,
   "document_count": 24,
   "dataset_count": 48,
@@ -7721,14 +7721,14 @@
         "radius_px": 2
       },
       "page_count": 609,
-      "accepted_at": "2026-12-31T16:02:35.042886+09:00",
+      "accepted_at": "2027-01-02T00:07:52.942900+09:00",
       "source": {
         "pr": null,
-        "code_commit": "2d5bd6fc4127c7e92c62e4734fad8b2637677b1a",
-        "condition_evidence": "mydocs/pr/assets/integration_11194_11220_20261231/protected/native/agri-vocational.json",
-        "condition_evidence_sha256": "dd51b76a5a404ff8d705953ffd67c1ddb20e100b5faf90460153d985b2f18aea",
-        "path": "mydocs/pr/assets/integration_11194_11220_20261231/protected/native/agri-vocational.tsv",
-        "sha256": "92ec0d9fb49ca0c93cf20a3427d5cc5830ed63fefa39e96aea322562f9ad8d29",
+        "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+        "condition_evidence": "mydocs/pr/assets/open_20261231/protected/native/agri-vocational.json",
+        "condition_evidence_sha256": "391b625171250b2f118891711b44d654c88cde42792b29368652fa2fba2dd9d3",
+        "path": "mydocs/pr/assets/open_20261231/protected/native/agri-vocational.tsv",
+        "sha256": "6c255aef81833490d6a352404ba9b16c630efe8f1a55f13c25135f2cf8d28421",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
@@ -7736,11 +7736,11 @@
       "minimum_display": "99.28",
       "previous_source": {
         "pr": null,
-        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
-        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/agri-vocational.json",
-        "condition_evidence_sha256": "a0a8c44a2fcf11651c70e9c9445225bcdeb2005fc6446135605c70f5b3c711f8",
-        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/native/agri-vocational.tsv",
-        "sha256": "80138ea7d6ec02f52473455c02cf3199a19854c68720fbbd75660243fef7ee09",
+        "code_commit": "2d5bd6fc4127c7e92c62e4734fad8b2637677b1a",
+        "condition_evidence": "mydocs/pr/assets/integration_11194_11220_20261231/protected/native/agri-vocational.json",
+        "condition_evidence_sha256": "dd51b76a5a404ff8d705953ffd67c1ddb20e100b5faf90460153d985b2f18aea",
+        "path": "mydocs/pr/assets/integration_11194_11220_20261231/protected/native/agri-vocational.tsv",
+        "sha256": "92ec0d9fb49ca0c93cf20a3427d5cc5830ed63fefa39e96aea322562f9ad8d29",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
@@ -7770,14 +7770,14 @@
         "radius_px": 2
       },
       "page_count": 609,
-      "accepted_at": "2026-12-31T16:02:35.042886+09:00",
+      "accepted_at": "2027-01-02T00:07:52.942900+09:00",
       "source": {
         "pr": null,
-        "code_commit": "2d5bd6fc4127c7e92c62e4734fad8b2637677b1a",
-        "condition_evidence": "mydocs/pr/assets/integration_11194_11220_20261231/protected/wasm/agri-vocational.json",
-        "condition_evidence_sha256": "60f0f7ba77a0275e478f9c479d56388a877d6db9f2e965fc44d119ff5a8d1b39",
-        "path": "mydocs/pr/assets/integration_11194_11220_20261231/protected/wasm/agri-vocational.tsv",
-        "sha256": "78597d216fadf9c7162cf460e1b3242900e36be9a291de9d6df5255962f7db2f",
+        "code_commit": "433d1be0f729e59726faaa54cb5aa686b4f6418a",
+        "condition_evidence": "mydocs/pr/assets/open_20261231/protected/wasm/agri-vocational.json",
+        "condition_evidence_sha256": "48fc9dcbb4deffb3acde142bdd50dbe56709641191611239a60f4418b0e3a0cf",
+        "path": "mydocs/pr/assets/open_20261231/protected/wasm/agri-vocational.tsv",
+        "sha256": "47fccbb9492275b2a16cdd18c4ab65aabc3f48f7ebf547b4e50a51e5d48a11ca",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
@@ -7810,11 +7810,11 @@
       ],
       "previous_source": {
         "pr": null,
-        "code_commit": "bfdf013f1f71a48d81718813d0cf9177e6183cec",
-        "condition_evidence": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/agri-vocational.json",
-        "condition_evidence_sha256": "4a55da58f6194be7dfa11fc725060e00975e758062dbd8df8abd4dc6afde9201",
-        "path": "mydocs/pr/assets/integration_11148_11193_20261230/protected/wasm/agri-vocational.tsv",
-        "sha256": "add1dc9e439be9931fca2b0921c668531abae06df1f08930fd5fba0a95b3f7a4",
+        "code_commit": "2d5bd6fc4127c7e92c62e4734fad8b2637677b1a",
+        "condition_evidence": "mydocs/pr/assets/integration_11194_11220_20261231/protected/wasm/agri-vocational.json",
+        "condition_evidence_sha256": "60f0f7ba77a0275e478f9c479d56388a877d6db9f2e965fc44d119ff5a8d1b39",
+        "path": "mydocs/pr/assets/integration_11194_11220_20261231/protected/wasm/agri-vocational.tsv",
+        "sha256": "78597d216fadf9c7162cf460e1b3242900e36be9a291de9d6df5255962f7db2f",
         "page_column": "page",
         "metric_column": "silhouette_raw_match_percent",
         "precision": "동일 원본·한컴 Print·글꼴 공급의 최종 전쪽 Visual Sweep 두 자리 표시값"
@@ -8891,9 +8891,23 @@
       "condition_evidence_sha256": "37c4ef920db48b24c36581e7434b4b718eaa20121ac1e879101ae1195a05d600",
       "acceptance_basis": "같은 입력·독립 한컴 인쇄본·글꼴 공급에서 Native와 fresh WASM 전쪽 검증으로 확인한 상승값 반영",
       "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/integration-11194-11220-20261231.json"
+    },
+    {
+      "accepted_at": "2027-01-02T00:07:52.942900+09:00",
+      "code_commit": "cafec37dfcc13e31e1951c28c0c5687dfd09f0fc",
+      "previous_table_sha256": "9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6",
+      "table_sha256": "32a05c9ff56f2baca27bf79a09b12aafc5e6c712a62ae51b8a9979b7665a06c5",
+      "evaluated_row_count": 5264,
+      "increased_row_count": 4,
+      "decreased_row_count": 0,
+      "unchanged_row_count": 5260,
+      "condition_evidence": "mydocs/pr/assets/open_20261231/protected-validation.json",
+      "condition_evidence_sha256": "2eacea82fb0555f7a37c27961920d89ea5f1e23ff1b478b0fcfaea7596906989",
+      "acceptance_basis": "같은 입력·독립 한컴 인쇄본·글꼴 공급에서 Native와 fresh WASM 전쪽 검증으로 확인한 상승값 반영",
+      "update_receipt": "mydocs/pr/assets/visual-protected-baseline/updates/open-20261231.json"
     }
   ],
-  "updated_at": "2026-12-31T16:02:35.042886+09:00",
-  "previous_table_sha256": "545af17dc3f9449a77e726ef392d1779db9eae6646f5175589c08be6dfbcd77d",
+  "updated_at": "2027-01-02T00:07:52.942900+09:00",
+  "previous_table_sha256": "9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6",
   "deduplication_scope": "source_dataset_count·removed_duplicate_datasets·deduplicated_sources는 최초 통합의 이력이다. 현행 46개 데이터셋은 기존 18문서·36개 데이터셋의 수용 출처와 후속 상승 기록을 보존하고, 2026-11-18의 동일 최종 전쪽 실행에서 다섯 원본·10개 데이터셋을 추가한 결과다. 각 데이터셋의 source와 source_history를 따른다."
 }

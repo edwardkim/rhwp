@@ -78,6 +78,8 @@ runTest('AI 설정과 키 보관', async ({ page }) => {
   });
 
   await loadApp(page);
+  // 비밀 봉인 검사(TC7)가 전체 로그 스트림을 보도록 레벨을 올린다(#11253).
+  await page.evaluate(() => window.rhwpLog?.setLevel('debug'));
   await ready(page);
 
   // ── TC1: 메뉴 순서 ────────────────────────────────────
@@ -154,6 +156,8 @@ runTest('AI 설정과 키 보관', async ({ page }) => {
 
   // ── TC6: 새로고침 → 잠김 → 잠금 해제 ────────────────────
   await loadApp(page);
+  // 비밀 봉인 검사(TC7)가 전체 로그 스트림을 보도록 레벨을 올린다(#11253).
+  await page.evaluate(() => window.rhwpLog?.setLevel('debug'));
   await ready(page);
   await page.evaluate(() => window.rhwpStudio.plugins.invoke('ai-assistant', 'togglePanel', [true]));
   await waitState(page, 'locked');

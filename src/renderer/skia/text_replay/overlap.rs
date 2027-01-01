@@ -28,6 +28,7 @@ impl SkiaTextReplay<'_> {
             let r = &g.run;
             self.draw_text(
                 &r.text,
+                None,
                 g.bbox,
                 &r.style,
                 r.baseline,

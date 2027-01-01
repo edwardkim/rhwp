@@ -12,7 +12,7 @@
 
 - [final.tsv](final.tsv): 입력·기준 PDF·backend·페이지별 공식 두 자리 raw 보호값.
 - [manifest.json](manifest.json): 입력/PDF SHA-256·크기·측정 조건·전쪽 수·출처 commit/TSV/열/해시와 중복 제거 내역.
-- TSV SHA-256: `9509514dad1b4aea4917393d58ebfd3c25daf24e35f6db8c624d4b5834652da6`.
+- TSV SHA-256: `32a05c9ff56f2baca27bf79a09b12aafc5e6c712a62ae51b8a9979b7665a06c5`.
 - 입력 24개, Native/fresh WASM 각 24개 데이터셋·2,632쪽, 총 48개 데이터셋·5,264행.
 - 최초 통합 당시 수용 자료 56개 데이터셋 중 중복 20개를 정리했다. 이전 자료보다 공식 표시값이 낮아진 페이지는 0쪽이다.
 
@@ -360,3 +360,11 @@ PDF에서 이름 없는 Type 3으로 기록된 글자 중 2,492자는 새 PDF에
 하락과 누락은 없었다.
 
 [전쪽 비교](../integration_11194_11220_20261231/protected.tsv) · [상승값](../integration_11194_11220_20261231/differences.tsv) · [갱신 영수증](updates/integration-11194-11220-20261231.json)
+
+## 2027-01-02 인쇄 경로의 보호값 상향
+
+Native 수식 보정 `cafec37dfcc13e31e1951c28c0c5687dfd09f0fc`와 기존 검증본 `433d1be0f729e59726faaa54cb5aa686b4f6418a`에서 경로별 생산 이력을 구분했다. 농업직업교육 보고서의 101쪽과 196쪽이 두 경로에서 모두 상승했다.
+5,264행 중 4행을 상향하고 나머지 5,260행은 유지했다.
+하락과 누락은 없었다.
+
+[전쪽 비교](../open_20261231/protected.tsv) · [상승값](../open_20261231/differences.tsv) · [갱신 영수증](updates/open-20261231.json)

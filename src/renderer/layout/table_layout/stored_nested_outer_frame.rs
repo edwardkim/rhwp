@@ -13,7 +13,7 @@ impl LayoutEngine {
         crate::renderer::float_placement::stored_hwpx_cut_owns_outer_frame(
             (profile.hwp5_stored_pagination_layout()
                 || profile.hwpx_stored_layout() && !profile.hwp5_origin_hwpx())
-                && !profile.session_edited(),
+                && (!profile.session_edited() || self.original_rowbreak_source(table)),
             host,
             table,
         )

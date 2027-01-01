@@ -259,3 +259,5 @@ docs835/mid-sized-enterprise-traits.hwp	2
 # 문서 #644 새 표본(한/글 2020 Print 기준) 11쪽: 그림 3-4 흐름도에 같은 글상자가 두 벌 겹쳐 저장되어 있다.
 # 인쇄본도 흰 바탕의 위 글상자만 보이며, 가려진 아래 글상자의 글자가 14건으로 세어진다.
 docs644/flood-control-plan-chapter3.hwp	14
+# 문서 #635: 12쪽 단체 이름 칸은 원본 줄 간격(13.3px)이 글자 높이(16px)보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹친다(100.00%).
+docs635/functional-ingredient-policy-plan.hwp	3

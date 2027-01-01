@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource, engineMembersCorpus } from './support/source-guard.ts';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -122,12 +123,12 @@ test('IME 조합 caret은 매 갱신마다 anchor의 현재 위치를 다시 조
   const textSource = readFileSync(new URL('../src/engine/input-handler-text.ts', import.meta.url), 'utf8');
 
   assert.doesNotMatch(
-    inputHandlerSource,
+    engineMembersCorpus(),
     /compositionAnchorRect/,
     '조합 anchor 좌표는 캐시하지 않는다 — 캐시가 있으면 무효화를 잊는 호출부가 재발할 수 있다',
   );
   assert.match(
-    inputHandlerSource,
+    engineMemberSource('updateCaret').text,
     /let startRect: CursorRect;\s*if \(this\.cursor\.isInHeaderFooter\(\)\) \{[\s\S]*?this\.wasm\.getCursorRectInCell\(/,
     '조합 caret 갱신마다 anchor의 exact 위치를 다시 조회해야 한다(캐시 히트 분기가 없어야 함)',
   );
@@ -148,7 +149,7 @@ test('raw 셀 입력은 command와 같은 typed mutation helper를 사용한다'
   const inputHandlerSource = readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8');
   assert.match(
     inputHandlerSource,
-    /private deleteTextAt\(pos: DocumentPosition, count: number\): void \{\s*this\.rawTextMutationEffects\.add\(_text\.deleteTextAt\.call\(this, pos, count\)\);\s*\}/,
+    /public deleteTextAt\(pos: DocumentPosition, count: number\): void \{\s*this\.rawTextMutationEffects\.add\(_text\.deleteTextAt\.call\(this, pos, count\)\);\s*\}/,
     'IME 조합 치환의 delete와 insert effect를 한 accumulator에서 OR 누적해야 한다',
   );
 });
@@ -444,11 +445,8 @@ test('document pagination은 작은 문서의 120ms idle과 명시 boundary에�
     '명시 barrier는 queued begin도 pending work로 취급해야 한다',
   );
 
-  const undoStart = inputHandlerSource.indexOf('private handleUndo(): void {');
-  const redoStart = inputHandlerSource.indexOf('private handleRedo(): void {');
-  const restoreStart = inputHandlerSource.indexOf('private restoreEditContextAfterHistory', redoStart);
-  const undoSource = inputHandlerSource.slice(undoStart, redoStart);
-  const redoSource = inputHandlerSource.slice(redoStart, restoreStart);
+  const undoSource = engineMemberSource('handleUndo').text;
+  const redoSource = engineMemberSource('handleRedo').text;
   assert.ok(
     undoSource.indexOf("flushDeferredPaginationIfNeeded('before-undo', false)") <
       undoSource.indexOf('this.history.undo(this.wasm)'),
@@ -495,7 +493,7 @@ test('문서 전환은 deferred·IME·iOS 입력 세션 상태를 격리한다',
   assert.match(deactivateSource, /this\._lastComposedText = '';/);
   assert.match(deactivateSource, /this\._iosAnchor = null;/);
   assert.match(deactivateSource, /this\._iosRequiresFullRefresh = false;/);
-  assert.match(deactivateSource, /this\.textarea\.value = '';/);
+  assert.match(deactivateSource, /_text\.setTypedText\.call\(this, ''\);|this\.setTypedText\(''\);/);
 });
 
 test('저장·다른 이름 저장·인쇄는 resumable job을 출력 전에 동기 barrier로 마감한다', () => {

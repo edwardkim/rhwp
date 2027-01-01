@@ -1,5 +1,6 @@
 // 관계형: 클립보드 완료·취소와 객체 소유 주소를 검사하며 실물 px 좌표는 고정하지 않는다.
 // 주석 갱신: 2026-11-05 18:52 KST. 합성 API 계약이며 Native/fresh WASM 시각 수치는 비대상이다.
+import { log } from '../src/core/log.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -7,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { createServer } from 'vite';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { functionBodyFrom, engineMemberAsObjectMethod } from './support/source-guard.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8');
@@ -139,13 +140,15 @@ function fixture(keyboard: any, picture: any, tableObjectClipboardTarget: any, m
   const documentBoundary = { removeEventListener: noop, execCommand: (command: string) => { calls.push(command); return true; } };
   // 공개 명령에서 실제 private helper까지 연결하며, 구버전은 원래 공개 메서드 그대로 실행한다.
   for (const name of ['performCopy', 'performCut', 'deactivate', 'dispose', 'deleteObjectControl', 'copySelectedObject', 'cutSelectedObject', 'onCompositionStart']) {
-    if (!source.includes(`${name}(`)) continue;
-    const signature = name === 'deleteObjectControl' || name === 'onCompositionStart' ? `private ${name}(`
-      : name === 'copySelectedObject' || name === 'cutSelectedObject' ? `private async ${name}(` : `${name}(`;
-    const method = functionBodyFrom(source, signature).replace('private ', '');
+    // [#11291 N1] 이름 기반·이동 내성 추출 — 클래스든 sibling 모듈이든 객체 메서드로 정규화.
+    // deleteObjectControl 은 picture 모듈 위임 래퍼 자체(위임 그래프)를 검사하고,
+    // 나머지는 실체 본문(클래스 잔류 또는 #11291 R2 로 이동한 clipboard 모듈)을 실행한다.
+    const method = name === 'deleteObjectControl'
+      ? engineMemberAsObjectMethod(name, { file: 'input-handler.ts', includeDelegates: true })
+      : engineMemberAsObjectMethod(name);
     const code = stripTypeScriptTypes(`const holder = { ${method} };`);
-    handler[name] = new Function('_keyboard', '_picture', '_text', 'tableObjectClipboardTarget', 'navigator', 'document', 'window',
-      `${code} return holder.${name};`)(keyboardBoundary, picture, text, tableObjectClipboardTarget, navigatorBoundary, documentBoundary, { removeEventListener: noop });
+    handler[name] = new Function('_keyboard', '_picture', '_text', 'tableObjectClipboardTarget', 'navigator', 'document', 'window', 'log',
+      `${code} return holder.${name};`)(keyboardBoundary, picture, text, tableObjectClipboardTarget, navigatorBoundary, documentBoundary, { removeEventListener: noop }, log);
   }
   return {
     handler, state, calls, copyCalls, deleteCalls, primary, fallback, eventBus,

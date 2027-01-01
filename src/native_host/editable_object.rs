@@ -7,12 +7,14 @@ use super::commands::{
     MAX_EQUATION_SCRIPT_BYTES, MAX_SHAPE_SIZE, MIN_SHAPE_SIZE,
 };
 use super::editor::{NativeEditOutcome, NativeEditor};
-use super::picture_object::{picture_address, NativePictureObjectAddress};
+use super::picture_object::{picture_address, NativeObjectPlacement, NativePictureObjectAddress};
 use super::{NativeDocumentSession, NativeHostError};
 use crate::document_core::native_interaction::NativeInteractionBounds;
 use crate::model::control::Control;
 use crate::model::shape::{CommonObjAttr, ShapeObject, SizeCriterion};
-use crate::renderer::render_tree::{BoundingBox, RenderNode, RenderNodeType, ShapeTransform};
+use crate::renderer::render_tree::{
+    BoundingBox, ObjectControlRef, RenderNode, RenderNodeType, ShapeTransform,
+};
 use crate::DocumentCore;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -24,7 +26,7 @@ pub struct NativeObjectAddress {
 }
 
 impl NativeObjectAddress {
-    fn resolve(self, core: &DocumentCore) -> Option<&Control> {
+    pub(super) fn resolve(self, core: &DocumentCore) -> Option<&Control> {
         core.document()
             .sections
             .get(self.section as usize)?
@@ -32,6 +34,14 @@ impl NativeObjectAddress {
             .get(self.paragraph as usize)?
             .controls
             .get(self.control as usize)
+    }
+
+    pub(super) fn indices(self) -> (usize, usize, usize) {
+        (
+            self.section as usize,
+            self.paragraph as usize,
+            self.control as usize,
+        )
     }
 
     fn from_indices(
@@ -78,6 +88,7 @@ impl NativeEditableObject {
 enum ObjectProperties {
     Shape {
         shape_type: NativeSimpleShape,
+        placement: NativeObjectPlacement,
         width: u32,
         height: u32,
     },
@@ -96,6 +107,8 @@ pub struct NativeShapeSizePatch {
     width: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     height: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    placement: Option<NativeObjectPlacement>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -127,6 +140,35 @@ fn can_change_size(common: &CommonObjAttr) -> bool {
 pub struct NativePageObjectHit {
     pub object: Option<NativeEditableObject>,
     pub picture_address: Option<NativePictureObjectAddress>,
+    /// The topmost body object of any kind, including a group or a chart.
+    pub address: Option<NativeObjectAddress>,
+}
+
+impl NativePageObjectHit {
+    fn picture(address: Option<NativePictureObjectAddress>) -> Self {
+        // A control number in a cell is local to that cell's paragraph.
+        // Treating it as a body control can select a different object.
+        let body_address = address
+            .as_ref()
+            .filter(|a| a.cell_path.is_empty())
+            .map(|a| NativeObjectAddress {
+                section: a.section,
+                paragraph: a.paragraph,
+                control: a.control,
+            });
+        Self {
+            object: None,
+            picture_address: address,
+            address: body_address,
+        }
+    }
+
+    fn other(address: Option<NativeObjectAddress>) -> Self {
+        Self {
+            address,
+            ..Self::default()
+        }
+    }
 }
 
 impl NativeDocumentSession {
@@ -218,28 +260,50 @@ fn top_object(
         }
         N::Image(image) => {
             hit_bounds(node, image.transform, x, y)?;
-            return Some(NativePageObjectHit {
-                object: None,
-                picture_address: picture_address(node),
-            });
+            return Some(NativePageObjectHit::picture(picture_address(node)));
         }
-        N::Placeholder(_) if inside => {
-            return Some(NativePageObjectHit {
-                object: None,
-                picture_address: picture_address(node),
-            });
+        N::Placeholder(placeholder) => {
+            return inside.then(|| match picture_address(node) {
+                Some(address) => NativePageObjectHit::picture(Some(address)),
+                None => NativePageObjectHit::other(control_address(
+                    placeholder.control_ref.as_ref(),
+                    placeholder.cell_context.is_none(),
+                )),
+            })
         }
         N::Group(g) if g.control_index.is_some() || g.paint_transform.is_some() => {
+            let address = if g.cell_context.is_none() {
+                NativeObjectAddress::from_indices(g.section_index, g.para_index, g.control_index)
+            } else {
+                None
+            };
+            return inside.then(|| NativePageObjectHit::other(address));
+        }
+        N::RawSvg(svg) => {
+            return inside.then(|| {
+                NativePageObjectHit::other(control_address(
+                    svg.control_ref.as_ref(),
+                    svg.cell_context.is_none(),
+                ))
+            })
+        }
+        N::Table(_) => {
+            // Keep the table opaque to lower layers. Only pictures have a
+            // cell-local address that the editor can use without a body index.
+            return inside.then(|| {
+                let picture = crate::renderer::paint_order::children(node)
+                    .rev()
+                    .find_map(|child| top_object(core, child, x, y))
+                    .and_then(|hit| hit.picture_address)
+                    .filter(|address| !address.cell_path.is_empty());
+                NativePageObjectHit::picture(picture)
+            });
+        }
+        N::FootnoteArea | N::TextBox | N::FormObject(_) => {
             return inside.then(NativePageObjectHit::default)
         }
-        N::Table(_)
-        | N::FootnoteArea
-        | N::TextBox
-        | N::FormObject(_)
-        | N::Placeholder(_)
-        | N::RawSvg(_) => return inside.then(NativePageObjectHit::default),
         N::Path(s) if s.control_index.is_some() => {
-            return inside.then(NativePageObjectHit::default)
+            return inside.then(|| NativePageObjectHit::other(shape_address!(s)))
         }
         _ => {
             return crate::renderer::paint_order::children(node)
@@ -256,6 +320,7 @@ fn top_object(
                     c,
                     ObjectProperties::Shape {
                         shape_type: kind,
+                        placement: c.into(),
                         width: c.width,
                         height: c.height,
                     },
@@ -288,7 +353,20 @@ fn top_object(
     Some(NativePageObjectHit {
         object,
         picture_address: None,
+        address,
     })
+}
+
+fn control_address(
+    reference: Option<&ObjectControlRef>,
+    body: bool,
+) -> Option<NativeObjectAddress> {
+    let reference = reference.filter(|_| body)?;
+    NativeObjectAddress::from_indices(
+        Some(reference.section_index),
+        Some(reference.para_index),
+        Some(reference.control_index),
+    )
 }
 
 fn hit_bounds(
@@ -382,9 +460,26 @@ impl NativeEditor {
                 "shape dimensions are outside the supported range".into(),
             ));
         }
-        if properties.width.is_none_or(|v| v == c.width)
-            && properties.height.is_none_or(|v| v == c.height)
-        {
+        let mut fields = properties
+            .placement
+            .map(|p| p.changes(c))
+            .transpose()?
+            .unwrap_or_default();
+        // The shape setter consumes raw u32 offsets, unlike the signed picture setter.
+        for key in ["horzOffset", "vertOffset"] {
+            if let Some(value) = fields.get_mut(key) {
+                if let Some(offset) = value.as_i64() {
+                    *value = (offset as u32).into();
+                }
+            }
+        }
+        if let Some(width) = properties.width.filter(|v| *v != c.width) {
+            fields.insert("width".into(), width.into());
+        }
+        if let Some(height) = properties.height.filter(|v| *v != c.height) {
+            fields.insert("height".into(), height.into());
+        }
+        if fields.is_empty() {
             return Ok(self.outcome(false, false));
         }
         let selection = self.selection().clone();
@@ -393,7 +488,7 @@ impl NativeEditor {
                 address.section as usize,
                 address.paragraph as usize,
                 address.control as usize,
-                &json!(properties).to_string(),
+                &serde_json::Value::Object(fields).to_string(),
             )?;
             Ok(selection)
         })

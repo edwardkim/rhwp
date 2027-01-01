@@ -4,6 +4,7 @@
  * 준비 상태(키 없음 / 잠김 / 전송 동의 필요)에서는 안내와 단추 하나를, 준비되면 대화 화면을 보인다.
  * 모델 응답은 `message-render.ts` 로만 그린다 — 이 파일은 HTML 문자열을 다루지 않는다.
  */
+import { log } from '../../core/log.ts';
 import { t, bindLocaleText, localizeText } from '@/i18n/index.ts';
 import { showConfirm } from '@/ui/confirm-dialog';
 import type { AiContext } from '../ai-context.ts';
@@ -585,11 +586,11 @@ export class AiPanel {
       answer.finish(note, result.status === 'error' || result.status === 'refusal' ? 'error' : 'info');
       if (result.layoutReview) answer.layoutReview(result.layoutReview);
       // 원인 진단용. 실패 정보에는 키가 없다.
-      if (result.error) console.error('[AI] 요청 실패', result.error.reason, result.error.status ?? '', result.error.detail ?? '');
+      if (result.error) log.error('[AI] 요청 실패', result.error.reason, result.error.status ?? '', result.error.detail ?? '');
     } else {
       const reason = failure instanceof AiProviderError ? failure.reason : 'unknown';
       answer.finish(failureMessage(reason, undefined, undefined, provider), 'error');
-      if (!(failure instanceof AiProviderError)) console.error('[AI] 질문 처리 실패', failure);
+      if (!(failure instanceof AiProviderError)) log.error('[AI] 질문 처리 실패', failure);
     }
     this.scrollToEnd();
     if (this.visible) this.input.focus();

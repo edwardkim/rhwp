@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { WasmBridge, type DeferredFocusedPagePatch } from '@/core/wasm-bridge';
 import type { LayerRenderProfile, PageLayerTree } from '@/core/types';
 import type { FontDecisionTraceRecordV1 } from '@/core/font-decision-trace';
@@ -91,6 +92,24 @@ const IMAGE_RE_RENDER_FALLBACK_DELAY_MS = 1500;
 // 이미지 decode를 빠르게 반영하되, 일반 이미지처럼 전역 반복 재렌더는 피한다.
 const RAW_SVG_EARLY_RE_RENDER_DELAYS_MS = [0, 32, 96, 240] as const;
 
+/** One visible page can have a multi-megabyte legacy image tree. Keep it only
+ * while the synchronous visibility update budgets and paints that same page. */
+interface PaintTree { page: number; json?: string }
+const paintTrees = new WeakMap<PageRenderer, PaintTree>();
+
+export function withVisiblePageTree(renderer: PageRenderer, page: number | undefined, paint: () => void): void {
+  const outer = paintTrees.get(renderer);
+  if (outer) delete outer.json;
+  if (page === undefined) paintTrees.delete(renderer);
+  else paintTrees.set(renderer, { page });
+  try {
+    paint();
+  } finally {
+    if (outer) paintTrees.set(renderer, outer);
+    else paintTrees.delete(renderer);
+  }
+}
+
 export class PageRenderer {
   private reRenderJobs = new Map<number, ReRenderJob>();
   private imageRetryCounts = new Map<number, string>();
@@ -145,6 +164,7 @@ export class PageRenderer {
       || this.renderProfile !== renderProfile
       || this.canvaskitRenderer !== canvaskitRenderer;
     if (!changed) return false;
+    paintTrees.delete(this);
 
     this.cancelAll();
     if (!preserveCanvasKitDiagnostics) this.releaseAllPageDiagnostics();
@@ -311,6 +331,12 @@ export class PageRenderer {
 
   getRenderProfile(): LayerRenderProfile {
     return this.renderProfile;
+  }
+
+  private readPageLayerTree(pageIdx: number): string {
+    const pass = paintTrees.get(this);
+    if (pass?.page === pageIdx) return pass.json ??= this.wasm.getPageLayerTree(pageIdx);
+    return this.wasm.getPageLayerTree(pageIdx);
   }
 
   /** 본문뿐 아니라 쪽 배경의 그림도 포함하며, 확인할 수 없으면 null을 반환한다. */
@@ -480,7 +506,7 @@ export class PageRenderer {
     } catch (error) {
       this.canvaskitRenderer.recordRenderFailure(error, !renderStarted);
       this.canvaskitDiagnosticsByPage.set(pageIdx, this.canvaskitRenderer.diagnostics());
-      console.error(`[PageRenderer] CanvasKit 페이지 렌더링 실패 (page=${pageIdx}):`, error);
+      log.error(`[PageRenderer] CanvasKit 페이지 렌더링 실패 (page=${pageIdx}):`, error);
       this.cancelReRender(pageIdx);
       this.imageRetryCounts.delete(pageIdx);
       if (!renderStarted || error instanceof CanvasKitImageCapacityError) throw error;
@@ -921,7 +947,7 @@ export class PageRenderer {
 
     let json: string;
     try {
-      json = this.wasm.getPageLayerTree(pageIdx);
+      json = this.readPageLayerTree(pageIdx);
     } catch {
       return [];
     }
@@ -959,7 +985,7 @@ export class PageRenderer {
     } catch (error) {
       this.flowSplitSupported = false;
       this.surfaceLayerCountCache.clear();
-      console.warn('[PageRenderer] flow-dynamic 렌더 미지원, 기존 flow 렌더로 fallback:', error);
+      log.warn('[PageRenderer] flow-dynamic 렌더 미지원, 기존 flow 렌더로 fallback:', error);
       this.wasm.renderPageToCanvasFiltered(pageIdx, canvas, renderScale, 'flow', this.renderProfile);
       return false;
     }
@@ -999,7 +1025,7 @@ export class PageRenderer {
       this.imageRetryCounts.delete(pageIdx);
       return true;
     } catch (error) {
-      console.warn('[PageRenderer] focused page patch 실패, 전체 repaint로 fallback:', error);
+      log.warn('[PageRenderer] focused page patch 실패, 전체 repaint로 fallback:', error);
       return false;
     }
   }
@@ -1099,7 +1125,7 @@ export class PageRenderer {
         signature: `overlay:${wrapper.hasBehind ? 1 : 0}:${wrapper.hasFront ? 1 : 0}:${imageCount}:${rawSvgCount}:${flowImageCount}:${flowRawSvgCount}:${flowStaticOccluded ? 1 : 0}:${pageBackgroundCss ?? ''}:${pageBackgroundComplex ? 1 : 0}:${json.length}`,
       };
     } catch (e) {
-      console.warn('[PageRenderer] OverlayImageSummary JSON parse 실패:', e);
+      log.warn('[PageRenderer] OverlayImageSummary JSON parse 실패:', e);
       return null;
     }
   }
@@ -1108,9 +1134,9 @@ export class PageRenderer {
     const summary: LayerPlaneSummary = emptyLayerPlaneSummary();
     let json: string;
     try {
-      json = this.wasm.getPageLayerTree(pageIdx);
+      json = this.readPageLayerTree(pageIdx);
     } catch (e) {
-      console.warn('[PageRenderer] PageLayerTree JSON 조회 실패:', e);
+      log.warn('[PageRenderer] PageLayerTree JSON 조회 실패:', e);
       return summary;
     }
     try {
@@ -1122,7 +1148,7 @@ export class PageRenderer {
         summary.signature = `tree:${summary.hasBehind ? 1 : 0}:${summary.hasFront ? 1 : 0}:${summary.imageCount}:${summary.rawSvgCount}:${summary.flowImageCount}:${summary.flowRawSvgCount}:${summary.flowStaticOccluded ? 1 : 0}:${summary.pageBackgroundCss ?? ''}:${summary.pageBackgroundComplex ? 1 : 0}`;
       }
     } catch (e) {
-      console.warn('[PageRenderer] PageLayerTree JSON parse 실패:', e);
+      log.warn('[PageRenderer] PageLayerTree JSON parse 실패:', e);
     }
     return summary;
   }
@@ -1298,7 +1324,7 @@ export class PageRenderer {
           this.flowSplitSupported = false;
           this.surfaceLayerCountCache.clear();
           flowStatic.remove();
-          console.warn('[PageRenderer] flow-static 지연 재렌더 실패, 기존 flow 재렌더로 fallback:', error);
+          log.warn('[PageRenderer] flow-static 지연 재렌더 실패, 기존 flow 재렌더로 fallback:', error);
         }
       }
     }
@@ -1363,7 +1389,7 @@ export class PageRenderer {
 
     let json: string;
     try {
-      json = this.wasm.getPageLayerTree(pageIdx);
+      json = this.readPageLayerTree(pageIdx);
     } catch {
       return false;
     }
@@ -1478,6 +1504,7 @@ export class PageRenderer {
    * 문서 경계인 `beginDocument` 다.
    */
   resetImageRetryState(): void {
+    paintTrees.delete(this);
     this.prefetchRequestTokens.clear();
     this.layerSummaryCache.clear();
     this.surfaceLayerCountCache.clear();
@@ -1485,6 +1512,7 @@ export class PageRenderer {
   }
 
   dispose(): void {
+    paintTrees.delete(this);
     this.cancelAll();
     this.imageRetryCounts.clear();
     this.prefetchedImageSignatures.clear();

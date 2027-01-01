@@ -1,6 +1,7 @@
 /**
  * Wave 1: InsertText, BreakPara, BreakPage, BreakColumn Action executors
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -20,7 +21,7 @@ function executeInsertText(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
     }
     return parsed.ok === true;
   } catch (e) {
-    console.error('[hwpctl] InsertText 실패:', e);
+    log.error('[hwpctl] InsertText 실패:', e);
     return false;
   }
 }
@@ -37,7 +38,7 @@ function executeBreakPara(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     }
     return parsed.ok === true;
   } catch (e) {
-    console.error('[hwpctl] BreakPara 실패:', e);
+    log.error('[hwpctl] BreakPara 실패:', e);
     return false;
   }
 }
@@ -54,7 +55,7 @@ function executeBreakPage(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     }
     return parsed.ok === true;
   } catch (e) {
-    console.error('[hwpctl] BreakPage 실패:', e);
+    log.error('[hwpctl] BreakPage 실패:', e);
     return false;
   }
 }
@@ -71,7 +72,7 @@ function executeBreakColumn(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
     }
     return parsed.ok === true;
   } catch (e) {
-    console.error('[hwpctl] BreakColumn 실패:', e);
+    log.error('[hwpctl] BreakColumn 실패:', e);
     return false;
   }
 }

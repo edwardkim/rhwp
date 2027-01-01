@@ -20,6 +20,7 @@
  *  └─────────────────────────────────────────────────┘
  */
 
+import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
 import type { EventBus } from '@/core/event-bus';
 import type { CharProperties, ParaProperties } from '@/core/types';
@@ -56,6 +57,7 @@ export class StyleEditDialog extends ModalDialog {
   private typePara?: HTMLInputElement;
   private typeChar?: HTMLInputElement;
   private nextStyleSelect?: HTMLSelectElement;
+  private parentStyleSelect?: HTMLSelectElement;
   private nextStyleRow?: HTMLElement;
   private charModsJson = '{}';
   private paraModsJson = '{}';
@@ -175,6 +177,16 @@ export class StyleEditDialog extends ModalDialog {
     }
 
     body.appendChild(typeRow);
+    if (this.addMode) {
+      const label = document.createElement('label');
+      label.className = 'se-field-group se-label';
+      label.textContent = t('dialog.styleEdit.parentStyle');
+      this.parentStyleSelect = document.createElement('select');
+      this.parentStyleSelect.className = 'se-field-select';
+      label.appendChild(this.parentStyleSelect);
+      body.appendChild(label);
+      this.populateParentStyles();
+    }
 
     // ── Row 3: 모양 버튼 ──
     const shapeBtns = document.createElement('div');
@@ -223,7 +235,29 @@ export class StyleEditDialog extends ModalDialog {
     }
   }
 
+  private populateParentStyles(): void {
+    const select = this.parentStyleSelect;
+    if (!select) return;
+    const type = this.typeChar?.checked ? 1 : 0;
+    select.replaceChildren(new Option(t('dialog.styleEdit.copyFormatting'), ''));
+    const styles = this.wasm.getStyleList();
+    if (styles.length >= 256) return;
+    const counts = new Map<string, number>();
+    for (const style of styles) counts.set(style.name, (counts.get(style.name) ?? 0) + 1);
+    for (const style of styles) {
+      if (style.type !== type || counts.get(style.name) !== 1) continue;
+      if (!style.name.trim() || style.name.length > MAX_STYLE_NAME_LEN) continue;
+      select.add(new Option(style.name, String(style.id)));
+    }
+  }
+
+  private initialFormatting(): StyleBaseInfo {
+    const parent = this.parentStyleSelect?.value;
+    return parent ? this.wasm.getStyleDetail(Number(parent)) : this.baseInfo;
+  }
+
   private onTypeChange(): void {
+    this.populateParentStyles();
     if (this.nextStyleRow) {
       this.nextStyleRow.style.display = this.typePara?.checked ? '' : 'none';
     }
@@ -235,7 +269,7 @@ export class StyleEditDialog extends ModalDialog {
       dialog.onApply = (mods) => {
         this.paraModsJson = JSON.stringify(mods);
       };
-      dialog.show(this.baseInfo.paraProps ?? {});
+      dialog.show(this.initialFormatting().paraProps ?? {});
       return;
     }
     try {
@@ -246,7 +280,7 @@ export class StyleEditDialog extends ModalDialog {
       };
       dialog.show(detail.paraProps);
     } catch (err) {
-      console.warn('[StyleEditDialog] 문단 모양 열기 실패:', err);
+      log.warn('[StyleEditDialog] 문단 모양 열기 실패:', err);
     }
   }
 
@@ -256,7 +290,7 @@ export class StyleEditDialog extends ModalDialog {
       dialog.onApply = (mods) => {
         this.charModsJson = JSON.stringify(mods);
       };
-      dialog.show(this.baseInfo.charProps ?? {});
+      dialog.show(this.initialFormatting().charProps ?? {});
       return;
     }
     try {
@@ -267,14 +301,14 @@ export class StyleEditDialog extends ModalDialog {
       };
       dialog.show(detail.charProps);
     } catch (err) {
-      console.warn('[StyleEditDialog] 글자 모양 열기 실패:', err);
+      log.warn('[StyleEditDialog] 글자 모양 열기 실패:', err);
     }
   }
 
   protected onConfirm(): boolean {
     const name = this.nameInput.value.trim();
     const englishName = this.enNameInput.value.trim();
-    const styleType = this.typePara?.checked ? 0 : (this.styleInfo.type ?? 0);
+    const styleType = this.addMode ? (this.typeChar?.checked ? 1 : 0) : this.styleInfo.type;
     const nextStyleId = this.nextStyleSelect ? (parseInt(this.nextStyleSelect.value) || 0) : this.styleInfo.nextStyleId;
 
     if (!name) {
@@ -291,12 +325,12 @@ export class StyleEditDialog extends ModalDialog {
     // 한 스냅샷 안에서 둘을 끝낸다.
     const apply = (wasm: WasmBridge): boolean => {
       if (this.addMode) {
+        const parent = this.parentStyleSelect?.value;
         const baseParaShapeId = this.baseInfo.paraProps?.paraShapeId;
         const baseCharShapeId = this.baseInfo.charProps?.charShapeId;
         const newId = wasm.createStyle(JSON.stringify({
           name, englishName, type: styleType, nextStyleId,
-          ...(typeof baseParaShapeId === 'number' ? { baseParaShapeId } : {}),
-          ...(typeof baseCharShapeId === 'number' ? { baseCharShapeId } : {}),
+          ...(parent ? { parentStyleId: Number(parent) } : { baseParaShapeId, baseCharShapeId }),
         }));
         if (newId < 0) return false;
         if (this.charModsJson !== '{}' || this.paraModsJson !== '{}') {
@@ -343,7 +377,7 @@ export class StyleEditDialog extends ModalDialog {
       this.onSave?.();
       return true;
     } catch (err) {
-      console.warn('[StyleEditDialog] 저장 실패:', err);
+      log.warn('[StyleEditDialog] 저장 실패:', err);
       return false;
     }
   }

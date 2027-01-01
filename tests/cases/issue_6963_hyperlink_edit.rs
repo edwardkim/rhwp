@@ -1,4 +1,7 @@
-//! #6963 웹 링크의 주소·범위·표시 문자열·저장 왕복 계약.
+//! 관계형. #6963 웹 링크의 주소·범위·표시 문자열·입력 서식·저장 왕복 계약.
+//! 주석 갱신 2026-12-28T11:03:32+09:00. 직전 변경 dc5f347ae87f5156247ea14d40ab2b61209b6fc8 (2026-11-19T03:00:33+09:00).
+//! 합성 문서와 한컴 HWP·HWPX 표본의 링크와 편집 결과를 비교한다. 절대 좌표나 페이지 이미지를 검사하지 않으므로
+//! 독립 한컴 PDF 대비 Native·fresh WASM raw 시각 측정은 비해당이다.
 #![cfg(not(target_arch = "wasm32"))]
 
 use rhwp::document_core::hyperlink::HyperlinkTarget;
@@ -797,5 +800,113 @@ fn original_format_survives_prefix_insertion_and_split_before_link() {
             serde_json::from_str(&reopened.get_char_properties_at_native(0, 1, 1).unwrap())
                 .unwrap();
         assert_eq!(p["textColor"], "#ff0000");
+    }
+}
+
+#[test]
+fn native_caret_formatting_agrees_with_typing_inside_and_after_a_link() {
+    use rhwp::document_core::native_interaction::{NativeTextPosition, NativeTextSelection};
+    use rhwp::model::control::CTRL_CHAR_CODE_UNITS;
+    use rhwp::model::paragraph::CharShapeRef;
+    use rhwp::native_host::commands::NativeFormattingValue::Uniform;
+    use rhwp::native_host::editor::NativeEditor;
+    use rhwp::native_host::NativeDocumentSession;
+
+    for (text, adjacent) in [("가😀뒤", false), ("가😀", false), ("가😀뒤", true)] {
+        let mut core = blank(text);
+        let target = HyperlinkTarget::body(0, 0);
+        let plain = core.document().sections[0].paragraphs[0]
+            .char_shape_id_at(0)
+            .unwrap();
+        core.insert_hyperlink_native(&target, 0, 2, "https://example.org")
+            .unwrap();
+        core.apply_char_format_native(
+            0,
+            0,
+            0,
+            2,
+            r##"{"underlineType":"Bottom","textColor":"#800080"}"##,
+        )
+        .unwrap();
+        if adjacent {
+            core.insert_hyperlink_native(&target, 2, 3, "https://example.com")
+                .unwrap();
+            core.apply_char_format_native(
+                0,
+                0,
+                2,
+                3,
+                r##"{"underlineType":"Bottom","textColor":"#0000ff","bold":true}"##,
+            )
+            .unwrap();
+            // 다음 링크의 서식이 FIELD_BEGIN 슬롯에서 이미 시작하더라도
+            // 그 자리에 입력하면 이 run은 두 번째 링크와 함께 밀린다.
+            let para = &mut core.document_mut().sections[0].paragraphs[0];
+            let second = para.char_shape_id_at(2).unwrap();
+            let begin = para.char_offsets[2] - CTRL_CHAR_CODE_UNITS;
+            let index = para.char_shapes.partition_point(|s| s.start_pos <= begin);
+            para.char_shapes.insert(
+                index,
+                CharShapeRef {
+                    start_pos: begin,
+                    char_shape_id: second,
+                },
+            );
+        }
+        if text == "가😀" {
+            // 문단 끝에서 마지막 표시 글자 직후에는 아직 링크 모양이고,
+            // FIELD_END 8유닛 뒤에야 복원 모양이 시작하는 저장본이다.
+            let para = &mut core.document_mut().sections[0].paragraphs[0];
+            let emoji = para.char_offsets[1];
+            para.char_shapes.retain(|shape| shape.start_pos <= emoji);
+            para.char_shapes.push(CharShapeRef {
+                start_pos: emoji + '😀'.len_utf16() as u32 + CTRL_CHAR_CODE_UNITS,
+                char_shape_id: plain,
+            });
+            assert_ne!(para.char_shape_id_at(2), Some(plain));
+        }
+        let caret = |scalar_offset| {
+            let focus = NativeTextPosition {
+                section: 0,
+                paragraph: 0,
+                scalar_offset,
+                cell_path: Vec::new(),
+                inline_affinity: 0,
+            };
+            NativeTextSelection {
+                anchor: focus.clone(),
+                focus,
+            }
+        };
+        let mut editor =
+            NativeEditor::new(NativeDocumentSession::from_core(core), caret(1)).unwrap();
+        let revision = editor.session().revision();
+        let generation = editor.session().font_generation();
+        for offset in [1, 2] {
+            let selection = caret(offset);
+            editor.set_selection(revision, selection.clone()).unwrap();
+            let summary = editor
+                .selection_formatting(revision, generation, &selection)
+                .unwrap();
+            let (dialog, _) = editor.text_shape(revision, &selection, false).unwrap();
+            let doc = editor.session().document().document();
+            let mut typed = doc.sections[0].paragraphs[0].clone();
+            let inserted = typed.insert_text_at(offset as usize, "X");
+            let id = typed.char_shape_id_at(inserted).unwrap();
+            assert_eq!(id == plain, offset == 2, "{text} adjacent={adjacent}");
+            let shape = &doc.doc_info.char_shapes[id as usize];
+            let underline = shape.underline_type != rhwp::model::style::UnderlineType::None;
+            assert_eq!(summary.underline, Uniform(underline));
+            assert_eq!(summary.bold, Uniform(shape.bold));
+            assert_eq!(dialog.character["underline"], underline);
+            assert_eq!(dialog.character["bold"], shape.bold);
+            assert_eq!(
+                summary.text_color == Uniform(Some("#800080".to_owned())),
+                offset == 1
+            );
+            assert_eq!(dialog.character["textColor"] == "#800080", offset == 1);
+            assert_eq!(doc.sections[0].paragraphs[0].text, text);
+            assert_eq!(editor.session().revision(), revision);
+        }
     }
 }

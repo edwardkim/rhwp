@@ -19,6 +19,16 @@ use crate::renderer::{hwpunit_to_px, px_to_hwpunit};
 /// px 왕복 반올림 오차는 높이 변화로 보지 않는다.
 const ROUNDING_HU: i64 = 10;
 
+/// 고치는 중인 글자처럼 취급 그림·도형의 자리와 고치기 전 점유 크기(HU).
+/// `owner`는 그 개체가 든 문단까지의 칸 경로이고, 본문 개체면 비어 있다.
+pub(crate) struct InlineObject {
+    section: usize,
+    paragraph: usize,
+    owner: Vec<(usize, usize, usize)>,
+    control: usize,
+    size: (i32, i32),
+}
+
 /// 직전 쪽 나누기 측정과 비교할 표: (구역, 문단, 컨트롤, 직전 측정 높이 px).
 pub(crate) type TacHostRowCandidate = (usize, usize, usize, f64);
 
@@ -196,25 +206,170 @@ impl DocumentCore {
         Some((section_idx, para_idx, control_idx, previous.total_height))
     }
 
+    /// 캡션 글을 고치기 직전에 부른다. `path` 끝 마디가 그림이나 도형의 캡션일 때만 적는다.
+    pub(crate) fn remember_caption_host(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        path: &[(usize, usize, usize)],
+    ) {
+        let Some((&(control, cell, _), owner)) = path.split_last() else {
+            return;
+        };
+        let caption = match self.inline_object_host(section, paragraph, owner) {
+            Some(host) => match host.controls.get(control) {
+                Some(Control::Picture(_)) => true,
+                Some(Control::Shape(_)) => cell == super::TABLE_CAPTION_CELL_SENTINEL,
+                _ => false,
+            },
+            None => false,
+        };
+        if caption {
+            self.remember_inline_object(section, paragraph, owner, control);
+        }
+    }
+
+    /// 글자처럼 취급 그림·도형을 고치기 직전에 부른다. 한 편집이 같은 개체를 여러 번 만지면
+    /// 처음 크기를 지킨다.
+    pub(crate) fn remember_inline_object(
+        &mut self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+        control: usize,
+    ) {
+        let Some(size) = self.inline_object_size(section, paragraph, owner, control) else {
+            return;
+        };
+        if self.inline_object.as_ref().is_some_and(|object| {
+            (object.section, object.paragraph, object.control) == (section, paragraph, control)
+                && object.owner == owner
+        }) {
+            return;
+        }
+        self.sync_inline_object();
+        self.inline_object = Some(InlineObject {
+            section,
+            paragraph,
+            owner: owner.to_vec(),
+            control,
+            size,
+        });
+    }
+
+    /// 고친 개체의 점유 크기가 달라졌으면(캡션 줄 수가 바뀐 때 등) 그 개체가 놓인 글줄을 다시
+    /// 잡는다. 옛 높이로 남은 줄은 개체를 줄 위로 밀어 올리고 뒤 문단이 캡션에 겹친다.
+    pub(crate) fn sync_inline_object(&mut self) {
+        let Some(InlineObject {
+            section,
+            paragraph,
+            owner,
+            control,
+            size,
+        }) = self.inline_object.take()
+        else {
+            return;
+        };
+        if self
+            .inline_object_size(section, paragraph, &owner, control)
+            .is_none_or(|now| now == size)
+        {
+            return;
+        }
+        if let Some(&(_, _, inner)) = owner.last() {
+            self.reflow_cell_paragraph_by_path(section, paragraph, &owner, inner);
+            self.recalculate_cell_paragraph_vpos_by_path(section, paragraph, &owner, inner, None);
+        } else {
+            let stored_end =
+                paragraph_flow_end(&self.document.sections[section].paragraphs[paragraph]);
+            self.reflow_paragraph(section, paragraph);
+            let hwp3_layout = self.document.layout_profile().hwp3_layout();
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section].paragraphs,
+                paragraph,
+                None,
+                stored_end,
+                &self.styles,
+                self.dpi,
+                hwp3_layout,
+            );
+        }
+        self.document.sections[section].raw_stream = None;
+        self.recompose_section(section);
+    }
+
+    fn inline_object_host(
+        &self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+    ) -> Option<&Paragraph> {
+        if owner.is_empty() {
+            self.document
+                .sections
+                .get(section)?
+                .paragraphs
+                .get(paragraph)
+        } else {
+            self.resolve_paragraph_by_path(section, paragraph, owner)
+                .ok()
+        }
+    }
+
+    pub(crate) fn inline_object_size(
+        &self,
+        section: usize,
+        paragraph: usize,
+        owner: &[(usize, usize, usize)],
+        control: usize,
+    ) -> Option<(i32, i32)> {
+        let control = self
+            .inline_object_host(section, paragraph, owner)?
+            .controls
+            .get(control)?;
+        matches!(control, Control::Picture(_) | Control::Shape(_))
+            .then(|| crate::renderer::composer::inline_control_size_hwp(control))
+            .flatten()
+    }
+
     /// 이번 쪽 나누기에서 다시 잴, 바뀐 문단의 글자처럼 취급 표와 직전 측정 높이.
-    /// 구역 전체를 다시 재는 경우(불러오기 등)는 편집한 표를 가릴 수 없어 넣지 않는다.
+    /// 구역 전체를 다시 재면 바뀐 문단을 알 수 없으므로, 이 세션에서 칸의 줄을 다시 짰고
+    /// 높이 0인 행이 있어 저장 격자로 행을 다시 푸는 표만 넣는다. 그 밖의 표는 중첩 표를
+    /// 나누기만 해도 다시 잰 높이가 저장 높이보다 작을 수 있어 저장 높이를 지킨다.
     pub(crate) fn tac_host_row_candidates(&self) -> Vec<TacHostRowCandidate> {
         let mut candidates = Vec::new();
         for (section_idx, dirty) in self.dirty_paragraphs.iter().enumerate() {
-            let (Some(dirty), Some(section)) =
-                (dirty.as_deref(), self.document.sections.get(section_idx))
-            else {
+            let (Some(section), Some(measured)) = (
+                self.document.sections.get(section_idx),
+                self.measured_sections.get(section_idx),
+            ) else {
                 continue;
             };
+            let dirty = dirty.as_deref();
             for (para_idx, para) in section.paragraphs.iter().enumerate() {
-                if !dirty.get(para_idx).copied().unwrap_or(false) {
+                if dirty.is_some_and(|bits| !bits.get(para_idx).copied().unwrap_or(false)) {
                     continue;
                 }
-                for control_idx in 0..para.controls.len() {
-                    if let Some(candidate) =
-                        self.tac_host_row_candidate(section_idx, para_idx, control_idx)
-                    {
-                        candidates.push(candidate);
+                for (control_idx, control) in para.controls.iter().enumerate() {
+                    let Control::Table(table) = control else {
+                        continue;
+                    };
+                    if !table.common.treat_as_char {
+                        continue;
+                    }
+                    if let Some(previous) = measured.get_measured_table(para_idx, control_idx) {
+                        if dirty.is_none()
+                            && !(table.has_edited_cell_lines()
+                                && previous.row_heights.contains(&0.0))
+                        {
+                            continue;
+                        }
+                        candidates.push((
+                            section_idx,
+                            para_idx,
+                            control_idx,
+                            previous.total_height,
+                        ));
                     }
                 }
             }
@@ -1866,7 +2021,9 @@ impl DocumentCore {
         control_idx: usize,
         measured_px: f64,
     ) -> bool {
-        let content = i64::from(px_to_hwpunit(measured_px, self.dpi));
+        // 행마다 px로 바꿔 더한 합은 정수 HWPUNIT보다 조금 작을 수 있다. 버리면 표 높이가 행 합보다
+        // 1 작아져 다시 열 때 저장 격자가 닫히지 않는다.
+        let content = (measured_px / crate::renderer::hwpunit_to_px(1, self.dpi)).round() as i64;
         let Some(paragraphs) = self
             .document
             .sections
@@ -2152,6 +2309,7 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
     let Some(gap) = gap_at(paragraphs, last).filter(|&gap| gap > 0) else {
         return;
     };
+    let mut delta = gap;
     let mut first = last;
     while let Some(before) = previous_line(paragraphs, first.0, first.1) {
         let Some(before_gap) = gap_at(paragraphs, before) else {
@@ -2172,6 +2330,11 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
         if file.abs() < screen.abs() {
             return;
         }
+        // 화면에서는 이어진 두 줄인데 파일 위치만 옛 쪽 원점으로 되돌아가 있으면, 화면 위치가 아니라 앞 줄의
+        // 파일 위치에 잇는다. 화면 위치에 맞추면 앞 쪽까지 쌓인 높이가 두 줄 사이 빈 자리로 남는다.
+        if screen == 0 && file < 0 {
+            delta = gap.saturating_sub(before_gap);
+        }
         break;
     }
     for para in first.0..=last.0 {
@@ -2187,7 +2350,7 @@ fn align_file_positions_before(paragraphs: &mut [Paragraph], index: usize, row: 
             .and_then(|positions| positions.get_mut(start..end))
         {
             for position in positions {
-                *position = position.saturating_add(gap);
+                *position = position.saturating_add(delta);
             }
         }
     }

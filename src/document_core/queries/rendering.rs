@@ -52,6 +52,8 @@ const MAX_EMBEDDED_FONT_BYTES: usize = 32 * 1024 * 1024;
 const MAX_EMBEDDED_FONT_BYTES_PER_PAGE: usize = 64 * 1024 * 1024;
 const FOCUSED_PAGE_REPAINT_PAD: f64 = 3.0;
 const LAYER_PROFILE_MASK: u16 = 0b11 << 5;
+// JSON 옵션의 비트 7·8 다음이다. Direct PDF의 그림 전송만 다른 Print 변형을 구분한다.
+const LAYER_PDF_PICTURES: u16 = 1 << 9;
 
 fn layer_profile_bits(profile: RenderProfile) -> u16 {
     let bits = match profile {
@@ -1694,6 +1696,19 @@ impl DocumentCore {
         self.build_page_layer_tree_with_paint_fonts(page_num, profile, None)
     }
 
+    /// Direct PDF에 기록할 layer tree. 큰 그림을 인쇄 전송용 띠로 나누지 않고, 투명 PNG를 600dpi
+    /// 이진 마스크로 바꾸지 않는다. 나머지는 같은 profile의 공유 tree와 같다.
+    ///
+    /// 인쇄 profile의 일반 tree를 PDF로 기록하면 띠 경계가 PDF 뷰어에서 밝은 선으로 보인다.
+    pub fn build_page_layer_tree_for_direct_pdf(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+    ) -> Result<Arc<PageLayerTree>, HwpError> {
+        self.require_portable_metrics()?;
+        self.build_page_layer_tree_variant(page_num, profile, None, true)
+    }
+
     fn print_alpha_order_before(&self, page: u32) -> Result<u8, HwpError> {
         if self.print_alpha_prefix.borrow().is_empty() {
             self.print_alpha_prefix.borrow_mut().push(0);
@@ -1750,6 +1765,18 @@ impl DocumentCore {
         profile: RenderProfile,
         supplied_fonts: Option<&crate::paint::metafile_fonts::MetafileFonts>,
     ) -> Result<Arc<PageLayerTree>, HwpError> {
+        self.build_page_layer_tree_variant(page_num, profile, supplied_fonts, false)
+    }
+
+    fn build_page_layer_tree_variant(
+        &self,
+        page_num: u32,
+        profile: RenderProfile,
+        supplied_fonts: Option<&crate::paint::metafile_fonts::MetafileFonts>,
+        pdf_pictures: bool,
+    ) -> Result<Arc<PageLayerTree>, HwpError> {
+        // 그림의 전송 방식은 Print에서만 갈린다. 다른 profile은 공유 tree를 그대로 쓴다.
+        let pdf_pictures = pdf_pictures && profile == RenderProfile::Print;
         // Canvas 화면의 보충 폭은 인쇄 조판의 정본이 아니다. SVG·Native와
         // 마찬가지로 호출자가 전체 인쇄 쪽수 조회 전에 portable로 전환해야 한다.
         if profile == RenderProfile::Print {
@@ -1785,7 +1812,8 @@ impl DocumentCore {
         let prior_print_solid_fill =
             profile == RenderProfile::Print && self.print_solid_fill_before(page_num)?;
         let fingerprint = self
-            .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default());
+            .layer_output_options_fingerprint(profile, crate::paint::LayerJsonOptions::default())
+            | if pdf_pictures { LAYER_PDF_PICTURES } else { 0 };
         // Native가 빌린 쪽별 공급은 문서에 등록한 글꼴 세대와 다르다.
         if supplied_fonts.is_none() {
             if let Some(tree) = self
@@ -2014,7 +2042,8 @@ impl DocumentCore {
                 .with_prior_print_solid_fill(prior_print_solid_fill)
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
-                .with_print_crop_marks(self.document.print_crop_marks());
+                .with_print_crop_marks(self.document.print_crop_marks())
+                .with_pdf_pictures(pdf_pictures);
             Ok(builder.build_with_print_footer(
                 tree,
                 &embedded_fonts,
@@ -2093,7 +2122,8 @@ impl DocumentCore {
     }
 
     fn render_layer_tree_svg(&self, layer_tree: &PageLayerTree) -> Result<String, HwpError> {
-        self.render_layer_tree_svg_with_limit(layer_tree, None, false)
+        let coverage = self.legacy_font_outlines.pua_coverage.clone();
+        self.render_layer_tree_svg_with_limit(layer_tree, coverage, None, false)
     }
 
     /// 호환 PDF의 중간 SVG. 화면과 잉크는 같고 낱말 사이 공백을 글자층에 남긴다.
@@ -2101,8 +2131,9 @@ impl DocumentCore {
     fn render_layer_tree_svg_for_pdf(
         &self,
         layer_tree: &PageLayerTree,
+        coverage: &crate::renderer::pua_glyph::FontCoverage,
     ) -> Result<String, HwpError> {
-        self.render_layer_tree_svg_with_limit(layer_tree, None, true)
+        self.render_layer_tree_svg_with_limit(layer_tree, coverage.clone(), None, true)
     }
 
     pub(crate) fn render_page_svg_bounded(
@@ -2112,19 +2143,21 @@ impl DocumentCore {
         reservation: std::sync::Arc<dyn crate::storage::Reservation>,
     ) -> Result<String, HwpError> {
         let tree = self.build_page_layer_tree_shared_with_profile(page, RenderProfile::Screen)?;
-        self.render_layer_tree_svg_with_limit(&tree, Some((maximum, reservation)), false)
+        let coverage = self.legacy_font_outlines.pua_coverage.clone();
+        self.render_layer_tree_svg_with_limit(&tree, coverage, Some((maximum, reservation)), false)
     }
 
     fn render_layer_tree_svg_with_limit(
         &self,
         layer_tree: &PageLayerTree,
+        coverage: crate::renderer::pua_glyph::FontCoverage,
         limit: Option<(usize, std::sync::Arc<dyn crate::storage::Reservation>)>,
         pdf_text_layer: bool,
     ) -> Result<String, HwpError> {
         let profile = layer_tree.profile;
 
         let mut renderer = SvgLayerRenderer::new();
-        renderer.inner_mut().source_font_coverage = self.legacy_font_outlines.pua_coverage.clone();
+        renderer.inner_mut().source_font_coverage = coverage;
         let embedded_fonts = self.collect_embedded_font_bytes_by_name();
         for (family, bytes) in &embedded_fonts {
             let svg = renderer.inner_mut();
@@ -2273,12 +2306,15 @@ impl DocumentCore {
             .map(|&page| self.pdf_layout_trace(page, profile))
             .collect::<Result<Vec<_>, _>>()?;
         let mut observer = Observer::new(traces);
+        let context = pdf::PdfExportContext::new(options.clone());
+        let mut coverage = self.legacy_font_outlines.pua_coverage.clone();
+        pdf::register_legacy_equation_face(context.fontdb(), &mut coverage);
         let mut svgs = Vec::with_capacity(page_nums.len());
         let mut links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
         for &page in page_nums {
             let tree = self.build_page_layer_tree_shared_with_profile(page, profile)?;
-            svgs.push(self.render_layer_tree_svg_for_pdf(&tree)?);
+            svgs.push(self.render_layer_tree_svg_for_pdf(&tree, &coverage)?);
             if !prepare {
                 links.push(self.pdf_links_in_layer_tree(&tree)?);
                 destinations.push(self.bookmarks_in_layer_tree(&tree)?);
@@ -2286,7 +2322,7 @@ impl DocumentCore {
         }
         let bytes = if prepare {
             observer
-                .prepare(&svgs, options)
+                .prepare(&svgs, &context)
                 .map_err(HwpError::RenderError)?;
             None
         } else {
@@ -2297,7 +2333,7 @@ impl DocumentCore {
                 pdf::svg2pdf_to_chunk,
                 &destinations,
                 &self.pdf_outline_for_pages(page_nums),
-                None,
+                Some(context.fontdb()),
                 Some(&mut observer),
             )
             .map_err(HwpError::RenderError)?;
@@ -2331,6 +2367,9 @@ impl DocumentCore {
         }
 
         let mut pages = SvgPdfPages::new(page_nums.len(), options, fontdb);
+        // 중간 SVG와 PDF 변환이 같은 글꼴 모음에서 구형 수식 글리프를 고른다.
+        let mut coverage = self.legacy_font_outlines.pua_coverage.clone();
+        crate::renderer::pdf::register_legacy_equation_face(pages.fontdb(), &mut coverage);
         // Keep the working set of short or reordered selections available for reuse.
         let one_pass =
             page_nums.len() >= 64 && page_nums.windows(2).all(|pair| pair[0] + 1 == pair[1]);
@@ -2359,7 +2398,7 @@ impl DocumentCore {
             // Offer a single snapshot only once the evictions cover its cost.
             let snapshot_font =
                 before < PDF_FONT_SNAPSHOT_BYTES && released >= PDF_FONT_SNAPSHOT_BYTES;
-            let svg = self.render_layer_tree_svg_for_pdf(&tree)?;
+            let svg = self.render_layer_tree_svg_for_pdf(&tree, &coverage)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree)?);
             page_links.push(self.pdf_links_in_layer_tree(&tree)?);
             drop(tree);
@@ -2502,45 +2541,6 @@ impl DocumentCore {
     }
 
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
-    fn direct_pdf_figure_description(
-        &self,
-        image: &crate::renderer::render_tree::ImageNode,
-    ) -> Option<String> {
-        if image.fill_mode.is_some()
-            || image.header_footer_ref.is_some()
-            || image.external_path.is_some()
-            || image.cell_context.is_some()
-            || image.cell_index.is_some()
-            || image.cell_para_index.is_some()
-            || image.outer_table_control_index.is_some()
-        {
-            return None;
-        }
-        let section = self.document.sections.get(image.section_index?)?;
-        let para = section.paragraphs.get(image.para_index?)?;
-        let Control::Picture(picture) = para.controls.get(image.control_index?)? else {
-            return None;
-        };
-        if picture.image_attr.bin_data_id != image.bin_data_id {
-            return None;
-        }
-
-        // Do not turn source paths, generated file metadata or control
-        // characters embedded in an object description into alternative text.
-        let description = picture.common.description.trim();
-        if description.is_empty()
-            || description.len() > 4096
-            || description.contains(['/', '\\'])
-            || description.chars().any(char::is_control)
-            || description.starts_with("원본 그림의 이름")
-            || description.starts_with("그림의 이름")
-        {
-            return None;
-        }
-        Some(description.to_owned())
-    }
-
-    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     fn render_pages_pdf_direct_with_source_diagnostic<E>(
         &self,
         page_nums: &[u32],
@@ -2552,16 +2552,44 @@ impl DocumentCore {
         let mut layer_trees = Vec::with_capacity(page_nums.len());
         let mut page_links = Vec::with_capacity(page_nums.len());
         let mut destinations = Vec::with_capacity(page_nums.len());
+        let mut tags = options
+            .wants_tags()
+            .then(|| super::page_text::PdfStructureBuilder::new(self, profile));
         for (index, &page_num) in page_nums.iter().enumerate() {
             let prepare_error = |error| page_error(index, page_num, error);
             let tree = self
-                .build_page_layer_tree_shared_with_profile(page_num, profile)
+                .build_page_layer_tree_for_direct_pdf(page_num, profile)
                 .map_err(prepare_error)?;
             destinations.push(self.bookmarks_in_layer_tree(&tree).map_err(prepare_error)?);
-            page_links.push(self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?);
+            let links = self.pdf_links_in_layer_tree(&tree).map_err(prepare_error)?;
+            if let Some(tags) = &mut tags {
+                tags.page(page_num, &links).map_err(prepare_error)?;
+            }
+            page_links.push(links);
             layer_trees.push(tree);
         }
         let outline = self.pdf_outline_for_pages(page_nums);
+        let structure = tags.map(|tags| {
+            let structure = tags.finish(&outline, &destinations);
+            let omitted = &structure.omissions;
+            if options.pdf_ua {
+                // 빠진 것이 있으면 기록기가 이유를 모아 거절한다.
+                return structure;
+            }
+            if omitted.undescribed > 0 {
+                eprintln!(
+                    "경고: 설명이 없는 그림·수식 등 {}개에는 PDF 태그를 붙이지 못했습니다.",
+                    omitted.undescribed
+                );
+            }
+            if omitted.limited_pages > 0 {
+                eprintln!(
+                    "경고: 내용이 너무 많은 {}쪽은 PDF 태그가 일부 빠졌습니다.",
+                    omitted.limited_pages
+                );
+            }
+            structure
+        });
         crate::renderer::pdf::layer_trees_to_pdf_with_document_navigation(
             &layer_trees,
             &page_links,
@@ -2569,7 +2597,7 @@ impl DocumentCore {
                 destinations: &destinations,
                 outline: &outline,
                 source_pages: page_nums,
-                figure_alt: Some(&|image| self.direct_pdf_figure_description(image)),
+                structure: structure.as_ref(),
             },
             options,
         )
@@ -4354,6 +4382,14 @@ impl DocumentCore {
             sd.hide_fill = hide_first;
         }
 
+        if let Some(value) = json_bool(json, "firstPageBorder") {
+            sd.first_page_border = value;
+            sd.flags = (sd.flags & !0x0100) | (u32::from(value) << 8);
+        }
+        if let Some(value) = json_bool(json, "firstPageFill") {
+            sd.first_page_fill = value;
+            sd.flags = (sd.flags & !0x0200) | (u32::from(value) << 9);
+        }
         let flags = &mut sd.flags;
         if pbf.ui_basis == PageBorderUiBasis::Page {
             pbf.attr |= 0x01;
@@ -4381,6 +4417,8 @@ impl DocumentCore {
                     ctrl_sd.page_border_fill = updated_sd.page_border_fill.clone();
                     ctrl_sd.hide_border = updated_sd.hide_border;
                     ctrl_sd.hide_fill = updated_sd.hide_fill;
+                    ctrl_sd.first_page_border = updated_sd.first_page_border;
+                    ctrl_sd.first_page_fill = updated_sd.first_page_fill;
                     ctrl_sd.flags = updated_sd.flags;
                     break;
                 }
@@ -6124,6 +6162,7 @@ impl DocumentCore {
     }
 
     pub(crate) fn paginate_if_needed(&mut self) {
+        self.sync_inline_object();
         if !self.batch_mode {
             self.paginate();
         }
@@ -7706,14 +7745,14 @@ impl DocumentCore {
                         )?;
                     }
                     if projected.is_none() {
-                        projected = crate::renderer::composer::inline_box_rows::normalized_host_with_table_height_with_storage(paragraph, &self.styles, |table, ci| {
+                        projected = crate::renderer::composer::inline_box_rows::normalized_host_with_table_height_with_storage(paragraph, &self.styles, profile.hwp5_stored_pagination_layout(), |table, ci, _| {
                             let measured = crate::renderer::height_measurer::HeightMeasurer::new(self.dpi)
                                 .with_stored_geometry_policy(profile.stored_geometry_policy())
                                 .with_native_hwp5(profile.hwp5_stored_pagination_layout())
                                 .with_hwpx_stored_layout(profile.hwpx_stored_layout())
                                 .with_session_edited(profile.session_edited())
                                 .measure_table_with_storage(table, 0, ci, &self.styles, storage)?;
-                            Ok((measured.total_height.is_finite() && measured.total_height > 0.0).then(|| crate::renderer::px_to_hwpunit(measured.total_height, self.dpi)))
+                            Ok(crate::renderer::composer::inline_box_rows::InlineTableHeight::measured(&measured, self.dpi))
                         }, storage)?;
                     }
                     let mut extra = 0;
@@ -10111,7 +10150,14 @@ impl DocumentCore {
                                     outline_num_id,
                                 );
                                 if nid > 0 {
-                                    self.layout_engine.advance_numbering(nid, ps.para_level);
+                                    self.layout_engine.advance_numbering(
+                                        nid,
+                                        ps.para_level,
+                                        crate::renderer::layout::NumberingChain::of(
+                                            ps.head_type,
+                                            self.styles.numberings.get(usize::from(nid) - 1),
+                                        ),
+                                    );
                                 }
                             }
                         }

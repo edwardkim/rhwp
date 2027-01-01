@@ -524,6 +524,9 @@ pub static DECORATIONS: LazyLock<HashMap<&'static str, DecoKind>> = LazyLock::ne
     ])
 });
 
+/// 본문 아래에 가로로 늘어나는 중괄호. 관계식 노드의 가운데 기호로 쓴다.
+pub(crate) const UNDER_BRACE: &str = "\u{23df}";
+
 /// 글꼴 스타일 명령어
 pub static FONT_STYLES: LazyLock<HashMap<&'static str, FontStyleKind>> = LazyLock::new(|| {
     HashMap::from([

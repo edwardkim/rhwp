@@ -16,6 +16,7 @@ pub(crate) const HUMAN_HFT_METRIC_FACE: &str = "HumanMyeongJo-HFT";
 pub(crate) const HANYANG_HFT_METRIC_FACE: &str = "한양신명조 (HFT)";
 // 실제 표시 family나 파일 이름이 아닌, HWP 꾸밈의 측정 계약 식별자다.
 const MALGUN_BOLD_DECORATION_METRIC_FACE: &str = "MalgunGothic-HancomBoldDecoration";
+pub(crate) const HUMAN_BOLD_DECORATION_METRIC_FACE: &str = "HumanMyeongJo-HancomBoldDecoration";
 
 /// 같은 원본 HFT 프로그램의 2020·2024 Print에서 확인된 굵기 전진이다.
 /// 실제 공급 프로그램의 소유 확인은 글리프 측정 단계에서 별도로 수행한다.
@@ -32,6 +33,11 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
     ) {
         return;
     }
+    let modern_hwpx = document.layout_profile().hwpx_stored_layout()
+        && document
+            .provenance
+            .hancom_save_major
+            .is_some_and(|major| major >= 11);
     for (shape, style) in document
         .doc_info
         .char_shapes
@@ -73,11 +79,31 @@ pub(crate) fn select_native_programs(document: &Document, styles: &mut ResolvedS
                 style.font_families_source_hft[lang] = true;
             }
             if let Some(face) = face.filter(|face| !face.is_embedded) {
+                style.hanyang_fallback_ink[lang] = modern_hwpx
+                    && shape.bold
+                    && !shape.italic
+                    && face.alt_type == 2
+                    && face.name == "한양신명조"
+                    && face.native_program.is_none()
+                    && face.subst_font.is_none();
                 let metric_face = match face.native_program {
                     Some(NativeFontProgram::HumanMyeongJo) => Some(HUMAN_HFT_METRIC_FACE),
                     Some(NativeFontProgram::HanyangSinMyeongJo) => Some(HANYANG_HFT_METRIC_FACE),
                     None if source_format == SourceFormat::Hwp3 && face.name == "휴먼명조" => {
                         Some(HUMAN_HFT_METRIC_FACE)
+                    }
+                    // 현대 HWPX의 한컴 2020 인쇄는 HFT 선언이어도 휴먼명조
+                    // TrueType으로 한글을 출력한다. 굵은 윤곽과 별개로 정체의
+                    // 전진을 쓴다. 원본 HFT와 문서가 지정한 대체는 구분한다.
+                    None if modern_hwpx
+                        && lang == 0
+                        && shape.bold
+                        && !shape.italic
+                        && face.alt_type == 2
+                        && face.subst_font.is_none()
+                        && face.name == "휴먼명조" =>
+                    {
+                        Some(HUMAN_BOLD_DECORATION_METRIC_FACE)
                     }
                     None => None,
                 };
@@ -130,7 +156,7 @@ pub(crate) fn uses_human_myeongjo_replacement_metrics(style: &TextStyle) -> bool
 
 pub(crate) fn measurement_face(declared: &str) -> &str {
     match declared {
-        HUMAN_HFT_METRIC_FACE => "HumanMyeongJo",
+        HUMAN_HFT_METRIC_FACE | HUMAN_BOLD_DECORATION_METRIC_FACE => "HumanMyeongJo",
         MALGUN_BOLD_DECORATION_METRIC_FACE => "Malgun Gothic",
         _ => declared,
     }
@@ -166,6 +192,32 @@ pub(crate) fn uses_hanyang_bracket_ink_without_tracking(
         && latin.map_or(style.metric_font_family.as_deref(), |slot| {
             slot.metric_font_family.as_deref()
         }) == Some(HANYANG_HFT_METRIC_FACE)
+}
+
+/// 한컴 2020의 HWPX 인쇄에서 한양신명조 HFT의 숫자와 구두점은 굴림 CID의 윤곽만 굵어지고
+/// 보통 굵기의 전진을 쓴다. 같은 문단의 한글 Type3 전진과 실제 선택한 원본 프로그램은
+/// 보존한다. 전진과 따옴표 잉크의 정렬이 같은 글자에 적용되도록 이 판정을 함께 소비한다.
+pub(crate) fn uses_hanyang_fallback_ink(
+    style: &TextStyle,
+    latin: Option<&LatinSlotMetrics>,
+    ch: char,
+) -> bool {
+    latin.map_or(style.hanyang_fallback_ink, |slot| slot.hanyang_fallback_ink)
+        && style.bold
+        && !style.italic
+        && !style.natural_program_metrics
+        && matches!(
+            ch,
+            '0'..='9' | '(' | ')' | ',' | '.' | ':' | '‘' | '’' | '∼' | '～' | '□'
+        )
+        && latin.map_or(style.metric_font_family.as_deref(), |slot| {
+            slot.metric_font_family.as_deref()
+        }) == Some(HANYANG_HFT_METRIC_FACE)
+        && latin
+            .map_or(style.selected_primary_font_program, |slot| {
+                slot.selected_primary_font_program
+            })
+            .is_none()
 }
 
 /// 한양신명조 이름의 괘선 기호(U+2500–257F)는 HFT Type3 프로그램이 아니라 같은 이름의

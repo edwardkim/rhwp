@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { codeOnly, functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 // [#3416] undo 뒤 "지우기 전 선택" 복원.
 //
@@ -57,8 +57,8 @@ test('[#3416] 선택 삭제 커맨드가 지우기 전 범위를 들고 있다',
 
 test('[#3416] undo 경로가 선택을 되살린다 — redo 경로에는 없다', () => {
   const handler = code('src/engine/input-handler.ts');
-  const undo = functionBodyFrom(handler, 'private handleUndo()');
-  const redo = functionBodyFrom(handler, 'private handleRedo()');
+  const undo = engineMemberSource('handleUndo').text;
+  const redo = engineMemberSource('handleRedo').text;
 
   assert.match(undo, /this\.restoreSelectionAfterUndo\(/, 'undo 는 복원을 시도해야 한다');
   assert.doesNotMatch(redo, /restoreSelectionAfterUndo/, '한컴은 redo 에서 선택을 해제한다');
@@ -83,14 +83,14 @@ test('[#3416] 유효성은 호출부가 아니라 selectRange 안에서 판정�
 
   // 호출부에 같은 판정을 두면 계약이 두 곳으로 갈라진다 — 그때부터 한쪽만 고쳐진다.
   const handler = code('src/engine/input-handler.ts');
-  const restore = functionBodyFrom(handler, 'private restoreSelectionAfterUndo');
+  const restore = engineMemberSource('restoreSelectionAfterUndo').text;
   assert.doesNotMatch(restore, /getParagraphCount|getParagraphLength|parentParaIndex/,
     '실재 판정을 호출부가 되풀이하면 안 된다');
 });
 
 test('[#3416] 해제는 그대로 남는다 — 복원은 그 위에 얹는 향상이다', () => {
   const handler = code('src/engine/input-handler.ts');
-  const reset = functionBodyFrom(handler, 'private resetDerivedStateAfterHistoryJump');
+  const reset = engineMemberSource('resetDerivedStateAfterHistoryJump').text;
   assert.match(reset, /exitBlockSelectionMode\(\)/, '#2339 의 해제가 유지돼야 한다');
   assert.match(reset, /exitCellSelectionMode\(\)/);
   assert.match(reset, /exitPictureObjectSelection\(\)/);
@@ -148,7 +148,7 @@ test('[#3416] selectRange 는 실재하지 않는 범위를 거절한다 — 실
 
 test('[#3416] 구역을 걸치는 범위는 복원 대상이 아니다 (실측 범위 밖)', () => {
   const handler = code('src/engine/input-handler.ts');
-  const restore = functionBodyFrom(handler, 'private restoreSelectionAfterUndo');
+  const restore = engineMemberSource('restoreSelectionAfterUndo').text;
   assert.match(restore, /sectionIndex !== range\.end\.sectionIndex/, '구역 정책은 호출부가 갖는다');
   const idxPolicy = restore.indexOf('sectionIndex !==');
   const idxSelect = restore.indexOf('selectRange');

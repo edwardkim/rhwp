@@ -51,7 +51,12 @@ pub(in crate::paint) fn place_monochrome_tiles(
     }
 }
 
-fn scaled_tiles(image: &ImageNode, frame: BoundingBox, dpi: f64, data: &[u8]) -> Option<String> {
+pub(super) fn scaled_tiles(
+    image: &ImageNode,
+    frame: BoundingBox,
+    dpi: f64,
+    data: &[u8],
+) -> Option<String> {
     let svg = std::str::from_utf8(data).ok()?;
     if !svg.contains(MONOCHROME_TILE) || data.len() > xml::MAX_SVG_BYTES {
         return None;

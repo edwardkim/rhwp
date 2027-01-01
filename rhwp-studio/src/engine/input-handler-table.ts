@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { relocateTableToDropPage } from './input-handler-table-relocate';
 import { t } from '../i18n/index.ts';
 import { isBodyControl } from './picture-hit-policy';
@@ -20,6 +21,8 @@ import {
   type ResizeArrowKey,
 } from './table-resize-updates';
 import { showToast } from '@/ui/toast';
+import type { InputHandler } from './input-handler.ts';
+import type { CellPathEntry } from '@/core/types';
 
 const MIN_TABLE_CELL_SIZE_HWP = 200;
 
@@ -60,7 +63,7 @@ function clampResizePosition(pos: number, bounds: { min: number; max: number }):
   return Math.min(Math.max(pos, bounds.min), bounds.max);
 }
 
-function selectTableObjectFromResize(this: any, tableRef: TableRef): void {
+function selectTableObjectFromResize(this: InputHandler, tableRef: TableRef): void {
   this.cursor.clearSelection();
   this.cursor.exitCellSelectionMode();
   this.cellSelectionRenderer?.clear();
@@ -129,26 +132,6 @@ function findSingleCellResizeTarget(
   return { cellIdx: fallback.cellIdx, side: fallback.side };
 }
 
-function findSingleCellResizeNeighbor(
-  edge: BorderEdge,
-  target: { cellIdx: number; side: 'start' | 'end' },
-  bboxes: CellBbox[],
-): number | null {
-  const targetBox = bboxes.find(b => b.cellIdx === target.cellIdx);
-  if (!targetBox) return null;
-
-  if (edge.type === 'col') {
-    const neighbor = target.side === 'end'
-      ? bboxes.find(b => b.row === targetBox.row && b.col === targetBox.col + targetBox.colSpan)
-      : bboxes.find(b => b.row === targetBox.row && b.col + b.colSpan === targetBox.col);
-    return neighbor?.cellIdx ?? null;
-  }
-
-  const neighbor = target.side === 'end'
-    ? bboxes.find(b => b.col === targetBox.col && b.row === targetBox.row + targetBox.rowSpan)
-    : bboxes.find(b => b.col === targetBox.col && b.row + b.rowSpan === targetBox.row);
-  return neighbor?.cellIdx ?? null;
-}
 
 function findAlignedLogicalResizeAffectedCells(
   edge: BorderEdge,
@@ -226,7 +209,7 @@ function clampCompensatedResizeDelta(
   return -Math.min(Math.abs(requestedDelta), limit);
 }
 
-export function startResizeDrag(this: any,
+export function startResizeDrag(this: InputHandler,
   edge: BorderEdge,
   pageX: number, pageY: number,
   pageBboxes: CellBbox[],
@@ -303,7 +286,7 @@ export function startResizeDrag(this: any,
   document.addEventListener('mouseup', this.onMouseUpBound, { once: true });
 }
 
-export function updateResizeDrag(this: any, e: MouseEvent): void {
+export function updateResizeDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.resizeDragState || !this.tableResizeRenderer) return;
 
   const zoom = this.viewportManager.getZoom();
@@ -314,7 +297,6 @@ export function updateResizeDrag(this: any, e: MouseEvent): void {
   const contentY = e.clientY - contentRect.top;
   const pageIdx = this.resizeDragState.edge.pageIndex;
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
   const pageX = (contentX - pageLeft) / zoom;
   const pageY = (contentY - pageOffset) / zoom;
@@ -338,7 +320,7 @@ export function updateResizeDrag(this: any, e: MouseEvent): void {
  * 표 안쪽 가로선을 옮긴다. 두 줄의 높이 합은 그대로이고, 줄어드는 줄은 그 줄의 내용 높이에서 멈춘다.
  * 선언 높이만 줄이면 내용이 가득한 줄은 그대로인데 이웃 줄만 커져 표가 늘어난다.
  */
-function moveRowBoundary(this: any, state: any, cellIdx: number, delta: number): void {
+function moveRowBoundary(this: InputHandler, state: any, cellIdx: number, delta: number): void {
   const { sec, ppi, ci, path } = state.tableRef as TableRef;
   const tablePath = path?.length ? path : [{ controlIndex: ci, cellIndex: 0, cellParaIndex: 0 }];
   const lastCol = Math.max(...state.bboxes.map((b: CellBbox) => b.col + b.colSpan)) - 1;
@@ -351,11 +333,11 @@ function moveRowBoundary(this: any, state: any, cellIdx: number, delta: number):
       ).changed ? this.cursor.getPosition() : null,
     });
   } catch (err) {
-    console.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
+    log.warn('[InputHandler] moveTableCellEdgeByPath 실패:', err);
   }
 }
 
-export function finishResizeDrag(this: any, e: MouseEvent): void {
+export function finishResizeDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.resizeDragState || !this.tableResizeRenderer) {
     this.cleanupResizeDrag();
     return;
@@ -375,7 +357,6 @@ export function finishResizeDrag(this: any, e: MouseEvent): void {
   const contentY = e.clientY - contentRect.top;
   const pageIdx = state.edge.pageIndex;
   const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-  const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
   const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
   const pageX = (contentX - pageLeft) / zoom;
   const pageY = (contentY - pageOffset) / zoom;
@@ -521,13 +502,13 @@ export function finishResizeDrag(this: any, e: MouseEvent): void {
     });
     if (inCellSel) this.updateCellSelection();
   } catch (err) {
-    console.warn('[InputHandler] resizeTableCells 실패:', err);
+    log.warn('[InputHandler] resizeTableCells 실패:', err);
   }
 
   this.cleanupResizeDrag();
 }
 
-export function cleanupResizeDrag(this: any): void {
+export function cleanupResizeDrag(this: InputHandler): void {
   this.isResizeDragging = false;
   this.resizeDragState = null;
   this.tableResizeRenderer?.clear();
@@ -541,7 +522,7 @@ export function cleanupResizeDrag(this: any): void {
   }
 }
 
-export function cancelImagePlacement(this: any): void {
+export function cancelImagePlacement(this: InputHandler): void {
   this.imagePlacementMode = false;
   this.imagePlacementData = null;
   this.imagePlacementDrag = null;
@@ -549,7 +530,7 @@ export function cancelImagePlacement(this: any): void {
   this.container.style.cursor = '';
 }
 
-export function showImagePlacementOverlay(this: any, x1: number, y1: number, x2: number, y2: number): void {
+export function showImagePlacementOverlay(this: InputHandler, x1: number, y1: number, x2: number, y2: number): void {
   if (!this.imagePlacementOverlay) {
     this.imagePlacementOverlay = document.createElement('div');
     this.imagePlacementOverlay.style.cssText =
@@ -566,14 +547,14 @@ export function showImagePlacementOverlay(this: any, x1: number, y1: number, x2:
   this.imagePlacementOverlay.style.height = `${h}px`;
 }
 
-export function hideImagePlacementOverlay(this: any): void {
+export function hideImagePlacementOverlay(this: InputHandler): void {
   if (this.imagePlacementOverlay) {
     this.imagePlacementOverlay.remove();
     this.imagePlacementOverlay = null;
   }
 }
 
-export function finishImagePlacement(this: any, e: MouseEvent): void {
+export function finishImagePlacement(this: InputHandler, e: MouseEvent): void {
   const drag = this.imagePlacementDrag;
   const imgData = this.imagePlacementData;
   if (!drag || !imgData) { this.cancelImagePlacement(); return; }
@@ -599,7 +580,10 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
   const isTextBoxHit = hit.isTextBox === true;
   const inCell = (hit.cellPath?.length ?? 0) > 0 && hit.parentParaIndex !== undefined && !isTextBoxHit;
   const inTextBox = isTextBoxHit && (hit.cellPath?.length ?? 0) > 0 && hit.parentParaIndex !== undefined;
-  const textBoxControlIdx = hit.controlIndex ?? hit.cellPath?.[0]?.controlIdx ?? hit.cellPath?.[0]?.controlIndex;
+  // controlIdx: CellPathEntry 정본에 없는 레거시 폴백(생산자 미확인) — 동작 보존을 위해
+  // 표현식은 유지하고 타입만 로컬 확장으로 통과시킨다(#11259). 생산자 부재가 입증되면 제거.
+  const cellPath0 = hit.cellPath?.[0] as (CellPathEntry & { controlIdx?: number }) | undefined;
+  const textBoxControlIdx = hit.controlIndex ?? cellPath0?.controlIdx ?? cellPath0?.controlIndex;
   // 표 셀: 외곽 표 소유 본문 para, 글상자: 글상자 소유 본문 para, 본문: 클릭 문단.
   const useParentPara = (inCell || inTextBox) && hit.parentParaIndex !== undefined;
   const paraIdx = useParentPara ? hit.parentParaIndex! : hit.paragraphIndex;
@@ -654,7 +638,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
             ctrl.controlIdx === textBoxControlIdx
           );
           if (shape) {
-            const props = this.wasm.getShapeProperties(sec, paraIdx, textBoxControlIdx);
+            const props = this.wasm.getShapeProperties(sec, paraIdx, textBoxControlIdx!);
             const marginLeftPx = ((props as any).tbMarginLeft ?? 0) / 75;
             const marginTopPx = ((props as any).tbMarginTop ?? 0) / 75;
             paperOffsetXHu = Math.max(0, Math.round((dragPageX - shape.x - marginLeftPx) * 75));
@@ -698,7 +682,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
       );
       if (!result.ok) {
         insertFailedMsg = (result as any).error || t('ui.main.x12dc14846');
-        console.warn('[InputHandler] 그림 삽입 실패:', result);
+        log.warn('[InputHandler] 그림 삽입 실패:', result);
       }
       return this.cursor.getPosition();
     }});
@@ -709,7 +693,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
       });
     }
   } catch (err) {
-    console.warn('[InputHandler] 그림 삽입 실패:', err);
+    log.warn('[InputHandler] 그림 삽입 실패:', err);
     const msg = err instanceof Error ? err.message : String(err);
     showToast({
       message: t('ui.main.insertImageFailed', { detail: msg }),
@@ -724,7 +708,7 @@ export function finishImagePlacement(this: any, e: MouseEvent): void {
   this.container.style.cursor = '';
 }
 
-export function moveSelectedTable(this: any, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+export function moveSelectedTable(this: InputHandler, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
   const ref = this.cursor.getSelectedTableRef();
   if (!ref) return;
 
@@ -751,11 +735,11 @@ export function moveSelectedTable(this: any, key: 'ArrowUp' | 'ArrowDown' | 'Arr
     this.eventBus.emit('document-changed');
     this.renderTableObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 표 이동 실패:', err);
+    log.warn('[InputHandler] 표 이동 실패:', err);
   }
 }
 
-export function moveSelectedPicture(this: any, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+export function moveSelectedPicture(this: InputHandler, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
   const refs = this.cursor.getSelectedPictureRefs();
   const ref = this.cursor.getSelectedPictureRef();
   if (!ref) return;
@@ -809,11 +793,11 @@ export function moveSelectedPicture(this: any, key: 'ArrowUp' | 'ArrowDown' | 'A
     this.eventBus.emit('document-changed');
     this.renderPictureObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 개체 이동 실패:', err);
+    log.warn('[InputHandler] 개체 이동 실패:', err);
   }
 }
 
-export function updateMoveDrag(this: any, e: MouseEvent): void {
+export function updateMoveDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.moveDragState) return;
   const zoom = this.viewportManager.getZoom();
   const sc = this.container.querySelector('#scroll-content');
@@ -823,7 +807,6 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
   const cy = e.clientY - cr.top;
   const pi = this.virtualScroll.getPageAtPoint(cx, cy);
   const po = this.virtualScroll.getPageOffset(pi);
-  const pw = this.virtualScroll.getPageWidth(pi);
   const pl = this.virtualScroll.getPageLeftResolved(pi, sc.clientWidth);
   const px = (cx - pl) / zoom;
   const py = (cy - po) / zoom;
@@ -865,7 +848,7 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
       state.beforePara = before;
       this.tableObjectRenderer?.renderSizeGuides(cx, po + (after ? bottom : top) * zoom, false, true);
     } catch (err) {
-      console.warn('[InputHandler] 독립 표 놓기 위치 조회 실패:', err);
+      log.warn('[InputHandler] 독립 표 놓기 위치 조회 실패:', err);
     }
     return;
   }
@@ -912,11 +895,11 @@ export function updateMoveDrag(this: any, e: MouseEvent): void {
     this.eventBus.emit('document-changed');
     this.renderTableObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 표 이동 드래그 실패:', err);
+    log.warn('[InputHandler] 표 이동 드래그 실패:', err);
   }
 }
 
-export function finishMoveDrag(this: any): void {
+export function finishMoveDrag(this: InputHandler): void {
   const state = this.moveDragState;
 
   this.tableObjectRenderer?.clearDragPreview();
@@ -970,7 +953,7 @@ export function finishMoveDrag(this: any): void {
 
 /** 세 모드 공통: 셀 bbox 조회 → 빌더 → snapshot 라우팅. */
 function applyKeyboardResize(
-  this: any,
+  this: InputHandler,
   key: ResizeArrowKey,
   operationType: string,
   build: (bboxes: CellBbox[], range: CellSelectionRange, key: ResizeArrowKey) => LocalResizeUpdate[],
@@ -1009,17 +992,17 @@ function applyKeyboardResize(
     });
     this.updateCellSelection();
   } catch (err) {
-    console.warn(`[InputHandler] ${operationType} 실패:`, err);
+    log.warn(`[InputHandler] ${operationType} 실패:`, err);
   }
 }
 
 /** Ctrl/Cmd+방향키 — 칸/줄 전체 크기 조절 (한컴 table(size).htm). */
-export function resizeCellByKeyboard(this: any, key: ResizeArrowKey): void {
+export function resizeCellByKeyboard(this: InputHandler, key: ResizeArrowKey): void {
   applyKeyboardResize.call(this, key, 'resizeCellByKeyboard', buildColumnResizeUpdates);
 }
 
 /** 전체 표 비율 리사이즈 (phase 3, Ctrl+방향키) */
-export function resizeTableProportional(this: any, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+export function resizeTableProportional(this: InputHandler, key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
   const ctx = this.cursor.getCellTableContext();
   if (!ctx) return;
 
@@ -1063,6 +1046,6 @@ export function resizeTableProportional(this: any, key: 'ArrowUp' | 'ArrowDown' 
     });
     this.updateCellSelection();
   } catch (err) {
-    console.warn('[InputHandler] resizeTableProportional 실패:', err);
+    log.warn('[InputHandler] resizeTableProportional 실패:', err);
   }
 }

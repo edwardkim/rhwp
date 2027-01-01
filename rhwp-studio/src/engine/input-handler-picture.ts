@@ -1,3 +1,4 @@
+import { log } from '../core/log.ts';
 import { t } from '../i18n/index.ts';
 /** input-handler picture/shape methods — extracted from InputHandler class */
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -16,10 +17,11 @@ import {
   lineControlReference,
 } from './picture-hit-policy';
 import { clearObjectEditingPage, summarizeObjectSelection } from './object-selection-page';
-import type { CellPathLike } from '@/core/types';
+import type { CellPathEntry, CellPathLike } from '@/core/types';
 import { showToast } from '@/ui/toast';
+import type { InputHandler } from './input-handler.ts';
 
-type PictureObjectRef = {
+export type PictureObjectRef = {
   sec: number;
   ppi: number;
   ci: number;
@@ -72,18 +74,18 @@ function matchesControlRef(ctrl: any, ref: PictureObjectRef, layoutType: string)
   return true;
 }
 
-function syncOleObjectCaret(this: any, ref: PictureObjectRef, zoom: number): void {
+function syncOleObjectCaret(this: InputHandler, ref: PictureObjectRef, zoom: number): void {
   if (ref.type !== 'ole' || ref.cellPath || ref.noteRef || ref.headerFooter) return;
   try {
     const rect = this.wasm.getCursorRect(ref.sec, ref.ppi, 0);
     if (rect) this.caret.show(rect, zoom);
     scheduleOleSelectionLayerStabilize.call(this, ref);
   } catch (err) {
-    console.warn('[InputHandler] OLE 캐럿 표시 실패:', err);
+    log.warn('[InputHandler] OLE 캐럿 표시 실패:', err);
   }
 }
 
-function scheduleOleSelectionLayerStabilize(this: any, ref: PictureObjectRef): void {
+function scheduleOleSelectionLayerStabilize(this: InputHandler, ref: PictureObjectRef): void {
   const key = `${ref.sec}:${ref.ppi}:${ref.ci}`;
   if (this._oleSelectionLayerStabilizeKey === key) return;
   this._oleSelectionLayerStabilizeKey = key;
@@ -157,7 +159,7 @@ function controlToRef(ctrl: any, pageIndex?: number): PictureObjectRef {
  * assignPictureImage 커맨드를 스냅샷(Undo 지원)으로 실행한다.
  * 개체 틀 크기는 유지된다 (한컴 placeholder 는 틀에 그림을 맞춤).
  */
-export function promptAssignPictureImage(this: any, ref: PictureObjectRef): void {
+export function promptAssignPictureImage(this: InputHandler, ref: PictureObjectRef): void {
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = 'image/png,image/jpeg,image/gif,image/bmp,image/webp';
@@ -198,7 +200,7 @@ export function promptAssignPictureImage(this: any, ref: PictureObjectRef): void
       this.textarea.focus();
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      console.warn('[promptAssignPictureImage] 그림 지정 실패:', err);
+      log.warn('[promptAssignPictureImage] 그림 지정 실패:', err);
       showToast({
         message: t('message.assignPictureFailed', { detail: msg }),
         durationMs: 6000,
@@ -210,7 +212,7 @@ export function promptAssignPictureImage(this: any, ref: PictureObjectRef): void
   input.click();
 }
 
-export function findPictureAtClick(this: any,
+export function findPictureAtClick(this: InputHandler,
   pageIdx: number, pageX: number, pageY: number,
 ): PictureObjectRef | null {
   try {
@@ -321,7 +323,7 @@ export function findPictureAtClick(this: any,
 }
 
 /** 선택된 개체의 bbox를 페이지 레이아웃에서 찾는다. */
-export function findPictureBbox(this: any,
+export function findPictureBbox(this: InputHandler,
   ref: { sec: number; ppi: number; ci: number; type?: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellIdx?: number; cellParaIdx?: number; cellPath?: CellPathLike; noteRef?: any; pageIndex?: number },
 ): { pageIndex: number; x: number; y: number; w: number; h: number; x1?: number; y1?: number; x2?: number; y2?: number } | null {
   const matchType = ref.type ?? 'image';
@@ -357,12 +359,12 @@ export function findPictureBbox(this: any,
 }
 
 /** 개체 선택 시 외곽선 + 핸들을 렌더링한다. */
-function clearPictureSelectionRender(this: any): void {
+function clearPictureSelectionRender(this: InputHandler): void {
   this.pictureObjectRenderer?.clear();
   clearObjectEditingPage(this.eventBus);
 }
 
-export function renderPictureObjectSelection(this: any): void {
+export function renderPictureObjectSelection(this: InputHandler): void {
   if (!this.pictureObjectRenderer) return;
 
   // 다중 선택: 합산 bbox로 핸들 표시
@@ -447,7 +449,7 @@ export function renderPictureObjectSelection(this: any): void {
               }
             } catch { /* 일반 선 */ }
             this.pictureObjectRenderer.renderLine(
-              { pageIndex: p, x1: ctrl.x1, y1: ctrl.y1, x2: ctrl.x2, y2: ctrl.y2,
+              { pageIndex: p, x1: ctrl.x1!, y1: ctrl.y1!, x2: ctrl.x2!, y2: ctrl.y2!,
                 x: ctrl.x, y: ctrl.y, width: ctrl.w, height: ctrl.h },
               zoom,
               midPoint,
@@ -484,12 +486,12 @@ export function renderPictureObjectSelection(this: any): void {
     }
     clearPictureSelectionRender.call(this);
   } catch (e) {
-    console.warn('[InputHandler] renderPictureObjectSelection 실패:', e);
+    log.warn('[InputHandler] renderPictureObjectSelection 실패:', e);
     clearPictureSelectionRender.call(this);
   }
 }
 
-export function exitPictureObjectSelectionIfNeeded(this: any): void {
+export function exitPictureObjectSelectionIfNeeded(this: InputHandler): void {
   if (this.cursor.isInPictureObjectSelection()) {
     this.cursor.exitPictureObjectSelection();
     this.pictureObjectRenderer?.clear();
@@ -498,7 +500,7 @@ export function exitPictureObjectSelectionIfNeeded(this: any): void {
 }
 
 /** 클릭 좌표가 글상자의 경계선 위인지 판정한다. */
-export function isShapeBorderClick(this: any,
+export function isShapeBorderClick(this: InputHandler,
   pageX: number, pageY: number,
   shape: { sec: number; ppi: number; ci: number; type?: 'shape' | 'group' },
 ): boolean {
@@ -513,7 +515,7 @@ export function isShapeBorderClick(this: any,
 // ─── 개체 속성 조회 헬퍼 (그림/글상자 분기) ──────────────
 
 /** 개체 속성을 타입에 따라 조회한다. */
-export function getObjectProperties(this: any, ref: PictureObjectRef): any {
+export function getObjectProperties(this: InputHandler, ref: PictureObjectRef): any {
   if (ref.type === 'shape' || ref.type === 'line' || ref.type === 'group' || ref.type === 'ole') {
     if (hasCellPath(ref)) {
       return this.wasm.getCellShapePropertiesByPath(ref.sec, ref.ppi, ref.cellPath, ref.ci);
@@ -536,7 +538,7 @@ export function getObjectProperties(this: any, ref: PictureObjectRef): any {
 }
 
 /** 개체 속성을 타입에 따라 변경한다. */
-export function setObjectProperties(this: any, ref: PictureObjectRef, props: Record<string, unknown>): void {
+export function setObjectProperties(this: InputHandler, ref: PictureObjectRef, props: Record<string, unknown>): void {
   if (ref.type === 'shape' || ref.type === 'line' || ref.type === 'group' || ref.type === 'ole') {
     if (hasCellPath(ref)) {
       this.wasm.setCellShapePropertiesByPath(ref.sec, ref.ppi, ref.cellPath, ref.ci, props);
@@ -564,7 +566,7 @@ export function setObjectProperties(this: any, ref: PictureObjectRef, props: Rec
 }
 
 /** 크기 고정 개체인지 조회한다. 조회 실패 시 기존 조작 흐름을 막지 않는다. */
-export function isObjectSizeProtected(this: any, ref: PictureObjectRef | null | undefined): boolean {
+export function isObjectSizeProtected(this: InputHandler, ref: PictureObjectRef | null | undefined): boolean {
   if (!ref) return false;
   try {
     const props = getObjectProperties.call(this, ref);
@@ -575,7 +577,7 @@ export function isObjectSizeProtected(this: any, ref: PictureObjectRef | null | 
 }
 
 /** 개체를 타입에 따라 삭제한다. */
-export function deleteObjectControl(this: any, ref: PictureObjectRef): void {
+export function deleteObjectControl(this: InputHandler, ref: PictureObjectRef): void {
   if (ref.type === 'shape' || ref.type === 'group' || ref.type === 'line' || ref.type === 'ole') {
     if (hasCellPath(ref)) {
       this.wasm.deleteCellShapeControlByPath(ref.sec, ref.ppi, ref.cellPath, ref.ci);
@@ -601,7 +603,7 @@ export function deleteObjectControl(this: any, ref: PictureObjectRef): void {
  * ResizeObjectCommand 로 Undo/Redo 를 기록한다. 셀/글상자/머리말 내 개체는
  * get/setObjectProperties 의 경로 분기를 그대로 탄다.
  */
-export function resizeSelectedPicture(this: any, key: ArrowKey): void {
+export function resizeSelectedPicture(this: InputHandler, key: ArrowKey): void {
   const refs = this.cursor.getSelectedPictureRefs();
   const ref = this.cursor.getSelectedPictureRef();
   if (!ref) return;
@@ -648,7 +650,7 @@ export function resizeSelectedPicture(this: any, key: ArrowKey): void {
     this.eventBus.emit('document-changed');
     this.renderPictureObjectSelection();
   } catch (err) {
-    console.warn('[InputHandler] 개체 크기 조절 실패:', err);
+    log.warn('[InputHandler] 개체 크기 조절 실패:', err);
   }
 }
 
@@ -813,7 +815,7 @@ function multiResizeTarget(
   return { sec: ref.sec, ppi: ref.ppi, ci: ref.ci, type: ref.type, cellPath: ref.cellPath, before, after };
 }
 
-export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
+export function updatePictureResizeDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.pictureResizeState || !this.pictureObjectRenderer) return;
   const zoom = this.viewportManager.getZoom();
   const state = this.pictureResizeState;
@@ -832,7 +834,7 @@ export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
       this.wasm, state.multiRefs ?? [state.ref],
     );
   } catch (error) {
-    console.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
+    log.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
     this.cleanupPictureResizeDrag();
     return;
   }
@@ -893,7 +895,7 @@ export function updatePictureResizeDrag(this: any, e: MouseEvent): void {
   }
 }
 
-export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
+export function finishPictureResizeDrag(this: InputHandler, e: MouseEvent): void {
   const state = this.pictureResizeState;
   if (!state) { this.cleanupPictureResizeDrag(); return; }
   if (!state.pointerMoved && e.clientX === state.startClientX && e.clientY === state.startClientY) {
@@ -916,7 +918,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       this.wasm, state.multiRefs ?? [state.ref],
     );
   } catch (error) {
-    console.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
+    log.warn('[InputHandler] 그림 리사이즈 원본 보관 실패:', error);
     this.cleanupPictureResizeDrag();
     return;
   }
@@ -938,7 +940,7 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       }
       this.eventBus.emit('document-changed');
     } catch (err) {
-      console.warn('[InputHandler] 다중 개체 리사이즈 실패:', err);
+      log.warn('[InputHandler] 다중 개체 리사이즈 실패:', err);
     }
     this.cleanupPictureResizeDrag();
     this.renderPictureObjectSelection();
@@ -994,13 +996,13 @@ export function finishPictureResizeDrag(this: any, e: MouseEvent): void {
       this.eventBus.emit('document-changed');
     }
   } catch (err) {
-    console.warn('[InputHandler] 개체 리사이즈 실패:', err);
+    log.warn('[InputHandler] 개체 리사이즈 실패:', err);
   }
   this.cleanupPictureResizeDrag();
   this.renderPictureObjectSelection();
 }
 
-export function calcResizedBbox(this: any, e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
+export function calcResizedBbox(this: InputHandler, e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
   const s = this.pictureResizeState!;
   // #10851 같은 쪽의 본문 그림만 선택했을 때 단일 그림의 투영과 피벗 계산을 공유한다.
   if (s.imageGroupMinScale !== undefined) return calcResizedBboxRotated(s, e, zoom);
@@ -1038,12 +1040,13 @@ export function calcResizedBbox(this: any, e: MouseEvent, zoom: number): { x: nu
   return { x, y, width: w, height: h };
 }
 
-export function cleanupPictureResizeDrag(this: any): void {
+export function cleanupPictureResizeDrag(this: InputHandler): void {
   const journal = this.pictureResizeState?.resizeTransformJournal;
+  // 아래 가드 안에서는 pictureResizeState 존재가 보장된다.
   if (journal) {
-    this.pictureResizeState.resizeTransformJournal = null;
+    this.pictureResizeState!.resizeTransformJournal = null;
     try { journal.cancel(this.wasm); }
-    catch (error) { console.warn('[InputHandler] 그림 리사이즈 취소 복원 실패:', error); }
+    catch (error) { log.warn('[InputHandler] 그림 리사이즈 취소 복원 실패:', error); }
   }
   this.isPictureResizeDragging = false;
   this.pictureResizeState = null;
@@ -1055,7 +1058,7 @@ export function cleanupPictureResizeDrag(this: any): void {
   this.pictureObjectRenderer?.clearDragPreview();
 }
 
-export function updatePictureMoveDrag(this: any, e: MouseEvent): void {
+export function updatePictureMoveDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.pictureMoveState) return;
   const zoom = this.viewportManager.getZoom();
   const sc = this.container.querySelector('#scroll-content');
@@ -1085,7 +1088,7 @@ export function updatePictureMoveDrag(this: any, e: MouseEvent): void {
   }, zoom);
 }
 
-export function cancelPictureMoveDrag(this: any): void {
+export function cancelPictureMoveDrag(this: InputHandler): void {
   this.isPictureMoveDragging = false;
   this.pictureMoveState = null;
   this.container.style.cursor = '';
@@ -1097,7 +1100,7 @@ export function cancelPictureMoveDrag(this: any): void {
   this.renderPictureObjectSelection();
 }
 
-export function finishPictureMoveDrag(this: any, e: MouseEvent): void {
+export function finishPictureMoveDrag(this: InputHandler, e: MouseEvent): void {
   const state = this.pictureMoveState;
   if (!state) return;
   // mouseup이 마지막 RAF보다 먼저 도착한 경우에도 실제 놓은 위치를 사용한다.
@@ -1138,7 +1141,7 @@ export function finishPictureMoveDrag(this: any, e: MouseEvent): void {
  * 앵커가 원래 쪽에 남으면 그림이 원래 쪽 기준으로 그려져 쪽 밖으로 잘려 보이지 않는다.
  * 옮겨 붙인 뒤 놓은 자리와 실제 그려진 자리의 차이만큼 위치를 맞춘다.
  */
-function relocatePictureToDropPage(this: any, state: any): boolean {
+function relocatePictureToDropPage(this: InputHandler, state: any): boolean {
   const ref = state.ref as PictureObjectRef;
   const single = !state.multiRefs || state.multiRefs.length === 1;
   if (!single || state.dropPage === undefined || state.dropPage === state.pageIndex) return false;
@@ -1183,7 +1186,7 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
       return this.cursor.getPosition();
     }});
   } catch (err) {
-    console.warn('[InputHandler] 다른 쪽으로 그림 옮겨 붙이기 실패:', err);
+    log.warn('[InputHandler] 다른 쪽으로 그림 옮겨 붙이기 실패:', err);
     return false;
   }
   if (!completed) return false;
@@ -1191,7 +1194,9 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
     const m = moved as PictureObjectRef;
     this.cursor.exitPictureObjectSelection();
     this.cursor.enterPictureObjectSelectionDirect(m.sec, m.ppi, m.ci, 'image',
-      undefined, undefined, undefined, undefined, m.cellPath, undefined);
+      // m.cellPath 실체는 Rust hit/layout 방출(controlIndex 형태 = CellPathEntry[]).
+      // PictureObjectRef.cellPath 선언(CellPathLike)이 넓을 뿐이라 단언으로 동작 보존.
+      undefined, undefined, undefined, undefined, m.cellPath as CellPathEntry[] | undefined, undefined);
     this.renderPictureObjectSelection();
     this.eventBus.emit('picture-object-selection-changed', true);
   }
@@ -1201,7 +1206,7 @@ function relocatePictureToDropPage(this: any, state: any): boolean {
 // ─── 회전 드래그 ─────────────────────────────────
 
 /** 회전 드래그 중: 마우스 각도에 따라 실시간 회전 적용 */
-export function updatePictureRotateDrag(this: any, e: MouseEvent): void {
+export function updatePictureRotateDrag(this: InputHandler, e: MouseEvent): void {
   if (!this.pictureRotateState) return;
   if (isObjectSizeProtected.call(this, this.pictureRotateState.ref)) {
     this.isPictureRotateDragging = false;
@@ -1234,12 +1239,12 @@ export function updatePictureRotateDrag(this: any, e: MouseEvent): void {
     this.eventBus.emit('document-changed');
     // 드래그 중에는 핸들 고정 — renderPictureObjectSelection 호출 안 함
   } catch (err) {
-    console.warn('[InputHandler] 개체 회전 드래그 실패:', err);
+    log.warn('[InputHandler] 개체 회전 드래그 실패:', err);
   }
 }
 
 /** 회전 드래그 종료: 최종 회전각을 Undo 히스토리에 기록하고 핸들을 최종 위치로 스냅 */
-export function finishPictureRotateDrag(this: any, _e: MouseEvent): void {
+export function finishPictureRotateDrag(this: InputHandler, _e: MouseEvent): void {
   // [Task #2759] 드래그 중 setObjectProperties({rotationAngle})가 문서에 이미 반영됐으나
   // 미기록이면 undo 불가·redo 미무효화·스냅샷 undo 동반 파괴. finishPictureResizeDrag 와
   // 동형으로 kind:'record' 로 사후 기록한다(origAngle 은 드래그 시작 시 캡처됨).
@@ -1260,7 +1265,7 @@ export function finishPictureRotateDrag(this: any, _e: MouseEvent): void {
         });
       }
     } catch (err) {
-      console.warn('[InputHandler] 개체 회전 기록 실패:', err);
+      log.warn('[InputHandler] 개체 회전 기록 실패:', err);
     }
   }
   this.isPictureRotateDragging = false;

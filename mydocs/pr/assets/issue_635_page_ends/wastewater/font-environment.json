@@ -1,0 +1,28 @@
+{
+ "id": "hwp2020-print-635-wastewater",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "#견명조": "NotoSansKR-Regular",
+  "#태명조": "NotoSansKR-Regular",
+  "Arial": "한컴바탕",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산세리프": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "GulimChe",
+  "Haansoft Batang",
+  "Malgun Gothic"
+ ]
+}

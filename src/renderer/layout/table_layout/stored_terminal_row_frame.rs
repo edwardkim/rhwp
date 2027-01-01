@@ -1,7 +1,7 @@
 //! Complete original rows retain their source padding and terminal ownership.
 
 use crate::model::table::Table;
-use crate::renderer::hwpunit_to_px;
+use crate::renderer::{hwpunit_to_px, px_to_hwpunit};
 
 use super::{LayoutEngine, ResolvedStyleSet, ROW_CUT_CAPACITY_FP_EPSILON_PX};
 
@@ -233,7 +233,7 @@ impl LayoutEngine {
                     .para_styles
                     .get(first.para_shape_id as usize)?
                     .spacing_before;
-                let origin = crate::renderer::px_to_hwpunit(before, self.dpi);
+                let origin = px_to_hwpunit(before, self.dpi);
                 let end = crate::renderer::float_placement::stored_text_cell_ink_height_from(
                     cell, origin,
                 )?
@@ -283,7 +283,24 @@ impl LayoutEngine {
             .iter()
             .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
             .fold(0.0_f64, f64::max);
-        if source > available + ROW_CUT_CAPACITY_FP_EPSILON_PX
+        let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
+        if self.profile.get().session_edited() {
+            // 편집 뒤에는 원본 표 전체가 같은 쪽에 들어가고, 병합 칸의 내용까지
+            // 검증한 끝 행이 저장된 표 바닥에서 닫힐 때만 저장 줄을 쓴다.
+            // 앞쪽 행을 뺀 잔여와 저장 높이는 단위 환산으로 1 HU까지 다를 수 있다.
+            if first_row != 0 || !self.original_rowbreak_source(table) {
+                return None;
+            }
+            let tail = crate::renderer::table_row_frame::declared_tail_row_height(
+                table,
+                row_heights,
+                spacing,
+                self.dpi,
+            )?;
+            if px_to_hwpunit(tail, self.dpi).abs_diff(px_to_hwpunit(available, self.dpi)) > 1 {
+                return None;
+            }
+        } else if source > available + ROW_CUT_CAPACITY_FP_EPSILON_PX
             && self.stored_plain_row_closing_height(table, row, styles)?
                 > available + ROW_CUT_CAPACITY_FP_EPSILON_PX
         {
@@ -294,17 +311,15 @@ impl LayoutEngine {
         }
         // 병합 칸이 키운 끝 행은 쪽에 남은 물리 높이까지 그린다. 남는 빈 띠는 다음 쪽으로 넘기지
         // 않는다 — 한/글은 이 행을 쪽 바닥에서 닫는다(입법예고문 docs#333 11쪽: 칸 선언 27.3px,
-        // 병합 칸으로 38.6px, 남은 높이 34.0px 를 그린다). 남은 높이가 원본 칸 선언 이하이면
-        // 종전과 같다.
+        // 병합 칸으로 38.6px, 남은 높이 34.0px를 그린다).
         let closing = row_heights[row].max(source).min(available);
-        let spacing = hwpunit_to_px(table.cell_spacing as i32, self.dpi);
         let mut has_closing_span = false;
         for cell in table.cells.iter().filter(|cell| {
             cell.row as usize <= row && row < cell.row as usize + cell.row_span as usize
         }) {
             let first = usize::from(cell.row);
             if first < first_row
-                || !self.stored_plain_text_cell_frame(table, cell)
+                || !self.stored_terminal_text_cell_is_intact(table, cell)
                 || !crate::renderer::cell_vpos_ladder_is_intact(&cell.paragraphs)
             {
                 return None;

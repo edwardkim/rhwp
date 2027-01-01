@@ -44,7 +44,8 @@ pub const IR_SCHEMA_VERSION: &str = "1.0";
 /// - 1.2: McpTool 에 annotations(MCP 표준 ToolAnnotations) 추가 (#4220 T3, minor).
 /// - 1.3: capabilities 봉투에 `schemaRegistry`(이 레지스트리의 자기서술) 추가
 ///   (#4329 U2, minor).
-pub const CAPABILITIES_SCHEMA_VERSION: &str = "1.3";
+/// - 1.4: 종료 코드 사전에 5(`export-pdf --preflight` 검사 미완료) 추가 (#10361, minor).
+pub const CAPABILITIES_SCHEMA_VERSION: &str = "1.4";
 
 /// 계획서 문법 버전 — `export-plan-schema` 봉투의 `planSchemaVersion`.
 ///

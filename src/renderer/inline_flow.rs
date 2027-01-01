@@ -1658,7 +1658,9 @@ pub(crate) fn plan_square_table_host(
             return None;
         }
     }
-    let box_ = super::composer::ParagraphBox::body_for_style(column_width, Some(style), dpi);
+    // 목록 문단의 저장 줄이 문단 여백에서 시작하면 그 원점이 host 글줄의 원점이다.
+    let box_ = super::composer::ParagraphBox::body_for_style(column_width, Some(style), dpi)
+        .for_stored_body_rows(para);
     let stored_rows = stored_square_rows::source(
         para,
         control,

@@ -502,3 +502,39 @@ test('backend 전환 시 active와 익명 pool canvas의 고정 context를 함�
     await vite.close();
   }
 });
+
+test('동기 표면 계획과 레이어 판정은 대상 쪽의 같은 트리를 읽고 다음 갱신에서 다시 조회한다', async () => {
+  const vite = await createServer({
+    root: fileURLToPath(new URL('..', import.meta.url)),
+    appType: 'custom', logLevel: 'silent', server: { middlewareMode: true },
+  });
+  try {
+    const { PageRenderer, withVisiblePageTree } = await vite.ssrLoadModule('/src/view/page-renderer.ts');
+    const reads: number[] = [];
+    let images = true;
+    const renderer = new PageRenderer({
+      getPageOverlayImages: () => '',
+      getPageLayerTree(page: number) {
+        reads.push(page);
+        return JSON.stringify({ root: { kind: 'leaf', ops: images ? [{ type: 'image' }] : [] } });
+      },
+    });
+    withVisiblePageTree(renderer, 1, () => {
+      renderer.getCanvasSurfaceLayerCount(1);
+      assert.equal(renderer.hasRasterContent(1), true);
+      renderer.hasRasterContent(2);
+      renderer.hasRasterContent(2);
+    });
+    assert.deepEqual(reads, [1, 2, 2]);
+    images = false;
+    assert.equal(renderer.hasRasterContent(1), false);
+    assert.throws(() => withVisiblePageTree(renderer, 1, () => {
+      renderer.hasRasterContent(1);
+      throw Error('paint failed');
+    }), /paint failed/);
+    assert.equal(renderer.hasRasterContent(1), false);
+    assert.deepEqual(reads, [1, 2, 2, 1, 1, 1]);
+  } finally {
+    await vite.close();
+  }
+});

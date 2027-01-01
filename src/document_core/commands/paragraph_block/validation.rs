@@ -182,6 +182,14 @@ pub(super) fn reachable_resources(
 ) -> Result<std::collections::BTreeSet<Resource>, ParagraphBlockValidationError> {
     let paragraphs = &document.sections[request.section_index].paragraphs
         [request.source_start..request.source_end];
+    fragment_resources(document, paragraphs, request)
+}
+
+pub(super) fn fragment_resources(
+    document: &crate::model::document::Document,
+    paragraphs: &[Paragraph],
+    request: &RepeatParagraphBlockRequest,
+) -> Result<std::collections::BTreeSet<Resource>, ParagraphBlockValidationError> {
     let nodes = support::inspect(paragraphs, request)?;
     resources::collect(document, &nodes, request)
 }

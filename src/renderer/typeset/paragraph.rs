@@ -17,6 +17,7 @@ pub(super) mod context;
 pub(super) mod empty;
 mod entry;
 pub(super) mod fit;
+mod float_tail;
 pub(super) mod flow;
 mod forced_boundary;
 pub(super) use forced_boundary::prepare_forced_page_boundary;
@@ -559,7 +560,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             && !st.page_start_stored_frames.is_empty()
             && st.current_height > 0.0
             && cumulative <= st.base_available_height() - reserve - sp_b + 0.5;
-        let Some(fragment) = placement::plan_fragment(
+        let Some(mut fragment) = placement::plan_fragment(
             fmt,
             para_idx,
             cursor_line,
@@ -632,6 +633,14 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                 )?;
             }
         }
+        let mut tail = if cursor_line == 0 && end_line == 1 && end_line < line_count {
+            float_tail::plan(st, para_idx, paragraphs, &fragment, styles, engine)
+        } else {
+            None
+        };
+        if let Some(tail) = &mut tail {
+            tail.open(st, &mut fragment, storage)?;
+        }
         let fragment_slack = fragment
             .content_height
             .map_or(0.0, |content| (fragment.height - content).max(0.0));
@@ -653,6 +662,9 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
 
         // move: 나머지 줄 → 다음 단/페이지
         st.advance_column_or_new_page_with_storage(storage)?;
+        if let Some(tail) = tail {
+            tail.resume(st, storage)?;
+        }
         cursor_line = end_line;
         on_entry_page = false;
     };

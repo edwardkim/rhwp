@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -15,5 +16,5 @@ test('cell block delete shortcuts preserve the selection and reach delete handli
   assert.match(keyboard, /e\.key === 'Delete' \|\| e\.key === 'Backspace'/);
   assert.match(keyboard, /e\.metaKey && !e\.ctrlKey && !e\.altKey[\s\S]{0,300}dispatch\('edit:delete'\)/);
   assert.match(edit, /id: 'edit:delete'[\s\S]*?canExecute:[^\n]*ctx\.inCellSelectionMode/);
-  assert.match(handler, /performDelete\(\): void[\s\S]*?this\.deleteSelectedCellBlock\(\)/);
+  assert.match(engineMemberSource('performDelete').text, /this\.deleteSelectedCellBlock\(\)/);
 });

@@ -218,7 +218,10 @@ impl<'a> Scan<'a, '_> {
                 } else {
                     self.common(&t.common, raw)?;
                 }
-                self.raw_empty(&t.raw_table_record_extra, "table record tail")?;
+                // HTML 표와 예전 저장본은 영역 수 뒤에 0을 한 번 더 적는다.
+                if t.raw_table_record_extra != [0, 0] {
+                    self.raw_empty(&t.raw_table_record_extra, "table record tail")?;
+                }
                 for (i, cell) in t.cells.iter().enumerate() {
                     self.at(Step::Cell(i), |s| {
                         let raw = &cell.raw_list_extra;

@@ -12,6 +12,7 @@
  *    BMP 로 재조립한다 — 한글이 넣는 EMF 는 원본 래스터를 그대로 품고 있어 화질 손실이 없다.
  *    벡터 도형만 있는 EMF 는 래스터가 없으므로 건너뛴다(그 그림만 빠지고 나머지는 붙는다).
  */
+import { log } from '../core/log.ts';
 
 const EMR_SETDIBITSTODEVICE = 80;
 const EMR_STRETCHDIBITS = 81;
@@ -116,7 +117,7 @@ async function emfToPngBlob(emf: Uint8Array): Promise<Blob | null> {
       try {
         bitmaps.push({ bmp: await createImageBitmap(new Blob([copy.buffer as ArrayBuffer], { type: 'image/bmp' })), d });
       } catch (error) {
-        console.warn('[paste] EMF 조각 디코드 실패(건너뜀):', error);
+        log.warn('[paste] EMF 조각 디코드 실패(건너뜀):', error);
       }
     }
     if (bitmaps.length === 0) return null;
@@ -150,7 +151,7 @@ async function emfToPngBlob(emf: Uint8Array): Promise<Blob | null> {
     for (const { bmp, d } of bitmaps) {
       ctx.drawImage(bmp, (d.x - minX) * scale, (d.y - minY) * scale, d.w * scale, d.h * scale);
     }
-    console.log(`[paste] EMF 조각 ${bitmaps.length}개 합성 → ${canvas.width}×${canvas.height}`);
+    log.info(`[paste] EMF 조각 ${bitmaps.length}개 합성 → ${canvas.width}×${canvas.height}`);
     return await new Promise<Blob | null>(r => canvas.toBlob(b => r(b), 'image/png'));
   } finally {
     for (const { bmp } of bitmaps) bmp.close?.();
@@ -277,7 +278,7 @@ async function bmpBlobToPng(blob: Blob): Promise<Blob | null> {
     bitmap.close?.();
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(b => resolve(b), 'image/png'));
   } catch (error) {
-    console.warn('[paste] BMP → PNG 변환 실패:', error);
+    log.warn('[paste] BMP → PNG 변환 실패:', error);
     return null;
   }
 }
@@ -319,7 +320,7 @@ export async function inlineOfficeClipboardImages(html: string, rtf: string): Pr
       ? tag.replace(/src\s*=\s*["'][^"']*["']/i, `src="${url}"`)
       : tag.replace(/<img\b/i, `<img src="${url}"`);
   });
-  console.log(`[paste] 클립보드 그림 ${replaced}/${imgTags.length}개 삽입(pict ${pictures.length})`);
+  log.info(`[paste] 클립보드 그림 ${replaced}/${imgTags.length}개 삽입(pict ${pictures.length})`);
   return liftImagesToBlockLevel(out);
 }
 
@@ -355,10 +356,10 @@ export function liftImagesToBlockLevel(html: string): string {
       moved++;
     }
     if (moved === 0) return html;
-    console.log(`[paste] 문단 안 그림 ${moved}개를 문단 밖으로 끌어올림`);
+    log.info(`[paste] 문단 안 그림 ${moved}개를 문단 밖으로 끌어올림`);
     return body.innerHTML;
   } catch (error) {
-    console.warn('[paste] 그림 위치 정리 실패 — 원본 HTML 사용:', error);
+    log.warn('[paste] 그림 위치 정리 실패 — 원본 HTML 사용:', error);
     return html;
   }
 }

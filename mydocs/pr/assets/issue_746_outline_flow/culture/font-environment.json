@@ -1,0 +1,118 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 16,
+   "languageSlot": 1,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 17,
+   "languageSlot": 1,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 18,
+   "languageSlot": 1,
+   "source": "신명 견고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 2,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 9,
+   "languageSlot": 2,
+   "source": "신명 견고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 3,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 6,
+   "languageSlot": 5,
+   "source": "신명 견고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 5,
+   "source": "신명 태그래픽"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 5,
+   "source": "#태고딕"
+  }
+ ],
+ "id": "hwp2020-print-746-culture",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "Arial Black": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

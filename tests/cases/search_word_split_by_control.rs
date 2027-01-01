@@ -1,5 +1,6 @@
 //! 관계형: 컨트롤 문자가 사이에 낀 글자를 이어진 낱말로 찾지 않는지 검사한다.
-//! 주석 갱신: 2026-12-29T21:05:00+09:00.
+//! 주석 갱신: 2026-12-31T19:18:26+09:00 · 직전 변경 70b193a502ed 2026-12-30T19:23:55+09:00.
+//! 본문 검색만 비교하므로 머리말·주석 등 별도 영역을 검색에서 제외한다.
 //! 입력·기준: `samples/search_word_split_by_control/`(한/글 2022 에서 「가나나다」의 가운데에 개체를
 //! 하나씩 넣어 저장)와 `samples/replace_keeps_inline_objects/*_before.hwpx`. 기대값은 같은 파일을
 //! 한/글 2022 의 [모두 바꾸기]로 바꿔 저장한 결과다. 화면 시각 일치율은 측정하지 않는다.
@@ -91,6 +92,7 @@ fn every_search_path_skips_a_word_split_by_a_control() {
         let request = NativeSearchRequest {
             query: "나나".into(),
             case_sensitive: true,
+            include_stories: false,
             max_matches: 100,
             range: None,
         };
@@ -169,6 +171,7 @@ fn a_split_match_does_not_hide_the_next_one() {
         .search_text(&NativeSearchRequest {
             query: "나나".into(),
             case_sensitive: true,
+            include_stories: false,
             max_matches: 2,
             range: None,
         })

@@ -1,0 +1,99 @@
+/* 그림 설명 대화상자 (#10643) */
+.od-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+}
+
+.od-guide,
+.od-empty {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.od-empty {
+  padding: 24px 0;
+  text-align: center;
+}
+
+.od-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.od-bar label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.od-list {
+  margin: 0;
+  padding: 0;
+  max-height: min(420px, 55vh);
+  overflow-y: auto;
+  list-style: none;
+}
+
+.od-row {
+  display: flex;
+  gap: 12px;
+  padding: 10px 4px;
+  border-top: 1px solid var(--ui-border-strong);
+}
+
+.od-row[hidden],
+.od-empty[hidden] {
+  display: none;
+}
+
+.od-preview {
+  display: flex;
+  flex: 0 0 112px;
+  align-items: center;
+  justify-content: center;
+  height: 84px;
+  border: 1px solid var(--ui-border-strong);
+  /* 투명한 그림은 종이 위에 놓인 모습으로 보인다. */
+  background: #fff;
+}
+
+.od-preview img {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.od-field {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.od-field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--ui-border-strong);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.od-field textarea[aria-invalid='true'] {
+  border-color: var(--color-error, #c00);
+}
+
+.od-error {
+  color: var(--color-error, #c00);
+}
+
+.od-error:empty {
+  display: none;
+}

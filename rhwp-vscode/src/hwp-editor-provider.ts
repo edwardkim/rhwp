@@ -262,7 +262,13 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       gap: 12px;
       padding: 12px 0;
     }
+    #scroll-container:focus { outline: none; }
+    #scroll-container:focus-visible {
+      outline: 1px solid var(--vscode-focusBorder, #007acc);
+      outline-offset: -1px;
+    }
     #scroll-content {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -588,6 +594,12 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       margin: 4px 0;
       background: var(--vscode-menu-separatorBackground, rgba(255,255,255,0.2));
     }
+    /* 쪽은 문서의 색을 지키는 그림이다. 강제 색상에서도 그 위의 표시를 그대로 둔다. */
+    @media (forced-colors: active) {
+      .page-wrapper { forced-color-adjust: none; }
+      .outline-highlight { border-width: 3px 0; border-color: #000; box-shadow: 0 0 0 2px #fff; }
+      #nav-resizer:focus-visible { outline: 2px solid Highlight; }
+    }
   </style>
 </head>
 <body>
@@ -606,7 +618,7 @@ export class HwpEditorProvider implements vscode.CustomReadonlyEditorProvider {
       </div>
     </div>
     <div id="nav-resizer" role="separator" aria-orientation="vertical" aria-label="사이드바 너비 조절" tabindex="0"></div>
-    <div id="scroll-container" data-wasm-uri="${wasmUri}" data-canvaskit-font-uri="${canvasKitDefaultFontUri}" data-canvaskit-fonts-base-uri="${fontsBase}"><div id="scroll-content"></div></div>
+    <div id="scroll-container" role="region" aria-label="문서 내용" tabindex="0" data-wasm-uri="${wasmUri}" data-canvaskit-font-uri="${canvasKitDefaultFontUri}" data-canvaskit-fonts-base-uri="${fontsBase}"><div id="scroll-content"></div></div>
     <button id="nav-reopen" title="\uc0ac\uc774\ub4dc\ubc14 \uc5f4\uae30">\u25b6</button>
   </div>
   <div id="status-bar">

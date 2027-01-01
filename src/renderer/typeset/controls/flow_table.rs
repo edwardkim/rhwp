@@ -151,13 +151,15 @@ fn try_place_closed_terminal_sibling(
         || line.vertical_pos <= 0
         || fmt.computed_host_lines.is_some()
         || fmt.spacing_before != 0.0
-        || signed_hwpunit(first.common.vertical_offset) <= 0
+        // 앞 표가 앵커에 바로 붙은 경우(오프셋 0)도 아래의 저장 host 줄 대조가 같은 순서를
+        // 확인한다(어린이집 평가인증 보고서 186쪽: 끝 조각·1×1 표 상자 아래끝 39576HU = host 줄).
+        || signed_hwpunit(first.common.vertical_offset) < 0
         || signed_hwpunit(tail.common.vertical_offset)
             <= signed_hwpunit(first.common.vertical_offset)
         || first.row_count <= 1
         || tail.row_count != 1
         || tail.cell_spacing != 0
-        || tail.repeat_header
+        // 한 행짜리 표의 제목 줄 반복은 다시 그릴 행이 없어 배치를 바꾸지 않는다.
         || tail_format.external_flow.is_some()
         || tail_format.table_footnote_count != 0
         || !coanchored_float_overlaps_preceding_horizontally(para, 1)

@@ -1,5 +1,5 @@
 //! 관계형·고정형. 문서 #676의 HFT 「신명 태그래픽」·「한양그래픽」 글자 전진폭이 한글 2020 인쇄본의 Type3 `/Widths` 비율인지 검사한다. 굵게는 글자마다 0.05em 더 전진한다.
-//! 주석 갱신 2026-12-30T20:22:37+09:00. 직전 파일 변경 2026-12-30T19:24:55+09:00 2c998a2f30c359a40d6e35864dfe253c08b031ab.
+//! 주석 갱신 2026-12-31T23:44:30+09:00. 직전 파일 커밋 2026-12-30T21:33:04+09:00 (cd72285f8393f0dcfb98b08e58f6258d8bda22b7).
 //! 관계형은 글자 크기에 대한 전진 비율이고, 고정형은 전체 쪽수와 인쇄본에서 잰 표지 부제·날짜와 장 제목의 글자 간격(±2px)이다.
 //! 탐침: 일곱 언어 슬롯을 모두 한 HFT 글꼴로 둔 합성 입력(`samples/docs676/README.md`). 저장 줄이 없고 시각 측정 대상이 아니다.
 //! 독립 기대값: `pdf/docs676/hft-*-probe-2020.pdf`(한컴오피스 2020 11.0.0.9172 Print)의 Type3 `/Widths`·ToUnicode.
@@ -285,5 +285,49 @@ fn declared_graphic_fallback_keeps_tone_marks_on_base() {
             .unwrap_or_else(|| panic!("{mark:?} 다음 음절 누락"));
         let delta = pair[1].1 - pair[0].1;
         assert!(delta.abs() < 0.5, "{mark:?} 뒤 음절이 {delta}px 밀림");
+    }
+}
+
+/// 문서 #557 한컴 2020 인쇄본의 3·4쪽에서 기호와 뒤 음절의 가로 원점을 비교한다.
+/// SVG에서 방점이 표시용 글자로 치환되기 전의 원문자와 배치 좌표를 확인한다.
+#[test]
+fn docs_557_taegothic_symbol_positions() {
+    use rhwp::renderer::render_tree::{RenderNode, RenderNodeType};
+
+    fn collect(node: &RenderNode, runs: &mut Vec<(String, f64, f64)>) {
+        if let RenderNodeType::TextRun(run) = &node.node_type {
+            runs.push((run.text.to_string(), node.bbox.x, node.bbox.width));
+        }
+        for child in &node.children {
+            collect(child, runs);
+        }
+    }
+
+    for (family, space) in [("sinmyeong_taegothic", 0.5), ("sharp_taegothic", 1.0)] {
+        let path = format!("samples/docs557/hft-{family}-probe.hwpx");
+        let core = DocumentCore::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(core.page_count(), 4);
+        let mut runs = Vec::new();
+        for page in [2, 3] {
+            collect(&core.build_page_render_tree(page).unwrap().root, &mut runs);
+        }
+        for (symbol, em) in ('\u{302a}'..='\u{302f}').map(|ch| (ch, 0.0)).chain([
+            ('\u{3000}', space),
+            ('\u{303f}', 1.0),
+            ('―', 1.0),
+        ]) {
+            let target = symbol.to_string();
+            let pair = runs
+                .windows(2)
+                .find(|pair| pair[0].0 == target && pair[1].0 == "가")
+                .unwrap_or_else(|| panic!("{family} {symbol:?} 뒤 음절 누락"));
+            let advance = pair[1].1 - pair[0].1;
+            let em_width = pair[1].2;
+            assert!(em_width > 0.0);
+            assert!(
+                (advance - em * em_width).abs() <= 0.5,
+                "{family} {symbol:?} {advance}"
+            );
+        }
     }
 }

@@ -585,6 +585,61 @@ fn relative_paragraph_flow_advance(paragraph: &Paragraph) -> Option<i64> {
     )
 }
 
+/// 다시 짜기 전 칸 문단의 흐름. 높이가 달라진 문단의 뒤만 다시 잇는 기준이다.
+#[derive(Clone, Copy)]
+pub(super) struct StoredCellFlow {
+    /// 저장 위치가 되돌아가 다음 쪽 조각이 시작되는 문단인가.
+    starts_fragment: bool,
+    advance: Option<i64>,
+}
+
+pub(super) fn stored_cell_flow(paragraphs: &[Paragraph]) -> Vec<StoredCellFlow> {
+    paragraphs
+        .iter()
+        .enumerate()
+        .map(|(index, paragraph)| StoredCellFlow {
+            starts_fragment: index > 0 && cell_vpos_resets(&paragraphs[index - 1], paragraph),
+            advance: relative_paragraph_flow_advance(paragraph),
+        })
+        .collect()
+}
+
+/// 칸 문단을 모두 다시 짠 뒤, 흐름 높이가 달라진 문단의 다음 문단부터 위치를 잇는다.
+///
+/// 문단별 재조판은 저장된 시작 위치를 지키므로 줄 수가 바뀌면 뒤 문단과 겹치거나 사이가
+/// 빈다. 높이가 모두 같으면 떠 있는 개체나 안쪽 표가 벌린 저장 간격을 건드리지 않는다.
+/// 조각의 첫 위치는 쪽 나눔 신호이므로 조각마다 따로 잇는다.
+pub(super) fn relink_reflowed_cell(
+    paragraphs: &mut [Paragraph],
+    stored: &[StoredCellFlow],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) {
+    let mut start = 0;
+    while start < stored.len() {
+        let stop = (start + 1..stored.len())
+            .find(|&index| stored[index].starts_fragment)
+            .unwrap_or(stored.len());
+        let changed = (start..stop).find(|&index| {
+            relative_paragraph_flow_advance(&paragraphs[index]) != stored[index].advance
+        });
+        if let Some(changed) = changed {
+            // 줄이 있던 문단의 시작 위치는 그대로다. 줄이 없던 문단은 이번에 처음 자리를 받는다.
+            let first = changed + usize::from(stored[changed].advance.is_some());
+            apply_cell_vpos_ladder(
+                &mut paragraphs[start..stop],
+                first - start,
+                stop - start,
+                styles,
+                dpi,
+                is_hwp3_variant,
+            );
+        }
+        start = stop;
+    }
+}
+
 /// focused page-tree patch가 사용하는 LineSeg identity가 동일한지 확인한다.
 ///
 /// HWPX suffix edit은 저장 prefix를 보존할 수 있어도 마지막 줄의 `text_start`만 이동할
@@ -1016,6 +1071,72 @@ impl CellRefill {
                 .is_none_or(|line| line.text_start <= start),
         }
     }
+}
+
+/// Each piece must contain both ends of any field it carries. Only fields whose
+/// native representations travel with the paragraph are eligible.
+pub(super) fn validate_paragraph_move_group(
+    paragraphs: &[Paragraph],
+    leading: Option<usize>,
+) -> Result<(), HwpError> {
+    use crate::model::paragraph::ColumnBreakType;
+    use std::collections::HashSet;
+
+    let invalid_field =
+        || HwpError::RenderError("이동 경계를 넘거나 참조가 불분명한 필드입니다.".to_string());
+    let mut open_fields = HashSet::new();
+    for (i, para) in paragraphs.iter().enumerate() {
+        let header = leading.filter(|_| i == 0);
+        if header.is_none()
+            && (matches!(
+                para.column_type,
+                ColumnBreakType::Section | ColumnBreakType::MultiColumn
+            ) || para.raw_break_type & 3 != 0)
+        {
+            return Err(HwpError::RenderError(
+                "구역 또는 다단 정의는 이동할 수 없습니다.".to_string(),
+            ));
+        }
+        // End markers here close a field opened in a strictly earlier paragraph.
+        for end in &para.orphan_field_ends {
+            if !open_fields.remove(&end.begin_id_ref) {
+                return Err(invalid_field());
+            }
+        }
+        for (index, control) in para.controls.iter().enumerate().skip(header.unwrap_or(0)) {
+            match control {
+                Control::Table(_)
+                | Control::Shape(_)
+                | Control::Picture(_)
+                | Control::Equation(_)
+                | Control::Form(_)
+                | Control::Hyperlink(_)
+                | Control::IndexMark(_)
+                | Control::HiddenComment(_)
+                | Control::Ruby(_)
+                | Control::CharOverlap(_)
+                | Control::Bookmark(_)
+                | Control::Footnote(_)
+                | Control::Endnote(_) => {}
+                Control::Field(field) => {
+                    if !para.field_ranges.iter().any(|r| r.control_idx == index)
+                        && (field.field_id == 0 || !open_fields.insert(field.field_id))
+                    {
+                        return Err(invalid_field());
+                    }
+                }
+                _ => {
+                    return Err(HwpError::RenderError(
+                        "지원하지 않는 개체가 이동 범위에 있습니다.".to_string(),
+                    ))
+                }
+            }
+        }
+    }
+    if !open_fields.is_empty() {
+        return Err(invalid_field());
+    }
+    Ok(())
 }
 
 impl DocumentCore {
@@ -1927,8 +2048,11 @@ impl DocumentCore {
             )));
         }
         let new_chars_count = text.chars().count();
-        if (logical_boundary.is_none() && (delete_count > 8 || new_chars_count > 8))
-            || text.chars().any(|ch| matches!(ch, '\r' | '\n' | '\t'))
+        // 논리 경계 편집은 문단을 다시 짜므로 길이와 탭·줄 바꿈을 가리지 않는다.
+        if logical_boundary.is_none()
+            && (delete_count > 8
+                || new_chars_count > 8
+                || text.chars().any(|ch| matches!(ch, '\r' | '\n' | '\t')))
         {
             return Err(HwpError::RenderError(
                 "local 본문 편집은 줄바꿈·탭 없는 최대 8자만 지원합니다".to_string(),
@@ -3820,6 +3944,11 @@ impl DocumentCore {
         {
             self.materialize_managed_cell_metrics_for_edit(section_idx);
         }
+        self.remember_caption_host(
+            section_idx,
+            parent_para_idx,
+            &[(control_idx, cell_idx, cell_para_idx)],
+        );
         if section_idx >= self.document.sections.len() {
             return Err(HwpError::RenderError(format!(
                 "구역 인덱스 {} 범위 초과",
@@ -4622,6 +4751,26 @@ impl DocumentCore {
                     let width = page_def.layout_stored_body_width();
                     return (cell_idx == 0).then_some(CellReflowMetrics::new(width, 0, 0, false));
                 }
+                if matches!(control, Control::Footnote(_) | Control::Endnote(_)) {
+                    // 각주·미주 글 폭 = 각주를 그린 단 폭, 없으면 쪽 글 영역 폭
+                    // (`reflow_footnote_paragraph`와 같다). 셀 안 주석도 쪽 영역에 모아 그린다.
+                    let width = (i == 0)
+                        .then(|| {
+                            self.footnote_column_frame_width(section_idx, parent_para_idx, ctrl_idx)
+                        })
+                        .flatten()
+                        .map(|px| crate::renderer::px_to_hwpunit(px, self.dpi))
+                        .or_else(|| {
+                            let page_def = &self
+                                .document
+                                .sections
+                                .get(section_idx)?
+                                .section_def
+                                .page_def;
+                            Some(page_def.layout_stored_body_width())
+                        })?;
+                    return (cell_idx == 0).then_some(CellReflowMetrics::new(width, 0, 0, false));
+                }
                 return Self::cell_metrics_for_control(control, cell_idx);
             }
             para = match control {
@@ -4670,15 +4819,9 @@ impl DocumentCore {
         )
         .max(0.0);
 
-        // 머리말·꼬리말 문단은 그 편집 경로(`reflow_hf_paragraph`)와 같은 상자로 다시 짠다.
-        let header_footer = path.len() == 1
-            && self
-                .document
-                .sections
-                .get(section_idx)
-                .and_then(|section| section.paragraphs.get(parent_para_idx))
-                .and_then(|para| para.controls.get(path[0].0))
-                .is_some_and(|control| control.header_footer_paragraphs().is_some());
+        // 머리말·꼬리말과 각주·미주 문단은 그 편집 경로(`reflow_hf_paragraph`,
+        // `reflow_footnote_paragraph`)와 같은 상자로 다시 짠다.
+        let story = self.is_story_path(section_idx, parent_para_idx, path);
         let Ok(paras) = self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)
         else {
             return;
@@ -4696,7 +4839,7 @@ impl DocumentCore {
             return;
         };
         let para_style = styles.para_styles.get(cell_para.para_shape_id as usize);
-        let paragraph_box = if header_footer {
+        let paragraph_box = if story {
             let margins = para_style.map_or(0.0, |s| s.margin_left + s.margin_right);
             ParagraphBox::content_width_px((available_width - margins).max(0.0), dpi)
         } else {
@@ -5669,6 +5812,7 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .insert(new_para_idx, new_para);
+        self.shift_measured_tables_for_insert(section_idx, new_para_idx);
 
         // 새 문단에 쪽 나누기 설정
         self.document.sections[section_idx].paragraphs[new_para_idx].column_type =
@@ -5881,6 +6025,7 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .insert(new_para_idx, new_para);
+        self.shift_measured_tables_for_insert(section_idx, new_para_idx);
 
         // 새 문단에 단 나누기 설정
         self.document.sections[section_idx].paragraphs[new_para_idx].column_type =
@@ -6221,6 +6366,96 @@ impl DocumentCore {
             "\"paraIdx\":{},\"charOffset\":{}{}",
             prev_idx, merge_point, removed_meta
         )))
+    }
+
+    /// Exchange two adjacent non-empty body paragraph ranges without cloning or importing
+    /// their controls. Boundaries use the current section's paragraph indices.
+    pub fn swap_paragraph_ranges_native(
+        &mut self,
+        section_idx: usize,
+        first: usize,
+        middle: usize,
+        end: usize,
+    ) -> Result<(), HwpError> {
+        let section = self
+            .document
+            .sections
+            .get(section_idx)
+            .ok_or_else(|| HwpError::RenderError("구역을 찾을 수 없습니다.".to_string()))?;
+        if first >= middle || middle >= end || end > section.paragraphs.len() {
+            return Err(HwpError::RenderError(
+                "이웃한 두 문단 범위를 지정하세요.".to_string(),
+            ));
+        }
+        use super::section_ops::SectionStart;
+        let leading = if first == 0 {
+            Some(SectionStart::leading(&section.paragraphs[0])?)
+        } else {
+            None
+        };
+        validate_paragraph_move_group(&section.paragraphs[first..middle], leading)?;
+        validate_paragraph_move_group(&section.paragraphs[middle..end], None)?;
+        self.flush_cell_format_vpos();
+        let hwp3 = self.document.layout_profile().hwp3_layout();
+        let section = &mut self.document.sections[section_idx];
+        section.raw_stream = None;
+        section.raw_provenance = None;
+        let start = leading.map(|n| SectionStart::take(&mut section.paragraphs[0], n));
+        // 첫 문단은 앞 문단에서 시작 위치를 구할 수 없으므로 두 좌표의 원점을 각각 보존한다.
+        let origin = (first == 0).then(|| {
+            let p = &section.paragraphs[0];
+            (
+                p.line_segs
+                    .first()
+                    .map(|line| line.vertical_pos)
+                    .unwrap_or(0),
+                p.source_line_seg_vertical_pos
+                    .as_deref()
+                    .and_then(|v| v.first())
+                    .copied()
+                    .unwrap_or(0),
+            )
+        });
+        section.paragraphs[first..end].rotate_left(middle - first);
+        if let Some(start) = start {
+            start.attach(&mut section.paragraphs[0]);
+        }
+        if let Some((render, saved)) = origin {
+            let p = &mut section.paragraphs[0];
+            if let Some(first) = p.line_segs.first() {
+                let delta = render.saturating_sub(first.vertical_pos);
+                for line in &mut p.line_segs {
+                    line.vertical_pos = line.vertical_pos.saturating_add(delta);
+                }
+            }
+            if let Some(positions) = &mut p.source_line_seg_vertical_pos {
+                if let Some(first) = positions.first() {
+                    let delta = saved.saturating_sub(*first);
+                    for pos in positions {
+                        *pos = pos.saturating_add(delta);
+                    }
+                }
+            }
+        }
+        Self::reconnect_line_frames(&mut section.paragraphs, first, |paragraphs| {
+            crate::renderer::composer::recalculate_section_vpos(
+                paragraphs,
+                first,
+                Some(first..end),
+                None,
+                &self.styles,
+                self.dpi,
+                hwp3,
+            );
+        });
+        self.rebuild_after_paragraph_move(section_idx, section_idx, first..end);
+        self.event_log.push(DocumentEvent::ParagraphRangesSwapped {
+            section: section_idx,
+            first,
+            middle,
+            end,
+        });
+        Ok(())
     }
 
     /// 문단 삭제 (네이티브 에러 타입)
@@ -6972,6 +7207,7 @@ impl DocumentCore {
                 Control::Picture(_) => Some("picture"),
                 Control::Shape(_) => Some("shape"),
                 Control::Equation(_) => Some("equation"),
+                Control::Form(_) => Some("form"),
                 Control::Field(_) => Some("field"),
                 Control::Bookmark(_) => Some("bookmark"),
                 _ => None,
@@ -7064,6 +7300,7 @@ impl DocumentCore {
                 Control::Picture(_) => Some("picture"),
                 Control::Shape(_) => Some("shape"),
                 Control::Equation(_) => Some("equation"),
+                Control::Form(_) => Some("form"),
                 Control::Field(_) => Some("field"),
                 Control::Bookmark(_) => Some("bookmark"),
                 _ => None,
@@ -7671,16 +7908,24 @@ impl DocumentCore {
         if path.is_empty() {
             return Err(HwpError::RenderError("경로가 비어있습니다".to_string()));
         }
+        self.remember_caption_host(section_idx, parent_para_idx, path);
         let section = self
             .document
             .sections
             .get_mut(section_idx)
             .ok_or_else(|| HwpError::RenderError(format!("구역 {} 범위 초과", section_idx)))?;
-        let mut para: &mut Paragraph = section
+        let para = section
             .paragraphs
             .get_mut(parent_para_idx)
             .ok_or_else(|| HwpError::RenderError(format!("문단 {} 범위 초과", parent_para_idx)))?;
+        Self::paragraphs_mut_below(para, path)
+    }
 
+    /// `para`에서 비어 있지 않은 `path`를 따라 내려간 문단 목록.
+    pub(crate) fn paragraphs_mut_below<'a>(
+        mut para: &'a mut Paragraph,
+        path: &[(usize, usize, usize)],
+    ) -> Result<&'a mut Vec<Paragraph>, HwpError> {
         for (i, &(ctrl_idx, cell_idx, cell_para_idx)) in path.iter().enumerate() {
             let is_last = i == path.len() - 1;
             let paragraphs = match para.controls.get_mut(ctrl_idx) {
@@ -7836,15 +8081,17 @@ impl DocumentCore {
         text: &str,
     ) -> Result<String, HwpError> {
         if let [(control, cell, para)] = path {
-            return self.insert_text_in_cell_native(
-                section_idx,
-                parent_para_idx,
-                *control,
-                *cell,
-                *para,
-                char_offset,
-                text,
-            );
+            if !self.is_story_control(section_idx, parent_para_idx, *control) {
+                return self.insert_text_in_cell_native(
+                    section_idx,
+                    parent_para_idx,
+                    *control,
+                    *cell,
+                    *para,
+                    char_offset,
+                    text,
+                );
+            }
         }
         self.replace_text_in_cell_by_path(
             section_idx,
@@ -7867,15 +8114,17 @@ impl DocumentCore {
         count: usize,
     ) -> Result<String, HwpError> {
         if let [(control, cell, para)] = path {
-            return self.delete_text_in_cell_native(
-                section_idx,
-                parent_para_idx,
-                *control,
-                *cell,
-                *para,
-                char_offset,
-                count,
-            );
+            if !self.is_story_control(section_idx, parent_para_idx, *control) {
+                return self.delete_text_in_cell_native(
+                    section_idx,
+                    parent_para_idx,
+                    *control,
+                    *cell,
+                    *para,
+                    char_offset,
+                    count,
+                );
+            }
         }
         self.replace_text_in_cell_by_path(
             section_idx,
@@ -8251,75 +8500,18 @@ impl DocumentCore {
             .last()
             .ok_or_else(|| HwpError::RenderError("경로가 비어있습니다".to_string()))?;
         let cell_para_idx = last.2;
+        let paragraph = self
+            .get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .get_mut(cell_para_idx)
+            .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
         // [#2755] 리플로우 후 재적용할 원본 vpos(분할 대상 문단 첫 seg).
-        let mut split_origin_vpos: Option<i32> = None;
-
-        // 셀에 접근하여 문단 분할
-        let section = self
-            .document
-            .sections
-            .get_mut(section_idx)
-            .ok_or_else(|| HwpError::RenderError("구역 범위 초과".to_string()))?;
-        let mut para: &mut Paragraph = section
-            .paragraphs
-            .get_mut(parent_para_idx)
-            .ok_or_else(|| HwpError::RenderError("문단 범위 초과".to_string()))?;
-
-        // path를 따라 마지막 셀까지 진입
-        for (i, &(ctrl_idx, cell_idx, _cpi)) in path.iter().enumerate() {
-            let paragraphs = match para.controls.get_mut(ctrl_idx) {
-                Some(Control::Table(t)) => t
-                    .cells
-                    .get_mut(cell_idx)
-                    .map(|cell| &mut cell.paragraphs)
-                    .ok_or_else(|| HwpError::RenderError("셀 범위 초과".to_string()))?,
-                // 글상자: 표 칸 안 글상자와 글상자 안 표 칸도 같은 경로로 내려간다.
-                // 커서·누르기가 그 글상자 글을 `[표 셀, 글상자]` 경로로 준다(#1138).
-                Some(Control::Shape(shape)) => {
-                    super::super::helpers::get_textbox_at_mut(shape, cell_idx)
-                        .map(|text_box| &mut text_box.paragraphs)
-                        .ok_or_else(|| {
-                            HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
-                        })?
-                }
-                // 머리말·꼬리말 뿌리: 그 문단에 든 표로 내려간다(머리말 문단 자체는 머리말 API가 맡는다).
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_)))
-                    if i == 0 && cell_idx == 0 && path.len() > 1 =>
-                {
-                    para = ctrl
-                        .header_footer_paragraphs_mut()
-                        .and_then(|paragraphs| paragraphs.get_mut(_cpi))
-                        .ok_or_else(|| {
-                            HwpError::RenderError("머리말·꼬리말 문단 범위 초과".to_string())
-                        })?;
-                    continue;
-                }
-                _ => {
-                    return Err(HwpError::RenderError(
-                        "경로: 표나 글상자가 아닙니다".to_string(),
-                    ))
-                }
-            };
-            if i == path.len() - 1 {
-                // 이 셀에서 문단 분할. 리플로우/shift/recalc 는 borrow 해제 후 루프 밖에서 한다.
-                if cell_para_idx >= paragraphs.len() {
-                    return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
-                }
-                split_origin_vpos = paragraphs[cell_para_idx]
-                    .line_segs
-                    .first()
-                    .map(|seg| seg.vertical_pos);
-                let mut new_para = paragraphs[cell_para_idx].split_at(char_offset);
-                if let Some(meta) = restore_meta {
-                    restore_para_meta(&mut new_para, meta, &self.document.doc_info.para_shapes);
-                }
-                paragraphs.insert(cell_para_idx + 1, new_para);
-                break;
-            }
-            para = paragraphs
-                .get_mut(_cpi)
-                .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
+        let split_origin_vpos = paragraph.line_segs.first().map(|seg| seg.vertical_pos);
+        let mut new_para = paragraph.split_at(char_offset);
+        if let Some(meta) = restore_meta {
+            restore_para_meta(&mut new_para, meta, &self.document.doc_info.para_shapes);
         }
+        self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?
+            .insert(cell_para_idx + 1, new_para);
 
         // [#2755] flat split 형제(:2387)와 동일하게 분할된 두 문단을 셀 폭으로 재래핑한 뒤
         // vpos 를 재계산한다(리플로우가 line_segs 를 재작성하므로 shift/recalc 를 그 뒤에 둔다).
@@ -8379,75 +8571,22 @@ impl DocumentCore {
             ));
         }
         let prev_idx = cell_para_idx - 1;
-        // [#2755] 리플로우 후 재적용할 원본 vpos(병합 생존 문단 첫 seg).
-        let mut merge_origin_vpos: Option<i32> = None;
-
-        let section = self
-            .document
-            .sections
-            .get_mut(section_idx)
-            .ok_or_else(|| HwpError::RenderError("구역 범위 초과".to_string()))?;
-        let mut para: &mut Paragraph = section
-            .paragraphs
-            .get_mut(parent_para_idx)
-            .ok_or_else(|| HwpError::RenderError("문단 범위 초과".to_string()))?;
-
-        let mut merge_point = 0usize;
-        // 사라지는 문단의 스코프 메타 — undo(split)가 되돌릴 값이다 (Task #2342).
-        let mut removed_meta: Option<ParaMeta> = None;
-        for (i, &(ctrl_idx, cell_idx, _cpi)) in path.iter().enumerate() {
-            let paragraphs = match para.controls.get_mut(ctrl_idx) {
-                Some(Control::Table(t)) => t
-                    .cells
-                    .get_mut(cell_idx)
-                    .map(|cell| &mut cell.paragraphs)
-                    .ok_or_else(|| HwpError::RenderError("셀 범위 초과".to_string()))?,
-                // 글상자: 표 칸 안 글상자와 글상자 안 표 칸도 같은 경로로 내려간다.
-                // 커서·누르기가 그 글상자 글을 `[표 셀, 글상자]` 경로로 준다(#1138).
-                Some(Control::Shape(shape)) => {
-                    super::super::helpers::get_textbox_at_mut(shape, cell_idx)
-                        .map(|text_box| &mut text_box.paragraphs)
-                        .ok_or_else(|| {
-                            HwpError::RenderError("경로: 글상자가 아닙니다".to_string())
-                        })?
-                }
-                // 머리말·꼬리말 뿌리: 그 문단에 든 표로 내려간다(머리말 문단 자체는 머리말 API가 맡는다).
-                Some(ctrl @ (Control::Header(_) | Control::Footer(_)))
-                    if i == 0 && cell_idx == 0 && path.len() > 1 =>
-                {
-                    para = ctrl
-                        .header_footer_paragraphs_mut()
-                        .and_then(|paragraphs| paragraphs.get_mut(_cpi))
-                        .ok_or_else(|| {
-                            HwpError::RenderError("머리말·꼬리말 문단 범위 초과".to_string())
-                        })?;
-                    continue;
-                }
-                _ => {
-                    return Err(HwpError::RenderError(
-                        "경로: 표나 글상자가 아닙니다".to_string(),
-                    ))
-                }
-            };
-            if i == path.len() - 1 {
-                if cell_para_idx >= paragraphs.len() {
-                    return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
-                }
-                merge_origin_vpos = paragraphs[prev_idx]
-                    .line_segs
-                    .first()
-                    .map(|seg| seg.vertical_pos);
-                let removed = paragraphs.remove(cell_para_idx);
-                removed_meta = Some(removed.capture_meta());
-                let previous = &mut paragraphs[prev_idx];
-                merge_point = logical_paragraph_length(previous);
-                previous.merge_from(&removed);
-                break;
-            }
-            para = paragraphs
-                .get_mut(_cpi)
-                .ok_or_else(|| HwpError::RenderError("셀문단 범위 초과".to_string()))?;
+        let paragraphs =
+            self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, path)?;
+        if cell_para_idx >= paragraphs.len() {
+            return Err(HwpError::RenderError("셀문단 범위 초과".to_string()));
         }
+        // [#2755] 리플로우 후 재적용할 원본 vpos(병합 생존 문단 첫 seg).
+        let merge_origin_vpos = paragraphs[prev_idx]
+            .line_segs
+            .first()
+            .map(|seg| seg.vertical_pos);
+        let removed = paragraphs.remove(cell_para_idx);
+        // 사라지는 문단의 스코프 메타 — undo(split)가 되돌릴 값이다 (Task #2342).
+        let removed_meta = removed.capture_meta();
+        let previous = &mut paragraphs[prev_idx];
+        let merge_point = logical_paragraph_length(previous);
+        previous.merge_from(&removed);
 
         // [#2755] flat merge 형제(:2486)와 동일하게 병합 생존 문단을 셀 폭으로 재래핑한 뒤
         // vpos 를 재계산한다(리플로우가 line_segs 를 재작성하므로 shift/recalc 를 그 뒤에 둔다).
@@ -8482,13 +8621,11 @@ impl DocumentCore {
             cell: path[0].1,
         });
         let prev_cpi = cell_para_idx - 1;
-        let removed_meta = removed_meta
-            .as_ref()
-            .map(super::super::helpers::removed_para_meta_field)
-            .unwrap_or_default();
         Ok(super::super::helpers::json_ok_with(&format!(
             "\"cellParaIndex\":{},\"charOffset\":{}{}",
-            prev_cpi, merge_point, removed_meta
+            prev_cpi,
+            merge_point,
+            super::super::helpers::removed_para_meta_field(&removed_meta)
         )))
     }
 

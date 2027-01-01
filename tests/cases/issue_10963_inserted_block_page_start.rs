@@ -1,5 +1,5 @@
 //! 검사 유형: 고정형과 관계형. 본문에 표를 넣거나 붙여 넣은 문서의 쪽수가 저장해 다시 열어도 같은지 본다.
-//! 주석 갱신 2026-12-31T04:00:00+09:00. 새 파일.
+//! 주석 갱신 2026-12-31T23:44:32+09:00. 직전 파일 커밋 2026-12-31T13:48:48+09:00 (d6e44824349d8e4f6cc84bd55f100750a1903a7d).
 //! 고정한 쪽수는 저장한 파일을 한글 2024로 인쇄한 값이다.
 
 use rhwp::wasm_api::HwpDocument;
@@ -1829,6 +1829,23 @@ fn spacing_after_an_empty_table_host_hides_beside_the_taller_table() {
         for (path, view) in [("편집", &doc), ("HWP", &hwp), ("HWPX", &hwpx)] {
             assert_eq!(view.page_count(), pages, "{sample} {path}");
             assert_eq!(letters_by_page(view), before, "{sample} {path}");
+            // #8478의 마지막 행과 뒤 문단이 서로 다른 쪽에 남아야 한다.
+            // 글자 수만 같고 글자가 바뀌거나 같은 칸이 두 번 그려지는 경우도 잡는다.
+            if sample == "issue8478/span_page_bottom-2020.hwp" {
+                let mut text = vec![String::new(); pages as usize];
+                for (page, run, _) in text_positions(view) {
+                    text[page as usize].extend(
+                        run.chars()
+                            .filter(|c| !c.is_whitespace() && *c != '\u{FFFC}'),
+                    );
+                }
+                for (index, label) in ["P", "Q", "R", "S", "U", "V"].iter().enumerate() {
+                    let last = format!("{label}5가");
+                    let following = format!("{label}뒤");
+                    assert_eq!(text[2 * index].matches(&last).count(), 1, "{path} {last}");
+                    assert_eq!(text[2 * index + 1], following, "{path} {label} 뒤 문단");
+                }
+            }
         }
     }
 }

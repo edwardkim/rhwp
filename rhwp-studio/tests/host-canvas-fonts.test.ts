@@ -318,6 +318,26 @@ test('host 글꼴의 누락 글리프를 위해 준비한 뒤쪽 후보도 같�
   } finally { await f.dispose(); }
 });
 
+test('호스트가 이모지 face만 공급해도 숫자는 generic이 먼저 그린다', async () => {
+  const f = await fixture();
+  try {
+    const snapshot = await f.provider.getSnapshot();
+    const style = { weight: 400, slant: 'normal' as const };
+    await setHostFontProvider({ ...f.provider, getSnapshot: async () => ({ revision: 'emoji-only',
+      faces: [{ ...snapshot.faces[0], id: 'emoji', family: 'Noto Color Emoji', fullName: 'Noto Color Emoji',
+        postscriptName: 'NotoColorEmoji', style: 'Regular', ...style }] }) });
+    await f.session.prepare([resolveRendererLocalFont('Noto Color Emoji', style)!]);
+    const resolve = (families: string) => withHostCanvasFonts(f.session, () => scopedHostCanvasFont(`20px ${families}`))!;
+    const alias = resolve('"Noto Color Emoji"').split(',')[0].replace('20px ', '');
+    assert.match(alias, /__rhwp_host_face_/);
+    const automatic = resolve('"Missing", "Noto Serif KR", serif, "Segoe UI Emoji", "Noto Color Emoji"');
+    assert.equal(automatic, `20px "Missing", "Noto Serif KR", serif, ${alias}, "Segoe UI Emoji", "Noto Color Emoji"`);
+    assert.equal(resolve(automatic.slice('20px '.length)), automatic, '이미 바꾼 목록에는 별칭을 다시 넣지 않는다');
+    assert.ok(resolve('"Noto Color Emoji", "Noto Serif KR", serif').startsWith(`20px ${alias}, `),
+      '문서가 앞에서 요청한 이모지 글꼴은 그대로 먼저 쓴다');
+  } finally { await f.dispose(); }
+});
+
 test('failed loads are bounded within a generation and retry after replacement', async () => {
   const f = await fixture();
   try {

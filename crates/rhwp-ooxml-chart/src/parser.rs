@@ -95,6 +95,8 @@ struct ParseState {
     // 열린 점별 `c:dLbl` — 닫힐 때 계열의 `data_label_points` 로 옮긴다.
     cur_d_lbl: Option<DataLabelPoint>,
     in_separator: bool,
+    // 열린 `c:manualLayout` 의 x·y·w·h 와 가장자리 기준 여부.
+    manual_layout: Option<ManualLayout>,
     // `c:legend` 요소를 만났는지 — 없으면 한컴처럼 범례를 그리지 않는다.
     saw_legend: bool,
     // [#6624] 글꼴 크기·선 굵기 문맥. c:chart 밖의 c:txPr 만 차트 전체 기본 글꼴이고,
@@ -121,6 +123,16 @@ struct ParseState {
     cur_val_ax_pos: Option<String>,
     // axId → axPos 매핑 (l/r/t/b)
     val_ax_map: HashMap<String, String>,
+}
+
+#[derive(Default)]
+struct ManualLayout {
+    x: Option<f64>,
+    y: Option<f64>,
+    w: Option<f64>,
+    h: Option<f64>,
+    x_edge: bool,
+    y_edge: bool,
 }
 
 #[derive(Clone, Copy)]
@@ -368,6 +380,20 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
     let name = e.local_name();
     let name_bytes = name.as_ref().as_bytes();
     match name_bytes {
+        b"manualLayout" => st.manual_layout = Some(ManualLayout::default()),
+        b"x" | b"y" | b"w" | b"h" | b"xMode" | b"yMode" if st.manual_layout.is_some() => {
+            if let Some(layout) = st.manual_layout.as_mut() {
+                let edge = || attr_val(e, "val").as_deref() == Some("edge");
+                match name_bytes {
+                    b"x" => layout.x = attr_f64(e),
+                    b"y" => layout.y = attr_f64(e),
+                    b"w" => layout.w = attr_f64(e),
+                    b"h" => layout.h = attr_f64(e),
+                    b"xMode" => layout.x_edge = edge(),
+                    _ => layout.y_edge = edge(),
+                }
+            }
+        }
         b"hncChartStyle" => {
             chart.color_index = attr_val(e, "colorIndex").and_then(|v| v.parse().ok());
         }
@@ -699,8 +725,16 @@ fn handle_start(e: &quick_xml::events::BytesStart, chart: &mut OoxmlChart, st: &
             st.in_v = true; // 텍스트 누적 플래그 재활용 (handle_end 에서 분기)
         }
         b"dLblPos" if st.in_d_lbls => {
+            let position = attr_val(e, "val");
             if let Some(ser) = st.cur_series.as_mut() {
-                ser.data_label_position = attr_val(e, "val");
+                match (st.cur_d_lbl.as_ref(), position) {
+                    // 점 하나의 위치를 계열 전체로 올리지 않는다.
+                    (Some(point), Some(position)) => {
+                        ser.data_label_point_positions.insert(point.index, position);
+                    }
+                    (Some(_), None) => {}
+                    (None, position) => ser.data_label_position = position,
+                }
             }
         }
         b"ser" => {
@@ -1049,6 +1083,37 @@ fn handle_end(name: &[u8], chart: &mut OoxmlChart, st: &mut ParseState) {
             st.point_index = None;
         }
         b"dLbls" => st.in_d_lbls = false,
+        b"manualLayout" => {
+            let Some(layout) = st.manual_layout.take() else {
+                return;
+            };
+            if let Some(point) = st.cur_d_lbl.as_ref() {
+                if let Some(ser) = st.cur_series.as_mut() {
+                    let offset = (layout.x.unwrap_or(0.0), layout.y.unwrap_or(0.0));
+                    ser.data_label_point_offsets.insert(point.index, offset);
+                }
+            } else if st.in_plot_area
+                && !st.in_chart_title
+                && st.cur_series.is_none()
+                && st.cur_axis.is_none()
+                && layout.x_edge
+                && layout.y_edge
+            {
+                if let (Some(x), Some(y), Some(width), Some(height)) =
+                    (layout.x, layout.y, layout.w, layout.h)
+                {
+                    let valid = [x, y, width, height].iter().all(|v| v.is_finite())
+                        && width > 0.0
+                        && height > 0.0;
+                    chart.plot_layout = valid.then_some(crate::PlotLayout {
+                        x,
+                        y,
+                        width,
+                        height,
+                    });
+                }
+            }
+        }
         b"dLbl" => {
             if let (Some(point), Some(ser)) = (st.cur_d_lbl.take(), st.cur_series.as_mut()) {
                 ser.data_label_points.push(point);

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { codeOnly } from './support/source-guard.ts';
+import { codeOnly, engineMemberSource } from './support/source-guard.ts';
 
 // [#2756] getCharPropertiesAtCursor() 의 중첩 셀 좌표 축 가드.
 //
@@ -24,21 +24,9 @@ import { codeOnly } from './support/source-guard.ts';
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = codeOnly(readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8'));
 
-/** `NAME(` 시그니처부터 매칭 중괄호가 닫힐 때까지 메서드 본문을 추출. */
+/** [#11291 N1] 이름 기반·이동 내성 본문 추출(주석은 codeOnly 로 소거). */
 function methodBody(name: string): string {
-  const sig = new RegExp(`\\b${name}\\s*\\([^)]*\\)\\s*:[^\\{]*\\{`);
-  const m = sig.exec(src);
-  assert.ok(m, `${name} 메서드 not found`);
-  const open = src.indexOf('{', m.index + m[0].length - 1);
-  let depth = 0;
-  for (let i = open; i < src.length; i++) {
-    if (src[i] === '{') depth++;
-    else if (src[i] === '}') {
-      depth--;
-      if (depth === 0) return src.slice(open, i + 1);
-    }
-  }
-  throw new Error(`${name} 본문의 닫는 괄호를 찾지 못함`);
+  return codeOnly(engineMemberSource(name).text);
 }
 
 test('getCharPropertiesAtCursor 는 cellPath 가 있으면 ...ByPath 로 최내곽 셀을 조회한다', () => {

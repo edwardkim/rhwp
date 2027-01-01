@@ -1,0 +1,23 @@
+{
+ "id": "hwp2020-print-635-ingredient",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Gulim",
+  "GulimChe",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

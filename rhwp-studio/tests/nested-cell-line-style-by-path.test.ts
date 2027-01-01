@@ -12,7 +12,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { codeOnly, functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 
 const studioRoot = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const workDir = mkdtempSync(path.join(tmpdir(), 'rhwp-nested-line-'));
@@ -146,8 +146,8 @@ test('스타일 적용은 중첩 셀 문단을 applyCellStyleByPath 로 같은 �
 });
 
 test('현재 스타일 읽기(드롭다운·개요 수준·스타일 대화상자)는 중첩 셀에서 경로판을 쓴다', () => {
-  for (const from of ['private emitCursorFormatState(', 'changeOutlineLevel(delta: number)', 'getCurrentStyleId()']) {
-    const body = flatten(functionBodyFrom(handler, from));
+  for (const from of ['emitCursorFormatState', 'changeOutlineLevel', 'getCurrentStyleId']) {
+    const body = flatten(engineMemberSource(from).text);
     assert.match(body, /cellPath\?\.length \?\? 0\) > 1 \? this\.wasm\.getCellStyleAtByPath\(/, from);
     assert.match(body, /this\.wasm\.getCellStyleAt\(/, `${from}: 깊이 1 은 평면 그대로`);
   }

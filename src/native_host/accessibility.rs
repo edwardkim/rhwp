@@ -20,6 +20,7 @@ pub use crate::document_core::queries::page_text::{
     PageTextCellLayout as NativeAccessibilityCellLayout,
     PageTextFragment as NativeAccessibilityPageFragment,
     PageTextLimitation as NativeAccessibilityLimitation,
+    PageTextRegion as NativeAccessibilityRegion, PageTextStructure as NativeAccessibilityStructure,
 };
 use crate::model::{control::Control, paragraph::Paragraph};
 
@@ -58,6 +59,13 @@ pub struct NativeAccessibilityRequest {
     pub geometry: bool,
     /// Include structural grid coordinates for paragraphs inside table cells.
     pub include_cell_layout: bool,
+    /// Follow headers, footers, notes and text boxes from their body anchors.
+    /// Only structural walks support it; a page request reports them as omitted.
+    pub include_stories: bool,
+    /// Page snapshots only. Adds outline/list metadata to nodes and returns
+    /// headers, notes, text boxes, captions, pictures, equations and form controls
+    /// in `regions`.
+    pub include_semantics: bool,
     pub max_nodes: usize,
     pub max_text_bytes: usize,
     /// Zero requests body paragraphs only; skipped table subtrees are reported.
@@ -74,6 +82,8 @@ impl Default for NativeAccessibilityRequest {
             node_offset: 0,
             geometry: false,
             include_cell_layout: false,
+            include_stories: false,
+            include_semantics: false,
             max_nodes: MAX_ACCESSIBILITY_NODES,
             max_text_bytes: MAX_ACCESSIBILITY_TEXT_BYTES,
             max_depth: MAX_ACCESSIBILITY_DEPTH,
@@ -128,6 +138,9 @@ pub struct NativeAccessibilityNode {
     /// Present only for page snapshots.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub page_fragment: Option<NativeAccessibilityPageFragment>,
+    /// Empty unless the request includes semantics.
+    #[serde(flatten)]
+    pub structure: NativeAccessibilityStructure,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -159,6 +172,10 @@ pub struct NativeAccessibilitySnapshot {
     /// More paragraphs remain on the requested page after a node/text limit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub next_node_offset: Option<usize>,
+    /// Reading-order regions outside body/table text. Their text is what the page
+    /// shows and cannot be used as an editing position. First response only.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub regions: Vec<NativeAccessibilityRegion>,
 }
 
 impl NativeDocumentSession {
@@ -190,7 +207,7 @@ impl NativeDocumentSession {
         }
         if let Some(selection) = selection {
             for position in [&selection.anchor, &selection.focus] {
-                let paragraph = resolve_paragraph(self, position)?;
+                let paragraph = self.document().native_text_paragraph(position)?;
                 if paragraph.text.len() > MAX_ACCESSIBILITY_TEXT_BYTES {
                     return Err(NativeHostError::LimitExceeded(
                         "selection paragraph exceeds bounded validation limit".into(),
@@ -215,6 +232,7 @@ impl NativeDocumentSession {
                 truncated: false,
                 limitations: Vec::new(),
                 next_node_offset: None,
+                regions: Vec::new(),
             },
             remaining_text: request.max_text_bytes,
             work: 0,
@@ -337,6 +355,7 @@ impl SnapshotWalk<'_> {
             cell_layout,
             page_bounds: Vec::new(),
             page_fragment: None,
+            structure: Default::default(),
         });
         if !text_complete {
             self.note(NativeAccessibilityLimitation::TextLimit);
@@ -398,13 +417,34 @@ impl SnapshotWalk<'_> {
                         }
                     }
                 }
+                _ if self.request.include_stories
+                    && start.cell_path.len() < self.request.max_depth
+                    && story_texts(control).next().is_some() =>
+                {
+                    for (cell, paragraphs) in story_texts(control) {
+                        for (paragraph_index, paragraph) in paragraphs.iter().enumerate() {
+                            let mut child = start.clone();
+                            child.cell_path.push(NativeCellPathEntry {
+                                control: address_index(control_index)?,
+                                cell: address_index(cell)?,
+                                paragraph: address_index(paragraph_index)?,
+                            });
+                            self.paragraph(paragraph, child, None)?;
+                        }
+                    }
+                }
                 Control::Header(header) => self.header_footer(&header.paragraphs),
                 Control::Footer(footer) => self.header_footer(&footer.paragraphs),
                 Control::Footnote(_) | Control::Endnote(_) => {
                     self.note(NativeAccessibilityLimitation::Notes)
                 }
+                Control::Shape(shape)
+                    if self.request.include_stories && shape.textbox_shape_count() == 0 => {}
                 Control::Shape(_) => self.note(NativeAccessibilityLimitation::ShapesAndTextBoxes),
                 Control::SectionDef(_) | Control::ColumnDef(_) => {}
+                // A numbering, field or hiding mark holds no text of its own.
+                _ if self.request.include_stories
+                    && !matches!(control, Control::HiddenComment(_) | Control::Unknown(_)) => {}
                 _ => self.note(NativeAccessibilityLimitation::OtherControlSemantics),
             }
         }
@@ -426,6 +466,7 @@ impl SnapshotWalk<'_> {
                 max_text_bytes: self.request.max_text_bytes,
                 max_depth: self.request.max_depth,
                 node_offset: self.request.node_offset,
+                semantics: self.request.include_semantics,
             },
         )?;
         for node in text.nodes {
@@ -450,11 +491,13 @@ impl SnapshotWalk<'_> {
                     .copied()
                     .filter(|_| self.request.include_cell_layout),
                 page_fragment: Some(node.fragment),
+                structure: node.structure,
             });
         }
         for limitation in text.limitations {
             self.note(limitation);
         }
+        self.snapshot.regions = text.regions;
         self.snapshot.next_node_offset = text.next_node_offset;
         Ok(())
     }
@@ -517,7 +560,8 @@ impl SnapshotWalk<'_> {
             rectangles: Vec::new(),
             status: NativeAccessibilityGeometryStatus::Limited,
         };
-        let paragraph = resolve_paragraph(self.session, &selection.focus)?;
+        let document = self.session.document();
+        let paragraph = document.native_text_paragraph(&selection.focus)?;
         if paragraph.text.len() > MAX_ACCESSIBILITY_GEOMETRY_TEXT_BYTES {
             self.note(NativeAccessibilityLimitation::GeometryLimit);
             return Ok(result);
@@ -541,13 +585,17 @@ impl SnapshotWalk<'_> {
         let mut text_bytes = 0;
         let mut selected_scalars = 0;
         for index in first..=last {
-            let mut position = start.clone();
+            let mut position = NativeTextPosition {
+                scalar_offset: 0,
+                inline_affinity: 0,
+                ..start.clone()
+            };
             if let Some(leaf) = position.cell_path.last_mut() {
                 leaf.paragraph = index;
             } else {
                 position.paragraph = index;
             }
-            let paragraph = resolve_paragraph(self.session, &position)?;
+            let paragraph = document.native_text_paragraph(&position)?;
             if paragraph.text.len() > MAX_ACCESSIBILITY_GEOMETRY_TEXT_BYTES - text_bytes {
                 self.note(NativeAccessibilityLimitation::GeometryLimit);
                 result.status = NativeAccessibilityGeometryStatus::Limited;
@@ -572,7 +620,7 @@ impl SnapshotWalk<'_> {
             }
         }
         self.geometry_queries += 1;
-        match self.session.document().native_selection_rects(selection) {
+        match document.native_selection_rects(selection) {
             Ok(mut rectangles) => {
                 if rectangles.len() > self.request.max_selection_rects {
                     rectangles.truncate(self.request.max_selection_rects);
@@ -694,6 +742,35 @@ fn selection_container_range(
     } else {
         Some((b, a, b_paragraph, a_paragraph))
     }
+}
+
+/// The paragraphs a control draws apart from its anchor, with their cell path index.
+fn story_texts(control: &Control) -> impl Iterator<Item = (usize, &[Paragraph])> {
+    let shapes = match control {
+        Control::Shape(shape) => shape.textbox_shape_count(),
+        _ => 0,
+    };
+    let story = match control {
+        Control::Header(_) | Control::Footer(_) => control.header_footer_paragraphs(),
+        Control::Footnote(note) => Some(&note.paragraphs),
+        Control::Endnote(note) => Some(&note.paragraphs),
+        _ => None,
+    };
+    let text_boxes = (0..shapes).filter_map(move |index| {
+        let Control::Shape(shape) = control else {
+            return None;
+        };
+        let text = shape
+            .textbox_shape_at(index)?
+            .drawing()?
+            .text_box
+            .as_ref()?;
+        Some((index, &text.paragraphs[..]))
+    });
+    story
+        .map(|paragraphs| (0, &paragraphs[..]))
+        .into_iter()
+        .chain(text_boxes)
 }
 
 fn address_index(index: usize) -> Result<u32, NativeHostError> {

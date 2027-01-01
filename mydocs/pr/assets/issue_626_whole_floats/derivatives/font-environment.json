@@ -1,0 +1,29 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 2,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "id": "hwp2020-print-649",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "Haansoft Batang",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

@@ -3,6 +3,7 @@
  * TableInsertRowColumn, TableDeleteRowColumn, TableSplitCell,
  * CellBorderFill, TablePropertyDialog
  */
+import { log } from '../../core/log.ts';
 import { registerAction } from '../action-registry';
 import type { HwpCtrl } from '../index';
 import type { ParameterSet } from '../parameter-set';
@@ -28,7 +29,7 @@ function executeTableInsertRowColumn(ctrl: HwpCtrl, set: ParameterSet | null): b
     }
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] TableInsertRowColumn 실패:', e);
+    log.error('[hwpctl] TableInsertRowColumn 실패:', e);
     return false;
   }
 }
@@ -47,7 +48,7 @@ function executeTableDeleteRowColumn(ctrl: HwpCtrl, set: ParameterSet | null): b
     }
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] TableDeleteRowColumn 실패:', e);
+    log.error('[hwpctl] TableDeleteRowColumn 실패:', e);
     return false;
   }
 }
@@ -57,7 +58,7 @@ function executeTableDeleteRowColumn(ctrl: HwpCtrl, set: ParameterSet | null): b
  *   Rows: 나눌 행 수
  *   Cols: 나눌 열 수
  */
-function executeTableSplitCell(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
+function executeTableSplitCell(ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
   const doc = ctrl.getWasmDoc();
   const cursor = ctrl.getCursor();
 
@@ -65,7 +66,7 @@ function executeTableSplitCell(ctrl: HwpCtrl, set: ParameterSet | null): boolean
     const result = doc.splitTableCell(cursor.section, cursor.para, 0, 0, 0);
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] TableSplitCell 실패:', e);
+    log.error('[hwpctl] TableSplitCell 실패:', e);
     return false;
   }
 }
@@ -85,7 +86,7 @@ function executeCellBorderFill(ctrl: HwpCtrl, set: ParameterSet | null): boolean
     const result = doc.applyCellStyle(cursor.section, cursor.para, 0, 0, 0, styleId);
     return JSON.parse(result).ok === true;
   } catch (e) {
-    console.error('[hwpctl] CellBorderFill 실패:', e);
+    log.error('[hwpctl] CellBorderFill 실패:', e);
     return false;
   }
 }
@@ -94,8 +95,8 @@ function executeCellBorderFill(ctrl: HwpCtrl, set: ParameterSet | null): boolean
  * TablePropertyDialog: 표 속성 대화상자
  * 현재는 stub (대화상자 UI 미구현)
  */
-function executeTablePropertyDialog(ctrl: HwpCtrl, set: ParameterSet | null): boolean {
-  console.warn('[hwpctl] TablePropertyDialog: 대화상자 미구현 — ParameterSet으로 직접 속성 설정 사용');
+function executeTablePropertyDialog(_ctrl: HwpCtrl, _set: ParameterSet | null): boolean {
+  log.warn('[hwpctl] TablePropertyDialog: 대화상자 미구현 — ParameterSet으로 직접 속성 설정 사용');
   return false;
 }
 

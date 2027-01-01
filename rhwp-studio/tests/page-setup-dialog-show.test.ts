@@ -23,7 +23,7 @@ function loadShow(): Function {
     .slice(start, end)
     .replace('  show(): void {', 'function show() {')
     .replace('super.show()', 'superShow()');
-  return new Function('restorePageSetupFocus', 'alert', 'i18nText', 'console', 'superShow', `${body}\nreturn show;`);
+  return new Function('restorePageSetupFocus', 'alert', 'i18nText', 'log', 'superShow', `${body}\nreturn show;`);
 }
 
 type PageDef = { width: number };

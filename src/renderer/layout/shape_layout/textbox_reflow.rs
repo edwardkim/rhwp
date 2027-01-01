@@ -1,7 +1,10 @@
 //! 변환된 글상자의 무효화된 줄 구분은 공통 문단 재조판으로 결정한다.
 
 use crate::model::paragraph::Paragraph;
-use crate::renderer::composer::{reflow_line_segs, ParagraphBox};
+use crate::renderer::composer::{
+    compose_paragraph_in_context, estimate_composed_line_width, reflow_line_segs, ParagraphBox,
+};
+use crate::renderer::hwpunit_to_px;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
 pub(super) fn in_frame(
@@ -19,6 +22,62 @@ pub(super) fn in_frame(
     // 같다는 이유로 그 구분을 다시 수용하지 않는다. 줄 합침의 별도 px 여유
     // 없이 공통 채움의 실제 글자 폭과 문단 여백으로 다시 구성한다.
     reflow_line_segs(paragraph, paragraph_box, styles, dpi);
+}
+
+/// 저장된 줄 구분이 지금 폭에서 나온 것일 수 없을 만큼 자리를 남기는가.
+///
+/// 줄을 나누는 까닭은 다음 어절이 들어가지 않는 것뿐이다. 지금 폭에서 다시 나눈 줄이 저장 줄보다
+/// 많은 글을 담고도 평균 글자 하나보다 넓게 남으면, 저장 줄은 다른 글자 폭으로 나눈 것이다.
+/// 남는 폭이 그보다 좁으면 글자 폭 측정의 차이일 수 있으므로 저장 줄을 믿는다.
+pub(super) fn stored_rows_leave_room(
+    paragraph: &Paragraph,
+    available_width: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    if paragraph.line_segs.len() < 2 || !paragraph.controls.is_empty() {
+        return false;
+    }
+    let mut folded = paragraph.clone();
+    in_frame(&mut folded, available_width, styles, dpi);
+    let Some(row) = folded
+        .line_segs
+        .iter()
+        .zip(&paragraph.line_segs)
+        .position(|(new, stored)| new.text_start != stored.text_start)
+        .or_else(|| {
+            (folded.line_segs.len() != paragraph.line_segs.len())
+                .then_some(folded.line_segs.len().min(paragraph.line_segs.len()))
+        })
+    else {
+        return false;
+    };
+    // 처음 달라진 경계의 앞 줄이 저장 줄보다 많이 담았을 때만 본다.
+    let pulls_text_up = match (folded.line_segs.get(row), paragraph.line_segs.get(row)) {
+        (Some(new), Some(stored)) => new.text_start > stored.text_start,
+        (None, Some(_)) => true,
+        _ => false,
+    };
+    if row == 0 || !pulls_text_up {
+        return false;
+    }
+    let composed = compose_paragraph_in_context(&folded, styles);
+    let (Some(line), Some(segment)) = (composed.lines.get(row - 1), folded.line_segs.get(row - 1))
+    else {
+        return false;
+    };
+    let characters: usize = line.runs.iter().map(|run| run.text.chars().count()).sum();
+    if characters == 0 || line.has_line_break {
+        return false;
+    }
+    let indent = styles
+        .para_styles
+        .get(paragraph.para_shape_id as usize)
+        .map_or(0.0, |style| style.indent);
+    let hanging = if row == 1 { indent } else { -indent }.max(0.0);
+    let used = estimate_composed_line_width(line, styles);
+    let room = hwpunit_to_px(segment.segment_width, dpi) - hanging - used;
+    room > used / characters as f64
 }
 
 // 줄 수가 그대로인 경우 현재 안쪽 폭에서 계산한 글줄 경계만 반영한다.

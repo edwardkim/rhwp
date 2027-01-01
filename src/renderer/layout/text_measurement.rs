@@ -1027,6 +1027,12 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                     cs.strike_color,
                 )
             };
+        // 본문 슬롯과 구두점을 재는 영문 슬롯이 각자 선언한 글꼴로 같은 조건을 판정한다.
+        let hanyang_fallback_ink = |lang: usize| {
+            cs.hanyang_fallback_ink.get(lang).copied().unwrap_or(false)
+                && !styles.hangul2024_layout
+                && !styles.has_exact_font_source(char_style_id, lang)
+        };
         Ok(TextStyle {
             print_ink_font_size: None,
             script_metrics: styles.script_metrics,
@@ -1064,12 +1070,17 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                 .copied()
                 .unwrap_or_default(),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
-            source_latin_slot_differs: cs
-                .original_glyph_metric_face_for_lang(1)
-                .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
-                != cs
-                    .original_glyph_metric_face_for_lang(0)
-                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
+            // 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 글자 모양은 대체 인쇄가 아니므로
+            // 이름이 달라도 영문 슬롯의 원본 전진을 유지한다. 한양신명조의 HFT 메트릭
+            // 이름은 선언만으로도 붙으므로 원본 프로그램을 확정한 근거로 쓰지 않는다.
+            source_latin_slot_differs: cs.metric_face_for_lang(0)
+                != Some(crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE)
+                && cs
+                    .original_glyph_metric_face_for_lang(1)
+                    .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(1)))
+                    != cs
+                        .original_glyph_metric_face_for_lang(0)
+                        .unwrap_or_else(|| css_primary_face(cs.font_family_for_lang(0))),
             fallback_heavy_face: cs
                 .fallback_heavy_faces
                 .get(lang_index)
@@ -1097,6 +1108,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             source_verified_hft_bold_tracking: cs.verified_hft_bold_tracking_for_lang(lang_index),
             source_hwp3_hft_bold: (styles.hwp3_variant || styles.source_hwp3_native)
                 && cs.source_hft_for_lang(lang_index),
+            hanyang_fallback_ink: hanyang_fallback_ink(lang_index),
             hangul2024_layout: styles.hangul2024_layout,
             legacy_hft_symbol_point: styles.legacy_hft_symbol_point && lang_index == 5,
             preserve_hwp2007_hft_round_marker: styles.preserve_hwp2007_hft_round_marker
@@ -1193,6 +1205,11 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             hft_hangul_face: styles.hft_ascii_halfwidth && cs.hft_hangul_face_for_lang(lang_index),
             hft_font_face: cs.hft_hangul_face_for_lang(lang_index),
             hft_fullwidth_dot: cs.hft_fullwidth_dot_for_lang(lang_index),
+            batang_substitute: cs
+                .batang_substitutes
+                .get(lang_index)
+                .copied()
+                .unwrap_or_default(),
             font_size: cs.font_size_for_lang(lang_index),
             resolved_font_size: true,
             font_position: (cs.font_position_for_lang(lang_index) != 0)
@@ -1276,6 +1293,7 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
                             .flatten(),
                         source_verified_hft_bold_tracking: cs
                             .verified_hft_bold_tracking_for_lang(1),
+                        hanyang_fallback_ink: hanyang_fallback_ink(1),
                         letter_spacing: cs.letter_spacing_for_lang(1),
                         ratio: cs.ratio_for_lang(1),
                     }))
@@ -1685,6 +1703,29 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
     }
 
     None
+}
+
+/// KoPub돋움체·바탕체가 지닌 상자 그리기 글리프 68자의 전진폭(em).
+///
+/// KOPUS 배포 프로그램의 `cmap`+`hmtx` 가 모두 900/1000em 이다. U+2504–250B 와
+/// U+254C 이후는 글리프가 없어 대체 글꼴의 폭에 맡긴다.
+/// 문서 #749 3쪽 머리글 `요┃약`(24px·장평 75%)의 한컴 2020 Print 는 `┃` 를 KoPub돋움체
+/// Bold 로 그리고 16.13px(0.90em) 뒤에서 다음 글자를 시작한다.
+///
+/// 블록 기호(U+2580–259F)는 `▒` 말고는 글리프가 없어 한컴바탕이 1024/1024em 으로 그린다.
+/// 같은 문서 1쪽 `▍연구책임`의 `▍` 는 Haansoft Batang CID 글꼴이고 자간 −3% 를 뺀 전진이 1em 이다.
+fn kopub_box_drawing_em(primary_name: &str, c: char) -> Option<f64> {
+    let em = match c {
+        '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}' => 0.9,
+        '\u{2592}' => return None,
+        '\u{2580}'..='\u{259F}' => 1.0,
+        _ => return None,
+    };
+    matches!(
+        KoPubFamily::from_primary(primary_name),
+        Some(KoPubFamily::Dotum | KoPubFamily::Batang)
+    )
+    .then_some(em)
 }
 
 /// [#8099] KoPub 계열의 한자·전각 기호 전진폭(1000em 기준). 한글 전진폭(돋움 872 ·
@@ -2271,6 +2312,8 @@ fn measure_scalar_advance<'a>(
         .is_ascii_punctuation()
         .then_some(style.ascii_punct_latin.as_deref())
         .flatten();
+    let hanyang_fallback_ink =
+        crate::renderer::legacy_font_advances::uses_hanyang_fallback_ink(style, latin, c);
     let ratio = latin.map_or(ratio, |l| if l.ratio > 0.0 { l.ratio } else { 1.0 });
     let letter_spacing = latin.map_or(style.letter_spacing, |l| l.letter_spacing);
     // 한컴 Print는 휴먼명조·HCI Poppy·한양중고딕 HFT 위첨자의 자간에
@@ -2304,7 +2347,19 @@ fn measure_scalar_advance<'a>(
         // 결합 원은 원점 주위에 그린다. 단독 표시는 셀 가운데에 놓인다.
         (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
         // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
-        (_, '\u{20DE}') => Some("combiningEnclosingMark"),
+        // 이 글자를 독립 글리프로 가진 HFT 는 그 글리프의 칸만큼 전진한다.
+        (_, '\u{20DE}')
+            if super::super::glyph_fit::hft_enclosing_square_advance_em(style).is_none() =>
+        {
+            Some("combiningEnclosingMark")
+        }
+        // 라틴 결합 발음 기호는 HFT 에 없어 한컴바탕의 전진 0 글리프로 앞 글자 위에
+        // 겹친다. 문서 #557 244쪽의 `ä`·`û` 는 뒤 글자가 기본 글자의 끝에서 시작한다.
+        (_, '\u{0300}'..='\u{034E}' | '\u{0360}'..='\u{036F}')
+            if style.source_font_is_hft && !style.natural_program_metrics =>
+        {
+            Some("combiningDiacriticalMark")
+        }
         // 한컴 2020·2024 인쇄는 혼자 남은 하위 서로게이트를 `□` 로 그리고 전진하지 않는다.
         // 상위 반쪽은 전각으로 전진하므로 출처를 확인한 run 만 해당한다.
         (_, '\u{25A1}') if style.unpaired_low_surrogate => Some("unpairedLowSurrogate"),
@@ -2771,7 +2826,8 @@ fn measure_scalar_advance<'a>(
             && !style.hangul2024_layout
             && !style.natural_program_metrics
             && matches!(chars[i], '\u{231c}' | '\u{231f}')
-            && original_glyph_face.is_some_and(|face| face == "한양중고딕"))
+            && original_glyph_face
+                .is_some_and(|face| matches!(face.as_str(), "한양중고딕" | "한양신명조")))
         .then_some(1.0);
         // #10522 133쪽 한컴바탕으로 공급된 한컴 인용부호 두 칸은 11.04pt의
         // 원점 간격과 같은 전각이다. 원본 줄 보존 시에도 반각 추정으로 축소하지 않는다.
@@ -2853,9 +2909,10 @@ fn measure_scalar_advance<'a>(
                         })
                         .flatten()
                         .or_else(|| {
+                            // 합성 굵기의 작은따옴표도 원본 정체의 폭을 유지한다.
                             font_metrics_data::declared_original_glyph_advance_em(
                                 face,
-                                style.bold,
+                                style.bold && !hanyang_fallback_ink,
                                 style.italic,
                                 original_character,
                             )
@@ -2870,6 +2927,12 @@ fn measure_scalar_advance<'a>(
                         })
                 })
             });
+        // 본문에 직접 적은 상자 그리기 글자다. `kopub_symbol_advances` 는 한컴 PUA 의 표시
+        // 대체와 갈리지 않아 이 블록을 뺐으므로, 원문이 그 글자일 때만 여기서 폭을 정한다.
+        let kopub_direct_em = (original_glyph_em.is_none() && !source_hft && chars[i] == c)
+            .then(|| kopub_box_drawing_em(css_primary_face(measured_family), c))
+            .flatten();
+        let original_glyph_em = original_glyph_em.or(kopub_direct_em);
         // 기호 슬롯의 HFT 는 표시용 TTF 가 아니라 원 프로그램의 기호 묶음이 전진을 정한다.
         let hft_symbol_advance = (original_glyph_em.is_none()
             && source_hft
@@ -2990,6 +3053,26 @@ fn measure_scalar_advance<'a>(
             && !style.glyph_fallback_advance_explicit
             && font_metrics_data::find_metric(css_primary_face(measured_family), false, false)
                 .is_some_and(|found| found.metric.name == "HYGothic-Medium");
+        // [#8480] 윤명조320이 한컴바탕을 대체 글꼴로 선언한 경우다.
+        // 한컴 2024 Print의 10·20·22·40쪽과 한점 리더 15개에서
+        // HBATANG의 해당 글리프와 전진을 확인했다. 기호 슬롯 선언만으로
+        // 원본을 TTF로 간주하거나 확인하지 않은 기호에 확장하지 않는다.
+        let yoon_symbol = matches!(c, '․' | '※' | '∼' | '‧')
+            && style.batang_substitute
+                == symbol_slot_supply::BatangSubstituteSource::YoonMyeongjo320
+            && embedded.width_px.is_none()
+            && !supplied_primary_hit
+            && latin.is_none()
+            && !source_hft
+            && !style.hft_hangul_face
+            && !style.hft_fullwidth_dot
+            && !style.bold
+            && !style.italic
+            && !style.natural_program_metrics
+            && !style.glyph_fallback_advance_explicit
+            // 대체 글꼴은 원본 선언에서 확인했다. 표시용 치환은 측정 이름에
+            // 첫 글꼴만 남기므로 뒤 목록을 다시 요구하지 않는다.
+            && css_primary_face(measured_family) == "-윤명조320";
         // 표시용 family로 내려가기 전에 원본 결측 기호의 검증된 공급 계약을
         // 해소한다. 표시 치환이 원본의 독립 Print 전진을 전각 추정으로 바꾸지 않는다.
         // HFT 원본은 대체 메트릭이 가리키는 TTF 프로그램을 쓰지 않으므로 그 cmap 결측이
@@ -3003,7 +3086,7 @@ fn measure_scalar_advance<'a>(
             && !style.bold
             && !style.italic
             && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M");
-        let fallback_face = if empty_grave || expo_leader {
+        let fallback_face = if empty_grave || expo_leader || yoon_symbol {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit
@@ -3101,9 +3184,14 @@ fn measure_scalar_advance<'a>(
         // 확인된 결측만 다음 선언 face로 보낸다. HFT 명시 규칙은 아래에서 보호한다.
         let verified_primary_missing = !style.source_font_is_hft
             && !supplied_primary_hit
-            && metric_family == display_family
             && embedded.metric.is_some_and(|found| {
-                (found.metric.bold == style.bold || found.bold_fallback)
+                // 맑은 고딕의 ⦁ 결측은 표시용 웹폰트로 치환해도 같다.
+                // 공급자는 아래에서 명시한 순서와 실제 cmap을 따라 고른다.
+                (metric_family == display_family
+                    || (c == '⦁' && found.metric.name == "Malgun Gothic"))
+                    // 새 줄의 굵은 맑은 고딕은 보통 굵기 표로 조회한다. 결측은 표시
+                    // 굵기가 아니라 실제로 조회한 굵기의 프로그램에서 확인한다.
+                    && (found.metric.bold == measured_bold || found.bold_fallback)
                     && found.metric.italic == style.italic
                     && font_metrics_data::verified_metric_has_glyph(found.metric, c) == Some(false)
             });
@@ -3161,6 +3249,8 @@ fn measure_scalar_advance<'a>(
             // [#11058, #8153] 원문 기호가 이미 전진을 정한 경우, 표시용 문자에
             // 대한 대체 글꼴의 폭으로 덮어쓰지 않는다. 직접 입력한 문자는 그대로 잰다.
             && (chars[i] == c || implicit_symbol_em.is_none())
+            // 인쇄본에서 확인한 KoPub 괘선·블록 기호의 전진은 표시 체인의 다음 글꼴이 바꾸지 않는다.
+            && kopub_direct_em.is_none()
             && !c.is_whitespace()
             && !style.hft_hangul_face
             && !style.hft_fullwidth_dot
@@ -3252,6 +3342,7 @@ fn measure_scalar_advance<'a>(
                 style.metric_font_family.as_deref(),
                 Some(
                     crate::renderer::legacy_font_advances::HUMAN_HFT_METRIC_FACE
+                        | crate::renderer::legacy_font_advances::HUMAN_BOLD_DECORATION_METRIC_FACE
                         | crate::renderer::legacy_font_advances::HANYANG_HFT_METRIC_FACE
                 )
             )
@@ -3547,6 +3638,7 @@ fn measure_scalar_advance<'a>(
             });
     let include_hft_bold_tracking = purpose != AdvancePurpose::GlyphFit
         && width_source != "implicitSymbolProgram"
+        && !hanyang_fallback_ink
         && !hanyang_gulim_ascii_ink
         && !hanyang_cff_companion_ink
         && !crate::renderer::legacy_font_advances::uses_hanyang_bracket_ink_without_tracking(
@@ -3572,6 +3664,27 @@ fn measure_scalar_advance<'a>(
         && latin.map_or(style.source_verified_hft_bold_tracking, |slot| {
             slot.source_verified_hft_bold_tracking
         });
+    // 한양견명조는 원본 HFT 없이 HY견명조로 그려도 전진폭의 소유자는 원본이다. 한컴 2020
+    // Print(#10523 13pt, 문서 #629 15pt)의 음절 전진은 표시 글꼴과 무관하게 0.05em 더 넓다.
+    // HY견명조처럼 이미 굵은 표시 글꼴은 획을 덧그리지 않지만 이 전진은 그대로 남는다.
+    let hanyang_gyeonmyeong_syllable = latin.is_none()
+        && ('가'..='힣').contains(&c)
+        && style.source_verified_hft_bold_tracking
+        && style.metric_font_family.as_deref().map_or_else(
+            // 인쇄 환경이 표시 글꼴을 다시 고르면 측정 이름이 비고 표시 이름에 원본이 남는다.
+            || style.font_family.split(',').next().map(str::trim) == Some("한양견명조"),
+            |face| face == "한양견명조",
+        );
+    // 원본 HFT `명조`의 굵은 음절도 32·24·13pt에서 1.05em씩 전진한다(문서 #630 1·28쪽
+    // 한컴 2020 Print의 Type 3 원점, 보통 굵기 12pt는 1em).
+    let myeongjo_syllable = latin.is_none()
+        && ('가'..='힣').contains(&c)
+        && !style.italic
+        && style.source_font_is_hft
+        && style
+            .original_glyph_metric_family
+            .as_deref()
+            .is_some_and(|face| face == "명조");
     let font_tracking =
         if include_hft_bold_tracking && style.bold && !c.is_whitespace() && !c.is_control() {
             // #1185 저장 줄 확인용 사본에서만 옛 굵기 전진을 재생한다.
@@ -3581,7 +3694,10 @@ fn measure_scalar_advance<'a>(
             } else if otf_advance.is_some() {
                 // 합성 굵기는 실제 글꼴 폭을 바꾸지 않는다. 원본에 독립적으로
                 // 확인된 꾸밈 전진 계약이 있는 경우에만 추가 폭을 적용한다.
-                if otf_metrics.is_some_and(|font| font.needs_faux_bold(c)) {
+                if hanyang_gyeonmyeong_syllable
+                    || myeongjo_syllable
+                    || otf_metrics.is_some_and(|font| font.needs_faux_bold(c))
+                {
                     let verified_source = latin
                         .map_or(style.source_verified_hft_bold_tracking, |slot| {
                             slot.source_verified_hft_bold_tracking
@@ -3593,6 +3709,8 @@ fn measure_scalar_advance<'a>(
                     // 모두 같아야 하며, 결측 글리프의 뒤 프로그램은 이 자격을 빌리지 않는다.
                     if style.source_hwp3_hft_bold
                         || source_hft_metric
+                        || hanyang_gyeonmyeong_syllable
+                        || myeongjo_syllable
                         || verified_program
                         || declared_hangul_tracking
                         || (inferred_hft_fullwidth
@@ -3624,6 +3742,8 @@ fn measure_scalar_advance<'a>(
                 }
             } else if source_hft_metric
                 || declared_hangul_tracking
+                || hanyang_gyeonmyeong_syllable
+                || myeongjo_syllable
                 // HCI Poppy의 굵은 가운뎃점은 /Widths 384를 유지하고
                 // 원본 HFT의 굵기 전진만 더한다(#1180 10·11·20쪽).
                 || (c == '·'
@@ -3659,10 +3779,13 @@ fn measure_scalar_advance<'a>(
     // 한컴 2024 Print의 한양중고딕 굵게·장평 95%에서는 한글 단어 안의
     // 원점은 전각 격자를 따르고 굵기 전진은 단어 경계에서 한 번에 반영된다.
     // 다음 음절이 없을 때만 역순으로 세므로 같은 음절을 두 번 세지 않는다.
+    // 한컴 2020 Print의 한양견명조 굵게·장평 95%(문서 #629 3쪽)도 같다: 7음절 단어 뒤의
+    // 마침표는 음절 격자 끝보다 7×0.05em 오른쪽에서 시작한다.
     let font_tracking = if font_tracking > 0.0
-        && style.hangul2024_layout
-        && style.source_font_is_hft
-        && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)")
+        && ((style.hangul2024_layout
+            && style.source_font_is_hft
+            && style.metric_font_family.as_deref() == Some("한양중고딕 (HFT)"))
+            || hanyang_gyeonmyeong_syllable)
         && ratio == 0.95
         && letter_spacing == 0.0
         && ('가'..='힣').contains(&c)

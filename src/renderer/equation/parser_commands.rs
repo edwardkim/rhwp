@@ -224,6 +224,17 @@ impl EqParser {
                 let body = self.parse_single_or_group();
                 self.finish_command_atom(body, attach_scripts)
             }
+            EqCommandClass::UnderBrace if self.document_terms => {
+                let label = self.parse_single_or_group();
+                let body = self.parse_single_or_group();
+                let node = EqNode::Rel {
+                    arrow: symbols::UNDER_BRACE.to_owned(),
+                    over: Box::new(body),
+                    under: Some(Box::new(label)),
+                };
+                self.finish_command_atom(node, attach_scripts)
+            }
+            EqCommandClass::UnderBrace => self.parse_command_fallback(cmd, attach_scripts),
             EqCommandClass::Fallback => self.parse_command_fallback(cmd, attach_scripts),
         }
     }
@@ -254,18 +265,26 @@ impl EqParser {
             .get(cmd)
             .or_else(|| DECORATIONS.get(cmd_lower.as_str()))
         {
-            let body = self.parse_single_or_group();
-            let body = self.finish_command_atom(body, attach_scripts);
+            // 옛 표시는 장식 인자 바로 뒤의 첨자만 장식 안에 둔다. 가는 공백(`)이 끼면
+            // 장식은 인자에서 끝나고 첨자는 장식한 글자의 뒤에 붙는다(한글 2020 Print).
+            let outside = self.legacy_display && self.group_precedes_spaced_script();
+            let body = if outside {
+                self.parse_group()
+            } else {
+                self.parse_single_or_group()
+            };
+            let body = self.finish_command_atom(body, attach_scripts && !outside);
             // 한컴 문서의 OVERLINE과 BAR는 같은 장식 전진 및 선을 사용한다.
             let deco = if self.document_terms && deco == symbols::DecoKind::Overline {
                 symbols::DecoKind::Bar
             } else {
                 deco
             };
-            return EqNode::Decoration {
+            let node = EqNode::Decoration {
                 kind: deco,
                 body: Box::new(body),
             };
+            return self.finish_command_atom(node, attach_scripts && outside);
         }
 
         if let Some(&style) = FONT_STYLES

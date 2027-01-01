@@ -1,8 +1,9 @@
+import { log } from '../core/log.ts';
 import { oleChartImage } from './canvaskit/ole-chart.ts';
 import { replayComposedCharOverlap } from './canvaskit-char-overlap';
 import { compatibilityGlyphView } from './canvaskit/compatibility-glyph-view.ts';
 import { CanvasKitBundledFontFamily, syntheticItalicSkew } from './canvaskit/font-style-selection.ts';
-import { ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
+import { emojiFallbackStart, ordinaryTextFontFamilies, parseCssFontFamilyList } from '../core/font-substitution.ts';
 import { TEXT_SYMBOL_FONT_FAMILY } from '../core/text-symbol-font.ts';
 import { textRequiresComplexShaping } from './canvaskit/nominal-text-replay.ts';
 import { isStackedSyllable, isSylotiShapingRun, shapePositionedScript, type PositionedGlyphs } from './canvaskit/positioned-script-text';
@@ -151,7 +152,7 @@ import {
   type StaticSvgPathLayer,
   type StaticSvgTextLayer,
 } from './static-svg-path-layers';
-import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveLocalFont, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
+import { getLocalFontRecords, loadLocalFontBytesFor, localFontFaceKey, resolveRendererLocalFont, resolveRendererLocalFontCandidates,
   hasHostFontProvider, loadRendererLocalFont, getHostFontState, type LocalFontRecord } from '@/core/local-fonts';
 import { hostFontStyle, positionedEquationFamilies } from '@/core/host-font-requests';
 import { canvasKitFontFaceData } from './canvaskit/sfnt-face';
@@ -228,6 +229,8 @@ interface CanvasKitLocalTypeface {
   fontFamily: string | null;
   record?: LocalFontRecord;
   bytesDigest?: string;
+  /** generic 자리에 넣은 기본 글꼴이다. 대체 보고에서 문서 후보와 구분한다. */
+  genericDefault?: boolean;
 }
 
 // Native and Canvas2D also preserve the ink of an uncovered printable sign.
@@ -641,7 +644,7 @@ export class CanvasKitLayerRenderer {
         if (defaultTypeface) paragraphFontSources.push({ face: defaultTypeface, bytes });
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 기본 CJK 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 기본 CJK 폰트 로딩 실패:', error);
     }
     let symbolFallbackTypeface: Typeface | null = null;
     const symbolFallbackFontUrl = options.symbolFallbackFontUrl
@@ -657,7 +660,7 @@ export class CanvasKitLayerRenderer {
         if (symbolFallbackTypeface) paragraphFontSources.push({ face: symbolFallbackTypeface, bytes });
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 기호 폴백 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 기호 폴백 폰트 로딩 실패:', error);
     }
     let mathFallbackTypeface: Typeface | null = null;
     let mathFallbackFamily: string | null = null;
@@ -675,7 +678,7 @@ export class CanvasKitLayerRenderer {
         } finally { manager?.delete(); }
       }
     } catch (error) {
-      console.warn('[CanvasKitLayerRenderer] 수학 기호 폴백 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 수학 기호 폴백 폰트 로딩 실패:', error);
     }
     // 일반 수학 기호의 추가 face는 문서별 Typeface 캐시 초기화 뒤에도 유지한다.
     // 원본 한컴 PUA face를 바꾸지 않으며, U+2AFD 등 LMM에 없는 기호만 보완한다.
@@ -696,7 +699,7 @@ export class CanvasKitLayerRenderer {
           } finally { manager?.delete(); }
         }
       } catch (error) {
-        console.warn('[CanvasKitLayerRenderer] 추가 수학 기호 face 준비 실패:', error);
+        log.warn('[CanvasKitLayerRenderer] 추가 수학 기호 face 준비 실패:', error);
       }
     }
     let oldHangulTypeface: CanvasKitLocalTypeface | null = null;
@@ -731,7 +734,7 @@ export class CanvasKitLayerRenderer {
     } catch (error) {
       oldHangulNativeTypeface?.delete?.();
       oldHangulFontManager?.delete?.();
-      console.warn('[CanvasKitLayerRenderer] 옛한글 shaping 폰트 로딩 실패:', error);
+      log.warn('[CanvasKitLayerRenderer] 옛한글 shaping 폰트 로딩 실패:', error);
     }
     const renderer = new CanvasKitLayerRenderer(
       canvasKit,
@@ -933,7 +936,7 @@ export class CanvasKitLayerRenderer {
           typeface?.delete?.();
           fontManager?.delete?.();
           this.localTypefaceLoadFailures.add(faceKey);
-          console.warn(`[CanvasKitLayerRenderer] ${record.displayName} local Typeface 등록 실패:`, error);
+          log.warn(`[CanvasKitLayerRenderer] ${record.displayName} local Typeface 등록 실패:`, error);
         }
         // native font parsing은 동기 작업이므로 face 사이에서 paint/event loop에 양보한다.
         await new Promise<void>(resolve => globalThis.setTimeout(resolve, 0));
@@ -995,7 +998,7 @@ export class CanvasKitLayerRenderer {
         } catch (error) {
           typeface?.delete?.(); fontManager?.delete?.();
           this.localTypefaceLoadFailures.add(key);
-          console.warn('[CanvasKit] Host face preparation failed:', error);
+          log.warn('[CanvasKit] Host face preparation failed:', error);
         }
       } finally {
         if (this.localTypefacePending.get(key) === documentGeneration) this.localTypefacePending.delete(key);
@@ -1713,10 +1716,6 @@ export class CanvasKitLayerRenderer {
     return hasPageBackground;
   }
 
-  private glyphRunVariantReplayable(op: LayerGlyphRunOp, canvas: SkCanvas): boolean {
-    return canvasKitCanvasSupportsGlyphRunReplay(canvas)
-      && this.glyphRunFonts.replayStatus(op, this.currentFontResources).replayable;
-  }
 
   private glyphRunReplayStatus(op: LayerGlyphRunOp, canvas: SkCanvas): LayerTextVariantReplayStatus {
     const status = this.glyphRunFonts.replayStatus(op, this.currentFontResources);
@@ -3187,7 +3186,7 @@ export class CanvasKitLayerRenderer {
   }
 
   private drawTiledImage(
-    canvas: SkCanvas,
+    _canvas: SkCanvas,
     bbox: LayerBounds,
     fillMode: string,
     tileWidth: number,
@@ -3308,6 +3307,22 @@ export class CanvasKitLayerRenderer {
     const builder = new this.canvasKit.PathBuilder();
     try {
       switch (shape) {
+        case 'circledRightArrow': {
+          // implicit_symbol.rs와 같이 원호와 화살촉을 한 윤곽으로 그려 내부를 비운다.
+          const left = cx - Math.sqrt(8) * rx / 3;
+          const neck = cx + 4 * rx / 15;
+          const half = ry / 3;
+          builder.moveTo(left, cy - half);
+          // CanvasKit의 두 플래그는 useSmallArc와 isCCW다.
+          builder.arcToRotated(rx, ry, 0, false, false, left, cy + half);
+          builder.lineTo(neck, cy + half);
+          builder.lineTo(neck, cy + 2 * half);
+          builder.lineTo(cx + 14 * rx / 15, cy);
+          builder.lineTo(neck, cy - 2 * half);
+          builder.lineTo(neck, cy - half);
+          builder.close();
+          break;
+        }
         case 'diamond':
           builder.moveTo(cx - rx, cy);
           builder.lineTo(cx, cy - ry);
@@ -3617,7 +3632,7 @@ export class CanvasKitLayerRenderer {
               fallbackFonts.push(fallbackFont);
               candidateFonts.push(fallbackFont);
               candidateManagers.push(candidate.fontManager);
-              candidateFontSources.push('missingGlyphFamily');
+              candidateFontSources.push(candidate.genericDefault ? 'missingGlyphDefault' : 'missingGlyphFamily');
               candidateFontFamilies.push(candidate.fontFamily ?? 'CanvasKit family fallback');
               candidateGlyphIds.push(fallbackFont.getGlyphIDs(glyphReplayText, codePoints.length));
               if (!hasUnmappedGlyph()) break;
@@ -3625,7 +3640,8 @@ export class CanvasKitLayerRenderer {
           }
           if (primaryGlyphIds.some(glyphId => glyphId === 0)
             && this.defaultTypeface !== null
-            && typeface !== this.defaultTypeface) {
+            && typeface !== this.defaultTypeface
+            && !candidateFontSources.includes('missingGlyphDefault')) {
             const defaultFont = this.makeFont(this.defaultTypeface, fontSize);
             adjustFont(defaultFont, null);
             fallbackFonts.push(defaultFont);
@@ -4995,12 +5011,21 @@ export class CanvasKitLayerRenderer {
     if (!primary) return [];
     const candidates = [primary];
     const seen = new Set<Typeface | null>([primary.typeface]);
-    for (const family of ordinaryTextFontFamilies(fontFamily ?? '')) {
-      for (const candidate of [...this.preparedLocalTypefaces(family, style), this.findPreparedTypeface(family, style)]) {
-        if (!candidate?.typeface || seen.has(candidate.typeface)) continue;
-        seen.add(candidate.typeface);
-        candidates.push(candidate);
+    const append = (candidate: CanvasKitLocalTypeface | null) => {
+      if (!candidate?.typeface || seen.has(candidate.typeface)) return;
+      seen.add(candidate.typeface);
+      candidates.push(candidate);
+    };
+    const families = ordinaryTextFontFamilies(fontFamily ?? '');
+    const emojiStart = emojiFallbackStart(families);
+    for (const [index, family] of families.entries()) {
+      // CanvasKit에는 CSS generic이 없다. 그 자리의 기본 글꼴을 이모지 후보보다 먼저 본다.
+      if (index === emojiStart) {
+        append({ typeface: this.defaultTypeface, fontManager: this.defaultFontManager,
+          fontFamily: this.defaultFontFamily, genericDefault: true });
       }
+      for (const candidate of this.preparedLocalTypefaces(family, style)) append(candidate);
+      append(this.findPreparedTypeface(family, style));
     }
     return candidates;
   }

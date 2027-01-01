@@ -115,7 +115,7 @@ test('effects의 paginationCompleted가 pending 해소·runner 취소·geometry 
   const handler = source('src/engine/input-handler.ts');
   const prepare = sliceBetween(
     handler,
-    'private prepareTextMutationBeforeCursor(',
+    'public prepareTextMutationBeforeCursor(',
     'private completeResumablePagination(',
   );
   const completedBlock = sliceBetween(

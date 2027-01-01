@@ -113,12 +113,6 @@ fn native_clipboard_cell_text_is_read_only_or_one_undoable_edit() {
     assert_eq!(editor.session().revision(), 0);
     assert!(!editor.can_undo());
 
-    for text in ["가\r나", "가\r\n나", "가\n나"] {
-        assert!(matches!(
-            editor.paste_text(0, text),
-            Err(NativeHostError::Unsupported(_))
-        ));
-    }
     assert!(matches!(
         editor.paste_html(0, "<p><b>나</b></p>"),
         Err(NativeHostError::Unsupported(_))
@@ -128,13 +122,25 @@ fn native_clipboard_cell_text_is_read_only_or_one_undoable_edit() {
     assert_eq!(editor.session().revision(), 0);
     assert!(!editor.can_undo());
 
-    let (cut_payload, cut) = editor.cut_selection(0).unwrap();
+    // Lines become cell paragraphs, and one undo removes them together.
+    let mut revision = 0;
+    for text in ["가\r나", "가\r\n나", "가\n나"] {
+        let pasted = editor.paste_text(revision, text).unwrap();
+        let focus = &pasted.selection.focus;
+        assert_eq!((focus.cell_path[0].paragraph, focus.scalar_offset), (1, 1));
+        revision = editor.undo(pasted.revision).unwrap().revision;
+        assert_eq!(document(&editor), before);
+        assert_eq!(editor.selection(), &range);
+        assert!(!editor.can_undo());
+    }
+
+    let (cut_payload, cut) = editor.cut_selection(revision).unwrap();
     assert_eq!(cut_payload, payload);
-    assert_eq!(cut.revision, 1);
+    assert_eq!(cut.revision, revision + 1);
     assert_eq!(cut.selection.anchor, range.focus);
     assert_eq!(cut.selection.focus, range.focus);
     let pasted = editor.paste_text(cut.revision, "각😀").unwrap();
-    assert_eq!(pasted.revision, 2);
+    assert_eq!(pasted.revision, cut.revision + 1);
     assert_eq!(pasted.selection.anchor.cell_path, range.focus.cell_path);
     assert_eq!(pasted.selection.anchor.scalar_offset, 3);
     let undo_paste = editor.undo(pasted.revision).unwrap();
@@ -462,16 +468,10 @@ fn native_clipboard_floating_object_in_source_span_is_not_silently_discarded() {
     let range = selection((0, 1), (2, 0));
     editor.set_selection(revision, range.clone()).unwrap();
     let before = document(&editor);
-    for operation in ["copy", "cut", "plain", "multiline", "html"] {
+    for operation in ["copy", "cut"] {
         let result = match operation {
             "copy" => editor.copy_selection(revision).map(|_| ()),
-            "cut" => editor.cut_selection(revision).map(|_| ()),
-            "plain" => editor.paste_text(revision, "replacement").map(|_| ()),
-            "multiline" => editor.paste_text(revision, "one\ntwo").map(|_| ()),
-            "html" => editor
-                .paste_html(revision, "<p>replacement</p>")
-                .map(|_| ()),
-            _ => unreachable!(),
+            _ => editor.cut_selection(revision).map(|_| ()),
         };
         assert!(
             matches!(result, Err(NativeHostError::Unsupported(_))),
@@ -482,6 +482,23 @@ fn native_clipboard_floating_object_in_source_span_is_not_silently_discarded() {
         assert_eq!(editor.session().revision(), revision, "{operation}");
         assert!(editor.can_redo(), "{operation}");
         assert!(!editor.can_undo(), "{operation}");
+    }
+    // Replacing the span removes the object as one edit that undo brings back.
+    let mut revision = revision;
+    for text in ["replacement", "one\ntwo", "<p>replacement</p>"] {
+        let pasted = if text.starts_with('<') {
+            editor.paste_html(revision, text).unwrap()
+        } else {
+            editor.paste_text(revision, text).unwrap()
+        };
+        assert!(editor.session().document().document().sections[0]
+            .paragraphs
+            .iter()
+            .flat_map(|paragraph| &paragraph.controls)
+            .all(|control| !matches!(control, Control::Table(_))));
+        revision = editor.undo(pasted.revision).unwrap().revision;
+        assert_eq!(document(&editor), before, "{text}");
+        assert_eq!(editor.selection(), &range, "{text}");
     }
 }
 
@@ -561,7 +578,7 @@ fn native_clipboard_payload_limits_and_controls_reject_before_editing() {
     let range = selection((0, 0), (0, 1));
     let mut editor = editor(&["가나"], range.clone());
     let before = document(&editor);
-    for text in ["a\tb", "a\0b", "a\u{0085}b"] {
+    for text in ["a\0b", "a\u{0085}b"] {
         assert!(matches!(
             editor.paste_text(0, text),
             Err(NativeHostError::Unsupported(_))

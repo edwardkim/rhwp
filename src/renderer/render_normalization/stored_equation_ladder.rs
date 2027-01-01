@@ -43,8 +43,7 @@ pub(crate) fn normalize_with_storage<S: Storage>(
             let height = if source == EquationFlowSource::SavedHwpx {
                 equation.common.height
             } else {
-                crate::renderer::equation::intrinsic_size_hwp(&equation.script, equation.font_size)
-                    .1
+                crate::renderer::equation::estimated_size_hwp(equation).1
             };
             let Some(bottom) = i32::try_from(height)
                 .ok()

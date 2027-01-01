@@ -1,0 +1,112 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 16,
+   "languageSlot": 1,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 17,
+   "languageSlot": 1,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 18,
+   "languageSlot": 1,
+   "source": "신명 디나루"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 13,
+   "languageSlot": 2,
+   "source": "#신디나루"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 12,
+   "languageSlot": 3,
+   "source": "신명 태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 5,
+   "source": "신명 태그래픽"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 9,
+   "languageSlot": 5,
+   "source": "#디나루"
+  }
+ ],
+ "id": "hwp2020-print-635-railway",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤명조110",
+  "-윤명조120",
+  "HY둥근고딕B",
+  "휴먼세명조"
+ ],
+ "substitutions": {
+  "-윤명조110": "Haansoft Batang",
+  "-윤명조120": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견명조": "HYMyeongJo-Extra",
+  "HY둥근고딕B": "Haansoft Batang",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "새굴림": "NotoSansKRExtraLight",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "한양신명조V": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조",
+  "휴먼세명조": "Haansoft Batang"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "HYMyeongJo-Extra",
+  "Haansoft Batang",
+  "휴먼명조"
+ ]
+}

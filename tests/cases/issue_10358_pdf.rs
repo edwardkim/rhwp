@@ -19,6 +19,7 @@ fn pdf(target: NativeRuntimeTarget, pages: u32, max_output_bytes: usize) -> Cmd 
         first_page: 0,
         page_count: pages,
         max_output_bytes,
+        tagged: false,
     }
 }
 #[test]

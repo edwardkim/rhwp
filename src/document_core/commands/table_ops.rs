@@ -70,22 +70,33 @@ pub(super) struct CellEdgePlan {
 /// 칸 경계를 옮기지 않았을 때(마지막 열·행, 바닥) 응답.
 pub(super) const EDGE_UNCHANGED: &str = "{\"ok\":true,\"changed\":false}";
 
-/// 셀 크기 같게 맞추기 응답. `cellMap[옛 셀 번호]`는 다시 정렬한 뒤의 셀 번호다.
-fn equalize_answer(changed: bool, row_count: u16, col_count: u16, moved_to: &[usize]) -> String {
-    let moved_to: Vec<String> = moved_to.iter().map(usize::to_string).collect();
-    super::super::helpers::json_ok_with(&format!(
-        "\"changed\":{},\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+/// 경계 이동과 크기 맞추기의 공통 응답. 칸 번호마다 문자열을 만들지 않고
+/// 옛 칸 번호에서 새 칸 번호로 가는 대응을 숫자 배열로 바로 직렬화한다.
+fn cell_map_answer(changed: bool, row_count: u16, col_count: u16, cell_map: &[usize]) -> String {
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Answer<'a> {
+        ok: bool,
+        changed: bool,
+        row_count: u16,
+        col_count: u16,
+        cell_map: &'a [usize],
+    }
+
+    serde_json::to_string(&Answer {
+        ok: true,
         changed,
         row_count,
         col_count,
-        moved_to.join(",")
-    ))
+        cell_map,
+    })
+    .expect("serializable cell map")
 }
 
 /// 셀 크기 같게 맞추기에서 표를 그대로 둔 응답 — 기존 호출자가 읽는 크기와 제자리 `cellMap`을 함께 준다.
 pub(super) fn equalize_unchanged(table: &crate::model::table::Table) -> String {
     let same: Vec<usize> = (0..table.cells.len()).collect();
-    equalize_answer(false, table.row_count, table.col_count, &same)
+    cell_map_answer(false, table.row_count, table.col_count, &same)
 }
 
 /// 행·열별 독립 셀 경계는 HWP/HWPX 에 편집 의도를 저장할 수 없다.
@@ -682,6 +693,8 @@ impl DocumentCore {
         let paragraphs = &mut self.document.sections[section_idx].paragraphs;
         paragraphs.insert(parent_para_idx + 1, between_para);
         paragraphs.insert(parent_para_idx + 2, back_para);
+        self.shift_measured_tables_for_insert(section_idx, parent_para_idx + 1);
+        self.shift_measured_tables_for_insert(section_idx, parent_para_idx + 2);
         if inherit_text_reflow {
             self.mark_table_text_reflowed_after_edit(section_idx, parent_para_idx + 2, 0)?;
         }
@@ -784,6 +797,12 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .drain(parent_para_idx + 1..=back_para_idx);
+        // 지운 문단만큼 재어 둔 높이의 문단 번호도 당긴다. 그대로 두면 뒤 표가 다른 표의 높이를 물려받는다.
+        if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+            for _ in parent_para_idx + 1..=back_para_idx {
+                measured.shift_for_remove(parent_para_idx + 1);
+            }
+        }
         if merged_text_reflow {
             self.mark_table_text_reflowed_after_edit(section_idx, parent_para_idx, control_idx)?;
         }
@@ -1093,17 +1112,18 @@ impl DocumentCore {
             table
                 .cells
                 .iter()
-                .position(|cell| cell.row == row && cell.col == col && cell.row_span == 1)
-                .and_then(|index| {
+                .find(|cell| cell.row == row && cell.col == col && cell.row_span == 1)
+                .and_then(|cell| {
                     let bounds = self.drawn_row_bounds(table, None);
                     let extent =
                         *bounds.get(usize::from(row) + 1)? - *bounds.get(usize::from(row))?;
-                    let floor = self.cell_content_floor(table, index);
+                    let mut probe = Self::cell_floor_probe(table);
+                    let floor = self.cell_content_floor(&mut probe, cell);
                     if floor <= 0 || extent < floor {
                         return None;
                     }
                     let first = if equal_row_height {
-                        if extent <= i64::from(table.cells[index].height)
+                        if extent <= i64::from(cell.height)
                             || floor.checked_mul(i64::from(n_rows))? > extent
                         {
                             return None;
@@ -1993,7 +2013,7 @@ impl DocumentCore {
             .map(|_| self.measured_top_level_row_heights(section_idx, parent_para_idx, control_idx))
             .unwrap_or_default();
 
-        let (needs_reflow, wrap_changed, reflow_para_count, inline_height_changed) = {
+        let (needs_reflow, wrap_changed, stored_flow, inline_height_changed) = {
             let mut needs_reflow = false;
             let mut width_changed = false;
             let table = self.resolve_table_mut_by_cell_path(section_idx, parent_para_idx, path)?;
@@ -2020,6 +2040,7 @@ impl DocumentCore {
                 HwpError::RenderError(format!("셀 인덱스 {} 범위 초과", cell_idx))
             })?;
             target_bf_before = cell.border_fill_id;
+            let vertical_padding = cell.effective_vertical_padding_hu(&table.padding);
 
             if let Some(v) = top_u32("width") {
                 needs_reflow |= cell.width != v;
@@ -2049,6 +2070,8 @@ impl DocumentCore {
                 needs_reflow |= cell.apply_inner_margin != v;
                 cell.set_apply_inner_margin(v);
             }
+            // 셀 고유 여백이 꺼져 있으면 저장값 변경만으로 원본 줄을 무효화하지 않는다.
+            needs_reflow |= cell.effective_vertical_padding_hu(&table.padding) != vertical_padding;
             if let Some(v) = top_u8("verticalAlign") {
                 cell.vertical_align = match v {
                     1 => crate::model::table::VerticalAlign::Center,
@@ -2101,7 +2124,7 @@ impl DocumentCore {
             (
                 needs_reflow || wrap_changed,
                 wrap_changed,
-                table.cells[cell_idx].paragraphs.len(),
+                super::text_editing::stored_cell_flow(&table.cells[cell_idx].paragraphs),
                 height_changed
                     && table.common.treat_as_char
                     && table.common.height != original_height,
@@ -2114,7 +2137,7 @@ impl DocumentCore {
         if needs_reflow || wrap_changed {
             let mut cell_path = path.to_vec();
             let depth = cell_path.len() - 1;
-            for cell_para_idx in 0..reflow_para_count {
+            for cell_para_idx in 0..stored_flow.len() {
                 cell_path[depth] = (control_idx, cell_idx, cell_para_idx);
                 self.reflow_cell_paragraph_by_path(
                     section_idx,
@@ -2123,8 +2146,8 @@ impl DocumentCore {
                     cell_para_idx,
                 );
             }
+            cell_path[depth] = (control_idx, cell_idx, 0);
             if wrap_changed {
-                cell_path[depth] = (control_idx, cell_idx, 0);
                 self.recalculate_cell_paragraph_vpos_by_path(
                     section_idx,
                     parent_para_idx,
@@ -2132,6 +2155,21 @@ impl DocumentCore {
                     0,
                     None,
                 );
+            } else {
+                let styles = self.resolve_render_styles();
+                let dpi = self.dpi;
+                let is_hwp3_variant = self.document.layout_profile().hwp3_layout();
+                if let Ok(paragraphs) =
+                    self.get_cell_paragraphs_mut_by_path(section_idx, parent_para_idx, &cell_path)
+                {
+                    super::text_editing::relink_reflowed_cell(
+                        paragraphs,
+                        &stored_flow,
+                        &styles,
+                        dpi,
+                        is_hwp3_variant,
+                    );
+                }
             }
         }
 
@@ -3082,7 +3120,12 @@ impl DocumentCore {
             } else {
                 0
             };
-        let columns_before = table.column_bounds();
+        // 높이만 바꿀 때는 열 격자를 다시 나누지 않으므로 행별 너비 검사도 생략한다.
+        let columns_before = if updates.iter().any(|u| u.width_delta != 0) {
+            table.column_bounds()
+        } else {
+            None
+        };
         let mut applied_width_delta: i64 = 0;
         let mut applied_height_delta: i64 = 0;
         for update in updates {
@@ -3106,7 +3149,7 @@ impl DocumentCore {
         }
         // 일부 줄의 칸 너비만 바꿔 줄마다 경계가 달라지면 한컴처럼 그 경계로 열 격자를 나눈다.
         if let Some(before) = columns_before {
-            if updates.iter().any(|u| u.width_delta != 0) && table.column_bounds().is_none() {
+            if table.column_bounds().is_none() {
                 table.regrid_columns_from_widths(&before);
             }
         }
@@ -3443,7 +3486,7 @@ impl DocumentCore {
             .map(|i| (i, table.cells[i].paragraphs.len()))
             .collect();
         self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &reflow);
-        Ok(Some(equalize_answer(true, row_count, col_count, &moved_to)))
+        Ok(Some(cell_map_answer(true, row_count, col_count, &moved_to)))
     }
 
     /// 셀 블록의 현재 칸 오른쪽(아래) 경계를 블록이 덮는 행(열)에서만 옮긴다
@@ -3543,23 +3586,54 @@ impl DocumentCore {
         bounds
     }
 
-    /// 칸 하나의 내용(글줄·개체와 칸 안 위아래 여백)이 요구하는 높이(HWPUNIT). 그 칸만 남긴
-    /// 1×1 사본의 행 높이를 지금 조판 정책의 측정기로 잰다(같은 행의 다른 칸 내용은 뺀다).
-    fn cell_content_floor(&self, table: &crate::model::table::Table, cell_idx: usize) -> i64 {
-        let Some(cell) = table.cells.get(cell_idx) else {
-            return 0;
-        };
+    /// 칸 내용의 하한을 재는 1×1 표. 같은 경계를 옮길 때 표 속성은 한 번만
+    /// 복사하고 다른 칸의 문단·개체나 원래 격자는 복사하지 않는다.
+    fn cell_floor_probe(table: &crate::model::table::Table) -> crate::model::table::Table {
+        crate::model::table::Table {
+            hwpx_label: table.hwpx_label.clone(),
+            attr: table.attr,
+            row_count: 1,
+            col_count: 1,
+            cell_spacing: table.cell_spacing,
+            padding: table.padding,
+            row_sizes: vec![1],
+            border_fill_id: table.border_fill_id,
+            zones: Vec::new(),
+            cells: Vec::with_capacity(1),
+            cell_grid: vec![Some(0)],
+            page_break: table.page_break,
+            repeat_header: table.repeat_header,
+            caption: table.caption.clone(),
+            common: crate::model::shape::CommonObjAttr {
+                height: 0,
+                ..table.common.clone()
+            },
+            outer_margin_left: table.outer_margin_left,
+            outer_margin_right: table.outer_margin_right,
+            outer_margin_top: table.outer_margin_top,
+            outer_margin_bottom: table.outer_margin_bottom,
+            raw_ctrl_data: table.raw_ctrl_data.clone(),
+            raw_ctrl_seal: table.raw_ctrl_seal,
+            raw_table_record_attr: table.raw_table_record_attr,
+            raw_table_record_extra: table.raw_table_record_extra.clone(),
+            layout_page_break_cache: Default::default(),
+        }
+    }
+
+    /// 글줄·개체와 위아래 여백이 요구하는 높이(HWPUNIT). 칸을 바꾸면
+    /// 세로쓰기 여부와 문단별 측정 캐시도 새 칸을 기준으로 다시 계산한다.
+    fn cell_content_floor(
+        &self,
+        probe: &mut crate::model::table::Table,
+        cell: &crate::model::table::Cell,
+    ) -> i64 {
+        probe.cells.clear();
         let mut one = cell.clone();
         (one.row, one.col, one.row_span, one.col_span, one.height) = (0, 0, 1, 1, 0);
-        let mut probe = table.clone();
-        probe.cells = vec![one];
-        probe.zones.clear();
-        (probe.row_count, probe.col_count) = (1, 1);
-        probe.common.height = 0;
-        probe.rebuild_row_sizes();
-        probe.rebuild_grid();
+        probe.cells.push(one);
+        probe.invalidate_layout_page_break();
         self.table_content_measurer()
-            .measure_table(&probe, 0, 0, &self.styles)
+            .measure_table(probe, 0, 0, &self.styles)
             .row_heights
             .first()
             .map_or(0, |&px| (px * 7200.0 / self.dpi).round().max(0.0) as i64)
@@ -3583,19 +3657,25 @@ impl DocumentCore {
         else {
             return Ok(None);
         };
-        // 셀마다 (지금 길이, 바닥).
-        let sizes: Vec<(i64, i64)> = match axis {
+        // 줄어드는 쪽에서 가장 먼저 바닥에 닿는 칸이 이동 거리를 정한다.
+        let shrinking = if delta < 0 {
+            &touched.before
+        } else {
+            &touched.after
+        };
+        let room = match axis {
             CellSizeAxis::Width => {
                 if table.column_bounds().is_none() {
                     return Err(HwpError::RenderError(
                         "행마다 칸 경계가 달라 칸 경계를 옮길 수 없습니다".to_string(),
                     ));
                 }
-                table
-                    .cells
+                shrinking
                     .iter()
-                    .map(|c| (i64::from(c.width), i64::from(MIN_RESIZED_CELL_SIZE)))
-                    .collect()
+                    .map(|&i| i64::from(table.cells[i].width) - i64::from(MIN_RESIZED_CELL_SIZE))
+                    .min()
+                    .unwrap_or(0)
+                    .max(0)
             }
             CellSizeAxis::Height => {
                 if rows.len() != usize::from(table.row_count) + 1 {
@@ -3603,26 +3683,24 @@ impl DocumentCore {
                         "표의 행 높이를 재지 못해 줄 경계를 옮길 수 없습니다".to_string(),
                     ));
                 }
-                let mut sizes = vec![(0, 0); table.cells.len()];
-                for &i in touched.before.iter().chain(&touched.after) {
-                    let c = &table.cells[i];
-                    let (s, e) = (usize::from(c.row), usize::from(c.row + c.row_span));
-                    sizes[i] = (rows[e] - rows[s], self.cell_content_floor(table, i));
+                if delta == 0 {
+                    return Ok(None);
                 }
-                sizes
+                let mut probe = Self::cell_floor_probe(table);
+                let mut room = i64::from(delta).abs();
+                for &i in shrinking {
+                    let cell = &table.cells[i];
+                    let start = usize::from(cell.row);
+                    let end = start + usize::from(cell.row_span);
+                    let height = rows[end] - rows[start];
+                    room = room.min(height - self.cell_content_floor(&mut probe, cell));
+                    if room <= 0 {
+                        return Ok(None);
+                    }
+                }
+                room
             }
         };
-        // 줄어드는 쪽 칸이 바닥에 닿으면 그 바닥까지만 옮긴다.
-        let shrinking = if delta < 0 {
-            &touched.before
-        } else {
-            &touched.after
-        };
-        let room = shrinking
-            .iter()
-            .map(|&i| (sizes[i].0 - sizes[i].1).max(0))
-            .min()
-            .unwrap_or(0);
         let moved = i64::from(delta).clamp(-room, room);
         if moved == 0 {
             return Ok(None);
@@ -3701,13 +3779,12 @@ impl DocumentCore {
             }
         };
         let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
-        let cell_map: Vec<String> = cell_map.iter().map(usize::to_string).collect();
-        Ok(super::super::helpers::json_ok_with(&format!(
-            "\"changed\":true,\"rowCount\":{},\"colCount\":{},\"cellMap\":[{}]",
+        Ok(cell_map_answer(
+            true,
             table.row_count,
             table.col_count,
-            cell_map.join(",")
-        )))
+            &cell_map,
+        ))
     }
 
     /// 표의 열별 폭(HWPUNIT)을 절대값으로 설정한다 (네이티브).
@@ -3876,6 +3953,9 @@ impl DocumentCore {
             let para = section.paragraphs.remove(parent_para_idx);
             section.paragraphs.insert(target, para);
             section.raw_stream = None;
+            if let Some(measured) = self.measured_sections.get_mut(section_idx) {
+                measured.shift_for_move(parent_para_idx, target);
+            }
             crate::renderer::composer::recalculate_section_vpos(
                 &mut section.paragraphs,
                 first,
@@ -4219,6 +4299,7 @@ impl DocumentCore {
         if let Some(v) = json_i16(json, "cellSpacing") {
             table.cell_spacing = v;
         }
+        let previous_padding = table.padding;
         if let Some(v) = json_i16(json, "paddingLeft") {
             table.padding.left = v;
         }
@@ -4540,6 +4621,43 @@ impl DocumentCore {
                     _ => crate::model::shape::CaptionVertAlign::Top,
                 };
                 caption_changed = true;
+            }
+        }
+        // 셀 자체 여백은 축마다 표 기본값을 따를 수 있다. 실제 좌우 여백이나
+        // 상하 여백의 합이 달라진 셀만 골라서 다시 짜기 전의 문단 위치를 보존한다.
+        let mut repadded_cells = Vec::new();
+        if previous_padding != table.padding {
+            for (index, cell) in table.cells.iter().enumerate() {
+                let insets = |padding: &crate::model::Padding| {
+                    let p = cell.effective_padding(padding);
+                    (p.left, p.right, i32::from(p.top) + i32::from(p.bottom))
+                };
+                if insets(&previous_padding) != insets(&table.padding) {
+                    let flow = super::text_editing::stored_cell_flow(&cell.paragraphs);
+                    repadded_cells.push((index, flow));
+                }
+            }
+        }
+        // 칸 여백을 직접 바꿀 때처럼 글 상자가 달라진 칸만 다시 짠다. 저장 줄을 그대로 두면
+        // 늘어난 행이 이 편집의 결과로 기록되지 않아 표 높이가 옛값으로 저장된다.
+        if !repadded_cells.is_empty() {
+            let cells: Vec<_> = repadded_cells
+                .iter()
+                .map(|(cell_idx, flow)| (*cell_idx, flow.len()))
+                .collect();
+            self.reflow_table_cell_paragraphs(section_idx, parent_para_idx, control_idx, &cells);
+            let styles = self.resolve_render_styles();
+            let dpi = self.dpi;
+            let is_hwp3_variant = self.document.layout_profile().hwp3_layout();
+            let table = self.get_table_mut(section_idx, parent_para_idx, control_idx)?;
+            for (cell_idx, flow) in &repadded_cells {
+                super::text_editing::relink_reflowed_cell(
+                    &mut table.cells[*cell_idx].paragraphs,
+                    flow,
+                    &styles,
+                    dpi,
+                    is_hwp3_variant,
+                );
             }
         }
         // BorderFill 변경 — 표 테두리/배경/대각선 변경 시 모든 셀에도 동일 적용

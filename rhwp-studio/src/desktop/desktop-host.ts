@@ -1,4 +1,5 @@
 /** Versioned Studio transport shared by native shells. Binary messages use bounded base64 chunks. */
+import { log } from '../core/log.ts';
 const VERSION = 1;
 const CHUNK_BYTES = 768 * 1024;
 const MAX_DOCUMENT_BYTES = 128 * 1024 * 1024;
@@ -162,7 +163,7 @@ export class DesktopHost implements DesktopFileCommands {
         this.transport.postMessage({ version: VERSION, kind: 'command', id, command, format, suggestedName });
       } catch (error) {
         this.commands.delete(id);
-        console.error('[desktop] File command failed', error);
+        log.error('[desktop] File command failed', error);
         resolve('failed');
       }
     });

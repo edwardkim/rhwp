@@ -129,7 +129,14 @@ fn complete_table_preserves_rows_cells_and_paragraphs() {
                 doc.render_document_pdf_direct_native_with_options(&tagged())
                     .unwrap(),
             );
-            assert!(!blocks(&partial).iter().any(|node| role(node) == "Table"));
+            // 빈 칸도 자리를 지켜야 열이 밀리지 않는다.
+            let table = blocks(&partial)
+                .into_iter()
+                .find(|node| role(node) == "Table")
+                .unwrap();
+            for row in children(&partial, &table) {
+                assert_eq!(children(&partial, &row).len(), 2);
+            }
         }
     }
     let pdf = open(

@@ -7,6 +7,7 @@
  * 상태(어느 패널이 열렸나·폭)는 `SidePanelController` 가, DOM 은 `SidePanelView` 가 맡는다.
  * 둘을 나눈 이유는 상태 계약을 DOM 없는 단위 테스트로 고정하기 위해서다.
  */
+import { log } from '../core/log.ts';
 import type { PluginSidePanelSpec } from '@/plugin/types';
 
 export const SIDE_PANEL_MIN_WIDTH = 260;
@@ -94,7 +95,7 @@ export class SidePanelController implements SidePanelRegistry {
       if (this.activeId === spec.id) this.toggle(spec.id, false);
       this.panels.delete(spec.id);
       if (entry.container) {
-        try { spec.unmount?.(); } catch (error) { console.error('[SidePanel] unmount 실패', error); }
+        try { spec.unmount?.(); } catch (error) { log.error('[SidePanel] unmount 실패', error); }
         this.view.removeContainer(spec.id);
       }
     };
@@ -141,7 +142,7 @@ export class SidePanelController implements SidePanelRegistry {
 
   private notify(entry: PanelEntry, open: boolean): void {
     try { entry.spec.onVisibilityChange?.(open); }
-    catch (error) { console.error('[SidePanel] onVisibilityChange 실패', error); }
+    catch (error) { log.error('[SidePanel] onVisibilityChange 실패', error); }
   }
 }
 

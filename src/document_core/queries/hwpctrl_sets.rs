@@ -2350,6 +2350,9 @@ impl DocumentCore {
         };
         section.paragraphs.insert(para, fresh);
         section.raw_stream = None;
+        if let Some(measured) = self.measured_sections.get_mut(sec) {
+            measured.shift_for_insert(para);
+        }
         Ok(())
     }
 
