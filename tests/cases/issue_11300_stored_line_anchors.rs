@@ -1,3 +1,16 @@
+//! 관계형(저장 줄 사다리와 표·차트·뒤 문단의 자리).
+//! 주석 갱신: 2027-01-01 14:34 KST
+//!
+//! 측정일 2027-01-01, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
+//! 판정값 `silhouette_raw_match_percent`. 기준은 한컴 2020 Print 다.
+//! 수정 전은 devel e88f5eb739 Native 다. 값은 수정 전 / Native / fresh WASM.
+//!
+//! - `samples/issue11300/legislative_capacity_study.hwp`
+//!   ↔ `pdf/issue11300/legislative_capacity_study-2020.pdf`(295쪽):
+//!   1쪽 0.00/99.27/99.12, 234쪽 63.84/100.00/100.00, 235쪽 49.53/100.00/100.00, 239쪽 57.18/100.00/100.00,
+//!   전쪽 최저 0.00/99.27/99.12.
+//!
+//! 증거: `mydocs/pr/assets/issue_11300/{base,native,wasm}/<문서>_silhouette.tsv`
 #![cfg(not(target_arch = "wasm32"))]
 
 use std::path::Path;
