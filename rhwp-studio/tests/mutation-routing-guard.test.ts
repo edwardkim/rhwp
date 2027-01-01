@@ -270,7 +270,10 @@ const BASELINE: Readonly<Record<string, number>> = {
   // engine/input-handler* — 드래그/nudge 등 직접-뮤테이션 최고밀도 영역.
   'src/engine/hwpjson-cell-paste.ts': 1, // [#7944] 칸 안 문서모델 붙이기: 본문 pasteHwpJson 과 같은 executeOperation snapshot 안에서 배타로 한 번 호출
   // #11291 S1: 배치 기능군을 input-handler-placement.ts 로 순수 이동(40→37, 이동분 아래 신규 키).
-  'src/engine/input-handler.ts': 37,
+  // #11291 S2: 드롭 삽입 snapshot 1곳을 input-handler-drop.ts 로 순수 이동(실측 34 — S1·S2 이동분 반영).
+  'src/engine/input-handler.ts': 34,
+  // 실측 3: insertPicture snapshot 1 + 콜백 내 wasm 뮤테이션 수신 2 (전부 이동분).
+  'src/engine/input-handler-drop.ts': 3,
   // #11291 S1 이동분 — finishTextboxPlacement 의 글상자 생성 snapshot 2곳(로직 무변경 이동).
   'src/engine/input-handler-placement.ts': 2, // +1: 누름틀 제거 이관 시 removeFieldAt 이 양식모드(직접 유지)/일반모드(snapshot) 두 분기로 분리 / +1: Edit 오버레이 커밋이 셀 내부는 setFormValueInCell 로 분기(CheckBox 와 동일 조건 — 기존 flat 호출은 표 컨트롤 슬롯을 가리켜 실패) / +1: 셀 블록 글자 서식이 applyCharFormatInCell 을 executeOperation snapshot 안에서 호출(여러 셀에 걸친 글자 서식 커맨드 부재) / +1: 중첩 셀 블록 글자 서식도 applyCharFormatInCellByPath 를 같은 snapshot 안에서 호출 / +2: 머리말·꼬리말(applyParaFormatInHf)과 각주(applyParaFormatInFootnote) 문단 서식 배선 — 둘 다 snapshot 라우팅 / +2: #4121 HF 범위 치환·부분 글자 서식을 SubmodeSelectionSnapshotCommand 안에서 원자 기록 / +2: #6741 셀 블록 내용 지우기가 deleteRangeInCell·deleteRangeInCellByPath 를 executeOperation snapshot 안에서 호출(선택 칸 전체를 한 엔트리로) / +3: 셀 블록 구조 삭제 deleteTableControl·deleteTableRow·deleteTableColumn 은 deleteCellBlock snapshot 안에서 원자 기록(부분 실패는 throw로 rollback) / +1 [#9146]: 중첩 표 삭제·셀 블록 구조 삭제 ByPath 분기 (모두 기존 executeOperation snapshot 내부, 평면 호출과 배타) / +1 [#9748]: 중첩 셀 스타일 적용 applyCellStyleByPath 를 applyStyle 의 같은 snapshot 안에서 호출(평면 applyCellStyle 과 배타)
   // #8174: addressed form updates + text insertion, both inside one formAction SnapshotCommand.
