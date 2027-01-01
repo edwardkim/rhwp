@@ -1,5 +1,5 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신 2027-01-01T09:19:22+09:00. 직전 파일 변경 2027-01-01T08:15:31+09:00 (9d746173fd159761218e0dff50c012bc59ba7d75).
+//! 주석 갱신 2027-01-01T15:50:50+09:00. 직전 파일 변경 2027-01-01T09:31:20+09:00 (d5022af1b109341cb163ed26d5e90c5e5b72dfb8).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
@@ -11,6 +11,7 @@
 //!   ⑥ 구형 등호의 두 평행 획은 원 글꼴에 등호가 없는 경우에만 그린다.
 //!   ⑦ 원 글꼴이 없는 구형 둥근괄호는 중앙 세로획의 폭이 한 화소 미만일 때만 본문처럼 표본화한다.
 //!      원 글꼴이 있거나 획이 충분히 넓으면 수식의 소수 위치를 유지한다.
+//!   ⑧ 일반 수식의 별표(*)와 글꼴을 지정한 별표, 수학 연산자(∗)의 표본화를 구분한다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
 //! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
 //! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
@@ -868,6 +869,29 @@ mod native {
                     render(text(&ch.to_string())) == reference(&fractional, ch),
                     "{ch}"
                 );
+            }
+        });
+    }
+
+    #[test]
+    fn ordinary_asterisk_preserves_text_sampling_without_changing_math_operator() {
+        with_installed(None, || {
+            const FAMILY: &str = "Latin Modern Math";
+            let math = wuff::decompress_woff2(MATH).unwrap();
+            let renderer = renderer(&[(FAMILY, &math)]);
+            let face = face(&math);
+            assert!(has(&face, '*') && has(&face, '∗'));
+            let mut standard = Font::new(face.clone(), SIZE as f32);
+            standard.set_edging(font::Edging::AntiAlias);
+            let fractional = positioned(&face, false);
+            let star = reference(&standard, '*');
+            let precise = reference(&fractional, '*');
+            assert!(star != precise);
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                let render = |kind| paint(&renderer, kind, profile);
+                assert!(render(text("*")) == star);
+                assert!(render(boxed("*", FAMILY)) == precise);
+                assert!(render(text("∗")) == reference(&fractional, '∗'));
             }
         });
     }
