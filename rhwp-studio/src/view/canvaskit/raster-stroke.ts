@@ -20,7 +20,7 @@ export function rasterLineGeometry(
     || matrix[6] !== 0 || matrix[7] !== 0 || matrix[8] !== 1) return original;
 
   // CanvasKit의 행 우선3×3을 CSS/Native와 같은 affine 순서로 읽는다.
-  const [a, c, e, b, d, f] = Array.from(matrix);
+  const [a, c, , b, d] = Array.from(matrix);
   if (!((b === 0 && c === 0) || (a === 0 && d === 0))) return original;
   const determinant = a * d - b * c;
   if (!Number.isFinite(determinant) || determinant === 0) return original;
