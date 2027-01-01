@@ -7,6 +7,7 @@
 use rustybuzz::{shape, Direction, Feature, GlyphBuffer, UnicodeBuffer};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use ttf_parser::{gpos::PositioningSubtable, kern, Face, Tag};
@@ -355,13 +356,9 @@ impl ExactFontSourceProvider for ExactFontSourceRegistry {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct KerningParagraphCacheKey {
-    text: String,
-    base_position_bits: Vec<u64>,
-    scalar_styles: Vec<(ExactFontSlot, bool, u64, u64)>,
-    hard_boundaries: Vec<bool>,
-}
+#[path = "kerning/paragraph_key.rs"]
+mod paragraph_key;
+use paragraph_key::KerningParagraphCacheKey;
 
 /// 한 pagination/edit transaction의 네 fresh-layout 소비자가 공유하는 exact
 /// source generation과 owned paragraph measurement cache다.
@@ -372,7 +369,7 @@ struct KerningParagraphCacheKey {
 pub(crate) struct KerningMeasurementContext {
     registry: ExactFontSourceRegistry,
     paragraph_measurements: std::sync::Mutex<
-        HashMap<KerningParagraphCacheKey, std::sync::Arc<KerningParagraphMeasurement>>,
+        HashMap<KerningParagraphCacheKey<'static>, std::sync::Arc<KerningParagraphMeasurement>>,
     >,
 }
 
@@ -427,36 +424,27 @@ impl KerningMeasurementContext {
     pub(crate) fn paragraph_measurement(
         &self,
         text: &str,
-        base_positions: Vec<f64>,
+        base_positions: Cow<'_, [f64]>,
         scalar_styles: &[KerningParagraphScalarStyle],
         hard_boundaries: &[bool],
     ) -> std::sync::Arc<KerningParagraphMeasurement> {
-        let key = KerningParagraphCacheKey {
-            text: text.to_owned(),
-            base_position_bits: base_positions.iter().map(|value| value.to_bits()).collect(),
-            scalar_styles: scalar_styles
-                .iter()
-                .map(|style| {
-                    (
-                        style.slot,
-                        style.requested,
-                        style.effective_font_size_px.to_bits(),
-                        style.width_ratio.to_bits(),
-                    )
-                })
-                .collect(),
-            hard_boundaries: hard_boundaries.to_vec(),
-        };
+        let key = KerningParagraphCacheKey::borrowed(
+            text,
+            &base_positions,
+            scalar_styles,
+            hard_boundaries,
+        );
         if let Ok(cache) = self.paragraph_measurements.lock() {
             if let Some(measurement) = cache.get(&key) {
                 return std::sync::Arc::clone(measurement);
             }
         }
 
+        let key = key.into_owned();
         let mut transaction = self.layout_session();
         let measurement = std::sync::Arc::new(measure_kerning_paragraph_segments(
             text,
-            base_positions,
+            base_positions.into_owned(),
             scalar_styles,
             hard_boundaries,
             &mut transaction,

@@ -173,43 +173,54 @@ pub(crate) struct HorizontalShapingParagraphMeasurement {
     pub targets: Vec<HorizontalShapingParagraphTargetMeasurement>,
     fallback_positions: Vec<f64>,
     atoms: Vec<ParagraphWidthAtom>,
+    boundaries: AtomBoundaries,
+}
+
+/// 한 문단은 최대 4,096자다. 클러스터 내부의 문자는 경계로 사용하지 않는다.
+#[derive(Debug, Clone)]
+struct AtomBoundaries(Box<[u16]>);
+
+impl AtomBoundaries {
+    fn new(atoms: &[ParagraphWidthAtom], count: usize) -> Option<Self> {
+        if count == 0 || count > super::shaping::MAX_SHAPING_TEXT_CODE_POINTS {
+            return None;
+        }
+        let mut offsets = vec![u16::MAX; count + 1];
+        offsets[0] = 0;
+        let mut cursor = 0;
+        for (index, atom) in atoms.iter().enumerate() {
+            if atom.scalar_start != cursor || atom.scalar_end <= cursor {
+                return None;
+            }
+            cursor = atom.scalar_end;
+            *offsets.get_mut(cursor)? = u16::try_from(index + 1).ok()?;
+        }
+        (cursor == count).then(|| Self(offsets.into_boxed_slice()))
+    }
+
+    fn get(&self, scalar: usize) -> Option<usize> {
+        let index = *self.0.get(scalar)?;
+        (index != u16::MAX).then_some(usize::from(index))
+    }
+
+    fn width(&self, atoms: &[ParagraphWidthAtom], start: usize, end: usize) -> Option<f64> {
+        let range = self.get(start)?..self.get(end)?;
+        // 누적 폭의 차로 바꾸면 줄 경계에서 반올림 오차가 달라질 수 있다.
+        let width = atoms
+            .get(range)?
+            .iter()
+            .fold(0.0, |sum, atom| sum + atom.width_px);
+        width.is_finite().then_some(width)
+    }
 }
 
 impl HorizontalShapingParagraphMeasurement {
     pub(crate) fn is_boundary(&self, scalar_index: usize) -> bool {
-        scalar_index == 0
-            || scalar_index == self.code_point_count
-            || self
-                .atoms
-                .iter()
-                .any(|atom| atom.scalar_start == scalar_index || atom.scalar_end == scalar_index)
+        self.boundaries.get(scalar_index).is_some()
     }
 
     pub(crate) fn range_width(&self, scalar_start: usize, scalar_end: usize) -> Option<f64> {
-        if scalar_start > scalar_end
-            || scalar_end > self.code_point_count
-            || !self.is_boundary(scalar_start)
-            || !self.is_boundary(scalar_end)
-        {
-            return None;
-        }
-        if scalar_start == scalar_end {
-            return Some(0.0);
-        }
-        let mut cursor = scalar_start;
-        let mut width = 0.0;
-        for atom in self
-            .atoms
-            .iter()
-            .filter(|atom| atom.scalar_end > scalar_start && atom.scalar_start < scalar_end)
-        {
-            if atom.scalar_start != cursor || atom.scalar_end > scalar_end {
-                return None;
-            }
-            width += atom.width_px;
-            cursor = atom.scalar_end;
-        }
-        (cursor == scalar_end && width.is_finite()).then_some(width)
+        self.boundaries.width(&self.atoms, scalar_start, scalar_end)
     }
 
     pub(crate) fn target_cluster_boundaries(&self) -> impl Iterator<Item = usize> + '_ {
@@ -888,21 +899,14 @@ fn prepare_paragraph_with_budget<S: HorizontalShapingMeasurementSession>(
         });
         scalar_index += 1;
     }
-    if atoms
-        .windows(2)
-        .any(|pair| pair[0].scalar_end != pair[1].scalar_start)
-        || atoms.first().is_none_or(|atom| atom.scalar_start != 0)
-        || atoms
-            .last()
-            .is_none_or(|atom| atom.scalar_end != activation.code_point_count)
-    {
+    let Some(boundaries) = AtomBoundaries::new(&atoms, activation.code_point_count) else {
         return Err(decision(
             HorizontalShapingActivationDisposition::Malformed,
             Some(HorizontalShapingActivationReason::ClusterBoundaryMismatch),
             activation.code_point_count,
             &[],
         ));
-    }
+    };
     let total_width_px = atoms.iter().map(|atom| atom.width_px).sum::<f64>();
     if !total_width_px.is_finite() || total_width_px < 0.0 {
         return Err(decision(
@@ -923,6 +927,7 @@ fn prepare_paragraph_with_budget<S: HorizontalShapingMeasurementSession>(
         targets,
         fallback_positions: request.fallback_positions.to_vec(),
         atoms,
+        boundaries,
     }))
 }
 
@@ -1021,11 +1026,8 @@ where
     while start < code_point_count {
         let limit = width_limit(available_widths, ranges.len())
             .ok_or(HorizontalShapingActivationReason::AvailableWidthMalformed)?;
-        let ends = boundaries
-            .iter()
-            .copied()
-            .filter(|end| *end > start)
-            .collect::<Vec<_>>();
+        // legal_boundaries와 fallback_boundaries는 모두 오름차순이다.
+        let ends = &boundaries[boundaries.partition_point(|&end| end <= start)..];
         let Some(first_end) = ends.first().copied() else {
             return Err(HorizontalShapingActivationReason::CandidateInputMalformed);
         };

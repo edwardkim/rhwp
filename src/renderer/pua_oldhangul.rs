@@ -29,7 +29,7 @@
 
 /// 매핑 표 크기: 5660 entries.
 ///
-/// (PUA 코드포인트, 자모 시퀀스) 정렬된 정적 배열. 이진 검색으로 룩업.
+/// (PUA 코드포인트, 자모 시퀀스) 정렬된 정적 배열. 정적 색인으로 조회.
 static PUA_OLDHANGUL_MAP: &[(u32, &[char])] = &[
     (0xE0BC, &['\u{115F}', '\u{1161}', '\u{11AE}']),
     (0xE0BD, &['\u{115F}', '\u{1161}', '\u{D7CD}']),
@@ -5713,16 +5713,7 @@ static PUA_OLDHANGUL_MAP: &[(u32, &[char])] = &[
     (0xF8F7, &['\u{11F9}']),
 ];
 
-/// PUA 옛한글 코드포인트 → KS X 1026-1:2007 자모 시퀀스.
-///
-/// 매핑이 존재하면 자모 슬라이스 반환, 없으면 None.
-pub fn map_pua_old_hangul(ch: char) -> Option<&'static [char]> {
-    let cp = ch as u32;
-    PUA_OLDHANGUL_MAP
-        .binary_search_by_key(&cp, |&(k, _)| k)
-        .ok()
-        .map(|idx| PUA_OLDHANGUL_MAP[idx].1)
-}
+include!("pua_oldhangul_lookup.inc.rs");
 
 /// 본 코드포인트가 PUA 옛한글인지 (변환 가능한지) 판별.
 pub fn is_pua_old_hangul(ch: char) -> bool {
@@ -5742,6 +5733,14 @@ mod tests {
     fn test_map_sorted() {
         for w in PUA_OLDHANGUL_MAP.windows(2) {
             assert!(w[0].0 < w[1].0, "U+{:04X} >= U+{:04X}", w[0].0, w[1].0);
+        }
+        // 정렬된 원본 표의 이진 탐색과 모든 유효한 문자에서 일치해야 한다.
+        for ch in char::MIN..=char::MAX {
+            let expected = PUA_OLDHANGUL_MAP
+                .binary_search_by_key(&(ch as u32), |entry| entry.0)
+                .ok()
+                .map(|i| PUA_OLDHANGUL_MAP[i].1);
+            assert_eq!(map_pua_old_hangul(ch), expected, "U+{:04X}", ch as u32);
         }
     }
 
