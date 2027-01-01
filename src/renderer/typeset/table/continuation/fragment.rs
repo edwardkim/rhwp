@@ -88,12 +88,16 @@ impl FragmentInput<'_> {
             };
             let remaining = whole_height - height;
             // 쪽 끝에서 나누는 자리차지 표는 글줄 기록이나 행 수와 상관없이 1282HU 까지의 꼬리를 버린다.
+            // 다음 문단의 저장 위치가 빈 끝 조각을 증명한 표는 그 조각을 남긴다.
             let page_end_float = self.source.table.layout_page_break()
                 == crate::model::table::TablePageBreak::RowBreak
                 && crate::renderer::float_placement::is_para_topbottom_float(
                     &self.source.table.common,
                 );
-            (self.start.cursor_row < last || (page_end_float && !self.start.is_continuation))
+            (self.start.cursor_row < last
+                || (page_end_float
+                    && !self.start.is_continuation
+                    && self.prepared.source_row_frames.is_none()))
                 && (page_end_float
                     || !self
                         .prepared

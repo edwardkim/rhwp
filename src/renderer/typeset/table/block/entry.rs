@@ -3602,8 +3602,26 @@ impl TypesetEngine {
         // 선언 높이로 수용하는 판정도 그 거리를 센다. 쪽 끝에서 나눌 수 있는 표만 해당한다. 세로 오프셋은 문단 윗변에서
         // 재므로, 같은 문단의 앞 줄이 이미 흐름을 내려놓은 만큼은 다시 더하지 않는다.
         let advanced_in_host = (st.current_height - para_start_height).clamp(0.0, unplaced_offset);
+        // 저장한 다음 문단의 첫 줄이 호스트 줄과 표 사이에 들어가면, 그 줄을 놓은 뒤에 표를 나눈다.
+        let next_line_opens_above_table = para
+            .line_segs
+            .first()
+            .zip(
+                paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| next.line_segs.first()),
+            )
+            .is_some_and(|(host, line)| {
+                !is_synthetic_line_seg(line)
+                    && line.vertical_pos > host.vertical_pos
+                    && line.vertical_pos.saturating_add(line.line_height)
+                        <= host
+                            .vertical_pos
+                            .saturating_add(signed_hwpunit(table.common.vertical_offset))
+            });
         let declared_fits_below_offset = declared_table_whole_fits
             && (unplaced_offset == 0.0
+                || next_line_opens_above_table
                 || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
                 || st.current_height - advanced_in_host + unplaced_offset + declared_object_total
                     <= available);
