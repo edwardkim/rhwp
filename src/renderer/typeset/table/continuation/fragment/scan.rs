@@ -247,10 +247,6 @@ impl TypesetEngine {
                     - crate::renderer::hwpunit_to_px(table.outer_cell_spacing_hu(), self.dpi))
                 .max(0.0)
             });
-        let unreserved_outer_bottom =
-            (crate::renderer::hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
-                - budget.fragment_outer_bottom_overhead)
-                .max(0.0);
         let scan_vars = BlockRowScanVars {
             // 이전 쪽에서 이어진 문단 뒤의 저장 줄은 원래 쪽 좌표계일 수 있다.
             // 첫 표 프레임을 현재 흐름 원점에서 인증하지 못했다면 그 내부 컷도
@@ -338,6 +334,11 @@ impl TypesetEngine {
                     crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
                     self.dpi,
                 );
+                let unreserved_outer_bottom = (crate::renderer::hwpunit_to_px(
+                    i32::from(table.outer_margin_bottom),
+                    self.dpi,
+                ) - budget.fragment_outer_bottom_overhead)
+                    .max(0.0);
                 let margins = crate::renderer::hwpunit_to_px(
                     i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
                     self.dpi,
@@ -356,13 +357,17 @@ impl TypesetEngine {
                             - inset,
                         inset,
                     },
-                    header_overhead,
                     cs,
+                    header_overhead,
                     self.dpi,
                 )
             })
             .flatten(),
-            unreserved_outer_bottom,
+            unreserved_outer_bottom: (crate::renderer::hwpunit_to_px(
+                i32::from(table.outer_margin_bottom),
+                self.dpi,
+            ) - budget.fragment_outer_bottom_overhead)
+                .max(0.0),
         };
         let run_scan = |vars: BlockRowScanVars| {
             let mut scan = self.scan_block_table_split_rows(
