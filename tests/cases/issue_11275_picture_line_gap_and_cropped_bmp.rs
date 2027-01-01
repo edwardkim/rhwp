@@ -1,9 +1,9 @@
 //! 관계형(그림 줄 뒤 문단의 저장 자리)·고정형(그림 창의 600 DPI 장치 좌표, 116쪽).
-//! 주석 갱신: 2027-01-01 04:34 KST
+//! 주석 갱신: 2027-01-02 02:10 KST
 //!
-//! 측정일 2027-01-01, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
+//! 측정일 2027-01-02, `scripts/visual_sweep.py --silhouette-only --compat 2022 --dpi 96`,
 //! 판정값 `silhouette_raw_match_percent`. 기준은 한컴 2020 Print 다.
-//! 수정 전은 devel c2f5989a5f Native 다. 값은 수정 전 / Native / fresh WASM.
+//! 수정 전은 devel 13600a8811 Native 다. 값은 수정 전 / Native / fresh WASM.
 //!
 //! - `samples/issue11275/forest_technology_trends_report.hwp`
 //!   ↔ `pdf/issue11275/forest_technology_trends_report-2020.pdf`(116쪽):
