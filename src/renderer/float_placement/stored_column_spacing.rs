@@ -48,6 +48,14 @@ pub(super) fn closed_inline_object_line(para: &Paragraph) -> bool {
                 i64::from(table.outer_margin_top),
                 i64::from(table.outer_margin_bottom),
             ),
+            // 캡션이 없는 글자처럼 취급한 그림도 바깥 상자가 저장 줄을 채우면
+            // 그 줄이 위 간격을 소유한다. 떠 있는 그림은 아래 inline 검사에서 제외한다.
+            Control::Picture(picture) if picture.caption.is_none() => (
+                picture.common.treat_as_char,
+                i64::from(picture.common.height),
+                i64::from(picture.common.margin.top),
+                i64::from(picture.common.margin.bottom),
+            ),
             Control::Shape(shape) => (
                 shape.common().treat_as_char,
                 i64::from(shape.flow_height_hu()),

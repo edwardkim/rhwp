@@ -5668,6 +5668,7 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .insert(new_para_idx, new_para);
+        self.shift_measured_tables_for_insert(section_idx, new_para_idx);
 
         // 새 문단에 쪽 나누기 설정
         self.document.sections[section_idx].paragraphs[new_para_idx].column_type =
@@ -5880,6 +5881,7 @@ impl DocumentCore {
         self.document.sections[section_idx]
             .paragraphs
             .insert(new_para_idx, new_para);
+        self.shift_measured_tables_for_insert(section_idx, new_para_idx);
 
         // 새 문단에 단 나누기 설정
         self.document.sections[section_idx].paragraphs[new_para_idx].column_type =

@@ -1,0 +1,49 @@
+engine	case	pages	first_row_page	remaining_rows_page	logo_page
+base	r2-live	93			3
+base	r2-hwpx	93			3
+base	r2-hwp	93			3
+base	r2-studio	93			3
+base	r3-live	93			3
+base	r3-hwpx	93			3
+base	r3-hwp	93			3
+base	r3-studio	93			3
+base	r3-hwp2	93			3
+base	r3-studio2	93			3
+base	r3-load-base	93			3
+base	r3-load-pair	93			3
+base	r4-live	93			3
+base	r4-hwpx	93			3
+base	r4-hwp	93			3
+base	r4-studio	93			3
+pair	r2-live	92	1	2	2
+pair	r2-hwpx	92	1	2	2
+pair	r2-hwp	92	1	2	2
+pair	r2-studio	92	1	2	2
+pair	r3-live	93	1	2	3
+pair	r3-hwpx	93	1	2	3
+pair	r3-hwp	92	1	2	2
+pair	r3-studio	93	1	2	3
+pair	r3-hwp2	92	1	2	2
+pair	r3-studio2	93	1	2	3
+pair	r3-load-base	92	1	2	2
+pair	r3-load-pair	92	1	2	2
+pair	r4-live	93	1	2	3
+pair	r4-hwpx	93	1	2	3
+pair	r4-hwp	93	1	2	3
+pair	r4-studio	93	1	2	3
+corrected	r2-live	92	1	2	2
+corrected	r2-hwpx	92	1	2	2
+corrected	r2-hwp	92	1	2	2
+corrected	r2-studio	92	1	2	2
+corrected	r3-live	93	1	2	3
+corrected	r3-hwpx	93	1	2	3
+corrected	r3-hwp	93	1	2	3
+corrected	r3-studio	93	1	2	3
+corrected	r3-hwp2	93	1	2	3
+corrected	r3-studio2	93	1	2	3
+corrected	r3-load-base	93	1	2	3
+corrected	r3-load-pair	93	1	2	3
+corrected	r4-live	93	1	2	3
+corrected	r4-hwpx	93	1	2	3
+corrected	r4-hwp	93	1	2	3
+corrected	r4-studio	93	1	2	3
