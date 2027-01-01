@@ -92,9 +92,8 @@ pub(super) fn draw_text_with_family(
                 .unwrap_or_default();
             face.set_size(font_size as f32);
             face.set_edging(font::Edging::AntiAlias);
-            // 수식 변수의 소수점 전진은 보존한다. 본문 명조를 지정한 상자와
-            // 원 글꼴이 없는 구형 구분 기호는 이미 정해진 위치에 본문처럼 그린다.
-            if !uses_text_sampling(fonts, &text, explicit_family) {
+            // 수식 변수의 소수점 전진을 유지하고, 본문과 같은 표본화가 필요한 글자만 구분한다.
+            if !uses_text_sampling(fonts, &text, explicit_family, canvas, font_size) {
                 face.set_hinting(skia_safe::FontHinting::None);
                 face.set_subpixel(true);
             }
@@ -118,6 +117,8 @@ fn uses_text_sampling(
     fonts: &EquationFonts<'_>,
     text: &str,
     explicit_family: Option<&str>,
+    canvas: &Canvas,
+    font_size: f64,
 ) -> bool {
     use crate::renderer::equation::{self, hancom_glyphs::LEGACY_FAMILY, CJK_EQUATION_FONT_FAMILY};
 
@@ -126,11 +127,15 @@ fn uses_text_sampling(
     }
     match explicit_family {
         Some(CJK_EQUATION_FONT_FAMILY) => true,
-        Some(LEGACY_FAMILY) => match text {
-            "(" => !source_face_covers(fonts, LEGACY_FAMILY, '('),
-            ")" => !source_face_covers(fonts, LEGACY_FAMILY, ')'),
-            _ => false,
-        },
+        Some(LEGACY_FAMILY) if matches!(text, "(" | ")") => {
+            // 한컴 2020 Type3 둥근괄호 중앙 획의 가로 두께는 80/1,000em이다.
+            // 장평·화면 배율을 적용한 획이 한 화소보다 얇은 대체 글자에만 힌팅을 쓴다.
+            const STEM_EM: f64 = 80.0 / 1000.0;
+            let matrix = canvas.local_to_device_as_3x3();
+            let scale = f64::from(matrix.scale_x().hypot(matrix.skew_y()));
+            let glyph = if text == "(" { '(' } else { ')' };
+            font_size * scale * STEM_EM < 1.0 && !source_face_covers(fonts, LEGACY_FAMILY, glyph)
+        }
         // 그리스 문자와 속이 빈 삼각형의 명령 전진은 원 글꼴에서 이미 구했다.
         None => {
             text == "△"

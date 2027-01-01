@@ -1,5 +1,5 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신 2027-01-01T08:06:45+09:00. 직전 파일 변경 2027-01-01T07:51:52+09:00 (d726da6ad8c780cd4dc954d932379546e9041f8c).
+//! 주석 갱신 2027-01-01T09:19:22+09:00. 직전 파일 변경 2027-01-01T08:15:31+09:00 (9d746173fd159761218e0dff50c012bc59ba7d75).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
@@ -9,10 +9,12 @@
 //!   ⑤ 일반 수식의 공개 이탤릭 그리스 문자는 Skia 기본 표본화로, 글꼴을 명시한 상자와
 //!      연산자·굵은 이탤릭·라틴 변수는 기존 소수점 위치로 그린 결과와 대조한다.
 //!   ⑥ 구형 등호의 두 평행 획은 원 글꼴에 등호가 없는 경우에만 그린다.
+//!   ⑦ 원 글꼴이 없는 구형 둥근괄호는 중앙 세로획의 폭이 한 화소 미만일 때만 본문처럼 표본화한다.
+//!      원 글꼴이 있거나 획이 충분히 넓으면 수식의 소수 위치를 유지한다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
 //! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
 //! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
-//! 근거는 mydocs/pr/archives/pr_10962_review.md의 수식 글꼴 보정을 따른다.
+//! 근거는 mydocs/pr/archives/pr_10962_review.md와 pr_11230_review.md의 수식 글꼴 보정을 따른다.
 #![cfg(not(target_arch = "wasm32"))]
 
 /// 원 수식 글꼴의 빼기 기호.
@@ -582,6 +584,10 @@ mod native {
 
     /// `page()`의 원점에 한 글자를 직접 그린 그림.
     fn reference(font: &Font, ch: char) -> image::RgbaImage {
+        scaled_reference(font, ch, 1.0)
+    }
+
+    fn scaled_reference(font: &Font, ch: char, scale_x: f32) -> image::RgbaImage {
         assert!(has(&font.typeface(), ch), "검사 글꼴에 {ch}가 없다");
         let mut surface = surfaces::raster_n32_premul((80, 80)).unwrap();
         let canvas = surface.canvas();
@@ -589,7 +595,13 @@ mod native {
         let mut paint = Paint::default();
         paint.set_anti_alias(true);
         paint.set_color(Color::BLACK);
-        canvas.draw_str(ch.to_string(), (24.25, 50.0), font, &paint);
+        if scale_x == 1.0 {
+            canvas.draw_str(ch.to_string(), (24.25, 50.0), font, &paint);
+        } else {
+            canvas.translate((24.25, 50.0));
+            canvas.scale((scale_x, 1.0));
+            canvas.draw_str(ch.to_string(), (0.0, 0.0), font, &paint);
+        }
         let info = ImageInfo::new((80, 80), ColorType::RGBA8888, AlphaType::Unpremul, None);
         let mut pixels = vec![0u8; 80 * 80 * 4];
         assert!(surface.image_snapshot().read_pixels(
@@ -856,6 +868,48 @@ mod native {
                     render(text(&ch.to_string())) == reference(&fractional, ch),
                     "{ch}"
                 );
+            }
+        });
+    }
+
+    #[test]
+    fn only_thin_missing_legacy_parentheses_use_text_sampling() {
+        use rhwp::renderer::equation::layout::FontGlyphPaint;
+        with_installed(None, || {
+            let missing = renderer(&[("Liberation Serif", SANS)]);
+            let supplied = renderer(&[(LEGACY, SANS)]);
+            let face = face(SANS);
+            let mut standard = Font::new(face.clone(), SIZE as f32);
+            standard.set_edging(font::Edging::AntiAlias);
+            let fractional = positioned(&face, false);
+            for ch in ['(', ')'] {
+                assert_not_installed(&[LEGACY], ch);
+                // 같은 크기에서 장평만 달리해 한 화소보다 얇고 두꺼운 획을 각각 만든다.
+                for (scale_x, thin) in [(0.30, true), (0.49, false)] {
+                    let kind = || LayoutKind::FontGlyph {
+                        text: ch.to_string(),
+                        font_family: LEGACY,
+                        outline: None,
+                        paint: Some(FontGlyphPaint {
+                            scale_x,
+                            stroke_width: 0.0,
+                        }),
+                    };
+                    let precise = scaled_reference(&fractional, ch, scale_x as f32);
+                    let hinted = scaled_reference(&standard, ch, scale_x as f32);
+                    assert!(precise != hinted, "{ch}, {scale_x}");
+                    let expected = if thin { &hinted } else { &precise };
+                    for profile in [RenderProfile::Print, RenderProfile::Screen] {
+                        assert!(
+                            &paint(&missing, kind(), profile) == expected,
+                            "{ch}, {scale_x}"
+                        );
+                        assert!(
+                            paint(&supplied, kind(), profile) == precise,
+                            "{ch}, {scale_x}"
+                        );
+                    }
+                }
             }
         });
     }
