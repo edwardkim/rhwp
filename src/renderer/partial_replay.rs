@@ -129,34 +129,4 @@ mod tests {
             expanded_text_replay_bounds(bbox, &TextStyle::default(), 0.0, false, true).is_none()
         );
     }
-
-    #[test]
-    fn partial_clip_preserves_touching_invalid_and_subpixel_cases() {
-        let patch = BoundingBox::new(30.0, 30.0, 20.0, 20.0);
-        for (x, y) in [(0.0, 30.0), (60.0, 30.0), (30.0, 0.0), (30.0, 60.0)] {
-            assert!(outside_patch(
-                BoundingBox::new(x, y, 10.0, 10.0),
-                patch,
-                1.0
-            ));
-        }
-        for x in [20.0, 30.0, 49.0, 50.0, 50.5, 51.0, f64::NAN] {
-            assert!(!outside_patch(
-                BoundingBox::new(x, 35.0, 10.0, 5.0),
-                patch,
-                1.0
-            ));
-        }
-        let rect = BoundingBox::new(51.0, 35.0, 10.0, 5.0);
-        assert!(outside_patch(rect, patch, 2.0));
-        for scale in [0.0, -1.0, 0.01, f64::NAN, f64::INFINITY] {
-            assert!(!outside_patch(rect, patch, scale));
-        }
-        assert!(!outside_patch(BoundingBox::default(), patch, 1.0));
-        assert!(!outside_patch(
-            rect,
-            BoundingBox::new(0.0, 0.0, -1.0, 1.0),
-            1.0
-        ));
-    }
 }

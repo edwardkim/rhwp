@@ -18,14 +18,3 @@ pub fn map_pua_old_hangul(ch: char) -> Option<&'static [char]> {
     let row = *PUA_INDEX.get(offset)?;
     PUA_OLDHANGUL_MAP.get(usize::from(row)).map(|pair| pair.1)
 }
-
-#[test]
-fn indexed_pua_matches_sorted_table_for_every_scalar() {
-    for ch in char::MIN..=char::MAX {
-        let expected = PUA_OLDHANGUL_MAP
-            .binary_search_by_key(&(ch as u32), |entry| entry.0)
-            .ok()
-            .map(|i| PUA_OLDHANGUL_MAP[i].1);
-        assert_eq!(map_pua_old_hangul(ch), expected, "U+{:04X}", ch as u32);
-    }
-}

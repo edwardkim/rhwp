@@ -491,3 +491,66 @@ fn issue_4969_q2_c2_limits_are_deterministic_and_do_not_publish() {
     assert!(malformed_width.attempts.is_empty());
     assert!(!malformed_width.trace.product_published);
 }
+
+// #11260. 조합 문자의 중간 위치와 정상 경계를 모두 넣어 각 구간을 직접 합산한 폭과 비교한다.
+#[test]
+fn indexed_widths_respect_every_cluster_boundary() {
+    let text = "ᄒᆞᆫ글".repeat(12);
+    let count = text.chars().count();
+    let positions: Vec<_> = (0..=count).map(|i| 4.0 * i as f64).collect();
+    let styles = vec![style(SOURCE_HAN_SLOT); count];
+    let hard = vec![false; count + 1];
+    let context = HorizontalShapingContext::new(registry());
+    let paragraph = prepare_horizontal_shaping_paragraph(
+        &mut context.transaction(),
+        &request(11260, &text, &positions, &styles, &hard),
+    )
+    .measurement
+    .expect("old Hangul clusters");
+    let clusters = &paragraph.targets[0].measurement.clusters;
+    assert_eq!(clusters.len(), 24);
+    let valid = |i| i <= count && matches!(i % 4, 0 | 3);
+    for start in 0..=count + 1 {
+        assert_eq!(paragraph.is_boundary(start), valid(start));
+        for end in 0..=count + 1 {
+            let expected = (start <= end && valid(start) && valid(end)).then(|| {
+                clusters
+                    .iter()
+                    .filter(|c| c.scalar_start >= start && c.scalar_end <= end)
+                    .fold(0.0, |sum, c| sum + c.advance_px)
+            });
+            assert_eq!(
+                paragraph.range_width(start, end),
+                expected,
+                "{start}..{end}"
+            );
+        }
+    }
+}
+
+#[test]
+fn oversized_first_cluster_advances_without_splitting() {
+    let text = "ᄒᆞᆫ글ᄒᆞᆫ글";
+    let positions: Vec<_> = (0..=8).map(|i| 4.0 * f64::from(i)).collect();
+    let styles = vec![style(SOURCE_HAN_SLOT); 8];
+    let hard = [false; 9];
+    let context = HorizontalShapingContext::new(registry());
+    let result = run_horizontal_shaping_line_transaction(
+        &mut context.transaction(),
+        &HorizontalShapingLineRequest {
+            paragraph: request(11261, text, &positions, &styles, &hard),
+            candidate_boundaries: &[0, 1, 2, 3, 4, 5, 6, 7, 8],
+            available_widths_px: &[1.0, 16.0],
+        },
+    );
+    assert_eq!(
+        result.trace.disposition,
+        HorizontalShapingLineDisposition::DormantQualified
+    );
+    let ranges: Vec<_> = result
+        .lines
+        .iter()
+        .map(|l| l.scalar_start..l.scalar_end)
+        .collect();
+    assert_eq!(ranges, [0..3, 3..7, 7..8]);
+}

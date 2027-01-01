@@ -5734,6 +5734,14 @@ mod tests {
         for w in PUA_OLDHANGUL_MAP.windows(2) {
             assert!(w[0].0 < w[1].0, "U+{:04X} >= U+{:04X}", w[0].0, w[1].0);
         }
+        // 정렬된 원본 표의 이진 탐색과 모든 유효한 문자에서 일치해야 한다.
+        for ch in char::MIN..=char::MAX {
+            let expected = PUA_OLDHANGUL_MAP
+                .binary_search_by_key(&(ch as u32), |entry| entry.0)
+                .ok()
+                .map(|i| PUA_OLDHANGUL_MAP[i].1);
+            assert_eq!(map_pua_old_hangul(ch), expected, "U+{:04X}", ch as u32);
+        }
     }
 
     #[test]
