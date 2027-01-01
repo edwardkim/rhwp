@@ -1,6 +1,6 @@
 //! 저장 쪽 경계에서 나뉜 블록의 내용 컷과 물리 행 상자를 구분한다.
 
-use crate::model::table::{Table, TablePageBreak};
+use crate::model::table::{Cell, Table, TablePageBreak};
 use crate::renderer::hwpunit_to_px;
 
 use super::{CellUnit, LayoutEngine, ResolvedStyleSet};
@@ -811,6 +811,50 @@ impl LayoutEngine {
                 if let Some(last) = covered.last_mut().filter(|_| missing > 0.0) {
                     *last += missing;
                 }
+            }
+        }
+    }
+
+    /// 닫는 행이 쪽 끝까지 더 받은 `taken` 만큼, 그 행을 지나 이어지는 병합 칸의 저장 높이가
+    /// 모자라 끝 행에 얹어 둔 몫을 되돌린다. 끝 행 자신의 저장 높이와 그 행에서 끝나는 다른
+    /// 병합 칸의 저장 높이는 줄이지 않는다(문서 #615 37→38쪽: 행 7–9 의 걸침 칸 8942HU =
+    /// 2921 + 2697 + 3324 중 613HU 를 37쪽의 행 7 이 쓰고, 38쪽의 행 9 는 2711HU 다).
+    pub(crate) fn release_open_span_surplus(
+        &self,
+        table: &Table,
+        range: (usize, usize),
+        rows: &mut [f64],
+        closing: usize,
+        mut taken: f64,
+    ) {
+        let cells = Self::row_block_cells(table, range.0, range.1);
+        let span = |cell: &Cell| {
+            let start = usize::from(cell.row).saturating_sub(range.0);
+            (start, start + usize::from(cell.row_span))
+        };
+        let declared = |cell: &Cell| {
+            i32::try_from(cell.height)
+                .map_or(f64::INFINITY, |height| hwpunit_to_px(height, self.dpi))
+        };
+        for last in closing + 1..rows.len() {
+            let crosses = cells.iter().any(|cell| {
+                let (start, stop) = span(cell);
+                start <= closing && stop == last + 1
+            });
+            if !crosses {
+                continue;
+            }
+            // 이 행에서 끝나는 모든 칸(홑칸 포함)의 저장 높이를 지키고 남는 몫.
+            let spare = cells
+                .iter()
+                .filter(|cell| span(cell).1 == last + 1)
+                .map(|cell| rows[span(cell).0..=last].iter().sum::<f64>() - declared(cell))
+                .fold(f64::INFINITY, f64::min);
+            let owns_row = cells.iter().any(|cell| span(cell) == (last, last + 1));
+            if owns_row && spare > 0.0 {
+                let given = spare.min(taken);
+                rows[last] -= given;
+                taken -= given;
             }
         }
     }

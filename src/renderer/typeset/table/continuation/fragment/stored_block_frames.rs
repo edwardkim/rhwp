@@ -370,7 +370,15 @@ impl TypesetEngine {
                 // 쪽 끝까지 더 받은 빈 높이는 닫는 행의 것이다. 아직 시작하지 않은 다음 행의
                 // 저장 높이에서 빼지 않는다(문서 #557 314→315쪽: 행 4 의 63494HU 가 쪽 끝까지
                 // 늘어나도 행 5 는 60065HU 그대로 800.9px 이다).
+                // 병합 칸의 몫으로 끝 행에 얹은 높이만 이 쪽이 쓴 만큼 되돌린다(문서 #615 38쪽).
                 frame.rows[closing] += rest;
+                layout.release_open_span_surplus(
+                    table,
+                    (first, end),
+                    &mut frame.rows,
+                    closing,
+                    rest,
+                );
             } else {
                 // 이 쪽에서 내용을 다 그린 행의 남은 높이가 한 줄 상자도 못 담으면 다음 쪽에
                 // 그 행의 빈 띠를 남기지 않는다(문서 #557 297→298쪽 3.8px).
