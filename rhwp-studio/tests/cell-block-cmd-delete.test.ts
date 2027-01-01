@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { createServer } from 'vite';
-import { codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { codeOnly, functionBodyFrom, engineMemberSource, engineMemberAsObjectMethod } from './support/source-guard.ts';
 
 // 셀 블록 지우기 키 정합 (한컴 Mac 단축키표: 셀 내용 지우기 = ⌃E/Delete, 지우기 = ⌘E).
 //
@@ -68,7 +68,7 @@ test('edit:delete 는 셀 선택 모드에서도 실행 가능하다', () => {
 
 test('performDelete 는 셀 선택 모드를 deleteSelectedCellBlock 로 라우팅한다', () => {
   const ih = codeOnly(source('src/engine/input-handler.ts'));
-  const fn = functionBodyFrom(ih, 'performDelete(): void');
+  const fn = engineMemberSource('performDelete').text;
   const routeAt = fn.indexOf('this.cursor.isInCellSelectionMode()');
   assert.notEqual(routeAt, -1, 'performDelete 에 셀 선택 모드 분기가 없다');
   assert.match(fn.slice(routeAt), /void this\.deleteSelectedCellBlock\(\)/,
@@ -77,7 +77,7 @@ test('performDelete 는 셀 선택 모드를 deleteSelectedCellBlock 로 라우�
 
 test('구조 삭제는 전체 줄/칸 정렬·중첩·제외 셀·병합 걸침을 가린다', () => {
   const ih = codeOnly(source('src/engine/input-handler.ts'));
-  const fn = functionBodyFrom(ih, 'private async deleteSelectedCellBlock()');
+  const fn = engineMemberSource('deleteSelectedCellBlock').text;
   assert.match(fn, /isProtectedCellSelectionMode/, '보호 셀 선택 가드가 없다');
   assert.match(fn, /cellPath/, '중첩 표 제외 가드가 없다');
   assert.match(fn, /getExcludedCells\(\)\.size === 0/, '제외 셀 가드가 없다');
@@ -145,8 +145,8 @@ test('두 번째 행 삭제 실패는 snapshot을 복원하고 원래 행 수를
   });
   try {
     const { SnapshotCommand } = await vite.ssrLoadModule('/src/engine/command.ts');
-    const method = functionBodyFrom(source('src/engine/input-handler.ts'), 'private async deleteSelectedCellBlock()');
-    const methodCode = stripTypeScriptTypes(`const holder = { ${method.replace('private async', 'async')} };`);
+    const method = engineMemberAsObjectMethod('deleteSelectedCellBlock');
+    const methodCode = stripTypeScriptTypes(`const holder = { ${method} };`);
     const deleteSelectedCellBlock = new Function('askCellBlockDelete', 'clampedCellAfterDelete',
       `${methodCode} return holder.deleteSelectedCellBlock;`)(
         async () => 'delete', () => null,
