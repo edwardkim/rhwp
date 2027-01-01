@@ -79,3 +79,19 @@ fn text_returns_below_the_table_when_both_share_a_page_again() {
         assert_lines(screen, doc, 7, &lines);
     }
 }
+
+/// 글자처럼 취급한 표가 자기 글줄과 함께 쪽을 열면, 표 뒤 문단은 위 간격 13.3px을 그대로 둔다.
+#[test]
+fn text_after_an_inline_table_keeps_its_spacing() {
+    let path = format!(
+        "{}/samples/issue5701/1530000-200800002_slice_p139_tac_reset_tail.hwp",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let mut doc = HwpDocument::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+    doc.create_table_ex_native(0, 50, 1, 1, 1, true, Some(&[3000]), Some(&[1000]))
+        .unwrap();
+    let hwp = HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
+    for (screen, doc) in [("편집 화면", &doc), ("HWP로 다시 열기", &hwp)] {
+        assert_lines(screen, doc, 12, &[(10, "〔Appendix 1〕", 417.9)]);
+    }
+}

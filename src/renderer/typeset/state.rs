@@ -1070,7 +1070,8 @@ impl TypesetState {
         dpi: f64,
     ) {
         let [PageItem::Table {
-            para_index: host, ..
+            para_index: host,
+            control_index,
         }] = *self.data.current_items.as_slice()
         else {
             return;
@@ -1078,6 +1079,14 @@ impl TypesetState {
         let Some(next) = paragraphs.get(para_index) else {
             return;
         };
+        // 글자처럼 취급한 표는 자기 글줄과 함께 넘어오므로 뒤 글의 위 간격이 그대로 남는다.
+        if !matches!(
+            paragraphs.get(host).and_then(|host| host.controls.get(control_index)),
+            Some(crate::model::control::Control::Table(table))
+                if crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        ) {
+            return;
+        }
         let Some(line) = next
             .line_segs
             .first()
