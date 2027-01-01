@@ -16241,19 +16241,6 @@ mod tests {
     }
 
     #[test]
-    fn topbottom_picture_reserves_the_whole_column_without_page_area_limit() {
-        let mut picture = supported_picture(TextFlow::BothSides);
-        picture.common.text_wrap = TextWrap::TopAndBottom;
-        picture.common.flow_with_text = false;
-
-        let exclusion =
-            resolve_picture_exclusion(&picture, 0..1_000, 100..900, 50, PaperOrigin::default())
-                .expect("쪽 영역 제한과 관계없이 겹치는 줄을 내린다");
-        assert_eq!(exclusion.horizontal, 0..1_000);
-        assert_eq!(exclusion.vertical.start, 50);
-    }
-
-    #[test]
     fn signed_hwpunit_preserves_negative_offsets() {
         assert_eq!(signed_hwpunit((-43892i32) as u32), -43892);
         assert_eq!(signed_hwpunit(51100), 51100);

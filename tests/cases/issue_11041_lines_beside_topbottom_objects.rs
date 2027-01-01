@@ -1,7 +1,7 @@
 //! 검사 유형: 고정형. 글이 있는 문단에 자리차지 그림·도형·수식을 넣었을 때 글줄과 개체가 편집 화면, 저장한 뒤
 //! 다시 연 HWP·HWPX에서 한글과 같은 자리에 놓이는지 본다. 기대값은 같은 문서를 한글 2024로 인쇄해 잰 글줄 위와
 //! 개체 위(px, 96dpi)다.
-//! 주석 갱신 2027-01-01T00:59:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-01T19:35:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -313,6 +313,32 @@ fn objects_on_the_first_line_push_both_lines() {
             object_tops: vec![687.8],
         },
     ]);
+}
+
+/// 「쪽 영역 안으로 제한」을 켜든 끄든 그림과 겹치는 줄은 그림 아래로 내려간다.
+#[test]
+fn the_page_area_limit_does_not_change_which_lines_move() {
+    let tops = |restrict: &str| {
+        let mut doc = HwpDocument::create_empty();
+        doc.create_blank_document_native().unwrap();
+        doc.insert_text_native(0, 0, 0, TWO_LINES).unwrap();
+        for object in [picture(2, 0), small_picture(20, 20000)] {
+            let index = place_object(&mut doc, 0, &object);
+            doc.set_picture_properties_native(0, 0, index, restrict)
+                .unwrap();
+        }
+        screens(doc).map(|(_, doc)| (line_tops(&doc, 0), object_tops(&doc, 0)))
+    };
+    let limited = tops(r#"{"restrictInPage":true}"#);
+    let free = tops(r#"{"restrictInPage":false}"#);
+    for ((lines, objects), (free_lines, free_objects)) in limited.iter().zip(&free) {
+        assert!(
+            lines[0] - objects[0] > 59.0,
+            "첫 줄이 그림 아래로 내려가야 한다: {lines:.1?} {objects:.1?}"
+        );
+        assert_tops("제한 끔", "글줄", free_lines, lines);
+        assert_tops("제한 끔", "개체", free_objects, objects);
+    }
 }
 
 /// 둘째 줄에 달리거나 오프셋이 있는 개체는 겹치는 줄만 아래로 민다.
