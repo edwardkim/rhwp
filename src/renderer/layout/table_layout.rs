@@ -31911,6 +31911,10 @@ impl LayoutEngine {
     /// 표와 자식의 원본 레코드·저장 줄은 불변 표 범위에서 검사한다.
     /// 현재 조판에서 새로 배정한 줄은 그때마다 따로 배제한다.
     fn original_rowbreak_source(&self, table: &crate::model::table::Table) -> bool {
+        table.caption.is_none() && self.original_rowbreak_cells(table)
+    }
+
+    fn original_rowbreak_cells(&self, table: &crate::model::table::Table) -> bool {
         self.profile.get().native_hwp5_layout()
             && table.layout_page_break() == TablePageBreak::RowBreak
             && crate::renderer::float_placement::is_para_topbottom_float(&table.common)

@@ -17,16 +17,35 @@ pub(crate) fn stored_complete_table_source_is_current(table: &Table) -> bool {
     stored_table_source_is_current(table, true)
 }
 
-fn stored_table_header_is_current(table: &Table) -> bool {
+fn stored_row_grid_is_current(table: &Table) -> bool {
     table
         .raw_ctrl_seal
         .is_some_and(|sealed| sealed == record_digest(&table.common))
-        && table.caption.is_none()
         && !table.cells.is_empty()
 }
 
+fn stored_table_header_is_current(table: &Table) -> bool {
+    table.caption.is_none() && stored_row_grid_is_current(table)
+}
+
 fn stored_table_source_is_current(table: &Table, include_nested_tables: bool) -> bool {
-    stored_table_header_is_current(table)
+    table.caption.is_none() && stored_row_source(table, include_nested_tables)
+}
+
+/// 위·아래 캡션은 조각 예산에서 따로 예약한다. 칸의 가로 폭과 저장된
+/// 글줄은 그대로이므로 행을 자를 때는 그 줄의 소유권을 보존한다.
+pub(crate) fn stored_row_content_is_current(table: &Table) -> bool {
+    use crate::model::shape::CaptionDirection;
+    table.caption.as_ref().is_none_or(|caption| {
+        matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        )
+    }) && stored_row_source(table, true)
+}
+
+fn stored_row_source(table: &Table, include_nested_tables: bool) -> bool {
+    stored_row_grid_is_current(table)
         && table.cells.iter().all(|cell| {
             !cell.dirty_flag
                 && !cell.paragraphs.is_empty()

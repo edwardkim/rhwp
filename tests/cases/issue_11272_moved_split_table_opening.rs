@@ -1,6 +1,6 @@
 //! 검사 유형: 관계형·고정형.
-//! 주석 갱신 2027-01-01T20:36:38+09:00. 직전 변경 342e784793 2027-01-01 19:16:55 +0900.
-//! 2027-01-01 한글 독립 Print(주 문서 2024), 96 DPI, 2px 보정 전 실루엣 일치율(Native / fresh WASM).
+//! 주석 갱신 2027-01-02T02:42:59+09:00. 직전 변경 38cb176866 2027-01-02 02:07:35 +0900.
+//! 2027-01-02 한글 독립 Print(주 문서 2024), 96 DPI, 2px 보정 전 실루엣 일치율(Native / fresh WASM).
 //! moved-split-table-opening 4쪽 전쪽 최저 100.00/100.00%. 모든 쪽이 같다.
 //! 한글 2020 원본 대조군 #9060 4쪽 전쪽 최저 100.00/100.00%. 모든 쪽이 같다.
 //! 독립 인쇄본과 편집 조건, 페이지별 원값은 mydocs/pr/assets/edit-flow-11228/README.md 참조.
@@ -93,13 +93,23 @@ fn editing_after_the_table_keeps_its_stored_split() {
 /// 뒤 문단을 저장할 때 앞 조각에 속한 줄까지 옮기면 둘째 표가 한 쪽 더 밀린다.
 #[test]
 fn consecutive_tables_keep_their_own_pages_across_two_saves() {
-    for (para, height) in [(0, None), (1, None), (0, Some(3000)), (0, Some(5000))] {
+    // 둘째 표의 위 캡션은 행과 별도로 공간을 쓴다. 한 줄을 남기고 빈
+    // 높이만 넘기는 경계와, 표 전체가 다음 쪽을 여는 경우를 함께 검사한다.
+    for (para, enters, height) in [
+        (0, 2, None),
+        (1, 2, None),
+        (0, 3, None),
+        (1, 3, None),
+        (0, 0, Some(3000)),
+        (0, 0, Some(4000)),
+        (0, 0, Some(5000)),
+    ] {
         let mut doc = open();
         if let Some(height) = height {
             doc.create_table_ex_native(0, para, 1, 1, 1, true, Some(&[3000]), Some(&[height]))
                 .unwrap();
         } else {
-            for _ in 0..3 {
+            for _ in 0..enters {
                 doc.split_paragraph_native(0, para, 0, None).unwrap();
             }
         }
@@ -157,7 +167,7 @@ fn consecutive_tables_keep_their_own_pages_across_two_saves() {
                 for (actual, original) in positions(&opened).iter().zip(&expected) {
                     assert!(
                         (actual.2 - original.2).abs() < 1.0,
-                        "{format} {round}회, {para} {height:?}: {actual:?} / {original:?}"
+                        "{format} {round}회, {para} {enters} {height:?}: {actual:?} / {original:?}"
                     );
                 }
                 current = &opened;

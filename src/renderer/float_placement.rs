@@ -30,7 +30,7 @@ pub(crate) use stored_opening_row_frame::{stored_plain_opening_row_frame, Stored
 pub(crate) use stored_table_source::unchanged_split_source;
 pub(crate) use stored_table_source::{
     stored_complete_table_source_is_current, stored_line_origins_are_current,
-    stored_plain_table_source_is_current,
+    stored_plain_table_source_is_current, stored_row_content_is_current,
 };
 mod overlay_outer_frame;
 pub(crate) use overlay_outer_frame::overlay_table_outer_margin_left_hu;
