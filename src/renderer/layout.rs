@@ -12051,6 +12051,7 @@ impl LayoutEngine {
                             });
                     // 표만 다음 쪽으로 넘어가고 표의 글줄은 앞 쪽에 남았으면, 앞 쪽에서 이어 센 저장 위치는
                     // 이 쪽의 표와 견줄 수 없다. 한/글 2024 는 이런 빈 줄도 표 아래에 놓는다.
+                    // 저장 위치가 이 쪽에서 새로 시작하면 쪽 위에서 재어, 표 아래에 적힌 줄만 내린다.
                     let line_from_previous_page = item_para_inkless
                         && !col_content.items.iter().any(|other| {
                             matches!(other,
@@ -12062,7 +12063,11 @@ impl LayoutEngine {
                             .get(zone.owner_para)
                             .and_then(|owner| owner.line_segs.last())
                             .zip(paragraphs.get(item_para).and_then(|p| p.line_segs.first()))
-                            .is_some_and(|(owner, line)| line.vertical_pos > owner.vertical_pos);
+                            .is_some_and(|(owner, line)| {
+                                line.vertical_pos > owner.vertical_pos
+                                    || col_area.y + hwpunit_to_px(line.vertical_pos, self.dpi) + 0.5
+                                        >= zone.bottom
+                            });
                     if item_para_inkless && !stored_line_below_band && !line_from_previous_page {
                         continue;
                     }
