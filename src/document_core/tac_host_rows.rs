@@ -437,7 +437,9 @@ impl DocumentCore {
                     .get(para_idx)
                     .is_some_and(|para| para.stored_flow_shifted);
                 let start_moved = displaced[page_idx - 1] || shifted;
-                if !start_moved && next_rewinds(paragraphs, para_idx) {
+                if next_rewinds(paragraphs, para_idx)
+                    && (!start_moved || page_opens_with_detached_table(page, paragraphs, self.dpi))
+                {
                     continue;
                 }
                 // 앞 쪽에 이어 있지 않아도, 이제 이 쪽에 없는 그림 아래에 적힌 채면 쪽 위로 고친다.
@@ -713,9 +715,15 @@ impl DocumentCore {
         if starts.rows {
             self.write_page_row_starts(document, starts, &opened);
         }
+        let mut previous_follower = None;
         for follower in &starts.table_followers {
             if let Some(section) = document.sections.get_mut(follower.section) {
-                write_table_follower(&mut section.paragraphs, follower);
+                // 앞 표의 마지막 조각 아래에 다음 표의 첫 조각이 놓이면 그 줄은 이미
+                // 앞 조각의 쪽에 속한다. 다시 기록한 좌표의 역전은 이월의 근거가 아니다.
+                let host_on_previous_page =
+                    previous_follower == Some((follower.section, follower.host));
+                write_table_follower(&mut section.paragraphs, follower, host_on_previous_page);
+                previous_follower = Some((follower.section, follower.para));
             }
         }
     }
@@ -2670,7 +2678,11 @@ fn shorten_first_piece(host: &mut Paragraph, delta: i32) {
 
 /// 나뉜 표의 마지막 조각 뒤에 놓인 글을 그 조각의 끝에 맞춰 적는다. 표가 밀려 마지막 조각의 높이가
 /// 달라졌는데 옛 자리가 남으면, 다시 열 때 그 자리에 맞춰 표를 다른 행에서 나눈다.
-fn write_table_follower(paragraphs: &mut [Paragraph], follower: &TableFollower) {
+fn write_table_follower(
+    paragraphs: &mut [Paragraph],
+    follower: &TableFollower,
+    host_on_previous_page: bool,
+) {
     let first = |index: usize| {
         paragraphs
             .get(index)
@@ -2687,11 +2699,12 @@ fn write_table_follower(paragraphs: &mut [Paragraph], follower: &TableFollower) 
     }
     // 표가 달린 문단의 줄도 마지막 조각 아래에 저장돼 있으면 앞 문단보다 위로 되돌아가 있다.
     let host_follows = follower.para == follower.host
-        || follower.host.checked_sub(1).is_some_and(|previous| {
-            first(follower.host)
-                .zip(first(previous))
-                .is_some_and(|(host, previous)| host < previous && host <= current)
-        });
+        || !host_on_previous_page
+            && follower.host.checked_sub(1).is_some_and(|previous| {
+                first(follower.host)
+                    .zip(first(previous))
+                    .is_some_and(|(host, previous)| host < previous && host <= current)
+            });
     let from = if host_follows {
         shorten_first_piece(&mut paragraphs[follower.host], delta);
         follower.host
@@ -3126,6 +3139,36 @@ fn stored_below_departed_picture(
                     .is_some_and(|height| i64::from(height - line).abs() <= ROUNDING_HU))
         })
         .then_some(line)
+}
+
+/// 문단의 세로 오프셋을 떼고 쪽 위에 놓은 표는 표만 이월된 것이다.
+/// 그 표의 문단 줄을 쪽 위로 옮겨 적으면 재열기 때 오프셋이 다시 붙는다.
+fn page_opens_with_detached_table(page: &PageContent, paragraphs: &[Paragraph], dpi: f64) -> bool {
+    let [column] = page.column_contents.as_slice() else {
+        return false;
+    };
+    let Some(PageItem::Table {
+        para_index,
+        control_index,
+        ..
+    }) = column.items.first()
+    else {
+        return false;
+    };
+    let Some(para) = paragraphs.get(*para_index) else {
+        return false;
+    };
+    let Some(Control::Table(table)) = para.controls.get(*control_index) else {
+        return false;
+    };
+    let offset = table.common.vertical_offset as i32;
+    offset > 0
+        && para.text.is_empty()
+        && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        && column
+            .paragraph_float_placements
+            .get(&(*para_index, *control_index))
+            .is_some_and(|placed| placed.table_top < hwpunit_to_px(offset, dpi))
 }
 
 /// 다음 문단의 첫 줄이 이 문단보다 위에 적혀 있는가. 표만 다음 쪽으로 넘어간 자리가 그렇게 적힌다.

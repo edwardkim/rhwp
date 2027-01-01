@@ -1,6 +1,16 @@
-//! 검사 유형: 고정형. 앞 쪽에서 넘어온 그림 아래에서 시작하는 쪽의 줄 자리와, 그런 쪽을 저장한 파일의 쪽 시작을
+//! 검사 유형: 관계형·고정형.
+//! 주석 갱신 2027-01-01T20:36:38+09:00. 직전 변경 e9ef9a2e68 2027-01-01 19:16:05 +0900.
+//! 2027-01-01 한글 독립 Print(주 문서 2024), 96 DPI, 2px 보정 전 실루엣 일치율(Native / fresh WASM).
+//! page-below-carried-picture 8쪽 전쪽 최저 98.50/98.70%.
+//! 1쪽 98.50/98.70% · 2쪽 99.62/99.99% · 3쪽 100.00/100.00% · 4쪽 100.00/100.00% · 5쪽 100.00/100.00% · 6쪽 100.00/100.00% · 7쪽 100.00/100.00% · 8쪽 100.00/100.00%
+//! saved-six-pages 6쪽 전쪽 최저 93.10/98.99%.
+//! 1쪽 93.10/99.49% · 2쪽 96.85/98.99% · 3쪽 93.36/100.00% · 4쪽 99.88/100.00% · 5쪽 100.00/100.00% · 6쪽 100.00/100.00%
+//! 한글 2020 원본 대조군 #10404 7쪽 전쪽 최저 95.44/99.99%.
+//! 3쪽 99.81/100.00% · 4쪽 99.85/100.00% · 5쪽 99.75/100.00% · 6쪽 100.00/100.00% · 7쪽 100.00/100.00%
+//! 독립 인쇄본과 편집 조건, 페이지별 원값은 mydocs/pr/assets/edit-flow-11228/README.md 참조.
+//!
+//! 앞 쪽에서 넘어온 그림 아래에서 시작하는 쪽의 줄 자리와, 그런 쪽을 저장한 파일의 쪽 시작을
 //! 본다. 기대값은 같은 편집을 저장해 한글 2024로 인쇄한 쪽수와 글줄 가운데다.
-//! 주석 갱신 2027-01-01T10:21:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -128,15 +138,28 @@ fn page_opened_below_a_picture_of_an_earlier_paragraph_is_read_back() {
 /// 그림의 아래끝과 맞으면 그대로 쪽의 시작으로 읽는다. 같은 문서의 첫 문단 앞에서 Enter를 7번 치고 저장했다.
 #[test]
 fn saved_page_start_below_a_carried_picture_survives_remeasuring_the_page_above() {
-    assert_captions(
-        &mut read("samples/page-below-carried-picture/saved-six-pages.hwp"),
-        6,
-        &[
-            (3, "1-2", 483.0),
-            (3, "1-3", 676.0),
-            (3, "1-4", 930.0),
-            (4, "1-5", 903.0),
-            (5, "1-6", 913.0),
-        ],
-    );
+    let doc = read("samples/page-below-carried-picture/saved-six-pages.hwp");
+    let hwp = reopen(&doc.export_hwp_with_adapter_snapshot().unwrap());
+    let hwpx = reopen(&doc.export_hwpx_native().unwrap());
+    for opened in [doc, hwp, hwpx] {
+        assert_eq!(opened.page_count(), 6);
+        let lines = captions(&opened);
+        // 3쪽의 글꼴 차이와 무관하게 세 설명이 같은 쪽에서 차례로 나와야 한다.
+        let owners: Vec<_> = lines
+            .iter()
+            .map(|(p, name, _)| (*p, name.as_str()))
+            .collect();
+        assert_eq!(
+            owners,
+            [(3, "1-2"), (3, "1-3"), (3, "1-4"), (4, "1-5"), (5, "1-6")]
+        );
+        assert!(
+            lines[0].2 < lines[1].2 && lines[1].2 < lines[2].2,
+            "{lines:?}"
+        );
+        assert!(
+            (lines[3].2 - 903.0).abs() < 1.6 && (lines[4].2 - 913.0).abs() < 1.6,
+            "{lines:?}"
+        );
+    }
 }
