@@ -111,6 +111,19 @@ class BuildCacheTests(unittest.TestCase):
         self.assertEqual(result["reuse"]["consumer_source_sha"], consumer)
         self.assertEqual(cache.digest(Path("pkg/rhwp_bg.wasm")), result["artifacts"]["rhwp_bg.wasm"])
 
+    def test_matching_product_still_requires_a_trusted_manual_producer(self):
+        bundle = self.prepare_wasm()
+        receipt = bundle / "receipt.json"
+        data = cache.read_json(receipt)
+        with patch.object(cache, "identity", return_value=self.ident):
+            for event, ref in (("pull_request", "refs/pull/123/merge"),
+                               ("push", "refs/heads/devel"),
+                               ("workflow_dispatch", "refs/heads/topic")):
+                with self.subTest(event=event, ref=ref):
+                    cache.write_json(receipt, dict(data, event=event, ref=ref))
+                    with self.assertRaisesRegex(ValueError, "trusted manual branch"):
+                        cache.validate_bundle("wasm", bundle)
+
     def test_shared_producer_rejects_wrong_run_attempt_pr_and_modified_bytes(self):
         bundle = self.prepare_wasm(shared=True)
         with patch.object(cache, "identity", return_value=self.ident):

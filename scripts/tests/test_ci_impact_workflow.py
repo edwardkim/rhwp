@@ -776,6 +776,69 @@ class CiImpactWorkflowTests(unittest.TestCase):
         self.assertNotIn("--offline", install)
         self.assertNotIn("--ignore-scripts", install)
 
+    def test_frontend_product_restore_is_opt_in_for_manual_regression(self) -> None:
+        job = self._job("frontend-package-gates")
+        option = self.workflow.split("      reuse_frontend_wasm:", 1)[1].split("      seed_rust_cache:", 1)[0]
+        self.assertIn("type: boolean", option)
+        self.assertIn("default: false", option)
+        restore = self._step("Restore frontend standard WASM product", job)
+        condition = " ".join(restore.split("if: >-", 1)[1].split("continue-on-error:", 1)[0].split())
+        self.assertEqual(condition, "steps.frontend_product_key.outputs.key != '' && "
+                         "(github.event_name == 'pull_request' || "
+                         "(github.event_name == 'workflow_dispatch' && inputs.reuse_frontend_wasm == true "
+                         "&& inputs.release_grade != true))")
+        self.assertNotIn("restore-keys:", restore)
+        verify = self._step("Verify cached frontend standard WASM", job)
+        self.assertIn("steps.frontend_product_cache.outputs.cache-hit == 'true'", verify)
+        self.assertLess(job.index("Verify cached frontend standard WASM"), job.index("Restore frontend WASM cargo cache"))
+        cargo = self._step("Restore frontend WASM cargo cache", job)
+        self.assertIn("steps.frontend_verified_wasm.outputs.verified != 'true'", cargo)
+        build = self._step("Build optimized WASM for frontend Canvas gates", job)
+        self.assertIn("PRODUCT_VERIFIED: ${{ steps.frontend_verified_wasm.outputs.verified }}", build)
+        self.assertNotIn("continue-on-error:", build)
+
+    def test_cached_frontend_package_requires_verification_and_falls_back(self) -> None:
+        job = self._job("frontend-package-gates")
+
+        def script(name):
+            return textwrap.dedent(self._step(name, job).split("run: |\n", 1)[1])
+
+        verify = script("Verify cached frontend standard WASM")
+        build = script("Build optimized WASM for frontend Canvas gates")
+        # Run the workflow shell. Only substitute the compiler and receipt helper.
+        stub = r"""
+python3() {
+  case "$1 ${2:-}" in
+    "scripts/ci_render_build_cache.py restore")
+      [[ "$VERIFY" == true ]] || return 1 ;;
+    "scripts/measure_render_diff_wasm.py --profile")
+      echo compiled >> calls
+      [[ "$COMPILE" == true ]] || return 7 ;;
+    "scripts/ci_render_build_cache.py record") return 0 ;;
+    *) return 9 ;;
+  esac
+  mkdir -p output/frontend-canvas-build pkg
+  echo '{}' > output/frontend-canvas-build/build.json
+  echo js > pkg/rhwp.js
+  echo wasm > pkg/rhwp_bg.wasm
+}
+"""
+        for valid, can_build in [(True, False), (False, True), (False, False)]:
+            with self.subTest(valid=valid, can_build=can_build), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                output = root / "output.txt"
+                output.touch()
+                env = dict(os.environ, GITHUB_OUTPUT=str(output), PRODUCT_KEY="key",
+                           VERIFY=str(valid).lower(), COMPILE=str(can_build).lower())
+                subprocess.run(["bash", "-c", stub + verify], cwd=root, env=env, check=True, capture_output=True)
+                verified = "verified=true" in output.read_text().splitlines()
+                self.assertEqual(verified, valid)
+                env["PRODUCT_VERIFIED"] = "true" if verified else ""
+                result = subprocess.run(["bash", "-c", stub + build], cwd=root, env=env, capture_output=True)
+                self.assertEqual(result.returncode, 0 if valid or can_build else 7)
+                self.assertEqual((root / "calls").exists(), not valid)
+                self.assertEqual("bundle_ready=true" in output.read_text().splitlines(), not valid and can_build)
+
     def test_frontend_canvas_shares_one_release_package_and_requires_browser_execution(self) -> None:
         package = self._job("frontend-package-gates")
         optimized = self._step("Build optimized WASM for frontend Canvas gates", package)

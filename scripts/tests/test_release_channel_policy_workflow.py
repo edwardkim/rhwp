@@ -443,6 +443,7 @@ class LinuxRunnerBaselineWorkflowTests(unittest.TestCase):
         self.assertEqual(condition, "github.event_name == 'workflow_dispatch' && inputs.release_grade != true && "
                          "(github.ref == 'refs/heads/devel' || github.ref == 'refs/heads/main') && "
                          "needs.preflight.outputs.frontend_canvas_required == 'true' && "
+                         "steps.frontend_wasm_cargo_cache_restore.outputs.cache-primary-key != '' && "
                          "steps.frontend_wasm_cargo_cache_restore.outputs.cache-hit != 'true'")
         self.assertIn("key: ${{ steps.frontend_wasm_cargo_cache_restore.outputs.cache-primary-key }}", save)
         restore = frontend.split("      - name: Restore frontend WASM cargo cache", 1)[1].split("      - name:", 1)[0]

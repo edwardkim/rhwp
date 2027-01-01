@@ -99,7 +99,18 @@ Studio와 review·오늘할일·계획 경로는 빌드 키에서 제외하되 �
 캐시나 공유 산출물의 적중은 기존 Canvas·Native direct PDF·CanvasKit readiness·Frontend E2E
 검사를 생략하는 조건이 아니다. 생산·소비 SHA를 build receipt에 기록한다.
 
-기존 수동 비용 비교는 새 빌드로 유지한다. 신뢰 branch의 수동 standard Render Diff가 성공하면
+Frontend Canvas의 PR 검사와 재사용을 선택한 일반 수동 검사는 표준 WASM 제품부터 확인한다.
+정확한 키로 받은 제품의 생산자·빌드 조건·파일 검증이 모두 성공하면 Cargo 캐시를 내려받지 않는다.
+그 밖에는 기존 Cargo 캐시 복원과 표준 빌드를 실행한다. 두 경로 모두 빌드 단계에서 JS와 WASM의
+SHA-256을 기록하고 브라우저와 패키지 검사를 다시 실행한다.
+
+수동 CI의 기본값과 `release_grade=true`는 항상 새로 빌드한다. 승인받은 일반 회귀 실행에서
+`gh workflow run ci.yml -R edwardkim/rhwp --ref devel -f reuse_frontend_wasm=true`로
+프런트엔드 제품 재사용을 요청할 수 있다. 실제 복원은 `Verify cached frontend standard WASM`의
+검증 성공 로그로 확인한다. 빌드 단계 시간만 비교하지 말고 제품 복원·검증 시간도 포함한다.
+독립 `WASM Build` 작업과 배포용 빌드에는 적용하지 않는다.
+
+신뢰 branch의 수동 standard Render Diff가 성공하면
 제품 cache를 채운다. 동일 입력의 warm-cache 측정은 `gh workflow run render-diff.yml --ref devel -f reuse-builds=true`로
 명시한다. Rust 입력 또는 runner 환경이 변경되면 새 키로 다시 빌드한다.
 이 제품 cache는 배포의 exact-source standard release 계약에 적용하지 않는다.
