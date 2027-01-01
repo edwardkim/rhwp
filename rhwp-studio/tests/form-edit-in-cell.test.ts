@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource, engineMembersCorpus } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -21,23 +22,17 @@ import { fileURLToPath } from 'node:url';
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8');
 
-/** 메서드 시작부터 다음 최상위 메서드 전까지 본문을 자른다. */
+/** [#11291 N1] 이름 기반·이동 내성 본문 추출. */
 function methodBlock(name: string): string {
-  const start = src.indexOf(`  private ${name}(`) >= 0
-    ? src.indexOf(`  private ${name}(`)
-    : src.indexOf(`  ${name}(`);
-  assert.notEqual(start, -1, `${name} 메서드 not found`);
-  const rest = src.slice(start + 1);
-  const end = rest.search(/\n {2}(private |public )?[a-zA-Z_]\w*\s*\(/);
-  return end === -1 ? rest : rest.slice(0, end);
+  return engineMemberSource(name).text;
 }
 
 test('셀 내부 locator 계산이 단일 헬퍼로 공유된다', () => {
-  assert.match(src, /private formInCellLoc\s*\(/,
+  assert.match(src, /(?:private|public) formInCellLoc\s*\(/,
     'locator 조건이 여러 곳에 복제되면 한쪽만 고쳐지는 회귀가 재발한다');
 
   // 인라인 복제본이 남아 있으면 헬퍼가 무력화된다.
-  const inlineCopies = src.match(/formHit\.inCell && formHit\.tablePara !== undefined/g) ?? [];
+  const inlineCopies = engineMembersCorpus().match(/formHit\.inCell && formHit\.tablePara !== undefined/g) ?? [];
   assert.equal(inlineCopies.length, 1,
     `locator 조건은 헬퍼 안에만 있어야 함(현재 ${inlineCopies.length}곳)`);
 });
