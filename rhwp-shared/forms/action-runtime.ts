@@ -176,7 +176,7 @@ export function evaluateFormAction(context: FormActionContext): FormActionPlan {
     if (object.path[0] === 'HParameterSet' && object.path.length <= 3) { parameters.set([...object.path, name].join('.'), value); return value; }
     return bad();
   };
-  const invoke = (ref: Value, args: Value[], scope: Map<string, Value>): Value => {
+  const invoke = (ref: Value, args: Value[], _scope: Map<string, Value>): Value => {
     if (!ref || typeof ref !== 'object' || ref.tag !== 'host') return bad();
     const path = ref.path, method = path.at(-1)!;
     if (method === 'ItemFromName' && typeof args[0] === 'string') {

@@ -43,7 +43,6 @@ import type { CellPathEntry,
 } from '@/core/types';
 import type { CommandDispatcher } from '@/command/dispatcher';
 import type { EditorEditMode } from '@/command/types';
-import { matchShortcut, defaultShortcuts } from '@/command/shortcut-map';
 import type { ContextMenu, ContextMenuItem } from '@/ui/context-menu';
 import type { CommandPalette } from '@/ui/command-palette';
 import type { CellSelectionRenderer } from './cell-selection-renderer';
@@ -374,7 +373,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public pictureObjectRenderer: TableObjectRenderer | null = null;
   /** 마지막 rhwp-studio 내부 복사의 시스템 클립보드 marker token */
-  private rhwpClipboardToken: string | null = null;
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public rhwpClipboardToken: string | null = null;
   /** 누름틀 시작 경계에서 왼쪽/Home 이동으로 필드 밖에 머문 상태 */
   private fieldStartExitKey: string | null = null;
   /** 누름틀 끝 경계에서 오른쪽 이동으로 필드 밖에 머문 상태 */
@@ -432,7 +432,9 @@ export class InputHandler {
   // 조회를 마우스 이동마다 재시도하지 않기 위한 표식. 문서 변경 시 함께 비운다.
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public tableBboxFetchFailures = new Set<string>();
-  private protectedCellHitCache: { key: string; protected: boolean } | null = null;
+  /** @internal 쓰기 전용 캐시 — afterEdit 무효화 계약을 테스트가 고정한다. 읽기 소비가
+   *  현재 없어 캐시로서는 미작동 상태(#11259 실측) — 복원·제거 판단은 별도 조사 대상. */
+  public protectedCellHitCache: { key: string; protected: boolean } | null = null;
   private protectedCellHoverEl: HTMLDivElement | null = null;
   private deferredPaginationFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private deferredPaginationPending = false;
@@ -707,7 +709,6 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _cellBlockLetterImeGuard = new CellBlockLetterImeGuard();
   // iOS 폴백: composition 이벤트 없이 input만으로 한글 조합 처리
-  private _iosComposing = false;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public _iosAnchor: DocumentPosition | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -1421,7 +1422,6 @@ export class InputHandler {
     const cY = centerY - contentRect.top;
     const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
     const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
     const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, (scrollContent as HTMLElement).clientWidth);
     const paperX = ((cX - pageLeft) / zoom) * 75;
     const paperY = ((cY - pageOffset) / zoom) * 75;
@@ -1618,7 +1618,7 @@ export class InputHandler {
 
   /** 글상자 배치 완료: 마우스업 시 호출 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
-  public finishTextboxPlacement(e: MouseEvent): void {
+  public finishTextboxPlacement(_e: MouseEvent): void {
     const drag = this.textboxPlacementDrag;
     if (!drag) { this.cancelTextboxPlacement(); return; }
 
@@ -4001,7 +4001,8 @@ export class InputHandler {
   }
 
   /** 위치에서 텍스트를 삭제한다 (WASM 직접 호출, IME 조합용) */
-  private deleteTextAt(pos: DocumentPosition, count: number): void {
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public deleteTextAt(pos: DocumentPosition, count: number): void {
     this.rawTextMutationEffects.add(_text.deleteTextAt.call(this, pos, count));
   }
 
@@ -4627,7 +4628,6 @@ export class InputHandler {
     const contentY = e.clientY - contentRect.top;
     const pageIdx = this.virtualScroll.getPageAtPoint(contentX, contentY);
     const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
     const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
     const pageX = (contentX - pageLeft) / zoom;
     const pageY = (contentY - pageOffset) / zoom;
@@ -5038,7 +5038,8 @@ export class InputHandler {
   }
 
   /** 개체 속성을 타입에 따라 변경한다 (그림/글상자 분기) */
-  private setObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }, props: Record<string, unknown>): void {
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public setObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }, props: Record<string, unknown>): void {
     _picture.setObjectProperties.call(this, ref, props);
   }
 
@@ -5288,7 +5289,6 @@ export class InputHandler {
     }
     this._iosAnchor = null;
     this._iosBeforePageIndex = undefined;
-    this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
     this._iosCommittedText = '';
@@ -5350,7 +5350,6 @@ export class InputHandler {
     }
     this._iosAnchor = null;
     this._iosBeforePageIndex = undefined;
-    this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
     this._iosCommittedText = '';
@@ -6622,7 +6621,7 @@ export class InputHandler {
         this.cursor.moveOutOfSelectedPicture();
         this.pictureObjectRenderer?.clear();
         this.eventBus.emit('picture-object-selection-changed', false);
-        this.executeOperation({ kind: 'snapshot', operationType: 'deleteObject', operation: (wasm: WasmBridge) => {
+        this.executeOperation({ kind: 'snapshot', operationType: 'deleteObject', operation: (_wasm: WasmBridge) => {
           this.deleteObjectControl(ref);
           return this.cursor.getPosition();
         }});

@@ -148,7 +148,7 @@ test('raw 셀 입력은 command와 같은 typed mutation helper를 사용한다'
   const inputHandlerSource = readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8');
   assert.match(
     inputHandlerSource,
-    /private deleteTextAt\(pos: DocumentPosition, count: number\): void \{\s*this\.rawTextMutationEffects\.add\(_text\.deleteTextAt\.call\(this, pos, count\)\);\s*\}/,
+    /public deleteTextAt\(pos: DocumentPosition, count: number\): void \{\s*this\.rawTextMutationEffects\.add\(_text\.deleteTextAt\.call\(this, pos, count\)\);\s*\}/,
     'IME 조합 치환의 delete와 insert effect를 한 accumulator에서 OR 누적해야 한다',
   );
 });
