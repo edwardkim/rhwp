@@ -227,8 +227,14 @@ def shared_wasm(manifest: Path, wait_seconds: int) -> None:
     pr = event["pull_request"]
     repository = os.environ["GITHUB_REPOSITORY"]
     base = f"repos/{repository}/actions"
-    deadline = time.monotonic() + wait_seconds
+    start = time.monotonic()
+    deadline = start + wait_seconds
+    # Slow or absent producers keep the previous discovery limit. Only an
+    # active build or upload can use the remaining workflow budget.
+    discovery_deadline = min(deadline, start + 720)
+    previous = None
     while True:
+        phase = "waiting for frontend"
         runs = api(f"{base}/workflows/ci.yml/runs?event=pull_request&head_sha={pr['head']['sha']}&per_page=20")
         candidates = [item for item in runs["workflow_runs"] if matched_run(item, pr)]
         if candidates:
@@ -258,15 +264,29 @@ def shared_wasm(manifest: Path, wait_seconds: int) -> None:
                                 producer=(str(run_id), str(attempt)))
                     return
                 build = steps.get("Build optimized WASM for frontend Canvas gates")
-                if (build and not upload) or (upload and upload.get("conclusion") in {"skipped", "failure", "cancelled"}):
+                if build and build.get("conclusion") not in (None, "success"):
+                    raise ValueError(f"frontend WASM build ended with {build['conclusion']}")
+                if (build and not upload) or (upload and upload.get("conclusion") is not None):
                     raise ValueError("producer has no usable shared upload")
+                if upload and upload.get("status") == "in_progress":
+                    phase = "uploading"
+                elif build and build.get("status") == "in_progress":
+                    phase = "building"
+                elif build and build.get("conclusion") == "success":
+                    phase = "awaiting upload"
                 if frontend["status"] == "completed":
                     raise ValueError("producer completed without a shared artifact")
             if latest["status"] == "completed":
                 raise ValueError("CI run completed without a shared artifact")
-        if time.monotonic() >= deadline:
-            raise ValueError("bounded wait for CI WASM expired")
-        time.sleep(min(20, max(0, deadline - time.monotonic())))
+        now = time.monotonic()
+        active = phase in ("building", "uploading", "awaiting upload")
+        remaining = (deadline if active else discovery_deadline) - now
+        if phase != previous:
+            print(f"Shared WASM: {phase}, elapsed={now - start:.0f}s, remaining={max(0, remaining):.0f}s", flush=True)
+            previous = phase
+        if remaining <= 0:
+            raise ValueError(f"bounded wait for CI WASM expired ({phase})")
+        time.sleep(min(5 if phase in ("uploading", "awaiting upload") else 20, remaining))
 
 
 def main() -> int:
