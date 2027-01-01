@@ -586,6 +586,7 @@ impl LayerBuilder {
 
         let mut image_fill_clip = None;
         let mut picture_shadow = None;
+        let mut shadow_over_picture = false;
         let mut image_band_bounds = None;
         let own_ops = match kind {
             RenderNodeType::PageBackground(background) => Some(vec![PaintOp::page_background(
@@ -742,6 +743,7 @@ impl LayerBuilder {
                     self.page_context
                         .map_or(node.bbox, |context| context.image_frame(node, image, pixel))
                 };
+                shadow_over_picture = image.outer_shadow.is_some_and(|shadow| shadow.inside);
                 picture_shadow = crate::renderer::image_resolver::prepare_picture_shadow(
                     image,
                     frame,
@@ -1226,10 +1228,15 @@ impl LayerBuilder {
             if let Some(shadow) = picture_shadow {
                 let shadow =
                     LayerNode::leaf(shadow.bounds(), None, vec![shadow]).with_layer(node.layer);
+                let layers = if shadow_over_picture {
+                    vec![own_leaf, shadow]
+                } else {
+                    vec![shadow, own_leaf]
+                };
                 let mut group = LayerNode::group(
                     node.bbox,
                     Some(node.id),
-                    vec![shadow, own_leaf],
+                    layers,
                     CacheHint::None,
                     GroupKind::Generic,
                 )

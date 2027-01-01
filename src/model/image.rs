@@ -258,6 +258,8 @@ pub struct PictureOuterShadow {
     /// 그림 틀 밖으로 자란 테두리의 폭. 테두리도 그림자를 드리운다.
     pub border_outset_hu: f64,
     pub rgb: [u8; 3],
+    /// 그림 안쪽에 그리는 그림자인가. 그림 밖으로 번지지 않는다.
+    pub inside: bool,
 }
 
 /// 그림 외곽선이 그림 안쪽에 겹치는 폭(96dpi 한 픽셀). 나머지 굵기는 틀 밖으로 자란다.
@@ -287,6 +289,7 @@ impl PictureOuterShadow {
             offset_hu: (distance_hu * cos, distance_hu * sin),
             border_outset_hu: 0.0,
             rgb,
+            inside: false,
         })
     }
 
@@ -299,14 +302,20 @@ impl PictureOuterShadow {
         let value = |offset| word(offset).map(|bits| f64::from(f32::from_bits(bits)));
         // HWP5 tables 108, 109 and 113. The shadow is the first effect.
         // Preserve the raw record and accept an unscaled, unskewed RGB shadow.
+        let inside = match word(9)? {
+            0 => false,
+            1 => true,
+            _ => return None,
+        };
+        // 안쪽 그림자는 그림 틀에 맞춰 그리므로 배율을 정하지 않고 0 으로 둔다.
+        let unscaled = |offset| value(offset).map(|scale| scale == 1.0 || (inside && scale == 0.0));
         let flags = word(5)?;
         if flags & 1 == 0
             || flags & !0x0f != 0
-            || word(9)? != 0
             || value(33)? != 0.0
             || value(37)? != 0.0
-            || value(41)? != 1.0
-            || value(45)? != 1.0
+            || !unscaled(41)?
+            || !unscaled(45)?
             || word(53)? != 0
             || word(61)? != 0
         {
@@ -320,6 +329,7 @@ impl PictureOuterShadow {
             value(25)?,
             [red, green, blue],
         )
+        .map(|shadow| Self { inside, ..shadow })
     }
 
     fn from_hwpx(shadow: &PictureShadow) -> Option<Self> {
@@ -363,7 +373,11 @@ impl Picture {
             None => PictureOuterShadow::from_hwp(&self.raw_picture_extra),
         }?;
         Some(PictureOuterShadow {
-            border_outset_hu: f64::from(self.border_outset_hu()),
+            border_outset_hu: if shadow.inside {
+                0.0
+            } else {
+                f64::from(self.border_outset_hu())
+            },
             ..shadow
         })
     }

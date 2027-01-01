@@ -78,7 +78,14 @@ pub(crate) fn prepare_picture_shadow(
     if !opacity.is_finite() || opacity <= 0.0 || opacity > 1.0 {
         return None;
     }
+    // 안쪽 그림자는 그림과 같은 모양의 빛이 그림자 방향의 반대로 밀려나 비우는 자리다.
+    // 한글 2020 Print: 방향 90°·거리 600·반경 600 이면 아래 변에서 8px 안쪽이 절반 농도다.
+    let inside = shadow.inside.then(|| {
+        let shift = |hu: f64| (hu / 75.0 * sample_scale).round() as i32;
+        [shift(shadow.offset_hu.0), shift(shadow.offset_hu.1)]
+    });
     let key = Conversion::PictureShadow {
+        inside,
         radius: radius.to_bits(),
         dimensions: [width, height, pad, ring],
         crop: [crop.0, crop.1, crop.2, crop.3].map(f64::to_bits),
@@ -109,6 +116,21 @@ pub(crate) fn prepare_picture_shadow(
             coverage
         };
         let [r, g, b] = shadow.rgb;
+        if let Some([dx, dy]) = inside {
+            let lit = |x: u32, y: u32| {
+                let x = u32::try_from(i64::from(x + pad) + i64::from(dx)).ok()?;
+                let y = u32::try_from(i64::from(y + pad) + i64::from(dy)).ok()?;
+                alpha.get_pixel_checked(x, y).map(|value| value[0])
+            };
+            let rgba = image::RgbaImage::from_fn(width, height, |x, y| {
+                let shade = f64::from(255 - lit(x, y).unwrap_or(0)) / 255.0;
+                let picture = f64::from(window.get_pixel(x, y)[3]);
+                image::Rgba([r, g, b, (picture * shade * opacity).round() as u8])
+            });
+            let mut out = Cursor::new(Vec::new());
+            rgba.write_to(&mut out, image::ImageFormat::Png).ok()?;
+            return Some(out.into_inner());
+        }
         let rgba = image::RgbaImage::from_fn(padded[0], padded[1], |x, y| {
             image::Rgba([
                 r,
@@ -124,12 +146,16 @@ pub(crate) fn prepare_picture_shadow(
 
     let pad_x = f64::from(pad) * frame.width / f64::from(width);
     let pad_y = f64::from(pad) * frame.height / f64::from(height);
-    let bounds = BoundingBox::new(
-        frame.x + shadow.offset_hu.0 * dpi / 7200.0 - pad_x,
-        frame.y + shadow.offset_hu.1 * dpi / 7200.0 - pad_y,
-        frame.width + 2.0 * pad_x,
-        frame.height + 2.0 * pad_y,
-    );
+    let bounds = if shadow.inside {
+        frame
+    } else {
+        BoundingBox::new(
+            frame.x + shadow.offset_hu.0 * dpi / 7200.0 - pad_x,
+            frame.y + shadow.offset_hu.1 * dpi / 7200.0 - pad_y,
+            frame.width + 2.0 * pad_x,
+            frame.height + 2.0 * pad_y,
+        )
+    };
     Some(PaintOp::image(
         bounds,
         ImageNode::new(0, None),

@@ -857,7 +857,31 @@ pub(crate) fn resolve_styles_with_environment(
                         if !primary_true_type_program || !preserve_source_metrics {
                             style.font_families_hft_print_frame[lang] = false;
                         }
-                        style.font_families_original_glyph_metric_face[lang] = None;
+                        // 원본 TTF의 글리프 폭을 따로 확인한 face는 표시용 TTF로 바꿔
+                        // 그려도 원본 전진으로 재고 놓는다. 문서가 지정한 대체 글꼴로
+                        // 그리는 것은 원본이 없는 PC의 인쇄이므로, 한컴처럼 그 대체
+                        // 글꼴의 폭을 그대로 쓴다.
+                        let drawn_as_declared_substitute = source_font
+                            .filter(|font| font.alt_type == 1)
+                            .and_then(|font| font.subst_font.as_ref())
+                            .filter(|sub| sub.font_type == 1 && !sub.is_embedded)
+                            .is_some_and(|sub| {
+                                let declared = sub.face.trim();
+                                declared == target
+                                    || super::installed_render_font_aliases(declared)
+                                        .contains(&target)
+                            });
+                        style.font_families_original_glyph_metric_face[lang] = source_face
+                            .filter(|face| {
+                                preserve_source_metrics
+                                    && !drawn_as_declared_substitute
+                                    && original.alt_type == Some(1)
+                                    && original.embedded != Some(true)
+                                    && super::font_metrics_data::has_measured_ttf_glyph_metrics(
+                                        face,
+                                    )
+                            })
+                            .map(str::to_owned);
                     } else if explicit_replacement {
                         // TTF로 기록한 옛 face도 호출자가 원 HFT 프로그램을
                         // 공급하면 그 프로그램의 폭을 사용한다. 독립 2020 Print의

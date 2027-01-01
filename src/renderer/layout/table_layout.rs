@@ -7826,8 +7826,14 @@ impl LayoutEngine {
                     ) + pad_top
                         + pad_bottom
                 } else {
-                    let cell_w_px = hwpunit_to_px(cell.width as i32, self.dpi)
-                        * self.render_table_width_scale(table);
+                    // 저장 칸 폭이 짧은 행도 실제 열 폭에서 줄을 나눈다. 측정과 배치가
+                    // 쓰는 문단 프레임 폭과 다르면 행만 세로로 길어진다.
+                    let cell_w_px = self
+                        .paragraph_frame_width_override(cell, table)
+                        .unwrap_or_else(|| {
+                            hwpunit_to_px(cell.width as i32, self.dpi)
+                                * self.render_table_width_scale(table)
+                        });
                     let inner_width = crate::renderer::composer::cell_inner_text_width(
                         cell_w_px, pad_left, pad_right, self.dpi,
                     );
@@ -7980,8 +7986,12 @@ impl LayoutEngine {
             if span > 1 && r + span <= row_count {
                 let (pad_left, pad_right, pad_top, pad_bottom) =
                     self.resolve_cell_padding(cell, table);
-                let cell_w_px = hwpunit_to_px(cell.width as i32, self.dpi)
-                    * self.render_table_width_scale(table);
+                let cell_w_px = self
+                    .paragraph_frame_width_override(cell, table)
+                    .unwrap_or_else(|| {
+                        hwpunit_to_px(cell.width as i32, self.dpi)
+                            * self.render_table_width_scale(table)
+                    });
                 let inner_width = crate::renderer::composer::cell_inner_text_width(
                     cell_w_px, pad_left, pad_right, self.dpi,
                 );

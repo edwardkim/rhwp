@@ -404,6 +404,7 @@ pub(super) fn inspect(
     let stored_vpos_rewind_overflow_break = stored_rewind_owner
         && !stale_continuous_text_reset
         && (stored_vpos_rewinds_after(preceding_line, para)
+            || stored_line_restarts_over_page_opening_line(preceding_line, para)
             || stored_vpos_restarts_after_topbottom_float(
                 para_idx.checked_sub(1).and_then(|i| paragraphs.get(i)),
                 para,
@@ -448,6 +449,23 @@ pub(super) fn inspect(
         stored_vpos_rewind_overflow_break,
         hangul2024_rewind_override,
     }
+}
+
+/// 한 줄 문단의 저장 줄이 쪽 처음에서 시작한 앞 줄과 같은 자리에서 다시 시작하는가.
+///
+/// 두 줄이 모두 쪽 처음(0)에 저장됐으면 한 쪽에 함께 놓일 수 없으므로 뒤 줄은 다음 쪽의 첫 줄이다.
+/// 앞 줄이 쪽 위의 짧은 제목이면 `stored_vpos_rewinds_after` 의 하한에 못 미쳐, 본문을 거의 채우는
+/// 그림 줄이 제목 아래에서 본문 밖으로 넘쳤다. 들어가는 문단에는 쓰지 않는다.
+fn stored_line_restarts_over_page_opening_line(
+    preceding_line: Option<(i32, i32)>,
+    para: &Paragraph,
+) -> bool {
+    let [line] = para.line_segs.as_slice() else {
+        return false;
+    };
+    line.vertical_pos == 0
+        && line.line_height > 0
+        && preceding_line.is_some_and(|(start, bottom)| start == 0 && bottom > 0)
 }
 
 /// 앞 저장 줄이 빈 줄 감추기로 감춘 문단의 것이면 흐름이 놓인 자리(그 문단 윗변, HWPUNIT).

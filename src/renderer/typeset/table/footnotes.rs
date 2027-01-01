@@ -44,21 +44,7 @@ impl TypesetEngine {
                     - st.current_zone_y_offset
                     - st.current_bottom_fixed_exclusion;
                 let projected = |st: &TypesetState, candidate: FootnoteRef| {
-                    let mut refs = st
-                        .pages
-                        .last()
-                        .map(|page| page.footnotes.clone())
-                        .unwrap_or_default();
-                    refs.push(candidate);
-                    crate::renderer::layout::LayoutEngine::new(self.dpi)
-                        .estimate_footnote_area_height_with_metrics(
-                            &refs,
-                            paragraphs,
-                            styles,
-                            st.footnote_area_width(),
-                            st.footnote_separator_overhead,
-                            st.footnote_between_notes_margin,
-                        )
+                    self.note_area_height_with(st, candidate, paragraphs, styles)
                 };
                 let whole = projected(st, note(None));
                 if whole <= physical_capacity + 0.5
@@ -89,6 +75,31 @@ impl TypesetEngine {
                             estimate_footnote_note_height(footnote, self.dpi),
                         );
                     }
+                    return;
+                }
+            }
+        }
+        // 저장 줄이 없는 호스트의 표도 같은 규칙을 따른다. 나눌 자리를 기록한 저장 각주 줄이 없으므로
+        // 각주 전체를 넘긴다.
+        if st.col_count == 1 {
+            if let Some(table_bottom) =
+                self.unlined_tac_table_bottom(st, &source, paragraphs, styles)
+            {
+                let note = FootnoteRef {
+                    column_index: 0,
+                    number: footnote.number,
+                    source: source.clone(),
+                    fragment: None,
+                };
+                let capacity = st.base_available_height()
+                    - st.current_zone_y_offset
+                    - st.current_bottom_fixed_exclusion;
+                let area = self.note_area_height_with(st, note.clone(), paragraphs, styles);
+                if area <= capacity + 0.5 && table_bottom + area > capacity + 0.5 {
+                    st.defer_body_footnote_for_next_page(
+                        note,
+                        estimate_footnote_note_height(footnote, self.dpi),
+                    );
                     return;
                 }
             }
@@ -489,6 +500,87 @@ impl TypesetEngine {
             add_note(st, note, None, note.content_height);
             continuation.next_table_footnote += 1;
         }
+    }
+
+    /// 이 쪽의 각주에 `candidate` 를 더했을 때 paint 가 차지할 각주 영역의 높이.
+    fn note_area_height_with(
+        &self,
+        st: &TypesetState,
+        candidate: FootnoteRef,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> f64 {
+        let mut refs = st
+            .pages
+            .last()
+            .map(|page| page.footnotes.clone())
+            .unwrap_or_default();
+        refs.push(candidate);
+        crate::renderer::layout::LayoutEngine::new(self.dpi)
+            .estimate_footnote_area_height_with_metrics(
+                &refs,
+                paragraphs,
+                styles,
+                st.footnote_area_width(),
+                st.footnote_separator_overhead,
+                st.footnote_between_notes_margin,
+            )
+    }
+
+    /// 저장 줄이 없는 호스트에 글자처럼 놓인 표가 이 쪽에 통째로 들어갔으면 그 표의 아래끝
+    /// (바깥 아래 여백 제외). 흐름이 표 뒤에 더한 글자 크기 줄간격을 그대로 되돌린다.
+    fn unlined_tac_table_bottom(
+        &self,
+        st: &TypesetState,
+        source: &FootnoteSource,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> Option<f64> {
+        let (FootnoteSource::TableCell {
+            para_index,
+            table_control_index,
+            ..
+        }
+        | FootnoteSource::NestedTableCell {
+            para_index,
+            table_control_index,
+            ..
+        }) = source
+        else {
+            return None;
+        };
+        let Some(crate::renderer::pagination::PageItem::Table {
+            para_index: placed_para,
+            control_index: placed_control,
+            ..
+        }) = st.current_items.last()
+        else {
+            return None;
+        };
+        let para = paragraphs.get(*para_index)?;
+        let crate::model::control::Control::Table(table) =
+            para.controls.get(*table_control_index)?
+        else {
+            return None;
+        };
+        if (placed_para, placed_control) != (para_index, table_control_index)
+            || !para.line_segs.is_empty()
+            || !table.common.treat_as_char
+        {
+            return None;
+        }
+        let trailing_spacing =
+            crate::renderer::height_measurer::no_ls_tac_table_host_trailing_spacing_px(
+                para, styles, self.dpi,
+            )?;
+        Some(
+            st.current_height
+                - trailing_spacing
+                - crate::renderer::typeset::hwpunit_to_px(
+                    i32::from(table.outer_margin_bottom),
+                    self.dpi,
+                ),
+        )
     }
 }
 

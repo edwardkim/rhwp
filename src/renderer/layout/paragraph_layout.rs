@@ -3899,6 +3899,51 @@ impl LayoutEngine {
         (i64::from(ls.line_height) - (om_top_hu + body_height_hu + om_bottom_hu)).abs() <= 8
     }
 
+    /// 공통 줄 계획의 첫 줄 앞에 일반 문단과 같은 글머리표·번호를 둔다. 계획은 이미 그 칸만큼
+    /// 줄을 들여 놓았다.
+    #[allow(clippy::too_many_arguments)]
+    fn inline_flow_marker(
+        &self,
+        tree: &mut PageLayoutContext,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        bin_data_content: &[BinDataContent],
+        source: (usize, usize),
+        (x, y): (f64, f64),
+        row: &crate::renderer::inline_flow::InlineFlowRow,
+    ) -> Option<RenderNode> {
+        let geometry = list_marker_geometry(para, styles).filter(|g| g.marker_visible)?;
+        let para_style = styles.para_styles.get(para.para_shape_id as usize)?;
+        let bullet = para_style.head_type == HeadType::Bullet;
+        let (text, head) = match &para.numbering_marker {
+            _ if bullet => bullet_marker_text(para_style, styles)?,
+            NumberingMarker::Text(text, head) => (text.clone(), *head),
+            _ => return None,
+        };
+        let end_id = paragraph_end_char_shape_id(para)
+            .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))
+            .unwrap_or(0);
+        let style = marker_char_style(styles, head, &text, end_id, bullet)
+            .unwrap_or_else(|| marker_text_style(styles, end_id, &text));
+        list_marker_paint::node(
+            tree,
+            styles,
+            Some(bin_data_content),
+            list_marker_paint::MarkerPaint {
+                text: &text,
+                style,
+                para_style_id: para.para_shape_id,
+                source,
+                cell_context: None,
+                x: x + geometry.marker_dx_px,
+                text_y: y,
+                line_height: row.height,
+                baseline: row.baseline,
+                picture_line_bottom: y + row.height,
+            },
+        )
+    }
+
     /// #6812: 측정/fit 소유자가 확정한 줄 결과를 그린다. 여기서 회피·줄바꿈을 재판정하지 않는다.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn layout_inline_flow_plan(
@@ -3987,6 +4032,18 @@ impl LayoutEngine {
                     row.height,
                 ),
             );
+            if first_row + line_index == 0 {
+                let marker = self.inline_flow_marker(
+                    tree,
+                    para,
+                    styles,
+                    bin_data_content,
+                    (section_index, para_index),
+                    (col_area.x + row.x, col_area.y + row.y),
+                    row,
+                );
+                line.children.extend(marker);
+            }
             for item in &plan.boxes[row.boxes.clone()] {
                 if let InlineFlowContent::Picture {
                     control,

@@ -146,6 +146,8 @@ const MAX_MEMO_ENTRIES: usize = 64;
 #[derive(Clone, Copy, Hash)]
 enum Conversion {
     PictureShadow {
+        /// 안쪽 그림자가 밀린 거리(작업 픽셀).
+        inside: Option<[i32; 2]>,
         radius: u64,
         dimensions: [u32; 4],
         crop: [u64; 4],

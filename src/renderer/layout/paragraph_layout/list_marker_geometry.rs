@@ -218,10 +218,16 @@ pub(super) fn list_marker_geometry_for(
         (area_px, 0.0)
     };
     // 가운데·오른쪽 정렬은 영역에서 본문과의 거리를 뺀 칸 안에서 글자를 옮긴다.
+    // 문자 칸을 예약한 글머리표도 옮기는 양은 그릴 글자의 실제 폭으로 정한다.
     let cell_px = area_px - distance_px;
+    let painted_px = if nominal_bullet {
+        marker_text_width(text, style)
+    } else {
+        glyph_px
+    };
     let align_dx = match head.attr & 0x03 {
-        1 => ((cell_px - glyph_px) / 2.0).max(0.0),
-        2 => (cell_px - glyph_px).max(0.0),
+        1 => ((cell_px - painted_px) / 2.0).max(0.0),
+        2 => (cell_px - painted_px).max(0.0),
         _ => 0.0,
     };
     ListMarkerGeometry {

@@ -561,11 +561,95 @@ pub(crate) fn declared_original_centered_glyph_advance_em(
         .flatten()
 }
 
+// 윤고딕 110(`YDIYGO110`)의 전진폭(1/1000em). 한컴 2020 Print 가 이 TrueType 을 CID 글꼴로
+// 넣고 /W 와 ToUnicode 를 남긴다. 그 PDF 에서 실제로 쓰인 보통체 글자만 적는다. 한글은
+// 모두 1em 이라 기존 전각 폭과 같다. 표에 없는 글자는 종전 폴백을 따른다.
+// 이 글꼴에 없는 `•`는 같은 Print 가 한컴바탕 글리프(474/1024em)로 찍으므로 그 폭을 적는다.
+static YOON_GOTHIC_110_ADVANCES: &[(char, u16)] = &[
+    ('&', 683),
+    ('(', 332),
+    (')', 325),
+    (',', 293),
+    ('-', 656),
+    ('.', 293),
+    ('/', 448),
+    ('0', 610),
+    ('1', 391),
+    ('2', 547),
+    ('3', 569),
+    ('4', 576),
+    ('5', 569),
+    ('6', 578),
+    ('7', 515),
+    ('8', 586),
+    ('9', 578),
+    (':', 283),
+    ('?', 613),
+    ('A', 673),
+    ('B', 651),
+    ('C', 695),
+    ('D', 695),
+    ('E', 634),
+    ('F', 596),
+    ('G', 728),
+    ('H', 701),
+    ('I', 238),
+    ('K', 661),
+    ('L', 583),
+    ('M', 800),
+    ('N', 705),
+    ('O', 733),
+    ('P', 652),
+    ('Q', 733),
+    ('R', 670),
+    ('S', 626),
+    ('T', 589),
+    ('U', 683),
+    ('V', 688),
+    ('W', 878),
+    ('X', 616),
+    ('[', 361),
+    (']', 361),
+    ('a', 578),
+    ('b', 600),
+    ('c', 563),
+    ('d', 599),
+    ('e', 580),
+    ('f', 283),
+    ('g', 599),
+    ('h', 591),
+    ('i', 238),
+    ('j', 243),
+    ('k', 571),
+    ('l', 238),
+    ('m', 806),
+    ('n', 591),
+    ('o', 580),
+    ('p', 600),
+    ('q', 599),
+    ('r', 376),
+    ('s', 523),
+    ('t', 283),
+    ('u', 589),
+    ('v', 561),
+    ('w', 754),
+    ('x', 526),
+    ('y', 540),
+    ('·', 1000),
+    ('\u{2022}', 463),
+];
+
 pub(crate) fn has_original_glyph_metrics(face: &str) -> bool {
     face == "HCI Tulip"
         || ORIGINAL_GLYPH_METRICS
             .iter()
             .any(|metric| metric.face == face)
+}
+
+/// 한컴 Print에서 원본 TrueType의 글리프 폭을 확인한 face다.
+/// 그 프로그램이 없는 환경에서 다른 TTF로 그려도 이 폭을 쓴다.
+pub(crate) fn has_measured_ttf_glyph_metrics(face: &str) -> bool {
+    face == "-윤고딕110"
 }
 
 pub(crate) fn original_glyph_advance_em(
@@ -585,6 +669,12 @@ pub(crate) fn original_glyph_advance_em(
     }
     if face == "HCI Tulip" && !bold && !italic {
         return HCI_TULIP_REGULAR_ADVANCES
+            .iter()
+            .find(|(ch, _)| *ch == character)
+            .map(|(_, advance)| f64::from(*advance) / 1000.0);
+    }
+    if has_measured_ttf_glyph_metrics(face) && !bold && !italic {
+        return YOON_GOTHIC_110_ADVANCES
             .iter()
             .find(|(ch, _)| *ch == character)
             .map(|(_, advance)| f64::from(*advance) / 1000.0);

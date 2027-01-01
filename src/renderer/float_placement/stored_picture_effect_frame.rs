@@ -47,7 +47,7 @@ pub(crate) fn stored_picture_effect_frame(
     {
         return None;
     }
-    let shadow = picture.outer_shadow()?;
+    let shadow = picture.outer_shadow().filter(|shadow| !shadow.inside)?;
     let line_index = crate::renderer::layout::control_line_seg_index(para, control_index)?;
     let line = para.line_segs.get(line_index)?;
     let shares_line = para.controls.iter().enumerate().any(|(index, control)| {
