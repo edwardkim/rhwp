@@ -316,13 +316,12 @@ fn narrow_symbols_keep_the_print_advance() {
 }
 
 /// 250·277쪽: 글 아래 그림 띠는 문단 앞 간격을 담은 마지막 줄에서 재고, 그 끝이 다음 문단의 저장
-/// 줄과 같으면 앞 간격을 다시 더하지 않는다.
+/// 줄과 같으면 앞 간격을 다시 더하지 않는다. 250쪽의 띠와 글 사이 문단 176·177은 글자가 없어 인쇄본으로
+/// 자리를 확인할 수 없으므로, 처음 보이는 문단 178의 자리를 본다.
 #[test]
 fn picture_band_below_text_ends_at_the_next_stored_line() {
     let core = open();
-    for (number, section, host, followers) in
-        [(250, 4, 175, [176, 177, 178]), (277, 6, 133, [134; 3])]
-    {
+    for (number, section, host, visible) in [(250, 4, 175, 178), (277, 6, 133, 134)] {
         let root = page(&core, number);
         let top = body(&root).bbox.y;
         let next = px(stored(&core, section, host + 1, 0));
@@ -339,13 +338,11 @@ fn picture_band_below_text_ends_at_the_next_stored_line() {
                 .any(|node| (bottom(node.bbox) - top - next).abs() < 1.0),
             "{number}쪽 그림 끝 {next}"
         );
-        for para in followers {
-            near(
-                lines(&root, para)[0].bbox.y - top,
-                px(stored(&core, section, para, 0)),
-                "그림 아래 문단",
-            );
-        }
+        near(
+            lines(&root, visible)[0].bbox.y - top,
+            px(stored(&core, section, visible, 0)),
+            "그림 아래 문단",
+        );
     }
 }
 
