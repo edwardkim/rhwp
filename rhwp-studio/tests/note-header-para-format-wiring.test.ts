@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -61,11 +62,7 @@ for (const method of ['applyParaFormatInHf', 'applyParaFormatInFootnote']) {
 }
 
 test('문단 서식 진입점이 머리말/꼬리말과 각주를 모두 분기한다', () => {
-  const src = source('src/engine/input-handler.ts');
-  const start = src.indexOf('private applyParaFormatInNoteOrHeader');
-  assert.notEqual(start, -1, 'applyParaFormatInNoteOrHeader 를 찾지 못함');
-  const end = src.indexOf('\n  private ', start + 1);
-  const block = src.slice(start, end === -1 ? undefined : end);
+  const block = engineMemberSource('applyParaFormatInNoteOrHeader').text;
 
   // 한쪽만 배선하면(이 결함의 부분 수정 형태) 실패한다.
   assert.match(block, /isInHeaderFooter\(\)/);
@@ -77,11 +74,7 @@ test('문단 서식 진입점이 머리말/꼬리말과 각주를 모두 분기�
 test('문단 서식 진입점이 그 분기를 실제로 호출한다', () => {
   // 분기 메서드가 있어도 진입점에서 부르지 않으면 결함은 그대로다.
   // (이 단언 없이는 진입점 호출을 지워도 테스트가 통과했다.)
-  const src = source('src/engine/input-handler.ts');
-  const start = src.indexOf('private applyParaFormat(props: Record<string, unknown>): void {');
-  assert.notEqual(start, -1, 'applyParaFormat 진입점을 찾지 못함');
-  const end = src.indexOf('\n  private ', start + 1);
-  const entry = src.slice(start, end === -1 ? undefined : end);
+  const entry = engineMemberSource('applyParaFormat').text;
 
   assert.match(
     entry,
@@ -92,10 +85,7 @@ test('문단 서식 진입점이 그 분기를 실제로 호출한다', () => {
 });
 
 test('되돌리기 라우팅을 거친다 (executeOperation 경유)', () => {
-  const src = source('src/engine/input-handler.ts');
-  const start = src.indexOf('private applyParaFormatInNoteOrHeader');
-  const end = src.indexOf('\n  private ', start + 1);
-  const block = src.slice(start, end === -1 ? undefined : end);
+  const block = engineMemberSource('applyParaFormatInNoteOrHeader').text;
 
   // 직접 wasm 을 부르면 undo 에 안 남고 redo 스택도 무효화되지 않는다 (#2327).
   const executeOperationCount = [...block.matchAll(/this\.executeOperation\(/g)].length;
@@ -103,11 +93,8 @@ test('되돌리기 라우팅을 거친다 (executeOperation 경유)', () => {
 });
 
 test('스냅샷 되돌리기 뒤에도 머리말/꼬리말·각주 편집 문맥을 복원한다', () => {
-  const inputHandler = source('src/engine/input-handler.ts');
   const command = source('src/engine/command.ts');
-  const start = inputHandler.indexOf('private applyParaFormatInNoteOrHeader');
-  const end = inputHandler.indexOf('\n  private ', start + 1);
-  const block = inputHandler.slice(start, end === -1 ? undefined : end);
+  const block = engineMemberSource('applyParaFormatInNoteOrHeader').text;
 
   // SnapshotCommand 는 컨텍스트가 없으면 undo/redo에서 본문 명령으로 취급해 HF/FN 모드를
   // 빠져나간다. 두 갈래 모두 현재 커서 문맥을 descriptor에 넘겨야 한다.
@@ -119,7 +106,7 @@ test('스냅샷 되돌리기 뒤에도 머리말/꼬리말·각주 편집 문맥
     '서브모드 전용 snapshot 명령이 descriptor의 HF/FN 문맥을 undo/redo 복원 경로로 노출해야 한다',
   );
   assert.match(
-    inputHandler,
+    engineMemberSource('executeOperation', { file: 'input-handler.ts' }).text,
     /desc\.editContext[\s\S]*?new SubmodeSnapshotCommand\(/,
     'HF/FN 문맥을 가진 snapshot은 일반 SnapshotCommand 대신 전용 명령을 써야 한다',
   );
