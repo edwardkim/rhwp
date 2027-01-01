@@ -12,6 +12,15 @@ const MAX_SOURCES: usize = 512;
 const MAX_USES: usize = 4096;
 const MAX_CACHE_BYTES: usize = 32 * 1024 * 1024;
 
+/// 문서 원본 순서의 한 그리기.
+pub(crate) enum DrawingUse {
+    Metafile(SourceUse),
+    /// 테두리가 있는 각진 사각형·다각형 개체. 한컴 2020 Print는 이 개체를 GDI 다각형으로 그려
+    /// WMF 안의 다각형과 같이 이후 좌표를 소수 셋째 자리로 적는다. 직선·타원·테두리 없는
+    /// 사각형은 상태를 바꾸지 않는다.
+    PolygonOutline,
+}
+
 pub(crate) struct SourceUse {
     pub(crate) data: Arc<[u8]>,
     pub(crate) order_known: bool,
@@ -26,6 +35,9 @@ pub(super) struct Source {
     pub(super) embedded_wmf_fallback: bool,
     /// 같은 source를 선행 상태가 다른 곳에 쓰면 하나의 상태로 추측하지 않는다.
     pub(super) preceding_polygon: Option<bool>,
+    /// 최초 사용보다 앞서 문서의 다각형 테두리를 그렸는가. 뒤에서 다시 쓰는 같은 source는
+    /// 최초 사용의 상태를 따른다.
+    pub(super) preceding_outline: bool,
 }
 
 pub(crate) struct Catalogue {
@@ -103,12 +115,16 @@ pub(super) fn image_uses<'a, 'input>(
 }
 
 impl Catalogue {
-    pub(crate) fn from_uses(uses: &[SourceUse]) -> Option<Arc<Self>> {
+    pub(crate) fn from_uses(uses: &[DrawingUse]) -> Option<Arc<Self>> {
         if uses.len() > MAX_USES {
             return None;
         }
         let mut hash = blake3::Hasher::new();
         for usage in uses {
+            let DrawingUse::Metafile(usage) = usage else {
+                hash.update(b"polygon-outline");
+                continue;
+            };
             hash.update(blake3::hash(&usage.data).as_bytes());
             hash.update(&[u8::from(usage.order_known)]);
             hash.update(&usage.width.unwrap_or(f64::NAN).to_bits().to_le_bytes());
@@ -154,7 +170,7 @@ impl Catalogue {
         Some(catalogue)
     }
 
-    fn build(uses: &[SourceUse]) -> Option<Self> {
+    fn build(uses: &[DrawingUse]) -> Option<Self> {
         let mut result = Self {
             sources: HashMap::new(),
             qualities: HashMap::new(),
@@ -162,8 +178,13 @@ impl Catalogue {
             fingerprint: [0; 32],
         };
         let mut preceding_polygon = Some(false);
+        let mut preceding_outline = false;
         let mut known_resources = true;
         for usage in uses {
+            let DrawingUse::Metafile(usage) = usage else {
+                preceding_outline = true;
+                continue;
+            };
             let key = *blake3::hash(&usage.data).as_bytes();
             if !usage.order_known {
                 if let Some(source) = result.sources.get_mut(&key) {
@@ -218,6 +239,7 @@ impl Catalogue {
                         svg: svg.clone(),
                         embedded_wmf_fallback: enhanced.is_some(),
                         preceding_polygon,
+                        preceding_outline,
                     },
                 );
                 svg

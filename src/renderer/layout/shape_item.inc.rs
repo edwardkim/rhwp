@@ -508,6 +508,17 @@ impl LayoutEngine {
                             // 않는다 — 1351000-201500141 pi695 줄 63939 = 문단 시작 27278 + 그림
                             // 36661. 같은 문단의 앞 개체(표)까지 gap 에 든 형상(1490000-200800034
                             // pi1090 표 뒤 그림)은 종전대로 앞 개체가 진행시킨 흐름 뒤에 둔다.
+                            // 문단 원점은 앞 문단 끝 줄의 줄 뒤 간격까지 지난 자리이므로, 띠의
+                            // 시작은 앞 줄 아래끝과 그 간격 뒤 가운데 저장 줄과 맞는 쪽이다
+                            // (줄 64033 = 앞 줄 18700 + 줄 뒤 간격 660 + 그림 44673).
+                            let prev_line_advance = para_index
+                                .checked_sub(1)
+                                .and_then(|prev| paragraphs[prev].line_segs.last())
+                                .map(|seg| {
+                                    seg.vertical_pos
+                                        .saturating_add(seg.line_height)
+                                        .saturating_add(seg.line_spacing.max(0))
+                                });
                             let own_line_below_band = vpos_accounts_for_height
                                 && (super::composer::shifted_picture_top(paragraphs, para_index)
                                     .is_some()
@@ -525,8 +536,16 @@ impl LayoutEngine {
                                             )
                                             .saturating_add(pic.common.height as i32)
                                             .saturating_add(pic.common.margin.bottom as i32);
-                                        hwpunit_to_px((line - prev_end - band).abs(), self.dpi)
-                                            <= 0.5
+                                        [Some(prev_end), prev_line_advance]
+                                            .into_iter()
+                                            .flatten()
+                                            .filter(|start| *start >= prev_end)
+                                            .any(|start| {
+                                                hwpunit_to_px(
+                                                    (line - start - band).abs(),
+                                                    self.dpi,
+                                                ) <= 0.5
+                                            })
                                     }));
                             // 같은 문단의 앞 자리차지 표가 이 쪽에서 문단 원점을 열었으면 저장 gap 은
                             // 표 띠와 그림 띠를 함께 담는다. 문단 원점은 gap 의 윗변이므로 host 저장
@@ -552,17 +571,10 @@ impl LayoutEngine {
                                     ))
                                     .map(|(line, prev_end)| {
                                         // 문단 원점은 앞 문단 끝 줄의 줄 뒤 간격까지 지난 자리다.
-                                        let prev_line_advance = paragraphs[para_index - 1]
-                                            .line_segs
-                                            .last()
-                                            .map_or(prev_end, |seg| {
-                                                seg.vertical_pos
-                                                    .saturating_add(seg.line_height)
-                                                    .saturating_add(seg.line_spacing.max(0))
-                                            });
                                         para_base_y
                                             + hwpunit_to_px(
-                                                line - prev_end.max(prev_line_advance),
+                                                line - prev_end
+                                                    .max(prev_line_advance.unwrap_or(prev_end)),
                                                 self.dpi,
                                             )
                                     })

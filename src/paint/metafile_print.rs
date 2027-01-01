@@ -23,6 +23,8 @@ pub(crate) use catalog::{Catalogue, SourceUse};
 #[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
 pub(crate) use replay::{is_prepared, rasterize};
 
+pub(crate) use catalog::DrawingUse;
+
 use super::metafile_fonts::{requests, MetafileFonts};
 use crate::model::{image::ImageEffect, style::ImageFillMode};
 use crate::paint::{ResolvedImageKind, ResolvedImagePayload};
@@ -90,7 +92,12 @@ pub(super) fn payload(
         let pictures =
             masks::flatten_bitmap_masks(&source.svg).unwrap_or_else(|| source.svg.as_ref().clone());
         let pictures = images::prepare(&pictures, frame, viewport, catalogue)?;
-        let outlines = text::prepare(&pictures, frame, source.preceding_polygon?, fonts)?;
+        let outlines = text::prepare(
+            &pictures,
+            frame,
+            source.preceding_polygon? || source.preceding_outline,
+            fonts,
+        )?;
         let outlines = if source.embedded_wmf_fallback {
             device_coverage::prepare(&outlines, frame, viewport)?
         } else {
