@@ -738,6 +738,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                     measured_tables,
                     has_tac,
                     host_col_w,
+                    fmt.spacing_before,
                     engine.dpi,
                     || !engine.profile.get().hwp5_stored_pagination_layout(),
                     storage,

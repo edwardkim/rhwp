@@ -9113,7 +9113,16 @@ impl LayoutEngine {
                 } else if let Some((base_cs, base_end)) = anchor
                     .host_line_start
                     .map(|start| (start, cs + sw))
-                    .or_else(|| para.and_then(stored_full_width_line_box))
+                    .or_else(|| {
+                        // 모든 줄이 개체 옆에 있으면 가장 넓은 줄도 전폭이 아니다
+                        // (문서 #710 123쪽: 두 그림 옆 줄 16185·15891).
+                        let content = |px| crate::renderer::px_to_hwpunit(px, self.dpi);
+                        para.and_then(stored_full_width_line_box)
+                            .filter(|&(start, end)| {
+                                start - content(margin_left.max(effective_margin_left)) <= 200
+                                    && content(col_area.width - margin_right) - end <= 200
+                            })
+                    })
                     .filter(|_| seg.is_some())
                 {
                     // [#7548] 같은 문단의 전폭 저장 줄을 기준으로 이 줄이 얼마나 좁혀졌는지만
@@ -9547,38 +9556,6 @@ impl LayoutEngine {
                 stored_single_line_fits_cell && total_text_width > available_width * 1.15;
             let is_hancom_company_pua_logo_line =
                 is_hancom_company_pua_logo_line(comp_line, alignment);
-            // 저장된 본문 글줄 뒤에 글자취급 표만 있는 마지막 줄이 오면,
-            // 한컴 2020·2024 Print는 글줄의 원문 선두 공백에도 양쪽 정렬 여분을
-            // 나눈다. 응시원서에서 숨은 선두 공백 28칸을 자연 폭으로 고정하면
-            // 나머지 여분을 낱말 사이 두 칸이 모두 받아 제목 앞 단어가 밀린다.
-            let justify_prefix_before_saved_table = needs_justify
-                && cell_ctx.is_none()
-                && profile.hwp5_stored_pagination_layout()
-                && !profile.session_edited()
-                && !source_metrics_reflowed
-                && !has_tabs
-                && line_indent == 0.0
-                && line_tac_offsets_for_width.is_empty()
-                && line_idx + 2 == composed.lines.len()
-                && composed.lines[line_idx + 1]
-                    .runs
-                    .iter()
-                    .all(|run| effective_text_for_metrics(run).trim().is_empty())
-                && para.is_some_and(|paragraph| {
-                    // inline_controls의 초기 줄 번호는 소유 증거가 아니다.
-                    // 표 제어의 원본 UTF-16 위치와 다음 저장 줄 시작점을 맞춘다.
-                    paragraph.line_segs.get(line_idx + 1).is_some_and(|next| {
-                        paragraph
-                            .controls
-                            .iter()
-                            .zip(paragraph.control_utf16_positions())
-                            .any(|(control, position)| {
-                                position == next.text_start
-                                    && matches!(control, Control::Table(table) if table.common.treat_as_char)
-                            })
-                    })
-                });
-
             // 생성한 soft-wrap 구분 공백과 개체/탭은 기존 소유·측정 계약을
             // 유지한다. 각주·미주 참조가 따로 배치되는 줄도 참조 폭을 포함한
             // 측정을 사용한다. 순수 비분배 정렬 줄은 가시 점유로 fit을 판정한다.
@@ -9615,7 +9592,8 @@ impl LayoutEngine {
             // 같은 분배 배열이 남은 압축을 소비한다.
             // 글줄 소유 개체/각주는 가시 문자열 바깥에도 있으므로 선행 공백의 끝을 제한한다.
             // [#10183] 자리차지 개체 앵커도 줄 요소다. 앵커 뒤 공백은 들여쓰기가 아니라
-            // 본문 배분 공백이다(한/글 2020 Print, `justified_space_share_before_control`).
+            // 본문 배분 공백이다(한/글 2020 Print, `justified_space_share_before_control`). 다음 저장 줄을 표가 통째로
+            // 차지해도 앵커가 없으면 앞 줄의 선두 공백은 늘지 않는다(문서 #608 73쪽 문단 359).
             let floating_anchors = floating_object_anchor_positions(
                 para,
                 comp_line.char_start..composed_line_char_end(composed, line_idx),
@@ -9629,10 +9607,7 @@ impl LayoutEngine {
                 .chain(field_start_positions.iter().copied())
                 .filter(|pos| *pos >= comp_line.char_start)
                 .min();
-            let mut first_inline_pos = if needs_justify
-                && !is_hancom_company_pua_logo_line
-                && !justify_prefix_before_saved_table
-            {
+            let mut first_inline_pos = if needs_justify && !is_hancom_company_pua_logo_line {
                 first_owned_inline
             } else {
                 Some(comp_line.char_start)
@@ -9848,10 +9823,7 @@ impl LayoutEngine {
                     .map(|run| effective_text_for_metrics(run).matches('\t').count())
                     .sum();
                 fixed_tab_prefix_by_run(&leading_space_plan.line, tabs)
-            } else if needs_justify_spacing
-                && !is_hancom_company_pua_logo_line
-                && !justify_prefix_before_saved_table
-            {
+            } else if needs_justify_spacing && !is_hancom_company_pua_logo_line {
                 // Both measurement and emitted advances stop indentation at
                 // the same visible owner, including a note marker outside
                 // text runs. A following space belongs to body distribution.

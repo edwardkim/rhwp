@@ -60,6 +60,10 @@ hwp5rb	docs673/water-dispenser-scope.hwp	sections[].section_def.raw_ctrl_extra.l
 hwp5rb	docs674/labor_trend_proposal.hwp	sections[].paragraphs[].controls[].img_dim[]	4
 hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs676/road-dust-feasibility-task-order.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].img_dim[]	64
+hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	32
+hwp5rb	docs710/burial-clothing-survey.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs710/burial-clothing-survey.hwp	sections[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.fill.solid	1
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	1
 hwp5rb	docs759/gstp-concession-effect-report.hwp	sections[].paragraphs[].controls[].img_dim[]	2

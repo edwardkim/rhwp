@@ -47,6 +47,9 @@ pub struct FontEnvironment {
     replace_source_metrics_for: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) hci_poppy_italic_program: Option<HciPoppyItalicProgram>,
+    /// 인쇄에 실린 HY헤드라인M 프로그램. 생략하면 기존 폭 표를 유지한다.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) headline_program: Option<HeadlineProgram>,
     /// 호출자가 공급을 확인한 글리프 폴백. 키는 치환 후의 최종 face이며,
     /// 기본 face가 없는 글자만 이 순서로 측정·출력한다. IR에는 저장하지 않는다.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -280,6 +283,14 @@ pub(crate) enum HciPoppyItalicProgram {
     Hft,
 }
 
+/// 같은 이름의 H2HDRM.TTF라도 버전에 따라 영문·숫자의 hmtx가 다르다.
+/// 어느 버전이 실렸는지는 문서가 아니라 인쇄 환경이 정한다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) enum HeadlineProgram {
+    Version600,
+}
+
 impl FontEnvironment {
     pub(crate) fn with_observed_substitutions(
         base: Option<&Self>,
@@ -297,6 +308,7 @@ impl FontEnvironment {
             preserve_source_metrics: None,
             replace_source_metrics_for: Vec::new(),
             hci_poppy_italic_program: None,
+            headline_program: None,
             document_substitutions: Vec::new(),
             glyph_fallbacks: BTreeMap::new(),
             document_glyph_fallbacks: Vec::new(),
@@ -748,6 +760,7 @@ impl FontEnvironment {
             preserve_source_metrics: Some(true),
             replace_source_metrics_for: missing_natural_sources.into_iter().collect(),
             hci_poppy_italic_program: None,
+            headline_program: None,
             glyph_fallbacks: BTreeMap::new(),
             document_glyph_fallbacks: Vec::new(),
             document_substitutions,

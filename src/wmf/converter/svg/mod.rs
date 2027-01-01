@@ -1,5 +1,7 @@
 mod clipping;
 mod device_context;
+mod enhanced_clip;
+pub(crate) use enhanced_clip::{DrawRecord, EnhancedDraw};
 mod node;
 mod saved_device_context;
 mod source_contract;
@@ -49,6 +51,8 @@ pub struct SVGPlayer {
     destination_extent: Option<(f64, f64)>,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
     zero_width_spaces: VecDeque<Option<[i32; 3]>>,
+    /// 내장 EMF의 그리기 순서와 그 앞의 클립 해제.
+    enhanced_draws: VecDeque<EnhancedDraw>,
 }
 
 impl SVGPlayer {
@@ -58,6 +62,11 @@ impl SVGPlayer {
 
     pub(crate) fn with_zero_width_spaces(mut self, spaces: VecDeque<Option<[i32; 3]>>) -> Self {
         self.zero_width_spaces = spaces;
+        self
+    }
+
+    pub(crate) fn with_enhanced_draws(mut self, draws: VecDeque<EnhancedDraw>) -> Self {
+        self.enhanced_draws = draws;
         self
     }
 
@@ -1142,6 +1151,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_EXTTEXTOUT,
     ) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Text);
         use unicode_segmentation::UnicodeSegmentation;
         use unicode_width::UnicodeWidthStr;
 
@@ -1453,6 +1463,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn line_to(mut self, record_number: usize, record: META_LINETO) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::LineTo);
         let stroke = self.selected_stroke();
         let point = {
             let point = self.context_current.point_s_to_absolute_point(&PointS {
@@ -1606,6 +1617,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn polyline(mut self, record_number: usize, record: META_POLYLINE) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Polyline);
         let stroke = self.selected_stroke();
         let Some(point) = record.a_points.first() else {
             return Err(PlayError::InvalidRecord {
@@ -1652,6 +1664,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn polygon(mut self, record_number: usize, record: META_POLYGON) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Polygon);
         if record.number_of_points == 0 {
             info!(%record.number_of_points, "polygon has no points");
             return Ok(self);
@@ -1806,6 +1819,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_RECTANGLE,
     ) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Rectangle);
         let stroke = self.selected_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
@@ -1926,6 +1940,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn text_out(mut self, record_number: usize, record: META_TEXTOUT) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Text);
         let font = &self.object_selected.font;
         let text_content =
             font.decode_text(&record.string)
@@ -2285,6 +2300,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn move_to(mut self, record_number: usize, record: META_MOVETO) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::MoveTo);
         let point = self.context_current.point_s_to_absolute_point(&PointS {
             x: record.x,
             y: record.y,

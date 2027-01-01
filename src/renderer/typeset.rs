@@ -1086,6 +1086,7 @@ fn stored_terminal_tac_reset_prefix(
     current_height: f64,
     source_base: Option<i32>,
     column_anchor: f64,
+    spacing_before: f64,
     dpi: f64,
 ) -> bool {
     let Some((Control::Table(table), leading)) = para.controls.split_last() else {
@@ -1157,7 +1158,11 @@ fn stored_terminal_tac_reset_prefix(
         && !is_synthetic_line_seg(object)
         && source_base.is_some_and(|base| {
             let top = column_anchor + hwpunit_to_px(first.vertical_pos.saturating_sub(base), dpi);
-            (top - current_height).abs() <= dpi / 7200.0
+            // 저장 첫 줄은 문단 앞 간격 아래에서 시작한다. 앞 간격은 아직 흐름에 더하지 않았을 수
+            // 있다(문서 #608 73쪽: 흐름 62835 + 앞 간격 500 = 저장 63335).
+            [0.0, spacing_before]
+                .into_iter()
+                .any(|spacing| (top - spacing - current_height).abs() <= dpi / 7200.0)
         })
 }
 
@@ -5221,6 +5226,7 @@ impl TypesetEngine {
                     st.current_height,
                     source_base,
                     st.vpos_col_anchor,
+                    fmt.spacing_before,
                     self.dpi,
                 ) || is_first_placed
                     && stored_table_stack_reset_prefix(

@@ -8,8 +8,8 @@ use crate::wmf::{imports::*, parser::*};
 
 mod svg;
 
-pub(crate) use self::svg::compose_source_rop_png;
 pub use self::svg::*;
+pub(crate) use self::svg::{compose_source_rop_png, DrawRecord, EnhancedDraw};
 
 #[derive(Clone, Debug, snafu::prelude::Snafu)]
 pub enum ConvertError {

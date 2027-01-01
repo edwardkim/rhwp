@@ -460,6 +460,13 @@ impl TypesetEngine {
                                     styles,
                                     self.dpi,
                                 );
+                                if target_page.is_none() && !st.profile.session_edited() {
+                                    if let Some(band) = crate::renderer::typeset::controls::deferred_picture::stored_overflow_picture_band(
+                                        para_idx, paragraphs, ctrl, self.dpi,
+                                    ) {
+                                        st.defer_wrap_band(band);
+                                    }
+                                }
                                 st.defer_stored_frame(
                                     crate::renderer::typeset::DeferredStoredFrameControl {
                                         following_body_para_index: None,
@@ -472,6 +479,86 @@ impl TypesetEngine {
                                 );
                                 continue;
                             }
+                        }
+                        // 넘치지 않아도 뒤 저장 줄이 그림을 다음 쪽 맨 위에 두었으면 그림만 넘긴다.
+                        if st.col_count == 1
+                            && !st.profile.session_edited()
+                            && (st.profile.hwp5_stored_pagination_layout()
+                                || st.profile.hwpx_stored_layout())
+                            && (st.pages.len(), st.current_column)
+                                == (picture_host_origin.0, picture_host_origin.1)
+                            && st.deferred_next_page_stored_frames.is_empty()
+                        {
+                            if let Some((placement, band)) = crate::renderer::typeset::controls::deferred_picture::stored_right_picture_next_page(
+                                para_idx, paragraphs, ctrl, self.dpi,
+                            ) {
+                                st.defer_wrap_band(band);
+                                st.defer_stored_frame(
+                                    crate::renderer::typeset::DeferredStoredFrameControl {
+                                        following_body_para_index: None,
+                                        kind: crate::renderer::typeset::DeferredStoredFrameKind::Picture,
+                                        para_index: para_idx,
+                                        control_index: ctrl_idx,
+                                        placement,
+                                        target_page: None,
+                                    },
+                                );
+                                continue;
+                            }
+                        }
+                        // 저장 되감김으로 나뉜 문단의 자리차지 그림은 저장 줄이 가리키는 쪽에 놓는다.
+                        let split_picture = (!st.profile.session_edited()
+                            && (st.profile.hwp5_stored_pagination_layout()
+                                || st.profile.hwpx_stored_layout())
+                            && st.col_count == 1
+                            && matches!(
+                                st.current_items.as_slice(),
+                                [PageItem::PartialParagraph { para_index, start_line, .. }]
+                                    if *para_index == para_idx && *start_line > 0
+                            ))
+                        .then(|| {
+                            crate::renderer::typeset::controls::shape_flow::stored_split_host_picture(
+                                para,
+                                ctrl_idx,
+                                paragraphs.get(para_idx + 1),
+                                crate::renderer::px_to_hwpunit(st.base_available_height(), self.dpi),
+                            )
+                        })
+                        .flatten();
+                        match split_picture {
+                            Some(crate::renderer::typeset::controls::shape_flow::SplitHostPicture::OpeningPage) => {
+                                if let Some((page_idx, col_idx)) =
+                                    crate::renderer::pagination::find_inline_line_target_page(
+                                        &st.pages, &st.current_items, para_idx, 0,
+                                    )
+                                {
+                                    st.append_routed_item(
+                                        page_idx,
+                                        col_idx,
+                                        PageItem::Shape {
+                                            para_index: para_idx,
+                                            control_index: ctrl_idx,
+                                        },
+                                    );
+                                    continue;
+                                }
+                            }
+                            Some(crate::renderer::typeset::controls::shape_flow::SplitHostPicture::ContinuedPage(anchor)) => {
+                                st.record_paragraph_float_placement_with_storage(
+                                    (para_idx, ctrl_idx),
+                                    crate::renderer::float_placement::ParagraphFloatPlacement {
+                                        flow: crate::renderer::float_placement::ParagraphFloatFlow::Exclusion,
+                                        anchor_y: hwpunit_to_px(anchor, self.dpi),
+                                        stored_host_origin: Some(0.0),
+                                        stored_successor_line_origin: None,
+                                        table_left: None,
+                                        table_top: 0.0,
+                                        occupied_bottom: 0.0,
+                                    },
+                                    storage,
+                                )?;
+                            }
+                            None => {}
                         }
                         let routed = match ctrl {
                             // 수식의 원시 제어 슬롯을 저장/재조판 줄 경계에 투영한다.

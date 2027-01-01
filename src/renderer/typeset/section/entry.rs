@@ -373,7 +373,7 @@ impl TypesetEngine {
                 if owns_page_overlay {
                     st.flush_column_always_with_storage(storage)?;
                     st.push_new_page_with_storage(storage)?;
-                } else if st.page_start_owns_carried_object_before(para_idx) {
+                } else if st.page_start_owns_carried_object_before(paragraphs, para_idx) {
                     st.force_new_page_with_storage(storage)?;
                 }
             }

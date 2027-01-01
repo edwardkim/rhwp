@@ -5863,6 +5863,15 @@ let body_height=match nested_body_heights
                                     || matches!(c, Control::Shape(sh) if !sh.common().treat_as_char)
                             })
                         })
+                        // 그림 띠 아래로 밀린 줄이 글자처럼 취급 그림을 담으면 빈 앵커 줄이 아니다.
+                        .filter(|(pi, pp)| {
+                            !pp.controls.iter().any(|c| {
+                                matches!(c, Control::Picture(pic) if pic.common.treat_as_char)
+                            }) || crate::renderer::float_placement::first_line_below_own_picture_band(
+                                cell, *pi,
+                            )
+                            .is_none()
+                        })
                         .map(|(pi, pp)| {
                             let para_relative_object = pp.controls.iter().any(|c| match c {
                                 Control::Picture(pic) => {
@@ -6253,7 +6262,9 @@ let body_height=match nested_body_heights
                     let declared = if cell.height < 0x8000_0000 {
                         hwpunit_to_px(cell.height as i32, self.dpi)
                     } else {
-                        f64::MAX
+                        // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                        // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                        0.0
                     };
                     self.stored_cell_text_minimum(cell, table, text_height, total_pad)
                         .unwrap_or_else(|| {
@@ -6763,7 +6774,9 @@ let body_height=match nested_body_heights
                     let declared = if cell.height < 0x8000_0000 {
                         hwpunit_to_px(cell.height as i32, self.dpi)
                     } else {
-                        f64::MAX
+                        // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                        // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                        0.0
                     };
                     self.stored_cell_text_minimum(cell, table, text_height, pad_top + pad_bottom)
                         .unwrap_or_else(|| {

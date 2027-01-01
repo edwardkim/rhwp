@@ -99,6 +99,8 @@ pub fn generic_fallback(font_family: &str) -> &'static str {
         || lower.contains("georgia")
         || lower.contains("batang")
         || lower.contains("gungsuh")
+        // 수식 글꼴에 없는 한글은 한컴바탕이 공급한다.
+        || lower == "hyhwpeq"
         || (lower.contains("serif") && !lower.contains("sans"))
     {
         return "'Haansoft Batang','Batang','바탕','Nanum Myeongjo','AppleMyungjo','Noto Serif KR','Noto Serif CJK KR','HCR Batang','함초롬바탕','HCR Batang Ext','함초롬바탕 확장','HCR Batang ExtB','함초롬바탕 확장B','RHWP Old Hangul',serif,'Segoe UI Emoji','Noto Emoji','Noto Color Emoji'";

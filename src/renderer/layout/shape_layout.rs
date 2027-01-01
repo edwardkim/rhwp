@@ -1219,6 +1219,7 @@ enum MatrixTextboxReflow {
     All,
     ExpandedGroup,
     WiderParagraphs,
+    ForeignRows,
 }
 
 fn matrix_textbox_reflow(
@@ -1242,8 +1243,18 @@ fn matrix_textbox_reflow(
     let has_axis_scale =
         (sa.render_sx.abs() - 1.0).abs() > 0.001 || (sa.render_sy.abs() - 1.0).abs() > 0.001;
     let has_rotation_or_shear = sa.render_b.abs() > 1e-6 || sa.render_c.abs() > 1e-6;
-    if !has_axis_scale || has_rotation_or_shear {
+    if has_rotation_or_shear {
         return MatrixTextboxReflow::None;
+    }
+    if !has_axis_scale {
+        // 늘이거나 줄이지 않은 묶음 글상자도 다음 어절이 들어가는 저장 줄은 다시 나눈다
+        // (문서 #564 74·110·122쪽 장 제목: 남는 폭이 2.2px 뿐인 줄도 한/글은 다시 채운다).
+        // curSz가 0인 바탕쪽 제목은 저장 줄이 우선이다(#5947).
+        return if sa.group_level > 0 && !sa.current_width_was_zero && sa.current_width > 0 {
+            MatrixTextboxReflow::ForeignRows
+        } else {
+            MatrixTextboxReflow::None
+        };
     }
     // Y-only 축소(sy<1, sx≈1)는 저장 줄의 가로폭을 바꾸지 않는다. groupLevel>0 만으로
     // 재래핑하면 행정업무운영편람 바탕쪽 "업무관리시스템"처럼 저장 1글자×7줄이
@@ -4411,9 +4422,20 @@ impl LayoutEngine {
                             inner_area.width,
                             styles,
                             self.dpi,
+                            textbox_reflow::MinimumRoom::AverageCharacter,
                         ))
                         && (para.line_segs.iter().all(|row| row.column_start == 0)
                             || frame.origin_is_derivable())
+                }
+                MatrixTextboxReflow::ForeignRows => {
+                    para.line_segs.iter().all(|row| row.column_start == 0)
+                        && textbox_reflow::stored_rows_leave_room(
+                            para,
+                            inner_area.width,
+                            styles,
+                            self.dpi,
+                            textbox_reflow::MinimumRoom::Any,
+                        )
                 }
                 MatrixTextboxReflow::WiderParagraphs => {
                     // #10858 실제 재조판과 같은 4 HU 격자와 문단 여백을 적용한다.
@@ -4578,7 +4600,9 @@ impl LayoutEngine {
         let reflows_matrix_lines = match matrix_scope {
             MatrixTextboxReflow::None => false,
             MatrixTextboxReflow::All => text_box.paragraphs.iter().any(reflow_matrix_paragraph),
-            MatrixTextboxReflow::ExpandedGroup | MatrixTextboxReflow::WiderParagraphs => {
+            MatrixTextboxReflow::ExpandedGroup
+            | MatrixTextboxReflow::WiderParagraphs
+            | MatrixTextboxReflow::ForeignRows => {
                 !remeasure_expanded_group && text_box.paragraphs.iter().any(reflow_matrix_paragraph)
             }
         };

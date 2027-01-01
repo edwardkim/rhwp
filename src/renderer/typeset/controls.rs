@@ -282,6 +282,7 @@ pub(super) fn prepare_table_control(
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
+    spacing_before: f64,
     dpi: f64,
     original_hwpx: impl FnOnce() -> bool,
 ) -> bool {
@@ -297,6 +298,7 @@ pub(super) fn prepare_table_control(
         measured_tables,
         has_tac,
         host_col_w,
+        spacing_before,
         dpi,
         original_hwpx,
         &crate::storage::Unbounded,
@@ -318,6 +320,7 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
+    spacing_before: f64,
     dpi: f64,
     original_hwpx: impl FnOnce() -> bool,
     storage: &S,
@@ -392,6 +395,7 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
                 st.current_height,
                 st.vpos_page_base.or(st.vpos_lazy_base),
                 st.vpos_col_anchor,
+                spacing_before,
                 dpi,
             )
     };

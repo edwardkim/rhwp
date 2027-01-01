@@ -666,3 +666,92 @@ pub(super) fn below_own_lines_frame(
         occupied_bottom: flow_bottom,
     }
 }
+
+/// 저장 되감김으로 두 쪽에 나뉜 문단에서 문단 기준 자리차지 그림의 소유 쪽.
+pub(in crate::renderer::typeset) enum SplitHostPicture {
+    /// 문단이 시작한 쪽에 놓인다. 뒤 줄은 그림에 밀려 다음 쪽으로 갔다.
+    OpeningPage,
+    /// 이어진 쪽에 놓인다. 값은 그 쪽 맨 위에서 잰 그림의 기준 자리(HWPUNIT)다.
+    ContinuedPage(i32),
+}
+
+/// 앵커가 첫 줄이거나 이어진 줄인 자리차지 그림이 나뉜 문단의 어느 쪽에 놓였는지 저장 줄로 가린다.
+///
+/// 한/글 2020 Print(문서 #608). 13쪽 끝 문단: 그림 상자 32584 + 1670 + 30941 = 65195 가 본문
+/// 65197 안에 들고, 첫 줄 바로 아래에 들어갈 둘째 줄이 vpos 0 으로 되감겼다 — 그림이 줄을
+/// 밀었으므로 그림은 13쪽에 있다. 8쪽 끝 문단: 그림 상자는 본문을 넘고, 뒤 문단의 첫 줄 22175 가
+/// 이어진 끝 줄 2000 + 2977 + 17198 과 같다 — 그림은 9쪽 끝 줄을 기준으로 놓인다. 앵커 글자가
+/// 이어진 줄에 있어도(같은 문단) 기준은 같다.
+pub(in crate::renderer::typeset) fn stored_split_host_picture(
+    para: &Paragraph,
+    ctrl_idx: usize,
+    next: Option<&Paragraph>,
+    body_height: i32,
+) -> Option<SplitHostPicture> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let Some(Control::Picture(picture)) = para.controls.get(ctrl_idx) else {
+        return None;
+    };
+    let common = &picture.common;
+    let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
+    // 줄 폭을 다 채운 어울림 그림도 옆에 글이 없으므로 자리차지와 같다(9쪽 47056 = 줄 폭).
+    let takes_whole_rows = common.text_wrap == TextWrap::TopAndBottom
+        || (common.text_wrap == TextWrap::Square
+            && para
+                .line_segs
+                .iter()
+                .map(|line| line.segment_width)
+                .max()
+                .is_some_and(|row| {
+                    row > 0 && i32::try_from(common.width).is_ok_and(|width| width >= row)
+                }));
+    if common.treat_as_char
+        || !common.flow_with_text
+        || !takes_whole_rows
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || picture.caption.is_some()
+        || offset < 0
+        || para.controls.len() != 1
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let mut resets = (1..para.line_segs.len())
+        .filter(|&line| para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos);
+    let reset = resets.next()?;
+    if resets.next().is_some() || para.line_segs[reset].vertical_pos != 0 {
+        return None;
+    }
+    let owner_line = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)?;
+    if owner_line != 0 && owner_line < reset {
+        return None;
+    }
+    let height = crate::renderer::layout::picture_flow_frame_size_hu(picture)
+        .1
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    let top = para.line_segs[0].vertical_pos.checked_add(offset)?;
+    let bottom = top.checked_add(height)?;
+    if owner_line == 0 && bottom <= body_height {
+        let last = &para.line_segs[reset - 1];
+        let next_top = last
+            .vertical_pos
+            .checked_add(last.line_height)?
+            .checked_add(last.line_spacing)?;
+        let next_bottom = next_top.checked_add(para.line_segs[reset].line_height)?;
+        // 그림이 없었으면 되감긴 줄도 이 쪽에 들어갔고, 그 자리를 그림이 차지했다.
+        return (next_bottom <= body_height && top < next_bottom && next_top < bottom)
+            .then_some(SplitHostPicture::OpeningPage);
+    }
+    let anchor = para.line_segs.last()?.vertical_pos;
+    let next = next.filter(|next| !next.stored_text_partition_is_dirty())?;
+    (next.line_segs.first()?.vertical_pos == anchor.checked_add(offset)?.checked_add(height)?)
+        .then_some(SplitHostPicture::ContinuedPage(anchor))
+}
