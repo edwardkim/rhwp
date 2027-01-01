@@ -2696,7 +2696,7 @@ impl TypesetEngine {
                 // 칸과 함께 선언에 남은 몫까지 쪽 끝 띠를 소유한다(식중독 안전관리 보고서 144쪽).
                 let opening_row_box = band_row
                     .filter(|(row, content)| *row == b_start && split_end_limit > content + 0.5)
-                    .and_then(|(row, _)| {
+                    .and_then(|(row, content)| {
                         let declared = cells
                             .iter()
                             .filter(|cell| {
@@ -2704,10 +2704,15 @@ impl TypesetEngine {
                             })
                             .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
                             .reduce(f64::max)?;
+                        // 한도는 닫는 줄의 줄간격까지 센 유닛 합일 수 있다. 앞 행을 이어받은 조각에서는 스캔이
+                        // 예약한 몫만 상자로 삼는다(전통시장 경영 보고서 85쪽).
+                        let row_box = split_block_physical_height
+                            .filter(|_| !start_cut.is_empty() || b_start < cursor_row)
+                            .map_or(block_box, |reserved| block_box.min(reserved.max(content)));
                         (declared > split_end_limit + 0.5).then_some((
                             row,
-                            block_box,
-                            declared - block_box,
+                            row_box,
+                            declared - row_box,
                         ))
                     });
                 let span_box = band_row
