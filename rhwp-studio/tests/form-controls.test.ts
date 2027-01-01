@@ -41,7 +41,7 @@ class FakeInput extends FakeElement {}
 const state = (type: PageTextFormState['type'], extra: Partial<PageTextFormState> = {}): PageTextFormState =>
   ({ type, enabled: true, readOnly: false, password: false, multiLine: false, ...extra });
 
-function setup(t: { after: (work: () => void) => void }, initial: PageTextFormState) {
+function setup(t: { after: (work: () => void) => void }, initial: PageTextFormState, cellPath: number[][] = []) {
   const world = globalThis as Record<string, unknown>;
   const previous = [world.document, world.HTMLInputElement];
   world.document = { createElement: (tag: string) => tag === 'input' ? new FakeInput(tag) : new FakeElement(tag) };
@@ -49,13 +49,15 @@ function setup(t: { after: (work: () => void) => void }, initial: PageTextFormSt
   t.after(() => { [world.document, world.HTMLInputElement] = previous; FakeElement.focused = null; });
   const root = new FakeElement('root');
   const log: string[] = [];
+  const addresses: FormControlTarget['address'][] = [];
   let current = initial;
   const target = (): FormControlTarget => ({
-    address: { section: 0, para: 1, control: 2, cellPath: [] }, page: 0,
+    address: { section: 0, para: 1, control: 2, cellPath }, page: 0,
     bounds: { x: 0, y: 0, width: 10, height: 10 }, label: '동의', state: current,
   });
   const forms = new FormControlFocus({
-    change: (_address, change: FormControlChange) => {
+    change: (address, change: FormControlChange) => {
+      addresses.push(address);
       log.push(`change ${JSON.stringify(change)}`);
       current = { ...current, ...change };
     },
@@ -76,7 +78,7 @@ function setup(t: { after: (work: () => void) => void }, initial: PageTextFormSt
     });
     return prevented;
   };
-  return { forms, root, log, key, element: () => FakeElement.focused! };
+  return { forms, root, log, key, addresses, element: () => FakeElement.focused! };
 }
 
 test('선택 상자는 이름과 상태를 알리고 스페이스로 바꾼다', t => {
@@ -151,4 +153,24 @@ test('본문 단축키는 포커스를 본문으로 돌려주고 넘긴다', t =
   key('z', { ctrlKey: true });
   assert.deepEqual(log, ['body', 'forward z']);
   assert.equal(root.children.length, 0);
+});
+
+test('중첩 셀의 입력 상자는 Enter와 뒤따른 focusout에도 전체 주소로 한 번만 저장한다', t => {
+  const cellPath = [[2, 1, 0], [0, 3, 1]];
+  const { key, element, addresses, log } = setup(t, state('edit', { text: '이전' }), cellPath);
+  const input = element();
+  input.value = '변경';
+  key('Enter');
+  input.emit('focusout');
+  assert.deepEqual(addresses, [{ section: 0, para: 1, control: 2, cellPath: [[2, 1, 0], [0, 3, 1]] }]);
+  assert.deepEqual(log.filter(item => item.startsWith('change')), ['change {"text":"변경"}']);
+});
+
+test('중첩 셀의 입력을 취소한 뒤 포커스가 빠져도 쓰기 요청을 보내지 않는다', t => {
+  const { key, element, addresses } = setup(t, state('edit', { text: '이전' }), [[2, 1, 0], [0, 3, 1]]);
+  const input = element();
+  input.value = '취소할 값';
+  key('Escape');
+  input.emit('focusout');
+  assert.deepEqual(addresses, []);
 });

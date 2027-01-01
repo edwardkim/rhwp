@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stripTypeScriptTypes } from 'node:module';
 import { createServer } from 'vite';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { functionBodyFrom, engineMemberAsObjectMethod } from './support/source-guard.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const source = readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8');
@@ -140,10 +140,9 @@ function fixture(keyboard: any, picture: any, tableObjectClipboardTarget: any, m
   const documentBoundary = { removeEventListener: noop, execCommand: (command: string) => { calls.push(command); return true; } };
   // 공개 명령에서 실제 private helper까지 연결하며, 구버전은 원래 공개 메서드 그대로 실행한다.
   for (const name of ['performCopy', 'performCut', 'deactivate', 'dispose', 'deleteObjectControl', 'copySelectedObject', 'cutSelectedObject', 'onCompositionStart']) {
-    if (!source.includes(`${name}(`)) continue;
-    const signature = name === 'deleteObjectControl' || name === 'onCompositionStart' ? `private ${name}(`
-      : name === 'copySelectedObject' || name === 'cutSelectedObject' ? `private async ${name}(` : `${name}(`;
-    const method = functionBodyFrom(source, signature).replace('private ', '');
+    // [#11291 N1] 이름 기반·이동 내성 추출 — 클래스든 sibling 모듈이든 객체 메서드로 정규화.
+    // 클래스 표면 고정: 이 fixture 는 실체가 아니라 위임 그래프(경계 객체 호출)를 검사한다.
+    const method = engineMemberAsObjectMethod(name, { file: 'input-handler.ts', includeDelegates: true });
     const code = stripTypeScriptTypes(`const holder = { ${method} };`);
     handler[name] = new Function('_keyboard', '_picture', '_text', 'tableObjectClipboardTarget', 'navigator', 'document', 'window', 'log',
       `${code} return holder.${name};`)(keyboardBoundary, picture, text, tableObjectClipboardTarget, navigatorBoundary, documentBoundary, { removeEventListener: noop }, log);

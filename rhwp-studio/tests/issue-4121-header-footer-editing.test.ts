@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { engineMemberSource, functionBodyFrom } from './support/source-guard.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
 const src = (rel: string): string => readFileSync(join(rootDir, rel), 'utf8');
@@ -93,7 +93,7 @@ test('#4121 HF snapshot command는 undo/redo 문맥과 선택 정책을 분리�
 
 test('#4121 HF 선택 삭제와 치환은 범위 API 한 호출과 선택 history를 사용한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const del = functionBodyFrom(handler, 'public deleteSelection(');
+  const del = engineMemberSource('deleteSelection').text;
   assert.match(del, /getNonEmptyHeaderFooterSelection\(\)/);
   assert.match(del, /replaceHeaderFooterSelection/);
   assert.match(handler, /replaceRangeInHeaderFooter\(/);
@@ -161,19 +161,19 @@ test('#4121 HF copy/cut/paste는 HF 전용 copy와 평문 범위 치환을 사�
 });
 
 test('#4121 HF 부분 글자 서식은 선택 범위 API와 선택 유지 history를 사용한다', () => {
-  const handler = src('src/engine/input-handler.ts');
-  const apply = functionBodyFrom(handler, 'private applyCharFormat(');
-  const props = functionBodyFrom(handler, 'private getCharPropertiesAtCursor(');
+  const apply = engineMemberSource('applyCharFormat').text;
+  const hfApply = engineMemberSource('applyCharFormatInHeaderFooterSelection').text;
+  const props = engineMemberSource('getCharPropertiesAtCursor').text;
   assert.match(apply, /applyCharFormatInHeaderFooterSelection/);
-  assert.match(handler, /applyCharFormatInHeaderFooter\(/);
-  assert.match(handler, /selectionAfter:/);
+  assert.match(hfApply, /applyCharFormatInHeaderFooter\(/);
+  assert.match(hfApply, /selectionAfter:/);
   assert.match(props, /getCharPropertiesInHeaderFooter/);
 });
 
 test('#4121 undo는 HF selectionBefore, redo는 format의 selectionAfter를 복원한다', () => {
   const handler = src('src/engine/input-handler.ts');
-  const undo = functionBodyFrom(handler, 'private handleUndo()');
-  const redo = functionBodyFrom(handler, 'private handleRedo()');
+  const undo = engineMemberSource('handleUndo').text;
+  const redo = engineMemberSource('handleRedo').text;
   const restore = functionBodyFrom(handler, 'private restoreSelectionAfterUndo');
   assert.match(undo, /restoreSelectionAfterUndo/);
   assert.match(redo, /restoreSelectionAfterRedo/);

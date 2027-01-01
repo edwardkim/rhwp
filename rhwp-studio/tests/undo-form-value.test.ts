@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
@@ -34,6 +35,6 @@ test('함께 바뀐 라디오 단추는 한 번에 되돌아가고, 셀 안 개�
 });
 
 test('양식 값은 양식 모드에서도 남는 record 로 기록한다', () => {
-  const handler = readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8');
+  const handler = engineMemberSource('createFormControls').text;
   assert.match(handler, /setFormControl\([\s\S]{0,200}?deltas\.length === 0\) return;[\s\S]{0,120}?kind: 'record',\s*command: new SetFormValueCommand\(deltas/);
 });

@@ -21,9 +21,9 @@ import { SelectionRenderer } from './selection-renderer';
 import { dropCoveredRects } from './covered-rects';
 import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
-import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
+import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, cellAxisPath, cellParaIndexOf, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot } from './command';
-import { excludedCellKey, paraFormatTargetsForCellBlock, positionInParentCell, readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
+import { excludedCellKey, positionInParentCell, readTableCellInfosByPath } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import type { SelectedOleRefLike } from '@/core/chart-data-target';
@@ -57,7 +57,11 @@ import * as _table from './input-handler-table';
 import * as _keyboard from './input-handler-keyboard';
 import * as _text from './input-handler-text';
 import * as _picture from './input-handler-picture';
-import { computeHangingIndentFormat } from './hanging-indent';
+import * as _placement from './input-handler-placement';
+import * as _drop from './input-handler-drop';
+import * as _format from './input-handler-format';
+import { highlightPenCursor } from './overlay-svg.ts';
+import { normalizeFormatCopyParaProps, isSameSelectionCellContainer, pickDefined, FORMAT_COPY_CHAR_KEYS, FORMAT_COPY_CELL_KEYS, type FormatCopyState } from './input-handler-format';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
@@ -75,11 +79,9 @@ import { FormControlFocus, sameFormAddress, type FormControlEntry, type FormCont
 import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 import type { PictureObjectRef } from './input-handler-picture.ts';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_SCROLL_EDGE_PX = 48;
 const DRAG_SCROLL_MIN_STEP_PX = 2;
 const DRAG_SCROLL_MAX_STEP_PX = 20;
-const PX_TO_HWPUNIT = 75;
 const DOCUMENT_PAGINATION_IDLE_FLUSH_DELAY_MS = 120;
 // 최초 입력의 paint 기회를 확보하고 반복 입력이 이 추가 예약 지연을 연장하지 않게 한다.
 const DOCUMENT_PAGINATION_INITIAL_START_DELAY_MS = 100;
@@ -113,28 +115,7 @@ export class DocumentAgentRenderCommitError extends Error {
  */
 const DOCUMENT_PAGINATION_IDLE_FLUSH_PAGE_LIMIT = 30;
 
-/**
- * 두 위치가 같은 셀 컨테이너에 있는지 전체 경로로 판정한다(#4272).
- * 마지막 cellParaIndex는 컨테이너 안의 현재 문단 축이므로 달라도 같은 셀이다.
- */
-function isSameSelectionCellContainer(a: DocumentPosition, b: DocumentPosition): boolean {
-  if (a.sectionIndex !== b.sectionIndex || a.parentParaIndex !== b.parentParaIndex) return false;
-  const left = cellAxisPath(a);
-  const right = cellAxisPath(b);
-  if (left.length !== right.length || left.length === 0) return false;
-  return left.every((entry, index) => {
-    const other = right[index];
-    return entry.controlIndex === other.controlIndex
-      && entry.cellIndex === other.cellIndex
-      && (index + 1 === left.length || entry.cellParaIndex === other.cellParaIndex);
-  });
-}
 
-type FormatCopyState = {
-  charProps: Partial<CharProperties>;
-  paraProps: Partial<ParaProperties>;
-  cellProps?: Partial<CellProperties>;
-};
 
 type PagePoint = {
   pageIdx: number;
@@ -143,188 +124,17 @@ type PagePoint = {
 };
 
 
-const FORMAT_COPY_CHAR_KEYS: Array<keyof CharProperties> = [
-  'fontSize',
-  'bold',
-  'italic',
-  'underline',
-  'strikethrough',
-  'textColor',
-  'shadeColor',
-  'emboss',
-  'engrave',
-  'fontId',
-  'fontIds',
-  'underlineType',
-  'underlineColor',
-  'outlineType',
-  'shadowType',
-  'shadowColor',
-  'shadowOffsetX',
-  'shadowOffsetY',
-  'strikeColor',
-  'subscript',
-  'superscript',
-  'ratios',
-  'spacings',
-  'relativeSizes',
-  'charOffsets',
-  'emphasisDot',
-  'underlineShape',
-  'strikeShape',
-  'kerning',
-];
 
-const FORMAT_COPY_PARA_KEYS: Array<keyof ParaProperties> = [
-  'alignment',
-  'lineSpacing',
-  'lineSpacingType',
-  'headType',
-  'paraLevel',
-  'numberingId',
-  'widowOrphan',
-  'keepWithNext',
-  'keepLines',
-  'pageBreakBefore',
-  'fontLineHeight',
-  'singleLine',
-  'autoSpaceKrEn',
-  'autoSpaceKrNum',
-  'verticalAlign',
-  'englishBreakUnit',
-  'koreanBreakUnit',
-  'borderConnect',
-  'borderIgnoreMargin',
-];
 
-const FORMAT_COPY_CELL_KEYS: Array<keyof CellProperties> = [
-  'paddingLeft',
-  'paddingRight',
-  'paddingTop',
-  'paddingBottom',
-  'applyInnerMargin',
-  'verticalAlign',
-  'textDirection',
-  'isHeader',
-  'cellProtect',
-  'fieldName',
-  'editableInForm',
-  'borderFillId',
-];
 
-function pickDefined<T extends object, K extends keyof T>(source: T, keys: K[]): Partial<T> {
-  const result: Partial<T> = {};
-  for (const key of keys) {
-    if (source[key] !== undefined) result[key] = source[key];
-  }
-  return result;
-}
 
-function availableDropWidthPx(pageInfo: PageInfo, pageX: number): number {
-  const bodyWidth = Math.max(1, pageInfo.bodyRight - pageInfo.bodyLeft);
-  const columns = pageInfo.columns?.filter((column) => column.width > 0) ?? [];
-  if (columns.length === 0) return bodyWidth;
 
-  const containing = columns.find((column) => pageX >= column.x && pageX <= column.x + column.width);
-  if (containing) return Math.min(containing.width, bodyWidth);
 
-  const nearest = columns.reduce((best, column) => {
-    const bestCenter = best.x + best.width / 2;
-    const columnCenter = column.x + column.width / 2;
-    return Math.abs(columnCenter - pageX) < Math.abs(bestCenter - pageX) ? column : best;
-  }, columns[0]);
-  return Math.min(nearest.width, bodyWidth);
-}
 
-function fitDroppedImageSizeRaw(
-  naturalWidth: number,
-  naturalHeight: number,
-  pageInfo: PageInfo | null,
-  pageX: number,
-): { width: number; height: number } {
-  const originalWidth = Math.round(naturalWidth * PX_TO_HWPUNIT);
-  const originalHeight = Math.round(naturalHeight * PX_TO_HWPUNIT);
-  if (!pageInfo || originalWidth <= 0 || originalHeight <= 0) {
-    return { width: originalWidth, height: originalHeight };
-  }
 
-  const maxWidth = Math.floor(availableDropWidthPx(pageInfo, pageX) * PX_TO_HWPUNIT);
-  const maxHeight = Math.floor(
-    Math.max(1, pageInfo.height - pageInfo.marginTop - pageInfo.marginBottom) * PX_TO_HWPUNIT,
-  );
-  const scale = Math.min(1, maxWidth / originalWidth, maxHeight / originalHeight);
-  if (!Number.isFinite(scale) || scale <= 0) {
-    return { width: originalWidth, height: originalHeight };
-  }
-  return {
-    width: Math.max(1, Math.round(originalWidth * scale)),
-    height: Math.max(1, Math.round(originalHeight * scale)),
-  };
-}
 
-function normalizeFormatCopyParaProps(props: Partial<ParaProperties>): Partial<ParaProperties> {
-  const normalized = pickDefined(props, FORMAT_COPY_PARA_KEYS);
-  // 구 엔진의 반올림된 px는 단위 비트를 잃는다. 확인된 저장값만 복사한다.
-  if (props.marginLeftRaw !== undefined) normalized.marginLeft = props.marginLeftRaw;
-  if (props.marginRightRaw !== undefined) normalized.marginRight = props.marginRightRaw;
-  if (props.indentRaw !== undefined) normalized.indent = props.indentRaw;
-  if (props.spacingBeforeRaw !== undefined) normalized.spacingBefore = props.spacingBeforeRaw;
-  if (props.spacingAfterRaw !== undefined) normalized.spacingAfter = props.spacingAfterRaw;
-  return normalized;
-}
 
-function createOverlaySvg(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.style.width = '100%';
-  svg.style.height = '100%';
-  svg.style.overflow = 'visible';
-  return svg;
-}
 
-function setSvgAttrs(el: SVGElement, attrs: Record<string, string | number>): void {
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, String(value));
-  }
-}
-
-function appendOverlayLine(
-  svg: SVGSVGElement,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  dashed = false,
-): void {
-  const line = document.createElementNS(SVG_NS, 'line');
-  setSvgAttrs(line, {
-    x1,
-    y1,
-    x2,
-    y2,
-    stroke: '#333',
-    'stroke-width': 2,
-  });
-  if (dashed) line.setAttribute('stroke-dasharray', '6,3');
-  svg.appendChild(line);
-}
-
-function createOverlayLabel(x: number, y: number, text: string): HTMLDivElement {
-  const label = document.createElement('div');
-  label.style.cssText =
-    `position:fixed;left:${x}px;top:${y}px;` +
-    'background:rgba(0,0,0,0.75);color:#fff;font-size:11px;padding:2px 6px;' +
-    'border-radius:3px;white-space:nowrap;pointer-events:none';
-  label.textContent = text;
-  return label;
-}
-
-/** 연속 형광펜 모드 커서: 펜 몸통을 선택한 색으로 칠한 SVG (핫스팟 = 펜촉) */
-function highlightPenCursor(color: string): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>`
-    + `<path d='M13 2l5 5-9 9H4v-5z' fill='${color}' stroke='#333' stroke-width='1.2'/>`
-    + `<path d='M2 18h7' stroke='${color}' stroke-width='2.5'/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 2 18, text`;
-}
 
 /** 클릭 커서 배치 + 키보드 입력을 처리한다 */
 export class InputHandler {
@@ -357,7 +167,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public pendingCharShape: Partial<CharProperties> | null = null;
   /** pendingCharShape 를 예약·연장한 캐럿 위치. 여기서 벗어나면(진짜 이동) 예약을 버린다. */
-  private pendingCharShapeAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pendingCharShapeAnchor: DocumentPosition | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public dispatcher: CommandDispatcher | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -527,7 +338,8 @@ export class InputHandler {
   public imagePlacementOverlay: HTMLDivElement | null = null;
 
   // 도형/글상자 삽입 배치 모드 상태
-  private shapePlacementType: string = 'rectangle'; // 'rectangle' | 'ellipse' | 'line' | 'arc' | 'polygon' | 'textbox' | 'connector-*'
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public shapePlacementType: string = 'rectangle'; // 'rectangle' | 'ellipse' | 'line' | 'arc' | 'polygon' | 'textbox' | 'connector-*'
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public textboxPlacementMode = false;
   /** 연속 형광펜 모드 색 (null 이면 비활성). 드래그로 블록을 잡을 때마다 이 색을 칠한다. */
@@ -539,7 +351,8 @@ export class InputHandler {
     currentClientX: number; currentClientY: number;
     isDragging: boolean;
   } | null = null;
-  private textboxPlacementOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public textboxPlacementOverlay: HTMLDivElement | null = null;
 
   // 연결선 드로잉 모드 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -556,7 +369,8 @@ export class InputHandler {
   public polygonDrawingMode = false;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public polygonPoints: { x: number; y: number }[] = [];
-  private polygonOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonOverlay: HTMLDivElement | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public polygonMousePos: { x: number; y: number } | null = null;
 
@@ -1170,114 +984,6 @@ export class InputHandler {
     this.container.style.cursor = 'crosshair';
   }
 
-  /** 외부 파일 드롭 그림 삽입: 한컴처럼 원본 크기, 글자처럼 취급으로 바로 넣는다. */
-  insertDroppedImageAtClientPoint(
-    data: Uint8Array,
-    ext: string,
-    naturalWidth: number,
-    naturalHeight: number,
-    fileName: string,
-    clientX: number,
-    clientY: number,
-  ): { ok: boolean; error?: string } {
-    const pagePoint = this.pagePointFromClientPoint(clientX, clientY);
-    if (!pagePoint) {
-      return { ok: false, error: t('ui.image.noParagraph') };
-    }
-    if (naturalWidth <= 0 || naturalHeight <= 0) {
-      return { ok: false, error: t('ui.image.noSize') };
-    }
-
-    let hit: DocumentPosition | null = null;
-    try {
-      hit = this.wasm.hitTest(pagePoint.pageIdx, pagePoint.pageX, pagePoint.pageY);
-    } catch {
-      hit = null;
-    }
-    if (!hit) {
-      return { ok: false, error: t('ui.image.noParagraph') };
-    }
-
-    const sec = hit.sectionIndex;
-    const isTextBoxHit = hit.isTextBox === true;
-    const hasPath = (hit.cellPath?.length ?? 0) > 0 && hit.parentParaIndex !== undefined;
-    const inCell = hasPath && !isTextBoxHit;
-    const inTextBox = hasPath && isTextBoxHit;
-    const paraIdx = (inCell || inTextBox) && hit.parentParaIndex !== undefined
-      ? hit.parentParaIndex
-      : hit.paragraphIndex;
-    const cellPath = (inCell || inTextBox) ? hit.cellPath ?? [] : [];
-    const cellPathJson = cellPath.length > 0 ? JSON.stringify(cellPath) : '';
-    const pageInfo = this.getPageInfoForDrop(pagePoint.pageIdx);
-    const { width, height } = fitDroppedImageSizeRaw(naturalWidth, naturalHeight, pageInfo, pagePoint.pageX);
-    const desc =
-      `그림입니다.\r\n원본 그림의 이름: ${fileName}\r\n원본 그림의 크기: 가로 ${naturalWidth}pixel, 세로 ${naturalHeight}pixel`;
-
-    try {
-      // 삽입 + 인라인 전환을 하나의 스냅샷으로 기록 (Undo 지원, pasteImage 경로와 동일 패턴)
-      let insertError: string | null = null;
-      this.executeOperation({ kind: 'snapshot', operationType: 'insertPicture', operation: (wasm: WasmBridge) => {
-        const result = wasm.insertPicture(
-          sec,
-          paraIdx,
-          hit.charOffset,
-          cellPathJson,
-          data,
-          width,
-          height,
-          naturalWidth,
-          naturalHeight,
-          ext,
-          desc,
-          undefined,
-          undefined,
-        );
-        if (!result.ok) {
-          insertError = (result as any).error || '삽입 위치 또는 이미지 정보를 확인할 수 없습니다.';
-          return hit;
-        }
-
-        const logicalOffset = typeof result.logicalOffset === 'number'
-          ? result.logicalOffset
-          : hit.charOffset + 1;
-        const cursorAfter: DocumentPosition = inTextBox
-          ? { ...hit, charOffset: logicalOffset }
-          : {
-              sectionIndex: sec,
-              paragraphIndex: result.paraIdx ?? paraIdx,
-              charOffset: logicalOffset,
-            };
-
-        if (inTextBox && cellPath.length > 0) {
-          wasm.setCellPicturePropertiesByPath(
-            sec,
-            paraIdx,
-            cellPath,
-            result.controlIdx,
-            { treatAsChar: true },
-          );
-        } else {
-          wasm.setPictureProperties(
-            sec,
-            result.paraIdx ?? paraIdx,
-            result.controlIdx,
-            { treatAsChar: true },
-          );
-        }
-        this.cursor.clearSelection();
-        return cursorAfter;
-      }});
-      if (insertError) {
-        return { ok: false, error: insertError };
-      }
-      this.active = true;
-      this.focusTextarea();
-      return { ok: true };
-    } catch (err) {
-      log.warn('[InputHandler] 드롭 그림 삽입 실패:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  }
 
   /** 그림 배치 모드 취소 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -1337,426 +1043,63 @@ export class InputHandler {
     }
   }
 
-  /** 다각형 그리기: 꼭짓점 추가 (클릭) */
+
+  /** 외부 파일 드롭 그림 삽입 — 본문은 input-handler-drop.ts(#11291 S2). */
+  insertDroppedImageAtClientPoint(
+    data: Uint8Array,
+    ext: string,
+    naturalWidth: number,
+    naturalHeight: number,
+    fileName: string,
+    clientX: number,
+    clientY: number,
+  ): { ok: boolean; error?: string } {
+    return _drop.insertDroppedImageAtClientPoint.call(this, data, ext, naturalWidth, naturalHeight, fileName, clientX, clientY);
+  }
+
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getPageInfoForDrop(pageIdx: number): PageInfo | null {
+    return _drop.getPageInfoForDrop.call(this, pageIdx);
+  }
+
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public polygonAddPoint(clientX: number, clientY: number): void {
-    this.polygonPoints.push({ x: clientX, y: clientY });
-    this.updatePolygonOverlay(clientX, clientY);
+    return _placement.polygonAddPoint.call(this, clientX, clientY);
   }
 
-  /** 다각형 그리기: 마우스 이동 시 프리뷰 갱신 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public updatePolygonOverlay(mx: number, my: number): void {
-    this.polygonMousePos = { x: mx, y: my };
-    if (!this.polygonOverlay) {
-      this.polygonOverlay = document.createElement('div');
-      this.polygonOverlay.style.cssText =
-        'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-      document.body.appendChild(this.polygonOverlay);
-    }
-    const pts = this.polygonPoints;
-    if (pts.length === 0) {
-      this.polygonOverlay.replaceChildren();
-      return;
-    }
-
-    const svg = createOverlaySvg();
-    // 확정된 변
-    for (let i = 0; i < pts.length - 1; i++) {
-      appendOverlayLine(svg, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
-    }
-    // 마지막 점 → 마우스 위치 (프리뷰)
-    const last = pts[pts.length - 1];
-    appendOverlayLine(svg, last.x, last.y, mx, my, true);
-    // 꼭짓점 마커
-    for (const p of pts) {
-      const circle = document.createElementNS(SVG_NS, 'circle');
-      setSvgAttrs(circle, {
-        cx: p.x,
-        cy: p.y,
-        r: 3,
-        fill: '#fff',
-        stroke: '#333',
-        'stroke-width': 1,
-      });
-      svg.appendChild(circle);
-    }
-    // 크기 표시
-    const allX = [...pts.map(p => p.x), mx];
-    const allY = [...pts.map(p => p.y), my];
-    const minX = Math.min(...allX), maxX = Math.max(...allX);
-    const minY = Math.min(...allY), maxY = Math.max(...allY);
-    const zoom = this.viewportManager.getZoom();
-    const wMm = ((maxX - minX) / zoom * 25.4 / 96).toFixed(1);
-    const hMm = ((maxY - minY) / zoom * 25.4 / 96).toFixed(1);
-    const sizeLabel = createOverlayLabel(maxX + 4, maxY + 4, `${wMm} × ${hMm} mm`);
-
-    this.polygonOverlay.replaceChildren(svg, sizeLabel);
+    return _placement.updatePolygonOverlay.call(this, mx, my);
   }
 
-  /** 다각형 그리기: 완료 (더블클릭 또는 시작점 근접) */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public finishPolygonDrawing(): void {
-    const pts = this.polygonPoints;
-    if (pts.length < 2) { this.cancelPolygonDrawing(); return; }
-
-    // 화면 좌표 → 종이 좌표 (HWPUNIT)
-    const zoom = this.viewportManager.getZoom();
-    const scrollContent = this.container.querySelector('#scroll-content');
-    const contentRect = scrollContent?.getBoundingClientRect();
-    if (!contentRect) { this.cancelPolygonDrawing(); return; }
-
-    // bbox 계산
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-    const minX = Math.min(...xs), minY = Math.min(...ys);
-    const maxX = Math.max(...xs), maxY = Math.max(...ys);
-    const wPx = (maxX - minX) / zoom;
-    const hPx = (maxY - minY) / zoom;
-    const wHwp = Math.round(wPx * 75);
-    const hHwp = Math.round(hPx * 75);
-
-    // 종이 좌표로 오프셋 계산
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-    const cX = centerX - contentRect.left;
-    const cY = centerY - contentRect.top;
-    const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
-    const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, (scrollContent as HTMLElement).clientWidth);
-    const paperX = ((cX - pageLeft) / zoom) * 75;
-    const paperY = ((cY - pageOffset) / zoom) * 75;
-    const horzOffset = Math.max(0, Math.round(paperX - wHwp / 2));
-    const vertOffset = Math.max(0, Math.round(paperY - hHwp / 2));
-
-    // 꼭짓점을 HWPUNIT 로컬 좌표로 변환 (bbox 기준)
-    const pointsHwp = pts.map(p => ({
-      x: Math.round(((p.x - minX) / zoom) * 75),
-      y: Math.round(((p.y - minY) / zoom) * 75),
-    }));
-
-    // 커서 위치
-    const cursorPos = this.cursor.getPosition();
-    const sec = cursorPos.sectionIndex;
-    const paraIdx = cursorPos.paragraphIndex;
-    const charOffset = cursorPos.charOffset;
-
-    try {
-      const result = this.wasm.createShapeControl({
-        sectionIdx: sec,
-        paraIdx,
-        charOffset,
-        width: wHwp || 2250,
-        height: hHwp || 2250,
-        horzOffset,
-        vertOffset,
-        shapeType: 'polygon',
-        polygonPoints: pointsHwp,
-      });
-      if (result.ok) {
-        this.eventBus.emit('document-changed');
-        this.cursor.enterPictureObjectSelectionDirect(sec, result.paraIdx, result.controlIdx, 'shape');
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-      }
-    } catch (err) {
-      log.warn('[InputHandler] 다각형 삽입 실패:', err);
-    }
-
-    this.cancelPolygonDrawing();
+    return _placement.finishPolygonDrawing.call(this);
   }
 
-  /** 다각형 그리기: 취소 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public cancelPolygonDrawing(): void {
-    this.polygonDrawingMode = false;
-    this.polygonPoints = [];
-    this.polygonMousePos = null;
-    if (this.polygonOverlay) {
-      this.polygonOverlay.remove();
-      this.polygonOverlay = null;
-    }
-    this.container.style.cursor = '';
+    return _placement.cancelPolygonDrawing.call(this);
   }
 
-  /** 글상자 배치 모드 취소 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public cancelTextboxPlacement(): void {
-    this.textboxPlacementMode = false;
-    this.textboxPlacementDrag = null;
-    this.hideTextboxPlacementOverlay();
-    this.container.style.cursor = '';
+    return _placement.cancelTextboxPlacement.call(this);
   }
 
-  /** 도형 배치 오버레이 표시/갱신 (도형 타입별 SVG) */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public showTextboxPlacementOverlay(x1: number, y1: number, x2: number, y2: number, shiftKey = false): void {
-    if (!this.textboxPlacementOverlay) {
-      this.textboxPlacementOverlay = document.createElement('div');
-      this.textboxPlacementOverlay.style.cssText =
-        'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-      document.body.appendChild(this.textboxPlacementOverlay);
-    }
-    const type = this.shapePlacementType;
-
-    const zoom = this.viewportManager.getZoom();
-    const left = Math.min(x1, x2);
-    const top = Math.min(y1, y2);
-    const w = Math.abs(x2 - x1);
-    const h = Math.abs(y2 - y1);
-    // mm 크기 계산 (96dpi 기준: 1px = 25.4/96 mm)
-    const wMm = (w / zoom * 25.4 / 96).toFixed(1);
-    const hMm = (h / zoom * 25.4 / 96).toFixed(1);
-    const sizeLabel = createOverlayLabel(left + w + 4, top + h + 4, `${wMm} × ${hMm} mm`);
-
-    const svg = createOverlaySvg();
-    let customLabel: HTMLDivElement | null = null;
-    if (type === 'line') {
-      let ex = x2, ey = y2;
-      if (shiftKey) {
-        const dx = x2 - x1, dy = y2 - y1;
-        const angle = Math.atan2(dy, dx);
-        const snapAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        ex = x1 + dist * Math.cos(snapAngle);
-        ey = y1 + dist * Math.sin(snapAngle);
-      }
-      if (this.textboxPlacementDrag && shiftKey) {
-        this.textboxPlacementDrag.currentClientX = ex;
-        this.textboxPlacementDrag.currentClientY = ey;
-      }
-      appendOverlayLine(svg, x1, y1, ex, ey, true);
-      // 직선: 길이 표시
-      const lenPx = Math.hypot(ex - x1, ey - y1);
-      const lenMm = (lenPx / zoom * 25.4 / 96).toFixed(1);
-      const mx = (x1 + ex) / 2, my = (y1 + ey) / 2;
-      customLabel = createOverlayLabel(mx + 8, my + 8, `${lenMm} mm`);
-    } else if (type === 'ellipse') {
-      const cx = left + w / 2, cy = top + h / 2;
-      const ellipse = document.createElementNS(SVG_NS, 'ellipse');
-      setSvgAttrs(ellipse, {
-        cx,
-        cy,
-        rx: w / 2,
-        ry: h / 2,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(ellipse);
-    } else if (type === 'arc') {
-      // 호: 사각형에 내접하는 타원의 1/4 호
-      // 우상 사분면: 상단 중앙 → 우측 중앙
-      const rx = w / 2, ry = h / 2;
-      if (rx > 1 && ry > 1) {
-        const cx = left + w / 2, cy = top + h / 2;
-        // 시작: 상단 중앙 (cx, top), 끝: 우측 중앙 (left+w, cy)
-        const path = document.createElementNS(SVG_NS, 'path');
-        setSvgAttrs(path, {
-          d: `M ${cx} ${top} A ${rx} ${ry} 0 0 1 ${left + w} ${cy}`,
-          fill: 'none',
-          stroke: '#333',
-          'stroke-width': 2,
-          'stroke-dasharray': '6,3',
-        });
-        svg.appendChild(path);
-        // 보조선: 내접 사각형
-        const guide = document.createElementNS(SVG_NS, 'rect');
-        setSvgAttrs(guide, {
-          x: left,
-          y: top,
-          width: w,
-          height: h,
-          fill: 'none',
-          stroke: '#ccc',
-          'stroke-width': 1,
-          'stroke-dasharray': '3,3',
-        });
-        svg.appendChild(guide);
-      }
-    } else if (type === 'polygon') {
-      // 다각형: 삼각형 프리뷰
-      const tx = left + w / 2, ty = top;
-      const polygon = document.createElementNS(SVG_NS, 'polygon');
-      setSvgAttrs(polygon, {
-        points: `${tx},${ty} ${left + w},${top + h} ${left},${top + h}`,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(polygon);
-    } else {
-      // rectangle / textbox
-      const rect = document.createElementNS(SVG_NS, 'rect');
-      setSvgAttrs(rect, {
-        x: left,
-        y: top,
-        width: w,
-        height: h,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(rect);
-    }
-
-    const label = customLabel || (w > 5 || h > 5 ? sizeLabel : null);
-    this.textboxPlacementOverlay.replaceChildren(...(label ? [svg, label] : [svg]));
+    return _placement.showTextboxPlacementOverlay.call(this, x1, y1, x2, y2, shiftKey);
   }
 
-  /** 도형 배치 오버레이 제거 */
-  private hideTextboxPlacementOverlay(): void {
-    if (this.textboxPlacementOverlay) {
-      this.textboxPlacementOverlay.remove();
-      this.textboxPlacementOverlay = null;
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hideTextboxPlacementOverlay(): void {
+    return _placement.hideTextboxPlacementOverlay.call(this);
   }
 
-  /** 글상자 배치 완료: 마우스업 시 호출 */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public finishTextboxPlacement(_e: MouseEvent): void {
-    const drag = this.textboxPlacementDrag;
-    if (!drag) { this.cancelTextboxPlacement(); return; }
-
-    this.hideTextboxPlacementOverlay();
-
-    // 커서 위치에 도형 컨트롤 삽입 (한컴 동작: 커서 위치에 인라인 컨트롤 배치)
-    const cursorPos = this.cursor.getPosition();
-    const hit = {
-      sectionIndex: cursorPos.sectionIndex,
-      paragraphIndex: cursorPos.paragraphIndex,
-      charOffset: cursorPos.charOffset,
-    };
-    if (hit.sectionIndex === undefined) { this.cancelTextboxPlacement(); return; }
-
-    const sec = hit.sectionIndex;
-    const paraIdx = hit.paragraphIndex;
-    const charOffset = hit.charOffset;
-
-    // 크기 결정
-    const zoom = this.viewportManager.getZoom();
-    let wPx: number, hPx: number;
-    if (drag.isDragging) {
-      wPx = Math.abs(drag.currentClientX - drag.startClientX) / zoom;
-      hPx = Math.abs(drag.currentClientY - drag.startClientY) / zoom;
-      const isLineType = this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-');
-      if (!isLineType) {
-        if (wPx < 10) wPx = 10;
-        if (hPx < 10) hPx = 10;
-      }
-    } else {
-      // 클릭만 한 경우
-      const mm30 = 30 * 96 / 25.4; // ≈113.4 px
-      if (this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) {
-        wPx = mm30; hPx = 0; // 수평 직선/연결선
-      } else {
-        wPx = mm30; hPx = mm30;
-      }
-    }
-
-    // px → HWPUNIT (1px = 75 HWPUNIT at 96 DPI)
-    let wHwp = Math.round(wPx * 75);
-    let hHwp = Math.round(hPx * 75);
-
-    // 열 폭 초과 시 비례 축소
-    try {
-      const pageDef = this.wasm.getPageDef(sec);
-      const colWidth = pageDef.width - pageDef.marginLeft - pageDef.marginRight;
-      if (wHwp > colWidth) {
-        const ratio = colWidth / wHwp;
-        wHwp = Math.round(colWidth);
-        hHwp = Math.round(hHwp * ratio);
-      }
-    } catch { /* 페이지 정보 없으면 그대로 */ }
-
-    // 도형 위치 계산 (종이 기준 오프셋, HWPUNIT)
-    // [Task #1280 v2] 글상자도 floating(InFrontOfText)으로 삽입하므로 종이 기준 오프셋을
-    //   계산한다(기존 사각형 등과 동일 경로). 수정 전엔 글상자만 인라인이라 offset=0 으로 스킵했다.
-    let horzOffset = 0;
-    let vertOffset = 0;
-    {
-      // 드래그 영역 중심점의 화면 좌표
-      const centerX = (drag.startClientX + drag.currentClientX) / 2;
-      const centerY = (drag.startClientY + drag.currentClientY) / 2;
-      // 화면 좌표 → 종이 좌표 (px, 줌 보정 전)
-      const scrollContent = this.container.querySelector('#scroll-content');
-      if (scrollContent) {
-        const contentRect = scrollContent.getBoundingClientRect();
-        const cX = centerX - contentRect.left;
-        const cY = centerY - contentRect.top;
-        const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
-        const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-        const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
-        // 종이 좌표 (px → HWPUNIT)
-        const paperX = ((cX - pageLeft) / zoom) * 75;
-        const paperY = ((cY - pageOffset) / zoom) * 75;
-        // 도형 좌상단 = 중심점 - 반폭/반높이
-        horzOffset = Math.max(0, Math.round(paperX - wHwp / 2));
-        vertOffset = Math.max(0, Math.round(paperY - hHwp / 2));
-      }
-    }
-
-    // 직선 방향 결정: 드래그 시작→끝의 X/Y 방향
-    let lineFlipX = false;
-    let lineFlipY = false;
-    if ((this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) && drag.isDragging) {
-      lineFlipX = drag.currentClientX < drag.startClientX;
-      lineFlipY = drag.currentClientY < drag.startClientY;
-    }
-
-    // WASM 호출로 도형 생성
-    try {
-      // [Task #1280 v2] 삽입 글상자는 한컴 정답값 floating(treat_as_char=false) + 글앞으로
-      //   (InFrontOfText)로 생성한다. 그래야 글상자 위 어울림(Square) 이미지가 글상자 뒤로 가고
-      //   (plane 3>2), 로드된 기존 글상자(이미 floating)와도 정합한다.
-      const isTextbox = this.shapePlacementType === 'textbox';
-      const result = this.wasm.createShapeControl({
-        sectionIdx: sec,
-        paraIdx,
-        charOffset,
-        width: wHwp,
-        height: hHwp,
-        horzOffset,
-        vertOffset,
-        shapeType: this.shapePlacementType,
-        lineFlipX,
-        lineFlipY,
-        ...(isTextbox ? { treatAsChar: false, textWrap: 'InFrontOfText' } : {}),
-      });
-      if (result.ok && isTextbox) {
-        this.eventBus.emit('document-changed');
-        // 한컴 동작: 그린 글상자는 바로 그 안에 글을 쓰는 상태로 들어간다.
-        //   개체 선택 상태로 두면 이어 친 글자가 글상자에 들어가지 않는다.
-        // 그리기 전에 선택돼 있던 개체·표는 먼저 해제한다(조절점·선택 알림 포함). 남겨 두면 편집
-        //   커서는 새 글상자에 있어도 Backspace·Delete가 이전 개체 삭제로 간다.
-        this.exitPictureObjectSelectionIfNeeded();
-        if (this.cursor.isInTableObjectSelection()) {
-          this.cursor.exitTableObjectSelection();
-          this.eventBus.emit('table-object-selection-changed', false);
-        }
-        this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx);
-      } else if (result.ok) {
-        this.eventBus.emit('document-changed');
-        // 생성된 도형을 선택 상태로 진입
-        const selType = (this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) ? 'line' : 'shape';
-        this.cursor.enterPictureObjectSelectionDirect(sec, result.paraIdx, result.controlIdx, selType);
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-      }
-    } catch (err) {
-      log.warn('[InputHandler] 글상자 삽입 실패:', err);
-    }
-
-    // 모드 종료
-    this.textboxPlacementMode = false;
-    this.textboxPlacementDrag = null;
-    this.container.style.cursor = '';
+    return _placement.finishTextboxPlacement.call(this, _e);
   }
 
   /** 표 객체 선택 모드에서 방향키로 표 위치 이동 */
@@ -1853,13 +1196,6 @@ export class InputHandler {
     return { pageIdx, pageX, pageY };
   }
 
-  private getPageInfoForDrop(pageIdx: number): PageInfo | null {
-    try {
-      return this.wasm.getPageInfo(pageIdx);
-    } catch {
-      return null;
-    }
-  }
 
   /** 화면 좌표에서 각주/미주 내부 hitTest 결과를 반환한다. */
   private footnoteHitTestFromClientPoint(clientX: number, clientY: number): {
@@ -2404,707 +1740,104 @@ export class InputHandler {
 
   // ─── 서식 적용 ─────────────────────────────────────────
 
-  /** 선택 범위에 글자 서식을 적용한다. 선택이 없으면 캐럿 대기 서식으로 예약한다. */
-  private applyCharFormat(props: Partial<CharProperties>): void {
-    // [#4271 리뷰] cursor.getPosition() 은 머리말/꼬리말·각주 모드 진입 전 본문 위치에
-    // 고정돼(Cursor 편집 위치는 hfCharOffset/fnCharOffset 로 별도 추적) 예약 앵커로 쓸 수
-    // 없고, 전용 삽입 분기(insertTextInHeaderFooter/insertTextInFootnote)도 예약을 소비하지
-    // 않는다 — 그대로 두면 이 모드에서 고른 서식이 모드를 나온 뒤 본문으로 샌다. 아직 지원
-    // HF는 Stage 1의 전용 범위 API로 선택된 기존 텍스트만 바꾼다. 선택 없는 다음 입력
-    // 서식 예약은 이번 이슈 범위 밖이라 그대로 no-op이다.
-    if (this.cursor.isInHeaderFooter()) {
-      this.applyCharFormatInHeaderFooterSelection(props);
-      return;
-    }
-    // 각주는 아직 전용 범위 API가 없어 예약 자체를 차단한다.
-    if (this.cursor.isInFootnote()) return;
-    const block = this.getSelectedCellBlock();
-    if (block) {
-      // F5 블록에서 Ctrl+클릭으로 모든 셀을 제외한 경우다. 빈 블록을 일반 텍스트
-      // 선택 없음으로 fallback하면 앵커 셀 하나를 바꾸므로, history도 만들지 않고 끝낸다.
-      if (block.cellIndices.length === 0) return;
-      this.applyCharFormatToCellBlock(block, props);
-      return;
-    }
-    // [#4162] getSelectionOrdered() 는 anchor 만 있어도(빈 range) non-null 을 돌려줘
-    // ApplyCharFormatCommand 가 to<=from 으로 조용히 no-op 됐다. 실제 범위가 있을 때만
-    // 즉시 적용하고, 그 외(선택 없음/빈 선택)는 한컴처럼 다음 삽입 런에 예약한다.
-    const sel = this.getNonEmptySelection();
-    if (!sel) {
-      this.stagePendingCharShape(props);
-      return;
-    }
-    const cmd = new ApplyCharFormatCommand(sel.start, sel.end, props);
-    this.executeOperation({ kind: 'command', command: cmd });
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormat(props: Partial<CharProperties>): void {
+    return _format.applyCharFormat.call(this, props);
   }
 
-  private applyCharFormatInHeaderFooterSelection(props: Partial<CharProperties>): boolean {
-    const ordered = this.getNonEmptyHeaderFooterSelection();
-    if (!ordered) return false;
-    const selection = this.headerFooterSelectionSnapshot(ordered);
-    const context: EditContext = {
-      mode: 'headerFooter',
-      sectionIdx: ordered.end.sectionIdx,
-      isHeader: ordered.end.isHeader,
-      applyTo: ordered.end.applyTo,
-      paraIdx: this.cursor.hfParaIdx,
-      charOffset: this.cursor.hfCharOffset,
-      previewPage: ordered.previewPage,
-    };
-    const bodyPosition = this.cursor.getPosition();
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'applyCharFormatInHeaderFooter',
-      editContext: context,
-      editContextAfter: context,
-      selectionBefore: selection,
-      selectionAfter: selection,
-      operation: (wasm) => {
-        wasm.applyCharFormatInHeaderFooter(
-          ordered.start.sectionIdx,
-          ordered.start.isHeader,
-          ordered.start.applyTo,
-          ordered.start.paraIdx,
-          ordered.start.charOffset,
-          ordered.end.paraIdx,
-          ordered.end.charOffset,
-          JSON.stringify(props),
-        );
-        return { ...bodyPosition };
-      },
-    });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormatInHeaderFooterSelection(props: Partial<CharProperties>): boolean {
+    return _format.applyCharFormatInHeaderFooterSelection.call(this, props);
   }
 
-  /** [#4162][#4271 리뷰] 선택 없이 지정한 글자 서식을 다음 삽입 런에 적용하도록 예약한다.
-   *
-   * 새 props 를 병합하기 전에 getPendingCharShape() 로 낡은 예약을 먼저 걷어낸다 — 안 그러면
-   * A 에서 예약한 서식이 B 로 캐럿이 실제로 이동한 뒤에도 raw 필드에 남아 있다가, B 에서
-   * 새로 예약할 때 그대로 병합돼(굵게@A + 색@B) 요청한 적 없는 서식이 B 로 샌다. */
-  private stagePendingCharShape(props: Partial<CharProperties>): void {
-    this.getPendingCharShape();
-    const pending = { ...this.pendingCharShape, ...props };
-    if (props.fontIds || props.fontId !== undefined) delete pending.fontSlotIds;
-    if (props.fontSlotIds) {
-      pending.fontSlotIds = props.fontSlotIds.map((id, slot) => id ?? this.pendingCharShape?.fontSlotIds?.[slot] ?? null);
-    }
-    this.pendingCharShape = pending;
-    this.pendingCharShapeAnchor = this.cursor.getPosition();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public stagePendingCharShape(props: Partial<CharProperties>): void {
+    return _format.stagePendingCharShape.call(this, props);
   }
 
-  /**
-   * 예약된 캐럿 대기 서식을 반환한다. 캐럿이 예약 지점에서 실제로 벗어났으면(탐색·클릭 등
-   * 진짜 이동) 예약을 버리고 undefined 를 돌려준다 — 매 이동 지점을 일일이 후킹하는 대신
-   * 조회 시점에 위치를 대조하는 지연 검증이다.
-   *
-   * [#4271 리뷰 후속] 머리말/꼬리말·각주 모드 중에는 앵커가 그대로 유효해도(진입 전 본문
-   * 위치와 cursor.getPosition() 이 여전히 같으므로) undefined 를 돌려준다. IME 조합 소비
-   * 경로(applyPendingCharShapeToRange)는 모드를 가리지 않고 이 값을 그대로 실제 wasm 범위
-   * 적용에 쓰는데, 그 범위는 hfCharOffset/fnCharOffset(모드 내부 오프셋)을 본문 charOffset
-   * 인 것처럼 anchor 에 실어 온다 — 걸러내지 않으면 모드 진입 직전 본문에서 예약한 서식이
-   * 엉뚱한 본문 오프셋에 실제로 적용된다. 예약 자체는 지우지 않으므로, 모드에 들어갔다
-   * 나오기만 하고 진짜 이동이 없었으면(캐럿이 예약 지점 그대로면) 본문 삽입에는 여전히
-   * 정상 적용된다.
-   */
-  getPendingCharShape(): Partial<CharProperties> | undefined {
-    if (!this.pendingCharShape || !this.pendingCharShapeAnchor) return undefined;
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return undefined;
-    if (CursorState.comparePositions(this.cursor.getPosition(), this.pendingCharShapeAnchor) !== 0) {
-      this.pendingCharShape = null;
-      this.pendingCharShapeAnchor = null;
-      return undefined;
-    }
-    return this.pendingCharShape;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getPendingCharShape(): Partial<CharProperties> | undefined {
+    return _format.getPendingCharShape.call(this);
   }
 
-  /** [#4162] Command 를 거치지 않는 삽입(IME 조합)에 예약 서식을 직접 적용한다. */
-  applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): boolean {
-    const props = this.getPendingCharShape();
-    if (!props || count <= 0) return false;
-    const textAnchor = this.compositionBodyLogical ? {
-      ...anchor,
-      charOffset: this.wasm.logicalToTextOffset(anchor.sectionIndex, anchor.paragraphIndex, anchor.charOffset),
-    } : anchor;
-    // 서식 범위는 텍스트 자리지만 예약은 갱신 전후의 논리 캐럿을 따른다.
-    const previous = this.cursor.getPosition();
-    applyCharShapeModsToRange(this.wasm, textAnchor, textAnchor.charOffset, textAnchor.charOffset + count, props);
-    this.advancePendingCharShapeAnchor(previous, { ...anchor, charOffset: anchor.charOffset + count });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): boolean {
+    return _format.applyPendingCharShapeToRange.call(this, anchor, count);
   }
 
-  /**
-   * [#4162][#4271 리뷰 후속] 삽입으로 캐럿이 전진한 것은 "이동"이 아니므로 예약을 새
-   * 위치로 이어간다 — 단, 이번 삽입이 실제로 예약 지점(oldPos)에서 시작했을 때만이다.
-   *
-   * `desc.command.type === 'insertText'`이기만 하면 호출부(executeOperation)가 무조건
-   * 이 메서드를 부르는데, 붙여넣기(pastePlainText)처럼 예약 서식과 무관한 삽입도
-   * `insertText` 타입이다. raw `pendingCharShape` 필드만 보고(옛 구현) 무조건 새 위치로
-   * 옮기면, A 에서 예약한 뒤 커서가 실제로 C 로 이동해(예약은 이미 낡았지만 아직
-   * getPendingCharShape() 로 걸러진 적 없어 필드엔 남아 있는 상태) C 에서 서식과 무관한
-   * 삽입(붙여넣기 등)을 해도 그 예약이 삽입 뒤 캐럿 위치로 그대로 딸려가 살아난다.
-   * oldPos 가 예약 지점과 다르면 이미 낡은 것이므로 이어가지 않고 버린다.
-   */
-  private advancePendingCharShapeAnchor(oldPos: DocumentPosition, newPos: DocumentPosition): void {
-    if (!this.pendingCharShape || !this.pendingCharShapeAnchor) return;
-    if (CursorState.comparePositions(oldPos, this.pendingCharShapeAnchor) !== 0) {
-      this.pendingCharShape = null;
-      this.pendingCharShapeAnchor = null;
-      return;
-    }
-    this.pendingCharShapeAnchor = { ...newPos };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public advancePendingCharShapeAnchor(oldPos: DocumentPosition, newPos: DocumentPosition): void {
+    return _format.advancePendingCharShapeAnchor.call(this, oldPos, newPos);
   }
 
-  /**
-   * 셀 블록 안 모든 셀의 모든 문단 전체 범위에 글자 서식을 적용한다.
-   *
-   * ApplyCharFormatCommand 는 한 셀 안의 문단만 순회한다(cellPathJsonForPara 가 start 의
-   * 셀 경로를 재사용). 여러 셀에 걸친 글자 서식 커맨드가 없어서, 같은 블록을 대상으로 하는
-   * applyCopiedCellPropsToSelection 과 같은 스냅샷 경로를 쓴다.
-   * 근본 해결: ParaFormatEntry 에 셀 좌표를 실어 ApplyCharFormatCommand 가 셀 목록을
-   * 받게 하면 셀별 charShapeId 되돌리기가 되고 스냅샷이 필요 없어진다.
-   *
-   * 빈 문단(len 0)은 건너뛴다 — 본문 텍스트 선택에서도 ApplyCharFormatCommand 가 같은
-   * 조건(to <= from)으로 건너뛴다.
-   */
-  private applyCharFormatToCellBlock(block: SelectedCellBlock, props: Partial<CharProperties>): void {
-    const propsJson = JSON.stringify(props);
-    const cursorBefore = this.cursor.getPosition();
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'applyCharFormatCellBlock',
-      operation: (wasm) => {
-        // 셀 수만큼 뮤테이터를 호출하므로 재페이지네이션을 묶는다(#4118).
-        wasm.runInBatch(() => {
-          for (const cellIdx of block.cellIndices) {
-            if (block.cellPath) {
-              const path = block.cellPath;
-              const paraCount = wasm.getCellParagraphCountByPath(block.sec, block.ppi, JSON.stringify(withCellPathTarget(path, cellIdx)));
-              for (let cellParaIdx = 0; cellParaIdx < paraCount; cellParaIdx++) {
-                const pathJson = JSON.stringify(withCellPathTarget(path, cellIdx, cellParaIdx));
-                const len = wasm.getCellParagraphLengthByPath(block.sec, block.ppi, pathJson);
-                if (len <= 0) continue;
-                wasm.applyCharFormatInCellByPath(block.sec, block.ppi, pathJson, 0, len, propsJson);
-              }
-              continue;
-            }
-            const paraCount = wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx);
-            for (let cellParaIdx = 0; cellParaIdx < paraCount; cellParaIdx++) {
-              const len = wasm.getCellParagraphLength(block.sec, block.ppi, block.ci, cellIdx, cellParaIdx);
-              if (len <= 0) continue;
-              wasm.applyCharFormatInCell(block.sec, block.ppi, block.ci, cellIdx, cellParaIdx, 0, len, propsJson);
-            }
-          }
-        });
-        return { ...cursorBefore };
-      },
-    });
-    // [#4151] 블록 적용 경로는 텍스트 선택 경로의 "적용 → 상태 재조회·방출" 후처리를 타지
-    // 않아 툴바 눌림 상태가 이전 값으로 남는다. 적용 직후 앵커 셀 기준으로 방출해 동기화한다.
-    try {
-      this.eventBus.emit('cursor-format-changed', this.getCharPropertiesAtCellBlockAnchor(block));
-    } catch {
-      // 문서 상태 경합 시 다음 캐럿 이동에서 자연 동기화
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormatToCellBlock(block: SelectedCellBlock, props: Partial<CharProperties>): void {
+    return _format.applyCharFormatToCellBlock.call(this, block, props);
   }
 
-  /** [#4151] 셀 블록 서식의 토글 방향·툴바 상태 기준: 블록 첫 셀의 첫 글자 서식. */
-  private getCharPropertiesAtCellBlockAnchor(block: SelectedCellBlock): CharProperties {
-    if (block.cellPath) {
-      const pathJson = JSON.stringify(withCellPathTarget(block.cellPath, block.cellIndices[0], 0));
-      return this.wasm.getCellCharPropertiesAtByPath(block.sec, block.ppi, pathJson, 0);
-    }
-    return this.wasm.getCellCharPropertiesAt(block.sec, block.ppi, block.ci, block.cellIndices[0], 0, 0);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getCharPropertiesAtCellBlockAnchor(block: SelectedCellBlock): CharProperties {
+    return _format.getCharPropertiesAtCellBlockAnchor.call(this, block);
   }
 
-  /** 토글 서식 적용 (상호 배타 처리 포함) */
+  /** 본문은 input-handler-format.ts(#11291 S3). */
   private applyToggleFormat(prop: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'emboss' | 'engrave' | 'outline' | 'superscript' | 'subscript'): void {
-    // [#4162] 선택·셀 블록이 없어도(캐럿만) applyCharFormat 이 캐럿 대기 서식으로 예약한다 —
-    // 여기서 조기 종료하면 Ctrl+B 등이 다시 무언 no-op 이 된다.
-    // 셀 블록에서는 앵커 셀 텍스트의 현재 값이 토글 방향을 정한다. 칸마다 값이 다를 때
-    // 블록 전체를 한 방향으로 맞추려면 기준이 하나여야 하고, 텍스트 선택도 같은 기준이다.
-    // [#4151] 커서 위치 조회는 셀 블록 모드에서 블록 밖(호스트 문단 등)을 읽어 방금 적용한
-    // 서식이 보이지 않는다 — 두 번째 클릭이 해제가 아니라 재적용이 되는 원인. 블록 모드에선
-    // 블록 첫 셀의 첫 글자 서식을 기준으로 삼는다. 빈 블록(전 셀 Ctrl+클릭 제외)은 앵커
-    // 셀이 없으므로 커서 기준 폴백 — applyCharFormat 이 어차피 빈 블록에서 조기 종료한다.
-    const toggleBlock = this.getSelectedCellBlock();
-    const current = toggleBlock && toggleBlock.cellIndices.length > 0
-      ? this.getCharPropertiesAtCellBlockAnchor(toggleBlock)
-      : this.getCharPropertiesAtCursor();
-
-    if (prop === 'emboss') {
-      const newVal = !current.emboss;
-      const mods: Partial<CharProperties> = { emboss: newVal };
-      if (newVal) mods.engrave = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'engrave') {
-      const newVal = !current.engrave;
-      const mods: Partial<CharProperties> = { engrave: newVal };
-      if (newVal) mods.emboss = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'outline') {
-      const curOutline = current.outlineType ?? 0;
-      this.applyCharFormat({ outlineType: curOutline ? 0 : 1 });
-    } else if (prop === 'superscript') {
-      const newVal = !current.superscript;
-      const mods: Partial<CharProperties> = { superscript: newVal };
-      if (newVal) mods.subscript = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'subscript') {
-      const newVal = !current.subscript;
-      const mods: Partial<CharProperties> = { subscript: newVal };
-      if (newVal) mods.superscript = false;
-      this.applyCharFormat(mods);
-    } else {
-      this.applyCharFormat({ [prop]: !current[prop] });
-    }
+    return _format.applyToggleFormat.call(this, prop);
   }
 
-  /**
-   * [#4162] 실제로 문자가 선택된 범위만 돌려준다. anchor 만 있고 focus 와 같은 위치
-   * (빈 선택, 드래그 없이 클릭만 한 상태)는 선택 없음으로 접는다 — getSelectionOrdered()
-   * 는 anchor 유무만 보고 non-null 을 돌려줘, 그대로 쓰면 서식 커맨드가 빈 range 로
-   * 조용히 no-op 된다.
-   */
-  private getNonEmptySelection(): { start: DocumentPosition; end: DocumentPosition } | null {
-    const sel = this.cursor.getSelectionOrdered();
-    if (!sel) return null;
-    if (CursorState.comparePositions(sel.start, sel.end) === 0) return null;
-    return sel;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getNonEmptySelection(): { start: DocumentPosition; end: DocumentPosition } | null {
+    return _format.getNonEmptySelection.call(this);
   }
 
-  /** 커서 위치의 글자 서식을 조회한다. 선택이 있으면 선택 첫 글자, 없으면 캐럿 앞 글자 기준. */
-  private getCharPropertiesAtCursor(): CharProperties {
-    if (this.cursor.isInHeaderFooter()) {
-      const selection = this.getNonEmptyHeaderFooterSelection();
-      const paraIdx = selection?.start.paraIdx ?? this.cursor.hfParaIdx;
-      const charOffset = selection
-        ? selection.start.charOffset
-        : (this.cursor.hfCharOffset > 0 ? this.cursor.hfCharOffset - 1 : 0);
-      return this.wasm.getCharPropertiesInHeaderFooter(
-        this.cursor.hfSectionIdx,
-        this.cursor.headerFooterMode === 'header',
-        this.cursor.hfApplyTo,
-        paraIdx,
-        charOffset,
-      );
-    }
-    const sel = this.getNonEmptySelection();
-    const pos = sel ? sel.start : this.cursor.getPosition();
-    // 선택 시작 offset 은 그 자리 글자가 곧 선택 첫 글자다(offset-1 이면 선택 밖을 읽는다).
-    // 선택이 없으면 offset이 0인 경우만 그 위치, 아니면 offset-1 위치(커서 앞 글자 기준).
-    const queryOffset = sel ? pos.charOffset : (pos.charOffset > 0 ? pos.charOffset - 1 : 0);
-    if (pos.parentParaIndex !== undefined) {
-      // [#2756] 중첩 표는 최내곽 셀 대상 ...ByPath 로 조회한다. flat controlIndex/cellIndex/
-      // cellParaIndex 는 hit-test 가 cellPath[0](최외곽)에서 채우므로 그대로 넘기면 **바깥
-      // 셀**의 서식을 읽는다. applyToggleFormat 이 이 값에서 !current[prop] 로 토글 방향을
-      // 정하므로(그리고 실제 적용 ApplyCharFormatCommand 는 이미 ...ByPath 로 안쪽 셀에
-      // 적용) 방향이 어긋나 Ctrl+B/I 가 거꾸로 동작하고 툴바 표시도 오답이 된다.
-      if ((pos.cellPath?.length ?? 0) > 0) {
-        return this.wasm.getCellCharPropertiesAtByPath(
-          pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), queryOffset,
-        );
-      }
-      return this.wasm.getCellCharPropertiesAt(
-        pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!,
-        pos.cellIndex!, pos.cellParaIndex!, queryOffset,
-      );
-    }
-    return this.wasm.getCharPropertiesAt(pos.sectionIndex, pos.paragraphIndex, queryOffset);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getCharPropertiesAtCursor(): CharProperties {
+    return _format.getCharPropertiesAtCursor.call(this);
   }
 
-  /** 커서 위치 문단에 문단 서식을 적용한다 */
+  /** 본문은 input-handler-format.ts(#11291 S3). */
   private applyParaFormat(props: Record<string, unknown>): void {
-    try {
-      if (this.applyParaFormatInNoteOrHeader(props)) return;
-      const targets = this.getParaFormatTargetsAtCursor();
-      this.executeParaFormatCommand(targets, props);
-    } catch (err) {
-      log.warn('[InputHandler] applyParaFormat 실패:', err);
-    }
+    return _format.applyParaFormat.call(this, props);
   }
 
-  /**
-   * 머리말/꼬리말·각주 문단에 문단 서식을 적용한다. 해당 문맥이 아니면 false.
-   *
-   * 코어에는 `applyParaFormatInHf` / `applyParaFormatInFootnote` 가 이미 있는데 호출하는
-   * 곳이 없었다 — `getParaFormatTargetsForRange` 가 두 문맥에서 빈 배열을 반환해 정렬·줄
-   * 간격이 아무 반응 없이 끝났다. 조회 쪽(`getParaProperties`)은 두 문맥을 정확히 분기하고
-   * 있어 툴바 표시만 맞고 적용은 안 되는 상태였다.
-   *
-   * `ApplyParaFormatCommand` 의 되돌리기는 문단 모양 ID 를 `setParaShapeId` /
-   * `setCellParaShapeId` 로 복원하는데 이 두 문맥용 setter 가 코어에 없다. 되돌리기를
-   * 포기하지 않으려고 표 구조 변경과 같은 스냅샷 경로를 쓴다.
-   * 근본 해결: 코어에 `setParaShapeIdInHf` / `setParaShapeIdInFootnote` 를 추가하고
-   * `ParaFormatTarget` 에 두 갈래를 넣어 네 문맥(본문/셀/머리말/각주)을 한 커맨드로 통일한다.
-   */
-  private applyParaFormatInNoteOrHeader(props: Record<string, unknown>): boolean {
-    const cur = this.cursor;
-    const propsJson = JSON.stringify(props);
-    const cursorBefore = cur.getPosition();
-
-    if (cur.isInHeaderFooter()) {
-      const isHeader = cur.headerFooterMode === 'header';
-      const sectionIdx = cur.hfSectionIdx;
-      const applyTo = cur.hfApplyTo;
-      const hfParaIdx = cur.hfParaIdx;
-      const hfCharOffset = cur.hfCharOffset;
-      this.executeOperation({
-        kind: 'snapshot',
-        operationType: 'applyParaFormatInHf',
-        editContext: {
-          mode: 'headerFooter',
-          sectionIdx,
-          isHeader,
-          applyTo,
-          paraIdx: hfParaIdx,
-          charOffset: hfCharOffset,
-          previewPage: cur.hfPreviewPage,
-        },
-        operation: (wasm) => {
-          wasm.applyParaFormatInHf(sectionIdx, isHeader, applyTo, hfParaIdx, propsJson);
-          return { ...cursorBefore };
-        },
-      });
-      return true;
-    }
-
-    if (cur.isInFootnote()) {
-      // 인자 축은 조회 쪽(getParaProperties)과 같다 — sec / para / controlIdx / innerParaIdx.
-      const sectionIdx = cur.fnSectionIdx;
-      const paraIdx = cur.fnParaIdx;
-      const controlIdx = cur.fnControlIdx;
-      const innerParaIdx = cur.fnInnerParaIdx;
-      const charOffset = cur.fnCharOffset;
-      const footnoteIndex = cur.fnFootnoteIndex;
-      const pageNum = cur.fnPageNum;
-      this.executeOperation({
-        kind: 'snapshot',
-        operationType: 'applyParaFormatInFootnote',
-        editContext: {
-          mode: 'footnote',
-          sectionIdx,
-          paraIdx,
-          controlIdx,
-          footnoteIndex,
-          pageNum,
-          innerParaIdx,
-          charOffset,
-        },
-        operation: (wasm) => {
-          wasm.applyParaFormatInFootnote(sectionIdx, paraIdx, controlIdx, innerParaIdx, propsJson);
-          return { ...cursorBefore };
-        },
-      });
-      return true;
-    }
-
-    return false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyParaFormatInNoteOrHeader(props: Record<string, unknown>): boolean {
+    return _format.applyParaFormatInNoteOrHeader.call(this, props);
   }
 
-  private executeParaFormatCommand(targets: ParaFormatTarget[], props: Record<string, unknown>): boolean {
-    if (targets.length === 0) {
-      log.info('[InputHandler] 문단 서식 Undo/Redo: unsupported context');
-      return false;
-    }
-    const cmd = new ApplyParaFormatCommand(targets, props as Partial<ParaProperties>, this.cursor.getPosition());
-    this.executeOperation({ kind: 'command', command: cmd });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public executeParaFormatCommand(targets: ParaFormatTarget[], props: Record<string, unknown>): boolean {
+    return _format.executeParaFormatCommand.call(this, targets, props);
   }
 
-  /**
-   * F5 셀 블록 선택에 든 셀 목록을 만든다. 블록 선택이 아니면 null.
-   *
-   * 셀 블록 선택은 cellAnchor/cellFocus 축이라 텍스트 선택(anchor)을 만들지 않는다.
-   * 그래서 서식 경로가 getSelectionOrdered() 만 보면 커서가 있는 앵커 셀 하나만 대상이
-   * 된다 — 여러 칸을 골라도 첫 칸만 바뀌는 증상.
-   */
-  private getSelectedCellBlock(): SelectedCellBlock | null {
-    const ctx = this.cursor.getCellTableContext();
-    const selection = this.cursor.getResolvedCellSelection();
-    if (!ctx || !selection) return null;
-    const cellPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
-    return { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci, cellIndices: selection.cellIndices, cellPath };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getSelectedCellBlock(): SelectedCellBlock | null {
+    return _format.getSelectedCellBlock.call(this);
   }
 
-  /**
-   * [Task #6741] 선택한 셀 블록의 내용을 한 번에 지운다.
-   *
-   * 한컴은 셀 블록에서 `Delete` 를 누르면 선택한 칸들의 글자를 모두 지우고 블록을 유지한다
-   * (#6741 실측). 종전 rhwp 에는 이 조작 자체가 없어 `Delete` 가 블록을 해제하고 캐럿에서
-   * 한 글자만 지웠다.
-   *
-   * 지우는 것이 글자만이 아니라 문단·서식·인라인 컨트롤까지라 역연산으로 되돌릴 수 없다 →
-   * 스냅샷으로 기록한다(#3230 로드맵의 "내용 보관이 필요한 조작" 분류).
-   * 지우기 전 셀 블록을 함께 실어 undo 뒤 복원되게 한다.
-   */
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public clearSelectedCellBlock(): boolean {
-    const block = this.getSelectedCellBlock();
-    if (!block || block.cellIndices.length === 0) return false;
-    const selection = this.cursor.captureCellSelection();
-    const cursorBefore = this.cursor.getPosition();
-
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'clearCellBlock',
-      operation: (wasm) => {
-        let changed = false;
-        for (const cellIdx of block.cellIndices) {
-          // A block can start in an editable cell and span protected cells.
-          const properties = block.cellPath
-            ? wasm.getCellPropertiesByPath(block.sec, block.ppi, JSON.stringify(block.cellPath), cellIdx)
-            : wasm.getCellProperties(block.sec, block.ppi, block.ci, cellIdx);
-          if (properties.cellProtect) continue;
-          if (block.cellPath) {
-            const headJson = JSON.stringify(withCellPathTarget(block.cellPath, cellIdx));
-            const paraCount = wasm.getCellParagraphCountByPath(block.sec, block.ppi, headJson);
-            const lastPara = Math.max(0, paraCount - 1);
-            const lastJson = JSON.stringify(withCellPathTarget(block.cellPath, cellIdx, lastPara));
-            const lastLen = wasm.getCellParagraphLengthByPath(block.sec, block.ppi, lastJson);
-            if (paraCount <= 1 && lastLen === 0) continue;
-            wasm.deleteRangeInCellByPath(block.sec, block.ppi, headJson, 0, 0, lastPara, lastLen);
-          } else {
-            const paraCount = wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx);
-            const lastPara = Math.max(0, paraCount - 1);
-            const lastLen = wasm.getCellParagraphLength(block.sec, block.ppi, block.ci, cellIdx, lastPara);
-            if (paraCount <= 1 && lastLen === 0) continue;
-            wasm.deleteRangeInCell(block.sec, block.ppi, block.ci, cellIdx, 0, 0, lastPara, lastLen);
-          }
-          changed = true;
-        }
-        // [Task #2370] 이미 빈 칸만 골랐으면 문서가 그대로다 → 기록하지 않는다.
-        if (!changed) return null;
-        const caretCell = cellAxisPath(cursorBefore).at(-1);
-        if (cursorBefore.cellIndex === undefined || !caretCell || !block.cellIndices.includes(caretCell.cellIndex)) {
-          return cursorBefore;
-        }
-        const target: DocumentPosition = {
-          ...cursorBefore,
-          sectionIndex: block.sec,
-          parentParaIndex: block.ppi,
-          controlIndex: block.ci,
-          cellIndex: caretCell.cellIndex,
-          cellPath: block.cellPath && withCellPathTarget(block.cellPath, caretCell.cellIndex),
-        };
-        return isSameSelectionCellContainer(cursorBefore, target)
-          ? cellParagraphPosition(cursorBefore, 0, 0) : cursorBefore;
-      },
-      selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
-    });
-    return true;
+    return _format.clearSelectedCellBlock.call(this);
   }
 
-  private getParaFormatTargetsAtCursor(): ParaFormatTarget[] {
-    const block = this.getSelectedCellBlock();
-    if (block) return this.getParaFormatTargetsForCellBlock(block);
-    const sel = this.cursor.getSelectionOrdered();
-    if (sel) return this.getParaFormatTargetsForRange(sel.start, sel.end);
-    const pos = this.cursor.getPosition();
-    return this.getParaFormatTargetsForRange(pos, pos);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsAtCursor(): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsAtCursor.call(this);
   }
 
-  /** 셀 블록 안 모든 셀의 모든 문단을 문단 서식 대상으로 만든다 */
-  private getParaFormatTargetsForCellBlock(block: SelectedCellBlock): ParaFormatTarget[] {
-    return paraFormatTargetsForCellBlock(
-      block,
-      (cellIdx) => block.cellPath
-        ? this.wasm.getCellParagraphCountByPath(
-            block.sec, block.ppi, JSON.stringify(withCellPathTarget(block.cellPath, cellIdx)),
-          )
-        : this.wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx),
-    );
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsForCellBlock(block: SelectedCellBlock): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsForCellBlock.call(this, block);
   }
 
-  private getParaFormatTargetsForRange(start: DocumentPosition, end: DocumentPosition): ParaFormatTarget[] {
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return [];
-    if (start.isTextBox || end.isTextBox) return [];
-    if ((start.cellPath?.length ?? 0) > 1 || (end.cellPath?.length ?? 0) > 1) {
-      if (start.parentParaIndex === undefined || !isSameSelectionCellContainer(start, end)) return [];
-      const path = start.cellPath!;
-      const first = path[path.length - 1];
-      const last = end.cellPath![end.cellPath!.length - 1];
-      const targets: ParaFormatTarget[] = [];
-      for (let para = Math.min(first.cellParaIndex, last.cellParaIndex);
-        para <= Math.max(first.cellParaIndex, last.cellParaIndex); para++) {
-        targets.push({
-          kind: 'cellPath', sec: start.sectionIndex, parentPara: start.parentParaIndex,
-          path: withCellPathTarget(path, first.cellIndex, para),
-        });
-      }
-      return targets;
-    }
-
-    const startInCell = start.parentParaIndex !== undefined;
-    const endInCell = end.parentParaIndex !== undefined;
-    if (startInCell || endInCell) {
-      if (!startInCell || !endInCell) return [];
-      if (start.sectionIndex !== end.sectionIndex) return [];
-      if (start.parentParaIndex !== end.parentParaIndex) return [];
-      const startPath = start.cellPath?.[0];
-      const endPath = end.cellPath?.[0];
-      const startControl = startPath?.controlIndex ?? start.controlIndex;
-      const endControl = endPath?.controlIndex ?? end.controlIndex;
-      const startCell = startPath?.cellIndex ?? start.cellIndex;
-      const endCell = endPath?.cellIndex ?? end.cellIndex;
-      const startCellPara = startPath?.cellParaIndex ?? start.cellParaIndex;
-      const endCellPara = endPath?.cellParaIndex ?? end.cellParaIndex;
-      if (
-        startControl === undefined ||
-        endControl === undefined ||
-        startCell === undefined ||
-        endCell === undefined ||
-        startCellPara === undefined ||
-        endCellPara === undefined ||
-        startControl !== endControl ||
-        startCell !== endCell
-      ) {
-        return [];
-      }
-      const from = Math.min(startCellPara, endCellPara);
-      const to = Math.max(startCellPara, endCellPara);
-      const targets: ParaFormatTarget[] = [];
-      for (let cp = from; cp <= to; cp++) {
-        targets.push({
-          kind: 'cell',
-          sec: start.sectionIndex,
-          parentPara: start.parentParaIndex!,
-          controlIdx: startControl,
-          cellIdx: startCell,
-          cellParaIdx: cp,
-        });
-      }
-      return targets;
-    }
-
-    if (start.sectionIndex !== end.sectionIndex) return [];
-    const from = Math.min(start.paragraphIndex, end.paragraphIndex);
-    const to = Math.max(start.paragraphIndex, end.paragraphIndex);
-    const targets: ParaFormatTarget[] = [];
-    for (let p = from; p <= to; p++) {
-      targets.push({ kind: 'body', sec: start.sectionIndex, para: p });
-    }
-    return targets;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsForRange(start: DocumentPosition, end: DocumentPosition): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsForRange.call(this, start, end);
   }
 
-  /** 한컴식 Shift+Tab: 첫 줄 시작 위치를 기준으로 문단 내어쓰기를 설정한다. */
-  applyHangingIndentAtCursor(): boolean {
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) {
-      log.info('[InputHandler] Shift+Tab hanging indent: unsupported note/header context');
-      return false;
-    }
-
-    const pos = this.cursor.getPosition();
-    if (pos.isTextBox || (pos.cellPath?.length ?? 0) > 1) {
-      log.info('[InputHandler] Shift+Tab hanging indent: unsupported nested/textbox context');
-      return false;
-    }
-
-    try {
-      let cursorRect: CursorRect | null = this.cursor.getRect();
-      let firstLineStartRect: CursorRect;
-
-      if (pos.parentParaIndex !== undefined) {
-        const pathEntry = pos.cellPath?.[0];
-        const controlIndex = pathEntry?.controlIndex ?? pos.controlIndex;
-        const cellIndex = pathEntry?.cellIndex ?? pos.cellIndex;
-        const cellParaIndex = pathEntry?.cellParaIndex ?? pos.cellParaIndex;
-
-        if (controlIndex === undefined || cellIndex === undefined || cellParaIndex === undefined) {
-          log.warn('[InputHandler] Shift+Tab hanging indent: incomplete cell position', pos);
-          return false;
-        }
-
-        const firstLineInfo = this.wasm.getLineInfoInCell(
-          pos.sectionIndex,
-          pos.parentParaIndex,
-          controlIndex,
-          cellIndex,
-          cellParaIndex,
-          0,
-        );
-
-        if (pos.cellPath?.length === 1) {
-          const pathJson = JSON.stringify(pos.cellPath);
-          firstLineStartRect = this.wasm.getCursorRectByPath(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            pathJson,
-            firstLineInfo.charStart,
-          );
-          cursorRect ??= this.wasm.getCursorRectByPath(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            pathJson,
-            pos.charOffset,
-          );
-        } else {
-          firstLineStartRect = this.wasm.getCursorRectInCell(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            controlIndex,
-            cellIndex,
-            cellParaIndex,
-            firstLineInfo.charStart,
-          );
-          cursorRect ??= this.wasm.getCursorRectInCell(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            controlIndex,
-            cellIndex,
-            cellParaIndex,
-            pos.charOffset,
-          );
-        }
-
-        const format = computeHangingIndentFormat(
-          cursorRect.x,
-          firstLineStartRect.x,
-          pos.cellPath?.length === 1
-            ? this.wasm.getCellParaPropertiesAtByPath(
-              pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), 'spacing')
-            : this.wasm.getCellParaPropertiesAt(
-              pos.sectionIndex, pos.parentParaIndex, controlIndex, cellIndex, cellParaIndex, 'spacing'),
-        );
-        if (format) {
-          this.executeParaFormatCommand(
-            [{
-              kind: 'cell',
-              sec: pos.sectionIndex,
-              parentPara: pos.parentParaIndex,
-              controlIdx: controlIndex,
-              cellIdx: cellIndex,
-              cellParaIdx: cellParaIndex,
-            }],
-            { ...format },
-          );
-        }
-        return true;
-      }
-
-      const firstLineInfo = this.wasm.getLineInfo(pos.sectionIndex, pos.paragraphIndex, 0);
-      firstLineStartRect = this.wasm.getCursorRect(
-        pos.sectionIndex,
-        pos.paragraphIndex,
-        firstLineInfo.charStart,
-      );
-      cursorRect ??= this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
-
-      const format = computeHangingIndentFormat(
-        cursorRect.x,
-        firstLineStartRect.x,
-        this.wasm.getParaPropertiesAt(pos.sectionIndex, pos.paragraphIndex, 'spacing'),
-      );
-      if (format) {
-        this.executeParaFormatCommand(
-          [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
-          { ...format },
-        );
-      }
-      return true;
-    } catch (err) {
-      log.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
-      return false;
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyHangingIndentAtCursor(): boolean {
+    return _format.applyHangingIndentAtCursor.call(this);
   }
 
   /** 커서 위치 서식 상태를 Toolbar에 알린다 */
@@ -3192,7 +1925,8 @@ export class InputHandler {
       : selection;
   }
 
-  private headerFooterSelectionSnapshot(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public headerFooterSelectionSnapshot(
     selection: NonNullable<ReturnType<CursorState['getHeaderFooterSelectionOrdered']>>,
   ): HeaderFooterSelectionSnapshot {
     return {
