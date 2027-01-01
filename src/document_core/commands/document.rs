@@ -1859,8 +1859,8 @@ impl DocumentCore {
                     }
                     // [#7824] 저장 쪽 리셋이 원점을 정하지 않았으면 문단 간격을 더한다.
                     // 원본 앵커(아래)는 저장 간격을 그대로 옮기므로 큰 쪽을 쓴다.
-                    let starts_saved_frame = running_vpos != accumulated_vpos;
-                    if starts_saved_frame {
+                    let restarted = running_vpos != accumulated_vpos;
+                    if restarted {
                         // 저장 쪽·단 리셋 뒤에는 앞 프레임의 개체 띠가 없다.
                         pending_float_band = None;
                     }
@@ -2168,7 +2168,7 @@ impl DocumentCore {
                                 // 맨 위에 저장된 첫 줄의 위치는 그 간격 자체다.
                                 let spacing_before = if saved_boundary_spacing
                                     || (hosts_only_floats_below_text
-                                        && (boundary_spacing_in_ladder || starts_saved_frame))
+                                        && (boundary_spacing_in_ladder || restarted))
                                 {
                                     let spacing = styles
                                         .para_styles
@@ -2176,7 +2176,7 @@ impl DocumentCore {
                                         .map_or(0, |style| {
                                             (style.spacing_before * 7200.0 / dpi).round() as i32
                                         });
-                                    if starts_saved_frame {
+                                    if restarted {
                                         spacing.min(host_first_vpos.max(0))
                                     } else {
                                         spacing
