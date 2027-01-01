@@ -50,6 +50,16 @@ impl std::fmt::Display for HwpError {
 
 impl std::error::Error for HwpError {}
 
+// wasm 경계 공용 오류 변환 — 본편(wasm-api)과 분리 PDF 변환 모듈
+// (pdf-import-wasm-surface)이 함께 쓴다(#11307 R1). orphan rule 때문에
+// 이 crate 안에만 둘 수 있다.
+#[cfg(any(feature = "wasm-api", feature = "pdf-import-wasm-surface"))]
+impl From<HwpError> for wasm_bindgen::JsValue {
+    fn from(err: HwpError) -> Self {
+        wasm_bindgen::JsValue::from_str(&err.to_string())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,18 +89,5 @@ mod tests {
         // Debug 형식 (variant 이름·중괄호) 이 누출되지 않아야 한다.
         assert!(!msg.contains("UnsupportedFormat"), "Debug leaked: {msg}");
         assert!(!msg.contains("{ format"), "Debug leaked: {msg}");
-    }
-}
-
-// wasm 경계 공용 오류 변환 — 본편(wasm-api)과 분리 PDF 변환 모듈
-// (pdf-import-wasm-surface)이 함께 쓴다(#11307 R1). orphan rule 때문에
-// 이 crate 안에만 둘 수 있다.
-#[cfg(all(
-    target_arch = "wasm32",
-    any(feature = "wasm-api", feature = "pdf-import-wasm-surface")
-))]
-impl From<HwpError> for wasm_bindgen::JsValue {
-    fn from(err: HwpError) -> Self {
-        wasm_bindgen::JsValue::from_str(&err.to_string())
     }
 }

@@ -7,4 +7,6 @@
 //! 변환 결과는 HWPX 바이트로 본편 엔진의 일반 열기 경로에 중계된다.
 
 // cdylib 링크가 rhwp 의 #[wasm_bindgen] export 를 보존하도록 명시적으로 끌어온다.
+// native(workspace 전체 빌드·clippy)에서는 wasm 표면이 없으므로 빈 lib 로 컴파일된다.
+#[cfg(target_arch = "wasm32")]
 pub use rhwp::pdf_wasm::PdfImportRequest;
