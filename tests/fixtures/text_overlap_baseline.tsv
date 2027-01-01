@@ -242,6 +242,9 @@ issue10691/float-table-crosses-band-not-restricted.hwpx	6
 issue10886/goods_inspection_record.hwpx	3
 # 문서 #15(이슈 #11175) 새 표본(290쪽): 표 칸이 음수 줄간격을 저장해 줄 상자가 서로 겹친다. 수정 전 433건. 한컴 2020 Print와 전쪽 Native 98.10·fresh WASM 98.20 이상. mydocs/pr/assets/issue_11175/
 issue11175/frequency_allocation_table.hwpx	436
+# 이슈 #11313 새 표본(365쪽, 한/글 2020 Print 기준) 228쪽: 칸 안 두 줄 「0.3 / (10건 동시수행)」의 줄간격이 글자보다 좁게
+# 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 세 개라 3건, 그 쪽의 일치율 100.00). 수정 전 출력도 3건이다.
+issue11313/food_poisoning_safety_evaluation.hwp	3
 docs1095/1057198.hwp	4
 docs1095/10607.hwp	3
 # #10736 신규 공식 원본/한컴 저장 대조본의 기존 글자 겹침 각 1건. 기준 devel과 후보의 전쪽 SVG·진단 좌표 일치.
@@ -259,6 +262,3 @@ docs835/mid-sized-enterprise-traits.hwp	2
 # 문서 #644 새 표본(한/글 2020 Print 기준) 11쪽: 그림 3-4 흐름도에 같은 글상자가 두 벌 겹쳐 저장되어 있다.
 # 인쇄본도 흰 바탕의 위 글상자만 보이며, 가려진 아래 글상자의 글자가 14건으로 세어진다.
 docs644/flood-control-plan-chapter3.hwp	14
-# 이슈 #11313 새 표본(365쪽, 한/글 2020 Print 기준) 228쪽: 칸 안 두 줄 「0.3 / (10건 동시수행)」의 줄간격이 글자보다 좁게
-# 저장되었고 인쇄본도 같은 자리에 겹쳐 찍는다(칸 세 개라 3건, 그 쪽의 일치율 100.00). 수정 전 출력도 3건이다.
-issue11313/food_poisoning_safety_evaluation.hwp	3
