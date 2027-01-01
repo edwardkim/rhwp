@@ -68,7 +68,8 @@ def identity(kind: str) -> dict:
               "rustc": run("rustc", "-vV"), "cargo": run("cargo", "--version"),
               "settings": settings}
     if kind == "wasm":
-        result.update(wasm_pack=run("wasm-pack", "--version"),
+        result.update(rhwp_codegen_units=os.environ.get("RHWP_CI_WASM_CODEGEN_UNITS", ""),
+                      wasm_pack=run("wasm-pack", "--version"),
                       wasm_pack_binary=digest(Path(shutil.which("wasm-pack"))),
                       command="release standard web locked")
     else:
@@ -109,6 +110,12 @@ def files_in(bundle: Path) -> dict:
     return files
 
 
+def verify_codegen(manifest: Path, current: dict) -> None:
+    config = read_json(manifest)["build_configuration"]
+    if config.get("rhwp_codegen_units", "") != current.get("rhwp_codegen_units", ""):
+        raise ValueError("WASM codegen setting differs from product key")
+
+
 def record(kind: str, bundle: Path, manifest: Path) -> None:
     current = identity(kind)
     if not deps_eligible(kind):
@@ -117,6 +124,7 @@ def record(kind: str, bundle: Path, manifest: Path) -> None:
         if Path("pkg").is_symlink():
             raise ValueError("unexpected package directory symlink")
         verify_wasm(manifest, [Path("pkg")], head())
+        verify_codegen(manifest, current)
     if bundle.exists():
         shutil.rmtree(bundle)
     bundle.mkdir(parents=True)
@@ -164,6 +172,7 @@ def validate_bundle(kind: str, bundle: Path, *, exact_source: bool = False,
         raise ValueError("missing, extra or changed bundle file")
     if kind == "wasm":
         verify_wasm(bundle / "build.json", [bundle / "pkg"], data["source_sha"])
+        verify_codegen(bundle / "build.json", current)
     return data
 
 

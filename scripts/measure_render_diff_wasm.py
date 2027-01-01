@@ -79,7 +79,11 @@ def build_configuration(profile: str, mode: str) -> dict:
         mode = "standard"
     if mode == "cdylib" and profile != "release":
         raise ValueError("cdylib-only requires the release profile")
+    units = os.environ.get("RHWP_CI_WASM_CODEGEN_UNITS", "") if (profile, mode) == ("release", "standard") else ""
+    if units not in ("", "16"):
+        raise ValueError("unsupported standard WASM codegen setting")
     return {
+        "rhwp_codegen_units": units,
         "profile": profile,
         "build_mode": mode,
         "cdylib_only": "1" if mode == "cdylib" else "0",
@@ -152,6 +156,7 @@ def main() -> int:
             child = subprocess.Popen(command, cwd=source, stdout=subprocess.PIPE,
                                      stderr=subprocess.STDOUT, text=True,
                                      env={**os.environ, "RUST_LOG": "wasm_pack::child=info",
+                                          "RHWP_WASM_CODEGEN_UNITS": configuration["rhwp_codegen_units"],
                                           "RHWP_WASM_CDYLIB_ONLY": configuration["cdylib_only"]})
             for line in child.stdout:
                 elapsed = time.monotonic() - started

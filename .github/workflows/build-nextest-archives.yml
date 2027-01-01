@@ -261,6 +261,11 @@ jobs:
 
           if [[ "${{ inputs.target_group }}" != lib ]]; then
             printf '%s\0' "${cargo_target_args[@]}" > "$RUNNER_TEMP/integration-args"
+            # B: schedule CLI binaries alongside the selected integration targets.
+            # nextest still enumerates the tests and with-test-cli verifies all binaries.
+            if [[ "${{ inputs.target_group }}" == integration-b && "${{ inputs.cargo_profile }}" == release-test ]]; then
+              cargo build --locked --profile release-test -p rhwp-cli --bins -p rhwp "${cargo_target_args[@]}"
+            fi
           fi
 
           cargo nextest list \

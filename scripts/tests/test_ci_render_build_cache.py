@@ -84,6 +84,29 @@ class BuildCacheTests(unittest.TestCase):
         self.commit()
         self.assertNotEqual(previous, cache.tracked_inputs())
 
+    def test_wasm_codegen_is_bound_to_the_product_and_manifest(self):
+        with patch.object(cache, "run", return_value=""), patch.object(cache.shutil, "which", return_value=str(self.event)), \
+                patch.dict(os.environ, {"ImageVersion": "runner", "RHWP_CI_WASM_CODEGEN_UNITS": ""}):
+            standard = cache.identity("wasm")
+            native = cache.identity("native")
+            os.environ["RHWP_CI_WASM_CODEGEN_UNITS"] = "16"
+            parallel = cache.identity("wasm")
+            self.assertNotEqual(cache.key_for(standard), cache.key_for(parallel))
+            self.assertEqual(native, cache.identity("native"))
+        bundle = self.prepare_wasm()
+        manifest = bundle / "build.json"
+        data = cache.read_json(manifest)
+        data["build_configuration"]["rhwp_codegen_units"] = "16"
+        cache.write_json(manifest, data)
+        receipt = cache.read_json(bundle / "receipt.json")
+        receipt["files"] = cache.files_in(bundle)
+        cache.write_json(bundle / "receipt.json", receipt)
+        with patch.object(cache, "identity", return_value=self.ident), patch.object(cache, "deps_eligible", return_value=True):
+            with self.assertRaisesRegex(ValueError, "codegen"):
+                cache.validate_bundle("wasm", bundle)
+            with self.assertRaisesRegex(ValueError, "codegen"):
+                cache.record("wasm", self.root / "other", manifest)
+
     def test_dep_info_rejects_compilation_of_excluded_input(self):
         with patch.dict(os.environ, {"CARGO_TARGET_DIR": str(self.root / "target")}):
             dep = self.write("target/wasm32-unknown-unknown/release/rhwp.d", "pkg: src/lib.rs assets/fonts/a.ttf")

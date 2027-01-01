@@ -8,7 +8,7 @@ import unittest
 WRAPPER = Path(__file__).resolve().parents[2] / 'scripts/wasm-pack-locked.sh'
 
 class WrapperContract(unittest.TestCase):
-    def run_case(self, mode='0', build=None, fail=False, custom=False, target_env=''):
+    def run_case(self, mode='0', build=None, fail=False, custom=False, target_env='', units=''):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             public = root / 'rhwp-studio/public'
@@ -24,7 +24,7 @@ class WrapperContract(unittest.TestCase):
             pack=root/'bin/wasm-pack'
             pack.write_text('#!/usr/bin/env python3\nimport json,os,pathlib,subprocess\nsubprocess.run(["cargo","metadata","--format-version","1"],check=True)\nr=subprocess.run(["cargo",*json.loads(os.environ["BUILD"])])\nif r.returncode: raise SystemExit(r.returncode)\np=pathlib.Path(os.environ["OUT"]); p.mkdir()\nfor name in ("rhwp.js","rhwp_bg.wasm"): (p/name).write_text("fresh "+name)\n')
             for file in [cargo,pack]: file.chmod(0o755)
-            env=dict(os.environ,CARGO_BUILD_TARGET=target_env,PATH=str(root/'bin')+os.pathsep+os.environ['PATH'],CARGO=str(cargo),CALLS=str(root/'calls'),FAIL=str(int(fail)),OUT='custom' if custom else 'pkg',RHWP_WASM_CDYLIB_ONLY=mode,BUILD=json.dumps(build or ['build','--lib','--release','--target','wasm32-unknown-unknown','--locked']))
+            env=dict(os.environ,CARGO_BUILD_TARGET=target_env,PATH=str(root/'bin')+os.pathsep+os.environ['PATH'],CARGO=str(cargo),CALLS=str(root/'calls'),FAIL=str(int(fail)),OUT='custom' if custom else 'pkg',RHWP_WASM_CDYLIB_ONLY=mode,RHWP_WASM_CODEGEN_UNITS=units,BUILD=json.dumps(build or ['build','--lib','--release','--target','wasm32-unknown-unknown','--locked']))
             result=subprocess.run(['sh',str(WRAPPER),'--target','web','--release','--out-dir',env['OUT']],cwd=root,env=env,capture_output=True,text=True)
             calls=[json.loads(x) for x in (root/'calls').read_text().splitlines()] if (root/'calls').exists() else []
             self.assertEqual({file.name: file.read_text() for file in public.iterdir()}, original)
@@ -37,6 +37,21 @@ class WrapperContract(unittest.TestCase):
         self.assertEqual(calls[0],['metadata','--format-version','1','--locked'])
         self.assertEqual(calls[1][0],'build'); self.assertTrue(packaged)
         self.assertNotIn('--crate-type',calls[1])
+
+    def test_parallel_release_keeps_standard_outputs_and_dependency_profile(self):
+        build = ['build', '--lib', '--release', '--locked', '--message-format=json']
+        result, calls, packaged = self.run_case(build=build, target_env='wasm32-unknown-unknown', units='16')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(packaged)
+        self.assertEqual(calls[0], ['metadata', '--format-version', '1', '--locked'])
+        self.assertEqual(calls[1], build + ['--config', 'profile.release.package.rhwp.codegen-units=16'])
+        for args in [dict(units='invalid'), dict(units='16', mode='1'),
+                     dict(units='16', build=build, target_env='aarch64-apple-darwin'),
+                     dict(units='16', build=['build', '--lib', '--target', 'wasm32-unknown-unknown'])]:
+            with self.subTest(args=args):
+                result, calls, packaged = self.run_case(**args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertFalse(packaged)
 
     def test_cdylib_opt_in_preserves_arguments(self):
         result,calls,packaged=self.run_case('1')

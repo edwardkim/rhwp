@@ -1978,6 +1978,10 @@ jobs:
     permissions:
       contents: read
 
+    # 회귀용 표준 WASM의 루트 패키지만 분할한다. release-grade와 태그는 제외한다.
+    env:
+      RHWP_CI_WASM_CODEGEN_UNITS: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.release_grade != true)) && '16' || '' }}
+
     steps:
       - name: Checkout frontend source
         if: ${{ needs.preflight.outputs.frontend_canvas_required != 'true' }}
