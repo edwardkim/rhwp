@@ -307,6 +307,7 @@ pub(super) fn prepare<S: crate::storage::Storage>(
                         page.current_height,
                         page.vpos_page_base.or(page.vpos_lazy_base),
                         page.vpos_col_anchor,
+                        fmt.spacing_before,
                         dpi,
                     )
                     || super::table_entry::composed_object_rows_before(para, owner)

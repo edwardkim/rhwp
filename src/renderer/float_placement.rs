@@ -9295,8 +9295,21 @@ pub(crate) fn overflow_para_object_next_page_placement(
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
     let (common, frame_height_hu) = match control {
-        Control::Picture(picture) if picture.caption.is_none() => {
-            (&picture.common, picture_flow_frame_size_hu(picture).1)
+        // 아래 캡션은 그림과 한 상자로 넘어간다. 한/글 2020 Print: 호상옷 보고서(문서 #710) 112쪽
+        // 어울림 그림은 48714 + 4086 + 10345 = 63145 로 본문(65767) 안에 들지만 캡션 간격 850 과
+        // 캡션 줄 1000, 아래 여백 1417 까지 더하면 넘쳐 113쪽 본문 맨 위에 놓인다.
+        Control::Picture(picture)
+            if picture.caption.as_ref().is_none_or(|caption| {
+                caption.direction == crate::model::shape::CaptionDirection::Bottom
+            }) =>
+        {
+            let caption = super::layout::picture_vertical_caption_hu(picture, dpi);
+            (
+                &picture.common,
+                picture_flow_frame_size_hu(picture)
+                    .1
+                    .checked_add(i32::try_from(caption).ok()?)?,
+            )
         }
         Control::Shape(shape)
             if crate::renderer::composer::shape_caption_for_layout(shape).is_none() =>
@@ -16630,6 +16643,54 @@ pub(crate) fn stored_anchor_displacement(
     let anchor = hwpunit_to_px(first.vertical_pos.checked_sub(source_origin_hu)?, dpi);
     let line_box = hwpunit_to_px(last.line_height + last.line_spacing.max(0), dpi);
     (anchor + line_box <= flow_height).then_some(flow_height - anchor)
+}
+
+/// 같은 문단의 자리차지 그림이 첫 줄을 밀어낸 높이(HWPUNIT). 그 줄의 글자처럼 취급 그림은 띠 아래에
+/// 놓인다.
+///
+/// 한/글 2020 Print(문서 #564 118쪽): 칸의 유일한 문단이 높이 45070 그림을 앵커하고 저장 첫 줄은
+/// 45070 에서 시작한다. 그 줄의 범례 그림 위끝은 832.4px = 칸 안쪽 위 + 45070 이고, 칸 높이는
+/// 45070 + 줄 높이 1767 + 안 여백 282 = 표 선언 47119 다. 측정과 배치가 함께 쓴다.
+pub(crate) fn first_line_below_own_picture_band(
+    cell: &crate::model::table::Cell,
+    para_index: usize,
+) -> Option<i32> {
+    use crate::model::control::Control;
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    // 앞 문단이 있으면 첫 줄 위치에 앞 흐름과 문단 간격이 섞이므로 첫 문단만 본다.
+    if para_index != 0 {
+        return None;
+    }
+    let para = cell.paragraphs.first()?;
+    let line = para.line_segs.first()?;
+    if para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.vertical_pos <= 0
+    {
+        return None;
+    }
+    para.controls
+        .iter()
+        .any(|control| {
+            let Control::Picture(picture) = control else {
+                return false;
+            };
+            let common = &picture.common;
+            !common.treat_as_char
+                && common.text_wrap == TextWrap::TopAndBottom
+                && common.vert_rel_to == VertRelTo::Para
+                && common.vert_align == VertAlign::Top
+                && picture.caption.is_none()
+                && signed_hwpunit(common.vertical_offset)
+                    .max(0)
+                    .checked_add(i32::from(common.margin.top))
+                    .and_then(|top| top.checked_add(i32::try_from(common.height).ok()?))
+                    .and_then(|bottom| bottom.checked_add(i32::from(common.margin.bottom)))
+                    == Some(line.vertical_pos)
+        })
+        .then_some(line.vertical_pos)
 }
 
 #[cfg(test)]

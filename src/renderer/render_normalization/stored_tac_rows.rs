@@ -145,8 +145,11 @@ fn caption_host_spacing(
     let [line] = paragraph.line_segs.as_slice() else {
         return None;
     };
-    let [Control::Table(table)] = paragraph.controls.as_slice() else {
-        return None;
+    // 캡션 있는 표뿐 아니라 그림도 같은 호스트 줄 간격을 새로 잡는다(문서 #725 183쪽).
+    let (common, captioned) = match paragraph.controls.as_slice() {
+        [Control::Table(table)] => (&table.common, table.caption.is_some()),
+        [Control::Picture(picture)] => (&picture.common, picture.caption.is_some()),
+        _ => return None,
     };
     let style = info.para_shapes.get(paragraph.para_shape_id as usize)?;
     let char_shape = info
@@ -156,8 +159,8 @@ fn caption_host_spacing(
         || paragraph.cell_format_vpos_dirty
         || paragraph.text != " "
         || paragraph.char_count != 10
-        || !table.common.treat_as_char
-        || table.caption.is_none()
+        || !common.treat_as_char
+        || !captioned
         || style.attr1 & (1 << 22) == 0
         || style.line_spacing_type != LineSpacingType::Percent
         || style.line_spacing <= 100

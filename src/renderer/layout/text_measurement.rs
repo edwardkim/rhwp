@@ -1971,11 +1971,60 @@ fn measure_char_width_embedded_decision<'a>(
     )
 }
 
-pub(super) fn is_headline_print_face(family: &str) -> bool {
+pub(crate) fn is_headline_print_face(family: &str) -> bool {
     matches!(
         css_primary_face(family),
         "HY헤드라인M" | "HYHeadLine-Medium" | "HYHeadLine M"
     )
+}
+
+/// H2HDRM 6.00(1024em)의 hmtx. 저장소의 폭 표는 같은 이름의 1.00 버전이다.
+/// 이 버전이 실린 독립 인쇄본에서 읽은 글자만 싣는다(문서 #725 12~17쪽 차례).
+fn headline_600_advance(c: char) -> Option<u16> {
+    Some(match c {
+        '"' => 384,
+        '%' => 817,
+        '&' | '0'..='9' | '?' | 'A' | 'X' | 'a' | 'b' | 'd' => 597,
+        '\'' => 213,
+        '(' => 298,
+        '+' => 601,
+        '/' => 393,
+        '<' => 596,
+        '>' => 602,
+        'B' | 'C' | 'D' => 644,
+        'E' => 518,
+        'G' => 651,
+        'H' => 650,
+        'K' => 620,
+        'L' => 472,
+        'M' => 825,
+        'P' => 580,
+        'R' => 610,
+        'U' | 'V' | 'o' => 640,
+        'W' => 939,
+        'Y' => 565,
+        'Z' => 497,
+        'c' | 'y' => 593,
+        'e' => 632,
+        'f' => 433,
+        'g' => 606,
+        'h' => 615,
+        'i' => 290,
+        'j' => 346,
+        'k' | 's' | 'v' => 555,
+        'l' => 288,
+        'm' => 867,
+        'n' => 603,
+        'p' => 608,
+        'r' => 415,
+        't' => 428,
+        'u' => 613,
+        'w' => 811,
+        'x' => 512,
+        '~' => 725,
+        '.' => 248,
+        _ => return None,
+    })
 }
 
 /// CSS 글꼴 체인의 첫 face 이름(따옴표·앞뒤 공백 제외).
@@ -2561,6 +2610,14 @@ fn measure_scalar_advance<'a>(
                 .unwrap_or(&style.font_family),
         };
         let display_family = latin.map_or(&style.font_family, |l| &l.font_family);
+        // 버전 선언은 폭만 바꾼다. 글리프 결측과 공급 판정은 원래 face를 그대로 쓴다.
+        let headline_600 =
+            metric_family == crate::renderer::legacy_font_advances::HEADLINE_600_METRIC_FACE;
+        let metric_family = if headline_600 {
+            display_family
+        } else {
+            metric_family
+        };
         let measured_family =
             crate::renderer::legacy_font_advances::measurement_face(metric_family);
         source_hft_metric = font_metrics_data::is_legacy_hft_metric_face(measured_family);
@@ -3048,6 +3105,14 @@ fn measure_scalar_advance<'a>(
             embedded.width_px = Some(quantize_hwp_px(font_size * em));
             embedded.em_fraction = Some(em);
             embedded.width_source = "headlinePrintPeriod";
+        }
+        if headline_600 {
+            if let Some(units) = headline_600_advance(c) {
+                let em = f64::from(units) / 1024.0;
+                embedded.width_px = Some(quantize_hwp_px(font_size * em));
+                embedded.em_fraction = Some(em);
+                embedded.width_source = "headlinePrintAdvance";
+            }
         }
         if let Some(em) = contextual_advance {
             // 기본 cmap 글자의 hmtx가 아닌 실제 GSUB 결합형·합자의 전진을 소비한다.

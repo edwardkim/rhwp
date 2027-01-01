@@ -156,10 +156,18 @@ impl TypesetEngine {
         if !st.profile.session_edited() && input.ft.host_spacing.stacked_picture_frame.is_none() {
             let lift = input.para_idx.checked_sub(1).and_then(|owner| {
                 let previous = input.paragraphs_all.get(owner)?;
+                // 글 있는 host 는 표 항목 뒤에 자기 글줄 항목을 둔다.
+                let host_line_after = matches!(st.current_items.last(),
+                    Some(PageItem::PartialParagraph { para_index, .. }
+                        | PageItem::FullParagraph { para_index }) if *para_index == owner);
                 let Some(PageItem::Table {
                     para_index,
                     control_index,
-                }) = st.current_items.last()
+                }) = st
+                    .current_items
+                    .iter()
+                    .rev()
+                    .nth(usize::from(host_line_after))
                 else {
                     return None;
                 };
@@ -170,17 +178,34 @@ impl TypesetEngine {
                     .paragraph_float_placements
                     .get(&(owner, *control_index))?
                     .stored_successor_line_origin?;
-                (*para_index == owner && (line - st.current_height).abs() <= self.dpi / 7200.0)
-                    .then(|| {
-                        crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
-                            previous,
-                            input.para,
-                            table,
-                            input.styles,
-                            self.dpi,
-                        )
-                    })
-                    .flatten()
+                if *para_index != owner || (line - st.current_height).abs() > self.dpi / 7200.0 {
+                    return None;
+                }
+                if host_line_after {
+                    let spacing = input.fmt.spacing_before.max(0.0);
+                    if !crate::renderer::float_placement::is_para_topbottom_float(
+                        &input.table.common,
+                    ) || hwpunit_to_px(
+                        signed_hwpunit(input.table.common.vertical_offset),
+                        self.dpi,
+                    ) < spacing
+                    {
+                        return None;
+                    }
+                    // 상자 끝은 이 문단의 줄이고, 표의 세로 오프셋은 줄보다 앞 간격만큼 위인 문단
+                    // 윗변에서 잰다(문서 #583 166쪽 문단 78: 줄 52420 − 앞 간격 350 + 오프셋 1874).
+                    // 앞 문단의 글줄과 표 사이 틈에서 잰 시작점은 쓰지 않는다.
+                    input.para_start_height = line;
+                    input.budget_para_start_height = line;
+                    return Some(spacing);
+                }
+                crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
+                    previous,
+                    input.para,
+                    table,
+                    input.styles,
+                    self.dpi,
+                )
             });
             if let Some(lift) = lift {
                 st.align_flow_to(st.current_height - lift);
@@ -4180,7 +4205,10 @@ fn stored_successor_at_float_bottom(
         || !para_has_visible_text(para)
         || !valid(para)
         || !valid(next)
-        || !next.controls.is_empty()
+        // 뒤 문단이 자기 자리차지 표를 달고 있어도 첫 줄은 앞 표 바깥 아래끝에서 시작한다
+        // (문서 #583 166쪽: 47763 − 앞 간격 350 + 오프셋 1425 + 표 상자 3582 = 뒤 줄 52420).
+        || !next.controls.iter().all(|control| matches!(control, Control::Table(next_table)
+            if crate::renderer::float_placement::is_para_topbottom_float(&next_table.common)))
         || table.common.treat_as_char
         || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
         || placement.occupied_bottom > available_height + 0.5
@@ -4201,6 +4229,19 @@ fn stored_successor_at_float_bottom(
             dpi,
         );
     let successor = host_text_top + hwpunit_to_px(next_first.saturating_sub(first), dpi);
+    // 글줄과 표 사이 틈에 뒤 문단의 줄이 들어가면 그 문단은 틈에서 시작한다. 자기 표를 단 뒤
+    // 문단의 줄이 표 아래에 기록돼 있어도 그 표의 기준이 되지 않는다(#11107: 세로 오프셋 4070 인
+    // 표의 틈에 1000 줄이 놓이고 그 문단의 표는 다음 쪽으로 간다).
+    if !next.controls.is_empty()
+        && host_bottom
+            + hwpunit_to_px(
+                last.line_spacing.max(0) + next.line_segs[0].line_height.max(0),
+                dpi,
+            )
+            <= placement.table_top + 0.5
+    {
+        return placement;
+    }
     if host_bottom <= placement.table_top + 0.5
         && (successor - placement.occupied_bottom).abs() <= hwpunit_to_px(2, dpi)
     {

@@ -242,6 +242,9 @@ impl FontMetric {
         if let Some(width) = hangul_jamo::width(self, ch) {
             return Some(width);
         }
+        if let Some(width) = equation_program_advance(self, ch) {
+            return Some(width);
+        }
         // 한글 음절 (U+AC00~U+D7A3)
         if code >= 0xAC00 && code <= 0xD7A3 {
             if let Some(h) = self.hangul {
@@ -290,6 +293,34 @@ impl FontMetric {
 }
 
 include!("font_metrics_technical_symbols.rs");
+
+/// 본문 글꼴로 지정한 HYHWPEQ.TTF 1.13(a3a3cd99…7807, 1024em)의 ASCII 글자와 가운뎃점 hmtx.
+/// 빈칸은 한컴 Print가 글자 슬롯의 반각으로 전진하므로 싣지 않는다.
+fn equation_program_advance(metric: &FontMetric, ch: char) -> Option<u16> {
+    #[rustfmt::skip]
+    const ASCII: [u16; 94] = [
+        426, 426, 853, 640, 938, 853, 256, 512, 512, 512, 853, 298, 853, 298, 341, 597,
+        597, 597, 597, 597, 597, 597, 597, 597, 597, 341, 341, 853, 853, 853, 512, 1024,
+        768, 682, 682, 725, 682, 640, 725, 768, 384, 469, 768, 640, 938, 768, 725, 640,
+        725, 682, 640, 768, 768, 725, 981, 682, 682, 640, 512, 341, 512, 1024, 512, 597,
+        512, 554, 512, 554, 554, 384, 554, 554, 298, 298, 554, 298, 853, 554, 554, 554,
+        554, 426, 512, 384, 554, 554, 810, 597, 597, 469, 597, 597, 597, 810,
+    ];
+    if (metric.name, metric.em_size, metric.bold, metric.italic) != ("HyhwpEQ", 1024, false, false)
+    {
+        return None;
+    }
+    match ch {
+        '!'..='~' => Some(ASCII[ch as usize - 0x21]),
+        '·' => Some(341),
+        _ => None,
+    }
+}
+
+/// HYHWPEQ.TTF의 cmap에 없어 한컴 Print가 한컴바탕으로 그린 글자(문서 #653 111쪽).
+fn equation_program_missing_glyph(ch: char) -> bool {
+    matches!(ch, '가'..='힣' | '‘' | '’' | '“' | '”')
+}
 
 /// 인쇄본의 ToUnicode와 CIDFont /W에 함께 있는 한컴 윤고딕 글리프.
 /// 다른 한자와 기호에 한글 음절의 폭을 확장하지 않는다.
@@ -366,6 +397,10 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         return Some(metric.get_width(ch).is_some());
     }
     verified_program_has_glyph(metric, ch)
+        .or_else(|| equation_program_advance(metric, ch).map(|_| true))
+        .or_else(|| {
+            (metric.name == "HyhwpEQ" && equation_program_missing_glyph(ch)).then_some(false)
+        })
         .or_else(|| ygodic_print_advance(metric, ch).map(|_| true))
         .or_else(|| verified_ring_operator(metric, ch).map(|width| width != 0))
         .or_else(|| math_symbols::has_glyph(metric, ch))
@@ -419,7 +454,8 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
             | "HYSinMyeongJo-Medium"
             | "HYHeadLine-Medium"
             | "MBatang"
-            | "BatangChe",
+            | "BatangChe"
+            | "HyhwpEQ",
         ) => &["Haansoft Batang"],
         // Gulim U+2024의 측정도 아래 verified_missing_glyph_supplier가
         // HDOTUM에 맡긴다. 같은 공급자를 실제 paint 후보에도 전달한다.
@@ -469,6 +505,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 독립 한컴 2024 Print online-search-rfp의 5·6쪽은 MBatang에 없는
         // 영문·숫자·구두점을 한컴바탕으로 그린다. 원본 한글의 공급은 유지한다.
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {
+            Some("Haansoft Batang")
+        }
+        ("HyhwpEQ", 1024, false, false, ch) if equation_program_missing_glyph(ch) => {
             Some("Haansoft Batang")
         }
         // batang.TTC(84b0ba79…1d89)의 BatangChe face에는 두 점이 없다.

@@ -128,15 +128,47 @@ impl TypesetState {
     /// 그 표는 쪽 나누기 앞의 흐름이다. 한/글은 넘긴 표를 다음 쪽에 혼자 두고, 쪽 나누기
     /// 문단은 그 뒤 쪽에서 시작한다 — 표가 본문보다 길든 짧든 같다(#8471 합성 실측,
     /// 한/글 2020 엔진 `samples/issue8471/`).
-    pub(in crate::renderer::typeset) fn page_start_owns_deferred_table_before(
+    ///
+    /// 문단 기준 자리차지·어울림 그림도 같다. 한/글 2020 Print(문서 #608): 10쪽 끝 문단의 그림은
+    /// 11쪽에 혼자 있고 쪽 나누기 제목 「제2장」은 12쪽에서, 18쪽 그림 뒤 「제3장」은 20쪽에서
+    /// 시작한다. 저장 줄이 쪽 나누기 문단을 그림과 같은 쪽에 둔 이월은 대상이 아니다.
+    /// HWP3의 저장 쪽 경계를 옮긴 표시도 사용자의 쪽 나누기가 아니므로 그림 쪽에 이어진다
+    /// (`hwp3-sample4.hwp` 26쪽: NASM 로고와 그 아래 제목이 한 쪽이다).
+    pub(in crate::renderer::typeset) fn page_start_owns_deferred_float_before(
         &self,
+        paragraphs: &[Paragraph],
         para_index: usize,
     ) -> bool {
-        self.data.page_start_stored_frames.iter().any(|frame| {
+        use crate::model::shape::TextWrap;
+        use crate::renderer::float_placement::ParagraphFloatFlow;
+        use crate::renderer::typeset::DeferredStoredFrameKind;
+        // 글 앞·글 뒤 그림은 흐름에 자리를 차지하지 않아 확인하지 않았다.
+        let owns_flow = |para: usize, control: usize| {
             matches!(
-                frame.kind,
-                crate::renderer::typeset::DeferredStoredFrameKind::Table
-            ) && frame.para_index < para_index
+                paragraphs.get(para).and_then(|para| para.controls.get(control)),
+                Some(Control::Picture(picture)) if matches!(
+                    picture.common.text_wrap,
+                    TextWrap::TopAndBottom | TextWrap::Square
+                )
+            )
+        };
+        self.data.page_start_stored_frames.iter().any(|frame| {
+            frame.para_index < para_index
+                && match frame.kind {
+                    DeferredStoredFrameKind::Table => true,
+                    DeferredStoredFrameKind::Picture => {
+                        paragraphs
+                            .get(para_index)
+                            .is_some_and(|para| !para.page_break_synthesized)
+                            && frame.following_body_para_index.is_none()
+                            && matches!(
+                                frame.placement.flow,
+                                ParagraphFloatFlow::StoredPicture { .. }
+                            )
+                            && owns_flow(frame.para_index, frame.control_index)
+                    }
+                    _ => false,
+                }
         })
     }
 }

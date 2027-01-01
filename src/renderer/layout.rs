@@ -5127,6 +5127,7 @@ pub(crate) use table_partial::{PartialTableCellProbe, ProbeCutPlan};
 pub(crate) use terminal_tracking::glyph_letter_spacing_advance;
 #[cfg(all(feature = "native-skia", not(target_arch = "wasm32")))]
 pub(crate) use text_measurement::borrowed_clusters;
+pub(crate) use text_measurement::is_headline_print_face;
 pub(crate) use text_measurement::{
     char_width_decision, char_width_decisions_without_advances, compute_char_positions,
     compute_glyph_fit_positions, estimate_text_width, estimate_text_width_exact,

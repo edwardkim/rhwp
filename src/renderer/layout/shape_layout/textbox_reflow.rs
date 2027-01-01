@@ -24,6 +24,15 @@ pub(super) fn in_frame(
     reflow_line_segs(paragraph, paragraph_box, styles, dpi);
 }
 
+/// 저장 줄을 다른 글자 폭으로 나눈 것으로 볼 때 새 줄에 남아야 하는 폭.
+#[derive(Clone, Copy)]
+pub(super) enum MinimumRoom {
+    /// 폭 측정의 차이를 넘는 평균 글자 하나.
+    AverageCharacter,
+    /// 들어가기만 하면 된다.
+    Any,
+}
+
 /// 저장된 줄 구분이 지금 폭에서 나온 것일 수 없을 만큼 자리를 남기는가.
 ///
 /// 줄을 나누는 까닭은 다음 어절이 들어가지 않는 것뿐이다. 지금 폭에서 다시 나눈 줄이 저장 줄보다
@@ -34,6 +43,7 @@ pub(super) fn stored_rows_leave_room(
     available_width: f64,
     styles: &ResolvedStyleSet,
     dpi: f64,
+    minimum: MinimumRoom,
 ) -> bool {
     if paragraph.line_segs.len() < 2 || !paragraph.controls.is_empty() {
         return false;
@@ -77,7 +87,10 @@ pub(super) fn stored_rows_leave_room(
     let hanging = if row == 1 { indent } else { -indent }.max(0.0);
     let used = estimate_composed_line_width(line, styles);
     let room = hwpunit_to_px(segment.segment_width, dpi) - hanging - used;
-    room > used / characters as f64
+    match minimum {
+        MinimumRoom::AverageCharacter => room > used / characters as f64,
+        MinimumRoom::Any => room > 0.0,
+    }
 }
 
 // 줄 수가 그대로인 경우 현재 안쪽 폭에서 계산한 글줄 경계만 반영한다.

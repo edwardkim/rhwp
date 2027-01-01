@@ -1,0 +1,33 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 18,
+   "languageSlot": 1,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 5,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  }
+ ],
+ "id": "hwp2020-print-725",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "휴먼명조"
+ ]
+}

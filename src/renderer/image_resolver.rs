@@ -343,10 +343,92 @@ fn emf_zero_width_spaces(emf: &[u8]) -> Option<std::collections::VecDeque<Option
     None
 }
 
+/// WMFC의 EMF 원문에서 그리기 레코드 순서와 그 앞의 클립 해제를 읽는다.
+/// 클립을 푼 적이 없거나 스트림이 불완전하면 쓰지 않는다.
+fn emf_enhanced_draws(
+    emf: &[u8],
+) -> Option<std::collections::VecDeque<crate::wmf::converter::EnhancedDraw>> {
+    use crate::emf::parser::{constants::RecordType, Cursor, Header};
+    use crate::wmf::converter::{DrawRecord, EnhancedDraw};
+    // MS-EMF 2.3.2.2: 영역 크기 0 + RGN_COPY(5)는 클립을 기본 영역으로 되돌린다.
+    const EMR_EXTSELECTCLIPRGN: u32 = 75;
+    const RGN_COPY: u32 = 5;
+    const EMR_BEGINPATH: u32 = 59;
+    const EMR_ENDPATH: u32 = 60;
+
+    let mut cursor = Cursor::new(emf);
+    let first = cursor.peek_record_header().ok()?;
+    if first.record_type != RecordType::EmrHeader as u32 || first.size < 88 {
+        return None;
+    }
+    let header = Header::read(&mut cursor).ok()?;
+    if header.bytes as usize != emf.len() {
+        return None;
+    }
+    let mut draws = std::collections::VecDeque::new();
+    let mut clip_released = false;
+    let mut any_released = false;
+    let mut in_path = false;
+    for index in 1..header.records {
+        let h = cursor.peek_record_header().ok()?;
+        let body = cursor.take(h.size as usize).ok()?;
+        let kind = h.record_type;
+        if kind == RecordType::EmrEof as u32 {
+            let complete = index + 1 == header.records && cursor.is_empty();
+            return (complete && any_released).then_some(draws);
+        }
+        // BEGINPATH 과 ENDPATH 사이의 도형은 경로만 만들고 그리지 않으므로 WMF에도 없다.
+        if matches!(kind, EMR_BEGINPATH | EMR_ENDPATH) {
+            in_path = kind == EMR_BEGINPATH;
+            continue;
+        }
+        if in_path {
+            continue;
+        }
+        if kind == EMR_EXTSELECTCLIPRGN {
+            clip_released = body.len() == 16
+                && body[8..12] == 0u32.to_le_bytes()
+                && body[12..16] == RGN_COPY.to_le_bytes();
+            continue;
+        }
+        // 해제 뒤 그리기 전에 다시 좁히거나 복원한 클립은 WMF의 상태를 따른다:
+        // OFFSETCLIPRGN, EXCLUDECLIPRECT, INTERSECTCLIPRECT, RESTOREDC, SELECTCLIPPATH.
+        if matches!(kind, 26 | 29 | 30 | 34 | 67) {
+            clip_released = false;
+            continue;
+        }
+        let record = match kind {
+            k if k == RecordType::EmrMoveToEx as u32 => DrawRecord::MoveTo,
+            k if k == RecordType::EmrLineTo as u32 => DrawRecord::LineTo,
+            k if k == RecordType::EmrPolyline as u32 || k == RecordType::EmrPolyline16 as u32 => {
+                DrawRecord::Polyline
+            }
+            k if k == RecordType::EmrPolygon as u32 || k == RecordType::EmrPolygon16 as u32 => {
+                DrawRecord::Polygon
+            }
+            k if k == RecordType::EmrRectangle as u32 => DrawRecord::Rectangle,
+            k if k == RecordType::EmrExtTextOutA as u32
+                || k == RecordType::EmrExtTextOutW as u32 =>
+            {
+                DrawRecord::Text
+            }
+            _ => continue,
+        };
+        any_released |= clip_released;
+        draws.push_back(EnhancedDraw {
+            record,
+            clip_released,
+        });
+        clip_released = false;
+    }
+    None
+}
+
 /// 화면과 인쇄용 WMF가 같은 내장 원문 증거를 사용한다.
 pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::SVGPlayer {
     crate::wmf::converter::SVGPlayer::new()
         .with_zero_width_spaces(enhanced.and_then(emf_zero_width_spaces).unwrap_or_default())
+        .with_enhanced_draws(enhanced.and_then(emf_enhanced_draws).unwrap_or_default())
 }
 
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.

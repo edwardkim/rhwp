@@ -7923,7 +7923,9 @@ impl LayoutEngine {
                         let decl_h = if cell.height < 0x8000_0000 {
                             hwpunit_to_px(cell.height as i32, self.dpi)
                         } else {
-                            f64::MAX
+                            // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                            // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                            0.0
                         };
                         // [#7972] 모순 셀의 재성장 여백은 **실효** 안 여백이다 — `hasMargin=0`
                         // 칸의 보존 cellMargin 은 한/글이 쓰지 않는다. 표 안 여백 141HU 인
@@ -8070,7 +8072,9 @@ impl LayoutEngine {
                     let decl_h = if cell.height < 0x8000_0000 {
                         hwpunit_to_px(cell.height as i32, self.dpi)
                     } else {
-                        f64::MAX
+                        // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                        // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                        0.0
                     };
                     let raw_pad_v =
                         hwpunit_to_px(cell.effective_vertical_padding_hu(&table.padding), self.dpi);
@@ -10452,6 +10456,16 @@ impl LayoutEngine {
                         actx.cp_idx,
                     )
                     .unwrap_or(actx.para_y_before_compose + actx.first_para_lead_px);
+                let picture_paragraph_origin =
+                    crate::renderer::float_placement::first_line_below_own_picture_band(
+                        actx.cell,
+                        actx.cp_idx,
+                    )
+                    .filter(|_| actx.fragment_cut_units.is_none())
+                    .map_or(picture_paragraph_origin, |band| {
+                        picture_paragraph_origin
+                            .max(actx.para_y_before_compose + hwpunit_to_px(band, self.dpi))
+                    });
                 if (*cursors.current_tac_line) == 0 {
                     (*cursors.tac_img_y) = picture_paragraph_origin;
                 }

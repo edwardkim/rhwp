@@ -1017,6 +1017,17 @@ pub(crate) fn resolve_styles_with_environment(
                 {
                     style.font_families_metric_face[lang] = Some("Palatino Linotype".to_owned());
                 }
+                // H2HDRM은 버전마다 영문·숫자의 폭이 다르다. 인쇄본에 실린
+                // 프로그램을 확인해 선언한 환경에서만 그 버전의 폭으로 잰다.
+                if decision.embedded != Some(true)
+                    && style.font_families_metric_face[lang].is_none()
+                    && super::layout::is_headline_print_face(&style.font_families[lang])
+                    && environment.and_then(|env| env.headline_program)
+                        == Some(super::font_environment::HeadlineProgram::Version600)
+                {
+                    style.font_families_metric_face[lang] =
+                        Some(super::legacy_font_advances::HEADLINE_600_METRIC_FACE.to_owned());
+                }
             }
             style.font_family = style.font_families[0].clone();
             if latin_program_changed && !kopub_latin_substituted {

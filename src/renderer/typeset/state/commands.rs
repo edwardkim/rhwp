@@ -221,6 +221,13 @@ impl TypesetState {
     ) {
         self.data.deferred_next_page_square_pictures.push(picture);
     }
+    /// 다음 쪽 맨 위로 이월한 그림 옆에 저장된 글 띠를 그 쪽이 열릴 때 등록한다.
+    pub(in crate::renderer::typeset) fn defer_wrap_band(
+        &mut self,
+        band: (Vec<usize>, crate::renderer::pagination::WrapAnchorRef),
+    ) {
+        self.data.deferred_next_page_wrap_bands.push(band);
+    }
     /// 이 쪽 맨 위로 이월한 어울림 그림이 문단의 자기 그림을 밀어 내린 앵커(단 위끝 기준 px).
     pub(in crate::renderer::typeset) fn anchor_below_page_start_picture(
         &self,
