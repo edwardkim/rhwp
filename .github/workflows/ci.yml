@@ -1771,7 +1771,9 @@ jobs:
         run: |
           set -euo pipefail
           # Build the original harnesses together, then keep each module's filter and exit status.
-          node scripts/native-skia-ci.mjs build "$TEST_PROFILE"
+          grep -m1 '^model name' /proc/cpuinfo >&2 || echo 'cpu_model=unknown' >&2
+          TIMEFORMAT='native_skia_build real_s=%3R user_s=%3U sys_s=%3S'
+          time node scripts/native-skia-ci.mjs build "$TEST_PROFILE" || exit $?
           case "${TEST_PROFILE}" in
             release-test)
               echo "profile=release-test event=${GITHUB_EVENT_NAME} ref=${GITHUB_REF}"

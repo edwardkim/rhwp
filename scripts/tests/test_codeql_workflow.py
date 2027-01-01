@@ -44,6 +44,44 @@ class CodeQLWorkflowTests(unittest.TestCase):
             line.removeprefix("          ") for line in language_script.splitlines()
         )
 
+    def test_pr_checkout_excludes_only_review_png_files(self) -> None:
+        analyze = job_body(self.workflow, "analyze")
+        checkout = analyze.split("- uses: actions/checkout@", 1)[1].split("\n\n", 1)[0]
+        self.assertIn(
+            "sparse-checkout: ${{ github.event_name == 'pull_request' && "
+            "matrix.language == 'rust' && env.RUST_PR_CHECKOUT || '' }}",
+            checkout,
+        )
+        self.assertIn("sparse-checkout-cone-mode: false", checkout)
+        patterns = re.search(r"(?m)^      RUST_PR_CHECKOUT: \|\n((?:        \S+\n)+)", analyze)
+        self.assertIsNotNone(patterns)
+        spec = [line.strip() for line in patterns[1].splitlines()]
+        self.assertEqual(spec, ["/*", "!/mydocs/pr/assets/**/*.png", "/mydocs/pr/assets/**/*.png/"])
+
+        keep = [
+            ".github/workflows/ci.yml", "src/lib.rs", "scripts/check.py", "tests/a.png",
+            "mydocs/pr/assets/42/input.hwp", "mydocs/pr/assets/42/widget.ts",
+            "mydocs/pr/assets/42/icons.png/source.rs", "mydocs/pr/assets/scripts.png/test.py",
+        ]
+        omit = ["mydocs/pr/assets/direct.png", "mydocs/pr/assets/42/sub/page.png"]
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args, stdin=None):
+                subprocess.run(["git", *args], cwd=tmp, input=stdin, text=True, check=True)
+
+            git("init", "-q")
+            for name in keep + omit:
+                path = Path(tmp, name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("fixture\n", encoding="utf-8")
+            git("add", "-f", ".")
+            git(
+                "-c", "user.name=CI", "-c", "user.email=ci@example.invalid",
+                "-c", "commit.gpgSign=false", "commit", "-qm", "fixture",
+            )
+            git("sparse-checkout", "set", "--no-cone", "--stdin", stdin="\n".join(spec) + "\n")
+            for name in keep + omit:
+                self.assertEqual(Path(tmp, name).is_file(), name in keep, name)
+
     def test_reused_result_requires_candidate_bound_security_check(self) -> None:
         workflow = self.workflow
         self.assertIn("github.rest.checks.listForRef", workflow)

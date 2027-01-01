@@ -245,20 +245,31 @@ class NextestArchiveWorkflowTests(unittest.TestCase):
         self.assertIn('ARCHIVE_LABEL: ${{ inputs.archive_label }}', run)
         self.assertIn('--output "target-durations-${ARCHIVE_LABEL}.json"', run)
 
-    def test_archive_b_schedules_cli_with_the_selected_tests(self):
+    def test_integration_archives_schedule_cli_only_for_release_test(self):
         body = step_body(self.builder, "Build default-feature test archive")
-        script = body.split('> "$RUNNER_TEMP/integration-args"', 1)[1].split("cargo nextest list", 1)[0]
-        for group, profile, rc in [("integration-b", "release-test", 0), ("integration-b", "release-test", 17),
-                                   ("integration-c", "release-test", 0), ("integration-b", "release", 0)]:
-            with self.subTest(group=group, profile=profile):
-                shell = 'cargo() { echo "$@"; return ' + str(rc) + '; }\n'
-                shell += 'cargo_target_args=(--test first --test second)\nif true; then\n  :\n'
-                shell += script.replace("${{ inputs.target_group }}", group).replace("${{ inputs.cargo_profile }}", profile)
-                result = run_script(shell, os.environ.copy())
-                self.assertEqual(result.returncode, rc, result.stderr)
-                expected = ("build --locked --profile release-test -p rhwp-cli --bins -p rhwp --test first --test second"
-                            if group == "integration-b" and profile == "release-test" else "")
-                self.assertEqual(result.stdout.strip(), expected)
+        script = body.split("esac\n", 1)[1].split("cargo nextest list", 1)[0]
+        for group in ("lib", "integration-b", "integration-c", "integration-d", "integration-e"):
+            for profile, rc in [("release-test", 0), ("release-test", 17), ("release", 0)]:
+                together = group != "lib" and profile == "release-test"
+                with self.subTest(group=group, profile=profile, rc=rc), tempfile.TemporaryDirectory() as tmp:
+                    shell = f'cargo() {{ echo "$@"; return {rc}; }}\n'
+                    shell += 'cargo_target_args=(--test first --test second)\n'
+                    shell += script.replace("${{ inputs.target_group }}", group).replace(
+                        "${{ inputs.cargo_profile }}", profile
+                    )
+                    result = run_script(shell, {"RUNNER_TEMP": tmp})
+                    self.assertEqual(result.returncode, rc if together else 0, result.stderr)
+                    command = (
+                        "build --locked --profile release-test -p rhwp-cli --bins "
+                        "-p rhwp --test first --test second"
+                    )
+                    self.assertEqual(result.stdout.strip(), command if together else "")
+                    self.assertEqual("archive_cli_and_tests real_s=" in result.stderr, together)
+                    args = Path(tmp, "integration-args")
+                    if group == "lib":
+                        self.assertFalse(args.exists())
+                    else:
+                        self.assertEqual(args.read_bytes(), b"--test\0first\0--test\0second\0")
 
     def test_count_gate_rejects_missing_empty_and_mismatched_results(self):
         self.assertNotIn("checkout@", self.runner)

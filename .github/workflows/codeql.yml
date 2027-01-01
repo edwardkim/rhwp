@@ -847,6 +847,11 @@ jobs:
     # 네 no-op success로 열리지 않도록 consumer에서 다시 네 언어 full로 닫는다.
     env:
       SELECTED_LANGUAGES: ${{ needs.preflight.outputs.codeql_languages || 'javascript-typescript,python,rust,actions' }}
+      # 리뷰용 PNG만 제외한다. .png로 끝나는 디렉터리의 소스는 포함한다.
+      RUST_PR_CHECKOUT: |
+        /*
+        !/mydocs/pr/assets/**/*.png
+        /mydocs/pr/assets/**/*.png/
     permissions:
       security-events: write
       contents: read
@@ -866,6 +871,9 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: ${{ contains(format(',{0},', env.SELECTED_LANGUAGES), format(',{0},', matrix.language)) }}
+        with:
+          sparse-checkout: ${{ github.event_name == 'pull_request' && matrix.language == 'rust' && env.RUST_PR_CHECKOUT || '' }}
+          sparse-checkout-cone-mode: false
 
       # [#3290] 호스티드 16GB VM 은 CodeQL 자동 감지 값이 적정하다. self-hosted 로
       # 되돌릴 경우 ram/threads 캡 필수 — #3289 사고(무캡 JVM 40~55GB×2 로 호스트

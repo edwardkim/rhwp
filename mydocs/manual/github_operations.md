@@ -137,16 +137,26 @@ E caller가 없는 과거 실행임을 확인한 경우에만 구 layout으로 �
 코드·workflow와 함께 변경하거나 rename·삭제하면 이
 루트 문서 허용 항목으로 우회할 수 없다. [정확한 허용 범위](pr_review/review_only_fast_pass.md)를 따른다.
 
-### 프런트엔드 WASM 코드 생성과 Archive B (#9911)
+### 프런트엔드 WASM 코드 생성과 Archive B~E (#9911)
 
 일반 회귀 CI와 Render Diff는 표준 release WASM을 빌드할 때 rhwp 패키지에만
 `profile.release.package.rhwp.codegen-units=16`을 적용한다. 의존성의 컴파일 설정, crate 유형,
 LTO와 wasm-opt를 유지한다. 분할 설정은 WASM 제품 키와 빌드 기록에서 함께 확인한다.
 release-grade·태그·배포·개발용·cdylib 전용 빌드에는 이 설정을 적용하지 않는다.
 
-Archive B의 release-test 빌드는 선택한 통합 대상과 rhwp-cli 실행 파일을 같은 Cargo 명령에 넘긴다.
+Archive B~E의 release-test 빌드는 선택한 통합 대상과 rhwp-cli 실행 파일을 같은 Cargo 명령에 넘긴다.
 기존 nextest 목록·실행과 CLI 검증은 유지한다. CLI 컴파일이 앞 단계로 옮겨 가므로 빌드와 실행의
-합계, nextest 자체 시간, 체크아웃과 전체 작업 시간을 나누어 비교한다.
+합계, nextest 자체 시간, 체크아웃과 전체 작업 시간을 나누어 비교한다. 빌드 단계의
+`archive_cli_and_tests`와 Native의 `native_skia_build` 로그에는 각각 동시 빌드의 경과 시간과
+사용자·시스템 CPU 시간을 초 단위로 기록한다. 러너의 CPU 모델은 확인할 수 있을 때 함께 남긴다.
+공유 의존성 캐시는 기존처럼 신뢰된 수동 실행에서 B만 저장한다.
+
+### CodeQL PR 체크아웃 (#9911)
+
+PR의 Rust 분석 작업은 `mydocs/pr/assets/` 아래 리뷰용 PNG 파일만 체크아웃에서 제외한다.
+이름이 `.png`로 끝나는 디렉터리 아래의 소스와 다른 경로의 PNG는 유지한다. 다른 언어와
+예약·수동 분석은 전체 파일을 받는다. 언어 선택과 쿼리, Rust 추출 설정, 분석 결과 게시 조건은
+동일하다. 변경 전후에 체크아웃과 분석 시간을 나눠 보고 쿼리·추출 기록·경고를 대조한다.
 
 ## 1. 목적과 범위
 

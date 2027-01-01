@@ -11,10 +11,11 @@ Rust CodeQL과 Archive D·E가 늦어져 전체 검사가 29분 56초 걸렸다.
 1. [#11331의 대기 정책](task_m100_9911_render_wasm_wait.md)과
    [#11332의 표준 WASM 빌드](task_m100_9911_release_archive.md)를 함께 적용한다.
    동일 PR의 입력과 해시를 검증하고, 공유가 불가능하면 기존 독립 빌드를 수행한다.
-2. PR의 CodeQL 분석 작업에서 리뷰 자료인 `mydocs/pr/assets/` 아래 PNG만 체크아웃에서 제외한다.
+2. PR의 Rust CodeQL 분석 작업에서 리뷰 자료인 `mydocs/pr/assets/` 아래 PNG만 체크아웃에서 제외한다.
    네 언어와 규칙, 추출 대상 소스, 분석 및 업로드와 PR 이외의 전체 체크아웃을 유지한다.
 3. Archive B의 CLI 동시 빌드를 C·D·E의 `release-test`에도 적용한다.
    대상 배정과 nextest 목록·실행, CLI 확인, 건수 대조와 실패 전파를 유지한다.
+   통합·Native 빌드의 경과 시간과 CPU 시간을 로그에서 구분한다.
 
 ## 확인과 채택
 
