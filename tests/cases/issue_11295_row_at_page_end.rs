@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. 쪽 끝에 걸린 「나눔」 표에서, 글이 남은 높이에 들어가는 행을 한글처럼 그 쪽에 두고 들어가지
 //! 않는 행부터 다음 쪽으로 보내는지 본다. 기대값은 같은 문서를 한글 2024로 인쇄한 쪽과 글줄 가운데다.
-//! 주석 갱신 2027-01-02T07:13:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-02T08:05:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -444,5 +444,40 @@ fn a_table_below_its_distance_stays_divided_after_reopening() {
     ] {
         assert_eq!(doc.page_count(), 2, "{screen}");
         assert_eq!(drawn_at(doc, 1, "적용한 것으로").0, 2, "{screen}");
+    }
+}
+
+/// 아래쪽 빈 곳을 줄여 쪽 끝에 둔 행 다음에서 나뉜 표는 첫 조각의 높이를 저장해야 한다. 표 전체 높이가 남으면
+/// 다시 열 때 그 행이 줄지 않아 표의 나머지가 밀린다.
+#[test]
+fn a_table_divided_after_a_shortened_row_reopens_in_place() {
+    let mut doc = read("samples/issue9060/m2-full-t2tall-para-offset-next-page.hwp");
+    doc.create_table_ex_native(0, 0, 1, 1, 1, true, Some(&[3000]), Some(&[1000]))
+        .unwrap();
+    let places = |doc: &HwpDocument| -> Vec<(u32, String, f64)> {
+        (0..doc.page_count())
+            .flat_map(|page| {
+                let layout: serde_json::Value =
+                    serde_json::from_str(&doc.get_page_text_layout_native(page).unwrap()).unwrap();
+                let runs = layout["runs"].as_array().unwrap().clone();
+                runs.into_iter().map(move |run| {
+                    let text = run["text"].as_str().unwrap().to_string();
+                    (page + 1, text, run["y"].as_f64().unwrap())
+                })
+            })
+            .collect()
+    };
+    let drawn = places(&doc);
+    let hwp = doc.export_hwp_with_adapter_snapshot().unwrap();
+    let hwpx = doc.export_hwpx_native().unwrap();
+    for (screen, bytes) in [("HWP", hwp), ("HWPX", hwpx)] {
+        let reopened = places(&HwpDocument::from_bytes(&bytes).unwrap());
+        assert_eq!(drawn.len(), reopened.len(), "{screen}");
+        for (before, after) in drawn.iter().zip(&reopened) {
+            assert!(
+                before.0 == after.0 && before.1 == after.1 && (before.2 - after.2).abs() < 0.1,
+                "{screen}: 저장 전 {before:?}, 다시 연 뒤 {after:?}"
+            );
+        }
     }
 }
