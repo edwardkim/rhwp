@@ -122,6 +122,20 @@ fn wmf_origin_reduced_extent_hu(data: &[u8]) -> Option<(u32, u32)> {
     ))
 }
 
+/// 메타파일 자르기 좌표가 기준으로 삼는 전체 범위. 메타파일이 아니면 문서가 적은 범위 그대로다.
+pub(crate) fn crop_reference(
+    mime: &str,
+    declared: Option<(u32, u32)>,
+    data: Option<&[u8]>,
+    crop: Option<(i32, i32, i32, i32)>,
+) -> Option<(u32, u32)> {
+    match mime {
+        "image/x-wmf" => wmf_crop_reference(declared, data, crop),
+        "image/x-emf" => emf_crop_reference(declared, data, crop),
+        _ => declared,
+    }
+}
+
 /// EMF 자르기 좌표가 기준으로 삼는 전체 범위.
 ///
 /// 저장본에 imgDim이 있으면 그 값을 쓴다. 없으면 자르기 창이 `emf_natural_extent_hu` 안에 있을 때
@@ -135,6 +149,9 @@ pub(crate) fn emf_crop_reference(
 ) -> Option<(u32, u32)> {
     declared.filter(|&(w, h)| w > 0 && h > 0).or_else(|| {
         let (left, top, right, bottom) = crop?;
+        if let Some(full) = emf.and_then(|data| emf_full_crop_extent(data, crop)) {
+            return Some(full);
+        }
         emf.and_then(emf_natural_extent_hu).filter(|&(w, h)| {
             left >= 0
                 && top >= 0
@@ -144,6 +161,24 @@ pub(crate) fn emf_crop_reference(
                 && i64::from(bottom) <= i64::from(h)
         })
     })
+}
+
+/// 자르기가 그림 전체면 그 끝점은 머리말 bounds의 픽셀당 1440이다.
+///
+/// 실측(문서 #641 76·77·87쪽, 한/글 2020 Print): bounds 4034×4402, 자르기 (5808960, 6338880).
+fn emf_full_crop_extent(data: &[u8], crop: Option<(i32, i32, i32, i32)>) -> Option<(u32, u32)> {
+    let (left, top, right, bottom) = crop?;
+    let edge = |offset: usize| -> Option<i64> {
+        Some(i64::from(i32::from_le_bytes(
+            data.get(offset..offset + 4)?.try_into().ok()?,
+        )))
+    };
+    let full = (
+        (edge(16)? - edge(8)?) * 1440,
+        (edge(20)? - edge(12)?) * 1440,
+    );
+    ((left, top) == (0, 0) && full == (i64::from(right), i64::from(bottom)))
+        .then_some((u32::try_from(right).ok()?, u32::try_from(bottom).ok()?))
 }
 
 /// 한컴이 EMF 그림의 원래 크기를 자르기 좌표(HWPUNIT)로 적는 값.

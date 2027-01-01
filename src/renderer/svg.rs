@@ -2606,11 +2606,12 @@ impl SvgRenderer {
                     .then(|| super::metafile_geometry::svg_viewport(&render_data))
                     .flatten()
             });
-        let crop_reference = if mime_type == "image/x-wmf" {
-            super::metafile_geometry::wmf_crop_reference(img.original_size_hu, Some(data), img.crop)
-        } else {
-            img.original_size_hu
-        };
+        let crop_reference = super::metafile_geometry::crop_reference(
+            mime_type,
+            img.original_size_hu,
+            Some(data),
+            img.crop,
+        );
 
         match fill_mode {
             // [#7235] 채우기 유형 15(NONE): 한컴은 원래 픽셀 크기로 두지 않고 종횡비를

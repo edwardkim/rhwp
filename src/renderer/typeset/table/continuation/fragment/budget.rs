@@ -2092,6 +2092,15 @@ impl TypesetEngine {
                     })
                 })
             });
+        let source_first_fragment_row_end =
+            saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
+                nearest_saved_rowbreak_frame_row_end(
+                    frame_height,
+                    cut_row_h,
+                    &stored_row_heights,
+                    cs,
+                )
+            });
         // 저장 프레임을 첫 조각으로 인정하지 않은 표도 선언 높이가 온전한 행에서 끝나면 같은 증거다.
         let raised_opening_rows = raised_exact_rows.or_else(|| {
             let height = saved_first_fragment_source_frame.map_or_else(
@@ -2173,15 +2182,8 @@ impl TypesetEngine {
         }
         let scan_row_count =
             source_frame_tail_row.map_or(scan_row_count, |row| scan_row_count.min(row));
-        let source_first_fragment_row_end =
-            saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
-                nearest_saved_rowbreak_frame_row_end(
-                    frame_height,
-                    cut_row_h,
-                    &stored_row_heights,
-                    cs,
-                )
-            });
+        let source_first_fragment_row_end = source_first_fragment_row_end
+            .filter(|_| raised_opening_rows.is_none() && source_frame_tail_row.is_none());
         // 기존 각주가 이미 이 page의 body tail을 예약했으면 object frame만으로
         // whole row를 수용할 수 없다. 그 마지막 행의 cell-unit partial cut은
         // footnote-aware row scanner가 소유한다.
