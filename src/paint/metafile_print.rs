@@ -15,9 +15,11 @@ mod metrics;
 #[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
 mod replay;
 mod text;
+mod vector_replay;
 mod xml;
 pub(super) use device_brush::place_monochrome_tiles;
 pub(super) use device_stroke::place_device_strokes;
+pub(super) use vector_replay::place_vector_replay;
 
 pub(crate) use catalog::{Catalogue, SourceUse};
 #[cfg(any(feature = "native-skia", target_arch = "wasm32"))]

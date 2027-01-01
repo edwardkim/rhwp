@@ -18,7 +18,9 @@ use crate::wmf::{
     converter::{
         svg::{
             device_context::DeviceContext,
-            node::{share_repeated_bitmaps, Data, Node},
+            node::{
+                join_bitmap_scanlines, join_repeated_outlines, share_repeated_bitmaps, Data, Node,
+            },
             ternary_raster_operator::{BrushOnlyRopSequence, TernaryRasterOperator},
             util::{as_point_string, url_string, Fill, Stroke},
         },
@@ -35,6 +37,8 @@ pub struct SVGPlayer {
     definitions: Vec<Node>,
     /// [#6469] 브러시 전용 ROP 근사의 짧은 PATINVERT → DPA → PATINVERT 상태.
     brush_only_rop_sequence: BrushOnlyRopSequence,
+    /// PostScript 경로로 자르는 중인지. `CLIP_TO_PATH`의 교집합부터 복원까지다.
+    postscript_path_clip: bool,
     source_rop_pair: Option<source_rop_pair::PendingSourcePair>,
     elements: Vec<Node>,
     /// SaveDC 안에서 명시한 창을 가득 채운 단일 비트맵의 출력 범위.
@@ -252,7 +256,12 @@ impl SVGPlayer {
     /// 펜과 브러시로 그리는 레코드는 현재 `META_SETROP2` 연산을 따른다.
     fn push_vector(&mut self, record_number: usize, element: Node) {
         let mode = self.context_current.draw_mode;
-        if !xor_mask::draws_nothing(mode) {
+        if self.postscript_path_clip
+            && mode == Some(BinaryRasterOperation::R2_MASKPEN)
+            && BrushOnlyRopSequence::brush_is_monochrome_mask(Some(self.selected_brush()))
+        {
+            self.push_element(record_number, xor_mask::tag_path_mask(element));
+        } else if !xor_mask::draws_nothing(mode) {
             self.push_element(record_number, xor_mask::tag(element, mode));
         }
     }
@@ -431,7 +440,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         // 외곽 계산은 원래 image 좌표를 소비한 뒤 끝낸다. 반복 비트맵의
         // 바이트만 공유하고 실제 요소의 순서·좌표·클립은 그대로 유지한다.
+        let elements = join_bitmap_scanlines(elements);
         let (definitions, elements) = share_repeated_bitmaps(definitions, elements);
+        let elements = join_repeated_outlines(elements);
 
         if !definitions.is_empty() {
             let mut defs = Node::new("defs");
@@ -2785,7 +2796,10 @@ impl crate::wmf::converter::Player for SVGPlayer {
         skip(self),
         err(level = tracing::Level::ERROR, Display),
     ))]
-    fn escape(self, record_number: usize, record: META_ESCAPE) -> Result<Self, PlayError> {
+    fn escape(mut self, record_number: usize, record: META_ESCAPE) -> Result<Self, PlayError> {
+        if let META_ESCAPE::CLIP_TO_PATH { clip_function, .. } = record {
+            self.postscript_path_clip = clip_function == PostScriptClipping::CLIP_INCLUSIVE;
+        }
         Ok(self)
     }
 }

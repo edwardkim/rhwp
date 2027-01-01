@@ -360,6 +360,15 @@ pub(crate) fn fit_measured_for_host_with_storage<S: crate::storage::Storage>(
             {
                 return crate::storage::optional(crate::storage::try_clone(measured, storage), failure);
             }
+            // 한 칸 표의 저장 줄이 개체 높이 안에서 되감기면 그 높이는 첫 조각의 상자다.
+            if !profile().session_edited()
+                && (profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout())
+                && crate::renderer::stored_float_anchor::stored_single_cell_continues_past_object(
+                    table,
+                )
+            {
+                return crate::storage::optional(crate::storage::try_clone(measured, storage), failure);
+            }
             // 개체 높이가 첫 조각만 기록한 경우 전체 행을 그 높이로 누르지 않는다.
             // 뒤 원본 줄의 쪽 원점이 잔여를 정확히 증명할 때 format과 paint가 같은 행을 쓴다.
             if crate::storage::optional(

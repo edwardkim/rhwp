@@ -1473,7 +1473,42 @@ impl TypesetEngine {
                 && intra_row_cut_here
                 && remaining_on_page_for_first_unit > 0.0
                 && !rewound_empty_figure_float_should_defer;
-            let min_content = if first_row_splittable {
+            // 저장 개체 높이가 남은 쪽을 비끝 조각의 바닥(본문 아래 − 바깥 여백 − 100HU)까지 정확히
+            // 채우면 한/글은 여러 행 표의 첫 조각을 이 쪽에 그렸다. 첫 병합 묶음의 선언 높이가 그보다
+            // 조금 크다는 이유로 표를 넘기지 않는다(문서 #744 94쪽: 제목 두 행 3300HU, 남은 자리
+            // 3222HU, 개체 높이 3121HU).
+            let stored_first_fragment_fills_page = row_count > 1
+                && next_rewinds_after_table
+                && !st.current_items.is_empty()
+                && st.profile.hwp5_stored_pagination_layout()
+                && !st.profile.session_edited()
+                && !table.common.treat_as_char
+                && is_para_topbottom_float(&table.common)
+                && std::ptr::eq(row_geometry_table, table)
+                && !para.stored_text_partition_is_dirty()
+                && !self.render_normalization.table_text_reflowed(table)
+                && table.common.height > 0
+                && para
+                    .line_segs
+                    .iter()
+                    .find(|seg| !is_synthetic_line_seg(seg))
+                    .is_some_and(|seg| {
+                        let anchor = hwpunit_to_px(
+                            seg.vertical_pos - st.vpos_page_base.unwrap_or(0),
+                            self.dpi,
+                        );
+                        let gap = crate::renderer::px_to_hwpunit(
+                            remaining_on_page_for_first_unit,
+                            self.dpi,
+                        ) - crate::renderer::float_placement::signed_hwpunit(table.common.height)
+                            - crate::renderer::float_placement::SINGLE_CELL_PAGE_FRAGMENT_BOTTOM_INSET_HU;
+                        (anchor - st.current_height).abs() <= 0.5 && (0..=4).contains(&gap)
+                    });
+            let first_row_force_splittable =
+                first_row_force_splittable || stored_first_fragment_fills_page;
+            let min_content = if stored_first_fragment_fills_page {
+                0.0
+            } else if first_row_splittable {
                 mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0)
             } else if first_row_force_splittable {
                 // force-split 케이스: 콘텐츠 한 줄 + padding 정도면 분할 가능
@@ -1683,6 +1718,7 @@ impl TypesetEngine {
                 && !host_starts_new_stored_page
                 && !first_row_cut_fits_here;
             let multirow_clean_defer = !first_row_splittable
+                && !stored_first_fragment_fills_page
                 && row_count > 1
                 && first_block_end < row_count
                 && fits_fresh_page

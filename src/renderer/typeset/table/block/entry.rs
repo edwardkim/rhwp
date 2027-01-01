@@ -1559,6 +1559,9 @@ impl TypesetEngine {
             && table.outer_margin_bottom >= 0
             && !table.common.allow_overlap
             && !self.render_normalization.table_text_reflowed(table)
+            && !crate::renderer::stored_float_anchor::stored_single_cell_continues_past_object(
+                table,
+            )
             && (ft.effective_height - hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi))
                 .abs()
                 <= self.dpi / 7200.0
@@ -3750,6 +3753,29 @@ impl TypesetEngine {
                         <= whole_frame_budget
                 })
             })
+        });
+        // 글자 없는 기준 줄과 뒤 빈 줄이 오프셋이 만든 표 위 틈에 저장된 표.
+        let resolved_host_placement = resolved_host_placement.or_else(|| {
+            if !legacy_whole_fits
+                || !is_first_placed
+                || !is_last_placed
+                || st.col_count != 1
+                || st.profile.session_edited()
+                || fmt.spacing_before > 0.0
+                || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            {
+                return None;
+            }
+            super::super::deferred_float_flow::stored_gap_host_placement(
+                paragraphs_all,
+                para_idx,
+                para,
+                table,
+                placement_para_start_height,
+                ft.effective_height,
+                self.dpi,
+            )
+            .filter(|placement| placement.occupied_bottom <= whole_frame_budget)
         });
         let own_frame_budget = whole_frame_budget - placement_para_start_height;
         let unrestricted_whole_object = super::unrestricted_float::owns_whole_object(

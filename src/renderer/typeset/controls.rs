@@ -926,6 +926,23 @@ pub(super) fn try_place_empty_para_float_table(
     preceding_fragment_reflowed: bool,
     dpi: f64,
 ) -> bool {
+    // 기준 줄과 뒤 빈 줄이 표 위 틈에 남는 표는 그 틈까지 아는 block 경로가 놓는다(문서 #730 59쪽).
+    if st.col_count == 1
+        && !st.profile.session_edited()
+        && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        && super::table::deferred_float_flow::stored_gap_host_placement(
+            paragraphs,
+            para_idx,
+            para,
+            table,
+            para_start_height,
+            ft.effective_height,
+            dpi,
+        )
+        .is_some_and(|placement| placement.occupied_bottom <= st.available_height())
+    {
+        return false;
+    }
     let Some(placement) = empty_float::prepare(
         para_idx,
         ctrl_idx,

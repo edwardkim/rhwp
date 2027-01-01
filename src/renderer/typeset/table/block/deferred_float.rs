@@ -53,7 +53,9 @@ pub(super) fn try_defer(
     let bottom =
         table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     let restarted_below = saved_successor_restarts_below_frame(st, input, bottom, dpi);
-    let saved_host = saved_host_matches_current_frame(st, input, dpi) || restarted_below;
+    let moved_from_stack = stacked_table_restarts_below_frame(st, input, bottom, dpi);
+    let saved_host =
+        moved_from_stack || saved_host_matches_current_frame(st, input, dpi) || restarted_below;
     // 글이 없는 호스트의 표는 문단 위 간격 없이 현재 흐름 위치에 바로 놓인다.
     let host_spacing = if computed_empty_table_host(para, table) {
         0.0
@@ -77,7 +79,10 @@ pub(super) fn try_defer(
                     .get(para_idx + 1)
                     .is_some_and(crate::renderer::layout::para_has_non_whitespace_text)
                 && !crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table);
-            (first_unit_does_not_fit || stored_body_follows_host || restarted_below)
+            (first_unit_does_not_fit
+                || stored_body_follows_host
+                || restarted_below
+                || moved_from_stack)
                 && whole <= st.base_available_height()
         });
     // [#10691] 다른 표의 띠 아래로 내려간 표가 남은 자리에 들지 않으면, 한/글은 나눔 속성과 세로
@@ -120,7 +125,7 @@ pub(super) fn try_defer(
             || saved_host
             || computed_visible_host
             || below_crossed_band.is_some())
-        || table.caption.is_some()
+        || (table.caption.is_some() && !moved_from_stack)
         || !ft.table_footnotes.is_empty()
         || fmt.line_count() == 0
     {
@@ -310,10 +315,70 @@ fn saved_successor_restarts_below_frame(
         && (host_origin - st.current_height - input.fmt.spacing_before).abs() <= dpi / 7200.0
 }
 
+/// 글자 없는 문단에 쌓인 자리차지 표 가운데 마지막 표만 다음 쪽으로 넘어갔는지. 기준 줄과 그 뒤
+/// 빈 문단의 저장 줄이 앞 표 아래에서 이어지고, 그다음 문단이 마지막 표 바깥 상자(캡션 포함)의
+/// 높이에서 새 쪽을 다시 시작할 때만 성립한다(문서 #730 19·20쪽: 기준 줄 50932, 빈 줄 53092,
+/// 그다음 줄 11282 = 283 + 캡션 1950 + 8766 + 283).
+fn stacked_table_restarts_below_frame(
+    st: &TypesetState,
+    input: BlockTableInput<'_>,
+    frame: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::control::Control;
+    if input.is_first_placed
+        || !input.is_last_placed
+        || crate::renderer::layout::para_has_non_whitespace_text(input.para)
+        || !input
+            .para
+            .controls
+            .iter()
+            .filter(|control| !control_leaves_table_anchor_empty(control))
+            .all(|control| {
+                matches!(control, Control::Table(table)
+                    if is_para_topbottom_float(&table.common))
+            })
+        || !saved_host_line_matches_current_frame(st, input, dpi)
+    {
+        return false;
+    }
+    let host = input.para.line_segs[0].vertical_pos;
+    let frame_hu = (frame * 7200.0 / dpi).round() as i64;
+    input
+        .paragraphs_all
+        .iter()
+        .skip(input.para_idx + 1)
+        .take_while(|next| {
+            next.controls.is_empty()
+                && !crate::renderer::layout::para_has_non_whitespace_text(next)
+                && !next.stored_text_partition_is_dirty()
+                && !next.cell_format_vpos_dirty
+        })
+        .filter_map(|next| next.line_segs.first())
+        .find(|line| line.vertical_pos <= host)
+        .is_some_and(|line| (i64::from(line.vertical_pos) - frame_hu).abs() <= 1)
+}
+
 /// 저장 호스트와 뒤 본문이 같은 쪽의 연속 글줄임을 실제 저장 사다리로 확인한다.
 /// 개체만 이월될 때에도 이 줄들은 현재 쪽에 남는다. 계산 줄을 저장 줄로 간주하지 않는다.
 /// 호스트 줄의 보이는 글자 여부는 이 연속성 증명과 무관하다(#8651: 「<서식1>」 호스트).
 fn saved_host_matches_current_frame(
+    st: &TypesetState,
+    input: BlockTableInput<'_>,
+    dpi: f64,
+) -> bool {
+    input
+        .para
+        .controls
+        .iter()
+        .filter(|c| !control_leaves_table_anchor_empty(c))
+        .count()
+        == 1
+        && saved_host_line_matches_current_frame(st, input, dpi)
+}
+
+/// 기준 문단이 앵커한 개체 수와 무관한, 기준 줄과 다음 문단 첫 줄의 연속성.
+fn saved_host_line_matches_current_frame(
     st: &TypesetState,
     input: BlockTableInput<'_>,
     dpi: f64,
@@ -323,12 +388,6 @@ fn saved_host_matches_current_frame(
         || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
         || para.stored_text_partition_is_dirty()
         || para.cell_format_vpos_dirty
-        || para
-            .controls
-            .iter()
-            .filter(|c| !control_leaves_table_anchor_empty(c))
-            .count()
-            != 1
     {
         return false;
     }

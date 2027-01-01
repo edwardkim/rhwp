@@ -127,6 +127,34 @@ pub(crate) fn stored_first_paper_picture_is_page_relative(
             .is_some_and(|bottom| (bottom - i64::from(line.vertical_pos)).abs() <= 2)
 }
 
+/// 쪽 첫 글 문단이 품은 쪽·종이 기준 자리차지 개체의 띠 바로 아래에 첫 줄이 저장됐는가.
+/// 그 vpos 는 쪽 원점이 아니라 본문 위끝에서 잰 자리이므로 뒤 문단의 원점은 0이다
+/// (문서 #744 5쪽: 첫 줄 3668HU = 종이 오프셋 7654 + 높이 4801 + 아래 여백 2835 − 본문 위 11622).
+pub(crate) fn stored_opening_line_follows_page_band(
+    first: &Paragraph,
+    frame: &crate::renderer::float_placement::ObjectPlacementFrame<'_>,
+) -> bool {
+    use crate::model::paragraph::LineSeg;
+    let Some(line) = first.line_segs.first() else {
+        return false;
+    };
+    if first.stored_text_partition_is_dirty()
+        || first.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.vertical_pos <= 0
+    {
+        return false;
+    }
+    let origin = frame.column.y + hwpunit_to_px(line.vertical_pos, frame.dpi);
+    first
+        .controls
+        .iter()
+        .filter_map(|control| frame.page_anchored_topbottom_band(control))
+        .map(|(_, bottom)| bottom)
+        .reduce(f64::max)
+        .is_some_and(|bottom| (bottom - origin).abs() <= 2.0 * frame.dpi / 7200.0)
+}
+
 /// 빈 host 줄이 띠에 흡수된([`crate::renderer::empty_host_line_absorbed_by_topbottom_float`])
 /// 문단 기준 자리차지 그림 하나가 소유하는 바깥 상자의 끝(px, 문단 시작 기준).
 /// 배치 `layout_body_picture` 와 같이 상자는 문단 시작 + 세로 오프셋에서 시작하고

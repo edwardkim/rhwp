@@ -20699,11 +20699,13 @@ impl LayoutEngine {
                 }
                 // 병합 칸의 글이 원본에서 쪽을 넘었으면 묶음을 그 줄에서 두 조각으로 나눈다.
                 // 표의 첫 행과 끝 행은 바깥 여백과 host 간격을 함께 소유하므로 아래 경로에 둔다.
-                if let Some(block) = (!reflow_child_frames && ri > 0)
+                // 묶음이 표 전체이면 앞 조각이 위 간격을, 뒤 조각이 아래 간격을 소유한다.
+                if let Some(block) = (!reflow_child_frames)
                     .then(|| self.stored_nested_block_cut(nt, ri, &rhs, styles))
                     .flatten()
-                    .filter(|block| block.range.1 < nrow)
+                    .filter(|block| (ri > 0 && block.range.1 < nrow) || block.range == (0, nrow))
                 {
+                    let whole = block.range == (0, nrow);
                     let count = block.cut.len();
                     let pieces = [
                         (
@@ -20715,22 +20717,29 @@ impl LayoutEngine {
                         (block.cut.clone(), Vec::new(), &block.closing_rows, true),
                     ];
                     for (start_cut, end_cut, rows, closing) in pieces {
-                        let height = rows.iter().sum::<f64>();
+                        let mut flow_edges = reflowed_nested_row::NestedRowFlowEdges::default();
+                        if whole && closing {
+                            flow_edges.after = terminal_band + nt_cap_bot;
+                        } else if whole {
+                            flow_edges.before = om_top + spacing_before + nt_cap_top;
+                        }
+                        let height =
+                            rows.iter().sum::<f64>() + flow_edges.before + flow_edges.after;
+                        let restarts = closing || (whole && reset_before);
                         units.push(CellUnit {
                             height,
                             following_line_advance: 0.0,
                             reflowed_line_slot: false,
-                            hard_break_before: closing,
-                            stored_frame_break_before: closing,
-                            page_frame_reset_before: closing,
+                            hard_break_before: restarts,
+                            stored_frame_break_before: closing
+                                || (whole && stored_frame_break_before_para),
+                            page_frame_reset_before: restarts,
                             vpos_gap_before: false,
                             para_idx: pi,
                             vis_start: 0,
                             vis_end: line_count.max(1),
                             nested_row: Some(if closing { block.range.1 - 1 } else { ri }),
-                            nested_row_flow_edges: Some(
-                                reflowed_nested_row::NestedRowFlowEdges::default(),
-                            ),
+                            nested_row_flow_edges: Some(flow_edges),
                             overlay_row: None,
                             nested_table_fragment: Some(NestedTableUnitCut {
                                 start_cut,
@@ -24690,7 +24699,11 @@ impl LayoutEngine {
                         + i64::from(child.outer_margin_top)
                         + i64::from(child.outer_margin_bottom);
                     has_later_inline_owner |=
-                        owner > 0 && line.vertical_pos > p.line_segs[0].vertical_pos;
+                        // 둘째 줄이 새 쪽 원점으로 되감겨 저장돼도 제 줄을 소유한다
+                        // (문서 #812 24쪽: 두 줄 모두 vpos 0).
+                        owner > 0
+                            && (line.vertical_pos > p.line_segs[0].vertical_pos
+                                || line.vertical_pos == 0);
                     child.common.treat_as_char
                         && child.common.height > 0
                         && i64::from(line.line_height) + 2 >= object_box

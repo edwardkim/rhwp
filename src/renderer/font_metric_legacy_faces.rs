@@ -116,7 +116,7 @@ static ASCII_3: [u16; 95] = [
 // 한컴 2020 Print(pdf/issue8697/, 11.0.0.9136, Print method 0)에서 읽었다. 한/글이 이
 // 프로그램으로 그린 글자만 싣는다. 같은 탐침에서 바탕·돋움 TrueType 으로 대체된 글자
 // (U+3001 등)는 이 표의 근거가 아니므로 넣지 않는다.
-static RANGES_3: [LatinRange; 19] = [
+static RANGES_3: [LatinRange; 20] = [
     LatinRange {
         start: 0x0020,
         end: 0x007e,
@@ -141,6 +141,9 @@ static RANGES_3: [LatinRange; 19] = [
     },
     single(0x203b, &[1000]),
     single(0x2192, &[1000]),
+    // 문서 #641 29쪽(한컴 2020 Print): 10pt 장평 95%·자간 -10%에서 `⋅` 원점 453.76px →
+    // 다음 한글 원점 465.12px로 한글과 같은 1em 전진이다.
+    single(0x22c5, &[1000]),
     single(0x25a1, &[1000]),
     single(0x25cb, &[1000]),
     single(0x3000, &[1000]),

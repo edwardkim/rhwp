@@ -662,6 +662,38 @@ impl TypesetEngine {
     }
 }
 
+/// 글자 없는 기준 줄과 뒤 빈 줄이 오프셋이 만든 표 위 틈에 저장된 표의 배치.
+/// 틈 다음 문단의 저장 줄이 `기준 줄 + 오프셋 + 바깥 상자` 에 있을 때만 인정한다.
+pub(in crate::renderer::typeset) fn stored_gap_host_placement(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+    origin: f64,
+    measured_height: f64,
+    dpi: f64,
+) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
+    let host = para.line_segs.first()?.vertical_pos;
+    let offset = crate::renderer::float_placement::signed_hwpunit(table.common.vertical_offset);
+    let following = paragraphs.get(para_idx + 1..)?;
+    let gap = following
+        .iter()
+        .take(MAX_PREFILL)
+        .take_while(|next| stored_paragraph_fits_float_gap(next, host, offset))
+        .count();
+    if gap == 0 {
+        return None;
+    }
+    crate::renderer::float_placement::ParagraphFloatPlacement::from_gap_host(
+        para,
+        following.get(gap)?,
+        table,
+        origin,
+        measured_height,
+        dpi,
+    )
+}
+
 /// 저장 글줄 끝이 원본 호스트 뒤, 자리차지 표의 위끝 앞에 속하는지 확인한다.
 pub(in crate::renderer::typeset) fn stored_paragraph_fits_float_gap(
     paragraph: &Paragraph,

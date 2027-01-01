@@ -5686,7 +5686,20 @@ pub(crate) fn stored_text_host_line_above_topbottom_float(
     };
     let next_line = next.and_then(|next| next.line_segs.first())?;
     if common.treat_as_char
-        || para.controls.len() != 1
+        // 구역 첫 문단의 구역·단 정의는 글줄 상자가 없다(문서 이슈 #584 19쪽: 제목 줄 1000, 오프셋
+        // 2592, 그림 34400 → 앞 간격 800 인 다음 줄 36992).
+        || para
+            .controls
+            .iter()
+            .filter(|control| {
+                !matches!(
+                    control,
+                    crate::model::control::Control::SectionDef(_)
+                        | crate::model::control::Control::ColumnDef(_)
+                )
+            })
+            .count()
+            != 1
         || !matches!(common.text_wrap, TextWrap::TopAndBottom)
         || !matches!(common.vert_rel_to, VertRelTo::Para)
         || !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')

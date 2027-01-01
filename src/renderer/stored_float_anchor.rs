@@ -440,6 +440,62 @@ pub(crate) fn stored_single_topbottom_top_px(
     (top >= -0.5 && bottom <= available_px + 0.5).then_some(top)
 }
 
+/// 한 칸 RowBreak 표의 저장 줄이 개체 높이 안에서 되감기고, 되감긴 뒤의 글까지 더하면 개체
+/// 높이를 넘을 때 쪽별 글 높이의 합(HWPUNIT). 그 개체 높이는 첫 쪽 조각의 상자일 뿐이므로 표
+/// 전체가 그 높이에 든다고 볼 수 없다(문서 #812 7쪽: 개체 68147HU = 첫 조각 글 67013HU + 안 여백
+/// 1134HU, 다음 쪽 글 10600HU).
+pub(crate) fn stored_single_cell_frames_extent_hu(table: &Table) -> Option<i64> {
+    use crate::model::control::Control;
+    use crate::model::paragraph::LineSeg;
+    use crate::model::table::TablePageBreak;
+    let [cell] = table.cells.as_slice() else {
+        return None;
+    };
+    if table.common.treat_as_char
+        || table.row_count != 1
+        || table.col_count != 1
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || cell.dirty_flag
+    {
+        return None;
+    }
+    let padding = cell.effective_padding(&table.padding);
+    let object =
+        i64::from(table.common.height) - i64::from(padding.top) - i64::from(padding.bottom);
+    let (mut frames, mut bottom, mut previous) = (0_i64, 0_i64, None);
+    for paragraph in &cell.paragraphs {
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || paragraph.line_segs.is_empty()
+            || paragraph.controls.iter().any(
+                |control| matches!(control, Control::ColumnDef(columns) if columns.column_count > 1),
+            )
+        {
+            return None;
+        }
+        for line in &paragraph.line_segs {
+            if line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.vertical_pos < 0 {
+                return None;
+            }
+            if previous.is_some_and(|top| line.vertical_pos < top) {
+                if frames == 0 && bottom > object {
+                    return None;
+                }
+                frames += bottom;
+                bottom = 0;
+            }
+            bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));
+            previous = Some(line.vertical_pos);
+        }
+    }
+    (frames > 0 && frames + bottom > object).then_some(frames + bottom)
+}
+
+/// 저장 개체 높이가 첫 쪽 조각의 상자일 뿐인 한 칸 표인가.
+pub(crate) fn stored_single_cell_continues_past_object(table: &Table) -> bool {
+    stored_single_cell_frames_extent_hu(table).is_some()
+}
+
 /// 단일 셀의 저장 높이는 내용 뒤의 빈 밴드까지 소유할 수 있다.
 /// 첫 개체 높이 뒤의 잔여 셀 높이와 양끝 바깥 여백이 다음 쪽 첫 줄 위치와
 /// 같으면, 작은 개체 높이는 전체 표가 아니라 첫 조각의 높이다.
@@ -606,7 +662,7 @@ pub(crate) fn stored_pushed_host_line_vpos_hu(para: &Paragraph, table: &Table) -
     pushed_host_line_vpos_hu(para, table)
 }
 
-/// 글 없는 host 의 저장 줄이 앞 문단보다 되감겨 쪽 위끝에서 잰 표 바깥 상자의 바로 아래에 있는가.
+/// 글 없는 host 의 저장 줄이 쪽 위끝에서 잰 표 바깥 상자의 바로 아래에 있고 앞 문단이 그 위에 없는가.
 /// 그러면 저장할 때 표와 host 줄이 함께 새 쪽을 열었다. 표 상자만 앞 쪽에 들고 그 아래 host 줄이
 /// 들지 않는 자리에서 한/글은 둘을 함께 넘긴다(문서 #731 44·45쪽: 앞 51000, host 14032 = 283 +
 /// 13466 + 283, 남은 196.2px 에 상자 187.1px 는 들지만 줄 13.6px 는 들지 않는다).
@@ -622,7 +678,10 @@ pub(crate) fn stored_host_line_closes_table_at_page_top(
     ) else {
         return false;
     };
-    host < previous
+    // 상자가 쪽 위끝에서 시작해 host 줄 바로 위에서 닫히면, 앞 문단의 끝 줄은 같은 쪽에 있을 수
+    // 없다. 그 줄의 좌표가 host 보다 작아도 같다(문서 #744 79쪽: 앞 14870, host 37628 = 캡션 3370
+    // + 표 34258).
+    previous > 75
         && (host
             - i64::from(table.outer_margin_top)
             - i64::from(height_with_caption_hu)
