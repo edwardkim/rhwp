@@ -6,10 +6,10 @@ use crate::model::{
     control::Control,
     image::Picture,
     paragraph::Paragraph,
-    shape::{CaptionDirection, ShapeObject},
+    shape::{Caption, CaptionDirection, CaptionVertAlign, ShapeObject},
 };
 use crate::renderer::hwpunit_to_px;
-use crate::renderer::layout::{CellContext, LayoutEngine};
+use crate::renderer::layout::{utils, CellContext, CellPathEntry, LayoutEngine};
 use crate::renderer::page_layout::LayoutRect;
 use crate::renderer::render_tree::{
     CaptionControlKind, CaptionOwner, PageLayoutContext, RenderNode,
@@ -30,6 +30,116 @@ impl LayoutEngine {
         // 다시 계산하면 저장 줄의 기준선과 서로 다른 크기를 빼게 된다.
         let box_height = self.inline_picture_box_height(picture);
         self.inline_object_top(para, styles, line_offsets, line_y, baseline, box_height)
+    }
+
+    /// 캡션과 그 간격이 먼저 놓여 그림이 밀려날 거리 (왼쪽 캡션의 가로, 위 캡션의 세로).
+    pub(super) fn leading_caption_extent(
+        &self,
+        caption: &Option<Caption>,
+        styles: &ResolvedStyleSet,
+    ) -> (f64, f64) {
+        let Some(leading) = caption.as_ref().filter(|c| !c.paragraphs.is_empty()) else {
+            return (0.0, 0.0);
+        };
+        let spacing = hwpunit_to_px(i32::from(leading.spacing), self.dpi);
+        match leading.direction {
+            CaptionDirection::Left => {
+                (hwpunit_to_px(leading.width as i32, self.dpi) + spacing, 0.0)
+            }
+            CaptionDirection::Top => (
+                0.0,
+                self.calculate_caption_height(caption, styles) + spacing,
+            ),
+            CaptionDirection::Right | CaptionDirection::Bottom => (0.0, 0.0),
+        }
+    }
+
+    /// 줄 계획이 놓은 본문 그림의 캡션을 그린다. 줄 상자는 이미 캡션을 품는다.
+    /// (`left`, `top`)은 캡션을 품은 상자의 왼쪽 위(바깥 여백 안쪽), `size`는 그림의 표시 크기다.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn layout_body_inline_picture_caption(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        picture: &Picture,
+        styles: &ResolvedStyleSet,
+        col_area: &LayoutRect,
+        (left, top): (f64, f64),
+        (width, height): (f64, f64),
+        bin_data_content: &[BinDataContent],
+        (section_index, para_index, control_index): (usize, usize, usize),
+    ) {
+        let Some(caption) = picture.caption.as_ref() else {
+            return;
+        };
+        let (shift_x, shift_y) = self.leading_caption_extent(&picture.caption, styles);
+        let (picture_x, picture_y) = (left + shift_x, top + shift_y);
+        let spacing = hwpunit_to_px(i32::from(caption.spacing), self.dpi);
+        let (x, y, caption_width) = match caption.direction {
+            CaptionDirection::Top | CaptionDirection::Bottom => {
+                let (x, span) =
+                    utils::picture_caption_span(picture, caption, left, width, self.dpi);
+                let bottom = utils::picture_caption_base_y(picture, picture_y, height) + spacing;
+                let above = caption.direction == CaptionDirection::Top;
+                (x, if above { top } else { bottom }, span)
+            }
+            CaptionDirection::Left | CaptionDirection::Right => {
+                let free =
+                    (height - self.calculate_caption_height(&picture.caption, styles)).max(0.0);
+                let down = match caption.vert_align {
+                    CaptionVertAlign::Top => 0.0,
+                    CaptionVertAlign::Center => free / 2.0,
+                    CaptionVertAlign::Bottom => free,
+                };
+                let x = if caption.direction == CaptionDirection::Left {
+                    left
+                } else {
+                    picture_x + width + spacing
+                };
+                (
+                    x,
+                    picture_y + down,
+                    hwpunit_to_px(caption.width as i32, self.dpi),
+                )
+            }
+        };
+        let first = col_node.children.len();
+        self.layout_caption(
+            tree,
+            col_node,
+            caption,
+            styles,
+            col_area,
+            x,
+            caption_width,
+            y,
+            bin_data_content,
+            Some(CellContext {
+                in_textbox: false,
+                parent_para_index: para_index,
+                path: vec![CellPathEntry {
+                    control_index,
+                    cell_index: 0,
+                    cell_para_index: 0,
+                    text_direction: 0,
+                }],
+            }),
+            CaptionOwner::new(
+                Some(section_index),
+                Some(para_index),
+                Some(control_index),
+                CaptionControlKind::Image,
+            ),
+        );
+        Self::clip_side_caption(
+            col_node,
+            first,
+            caption,
+            x,
+            caption_width,
+            picture_y,
+            picture_y + height,
+        );
     }
 
     /// 표 칸이나 캡션 문단의 글줄이 직접 그리는 그림의 위·아래 캡션을 놓고, 그림이 내려갈 거리를 돌려준다.

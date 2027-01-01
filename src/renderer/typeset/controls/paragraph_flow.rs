@@ -93,6 +93,7 @@ fn try_place_reflowed_table_rows_with_storage<S: crate::storage::Storage>(
             // 3쪽 맨 위).
             let last = commit_rows_across_columns(
                 st,
+                para,
                 para_idx,
                 plan,
                 count,
@@ -150,9 +151,38 @@ fn fitting_rows(plan: &crate::renderer::inline_flow::InlineFlowPlan, available: 
         .count()
 }
 
+/// 행 계획을 이 단에 놓는다. 글줄은 수식과 그림까지만 그리므로, 글자처럼 취급한 도형은 도형 항목으로 이어 그린다.
+fn commit_rows_with_shapes<S: crate::storage::Storage>(
+    st: &mut TypesetState,
+    para: &Paragraph,
+    para_index: usize,
+    plan: crate::renderer::inline_flow::InlineFlowPlan,
+    storage: &S,
+) -> Result<(), S::Error> {
+    use crate::renderer::{inline_flow::InlineFlowContent, pagination::PageItem};
+    let shapes: Vec<usize> = storage.collect(plan.boxes.iter().filter_map(|item| {
+        let InlineFlowContent::Picture { control, .. } = item.content else {
+            return None;
+        };
+        matches!(para.controls.get(control), Some(Control::Shape(_))).then_some(control)
+    }))?;
+    st.commit_inline_flow_with_storage(para_index, plan, storage)?;
+    for control_index in shapes {
+        st.append_item_with_storage(
+            PageItem::Shape {
+                para_index,
+                control_index,
+            },
+            storage,
+        )?;
+    }
+    Ok(())
+}
+
 /// 앞쪽 `count`행을 이 단에 놓고 남은 행을 다음 단 맨 위에서 이어 놓는다.
 fn commit_rows_across_columns<S: crate::storage::Storage>(
     st: &mut TypesetState,
+    para: &Paragraph,
     para_idx: usize,
     mut plan: crate::renderer::inline_flow::InlineFlowPlan,
     mut count: usize,
@@ -162,7 +192,7 @@ fn commit_rows_across_columns<S: crate::storage::Storage>(
     while count < plan.rows.len() {
         // 빈 단에도 들어가지 않는 줄은 그 단에 그대로 둔다.
         let mut rest = plan.split_off_rows_with_storage(count.max(1), 0.0, storage)?;
-        st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+        commit_rows_with_shapes(st, para, para_idx, plan, storage)?;
         st.advance_column_or_new_page_with_storage(storage)?;
         rest.move_to(st.current_height);
         plan = rest;
@@ -219,10 +249,10 @@ fn place_wrap_table_rows_with_storage<S: crate::storage::Storage>(
         plan = candidate;
         count = fitting(st, &plan, st.available_height());
     }
-    let plan = commit_rows_across_columns(st, para_idx, plan, count, &fitting, storage)?;
+    let plan = commit_rows_across_columns(st, para, para_idx, plan, count, &fitting, storage)?;
     let zones = storage.collect(plan.wrap_zones.iter().cloned())?;
     let flow_end = plan.end;
-    st.commit_inline_flow_with_storage(para_idx, plan, storage)?;
+    commit_rows_with_shapes(st, para, para_idx, plan, storage)?;
     for (control, zone) in zones {
         st.keep_wrap_zone_below_flow(para_idx, control, para, zone, flow_end);
     }

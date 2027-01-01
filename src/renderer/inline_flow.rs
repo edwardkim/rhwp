@@ -61,7 +61,7 @@ pub enum InlineFlowContent {
     FloatingShape {
         control: usize,
     },
-    /// 글자처럼 그림의 줄 상자와 실제 잉크 사이 바깥 여백.
+    /// 글자처럼 취급한 그림·수식·도형의 줄 상자와 실제 잉크 사이 바깥 여백.
     Picture {
         control: usize,
         margin_left: f64,
@@ -398,6 +398,12 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                         }),
                     )?;
                 }
+                Control::Shape(shape) if shape.common().treat_as_char => {
+                    storage.push(
+                        &mut atoms,
+                        Atom::Box(picture_rows::shape_box(shape, ci, style, frame.dpi)),
+                    )?;
+                }
                 Control::Shape(_) => atoms.push(Atom::Box(floating_shapes::anchor(ci))),
                 Control::Table(table) => {
                     let measured = tables
@@ -447,6 +453,12 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                     {
                         storage.push(&mut atoms, Atom::Float(exclusion))?;
                     }
+                }
+                Control::Equation(equation) if equation.common.treat_as_char => {
+                    storage.push(
+                        &mut atoms,
+                        Atom::Box(picture_rows::equation_box(equation, ci, frame.dpi)),
+                    )?;
                 }
                 _ => {}
             }

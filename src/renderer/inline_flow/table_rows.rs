@@ -206,12 +206,12 @@ pub(crate) fn supports_wrap_table_rows(para: &Paragraph) -> bool {
         .chars()
         .any(|ch| ch > '\u{001F}' && ch != '\u{FFFC}' && !ch.is_whitespace());
     if has_text {
-        return shares_rows_with_wrap_table(para);
+        return shares_rows_with_wrap_table(para, super::super::para_has_no_stored_line_segs(para));
     }
     super::super::para_has_no_stored_line_segs(para) && is_blank_square_table_row(para)
 }
 
-/// 글 없는 문단에서 어울림 표와 글자처럼 취급한 표가 만나는 줄인가.
+/// 글 없는 문단에서 어울림 표와 글자처럼 취급한 표·그림·수식·도형이 만나는 줄인가.
 pub(crate) fn is_blank_square_table_row(para: &Paragraph) -> bool {
     use crate::model::shape::TextWrap;
     para.text.trim().is_empty()
@@ -219,11 +219,12 @@ pub(crate) fn is_blank_square_table_row(para: &Paragraph) -> bool {
             !matches!(control, Control::Table(table)
                 if !table.common.treat_as_char && table.common.text_wrap != TextWrap::Square)
         })
-        && shares_rows_with_wrap_table(para)
+        && shares_rows_with_wrap_table(para, true)
 }
 
-/// 떠 있는 표와 글자처럼 취급한 표를 한 계획으로 놓을 수 있는가. 캡션·중첩 표·각주는 기존 소유자에게 남긴다.
-fn shares_rows_with_wrap_table(para: &Paragraph) -> bool {
+/// 떠 있는 표와 글자처럼 취급한 표를 한 계획으로 놓을 수 있는가. 표의 캡션·중첩 표·각주는 기존 소유자에게 남긴다.
+/// rhwp가 만든 줄이면 글자처럼 취급한 그림·수식·도형도 받는다(`with_objects`).
+fn shares_rows_with_wrap_table(para: &Paragraph, with_objects: bool) -> bool {
     use crate::model::shape::TextWrap;
     let (mut wrap, mut inline) = (false, false);
     !para.text.contains('\t')
@@ -246,6 +247,18 @@ fn shares_rows_with_wrap_table(para: &Paragraph) -> bool {
                                 .any(|c| matches!(c, Control::Footnote(_) | Control::Table(_)))
                         })
                     })
+            }
+            Control::Picture(picture) if with_objects && picture.common.treat_as_char => {
+                inline = true;
+                true
+            }
+            Control::Equation(equation) if with_objects && equation.common.treat_as_char => {
+                inline = true;
+                true
+            }
+            Control::Shape(shape) if with_objects && shape.common().treat_as_char => {
+                inline = true;
+                true
             }
             Control::Header(_) | Control::Footer(_) => true,
             c => super::super::composer::control_is_width_neutral_marker(c),
