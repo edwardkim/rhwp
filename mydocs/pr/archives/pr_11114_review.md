@@ -35,3 +35,7 @@ turbobit의 `f0e8f1bcddd8c402035e59313af4e8eeb6dda202`을 [#11109](pr_11109_revi
 
 [공개 HWP](../../../samples/rowbreak-empty-host/rowbreak-empty-host.hwp)와 [한글 2024 PDF](../../../pdf/rowbreak-empty-host/rowbreak-empty-host-2024.pdf)에서 1쪽 아래의 첫 행과 2쪽 위의 나머지 두 행, 뒤 문단을 대조했다.
 [Native](../assets/table-pair-20270101/empty-native-p1.png)와 [fresh WASM](../assets/table-pair-20270101/empty-wasm-p1.png)의 두 쪽 모두 2px raw 100.00%다. [원 제출값보다 낮은 쪽은 없다](../assets/table-pair-20270101/scores.tsv). 로컬 보정본을 통합 PR에 포함하며 승인·병합 판정은 별도로 남긴다.
+
+## 통합 검토 결과
+
+[통합 PR #11312 검토](pr_11312_review.md)에서 보정본을 승인했다. 제출 커밋의 필수 CI가 통과했다.
