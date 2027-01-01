@@ -841,7 +841,18 @@ pub(super) fn place_table_host_shape_with_storage<S: crate::storage::Storage>(
     } else {
         match pushed_anchor_origin {
             Some(origin) => flow.pushed_anchor_shape_frame(ctrl, origin, dpi),
-            None => flow.accepted_shape_frame(ctrl, st.current_height),
+            None => flow
+                .accepted_shape_frame(ctrl, st.current_height)
+                .or_else(|| {
+                    shape_flow::stored_line_below_table_frame(
+                        ctrl,
+                        para,
+                        ctrl_idx,
+                        para_start_height,
+                        st.vpos_page_base,
+                        dpi,
+                    )
+                }),
         }
     };
     st.commit_table_host_shape_with_storage(para_idx, ctrl_idx, flow, accepted_frame, storage)?;

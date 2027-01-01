@@ -553,11 +553,9 @@ pub(crate) fn stored_opening_table_before_host_frame(
         || table.common.vert_align != crate::model::shape::VertAlign::Top
         || signed_hwpunit(table.common.vertical_offset) < 0
         || table.common.height > i32::MAX as u32
-        || !para
-            .text
-            .chars()
-            .any(|ch| !ch.is_whitespace() && !ch.is_control())
-        || para.control_text_positions().get(control_index).copied() != Some(0)
+        // 공백만 있는 host 도 줄 하나를 차지한다. host 줄이 하나이므로 표가 그 줄의 몇 번째
+        // 글자 뒤에 있든 앵커는 같은 줄이고, 표가 줄 앞에 놓였는지는 아래 저장 줄 등식이 정한다.
+        || !para.text.chars().any(|ch| !ch.is_control())
         // 구역·다단 정의는 새 단의 메타데이터다. 쪽/단 강제 나눔과
         // 구별하며, 호출자가 확인한 빈 단의 원본 프레임을 보존한다.
         || para.raw_break_type & !0x03 != 0
@@ -571,7 +569,11 @@ pub(crate) fn stored_opening_table_before_host_frame(
         || !original_lines(next)
         || para.cell_format_vpos_dirty
         || next.cell_format_vpos_dirty
-        || !next.controls.is_empty()
+        // 감추기는 자리를 차지하지 않으므로 다음 문단의 저장 줄 원점을 바꾸지 않는다.
+        || next
+            .controls
+            .iter()
+            .any(|control| !matches!(control, Control::PageHide(_)))
     {
         return None;
     }
