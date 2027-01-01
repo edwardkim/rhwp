@@ -23,7 +23,7 @@ import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type Pa
 import { CommandHistory } from './history';
 import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, cellAxisPath, cellParaIndexOf, cellPathJsonForPara } from './command';
 import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot } from './command';
-import { excludedCellKey, positionInParentCell, readTableCellInfosByPath } from './cell-block-format';
+import { excludedCellKey } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import type { SelectedOleRefLike } from '@/core/chart-data-target';
@@ -50,8 +50,6 @@ import type { TableObjectRenderer } from './table-object-renderer';
 import type { TableResizeRenderer, BorderEdge } from './table-resize-renderer';
 import type { CellBbox, CellPathLike } from '@/core/types';
 import { showConfirm } from '@/ui/confirm-dialog';
-import { askCellBlockDelete } from '@/ui/cell-block-delete-dialog';
-import { clampedCellAfterDelete } from '@/engine/table-cell-clamp';
 import * as _mouse from './input-handler-mouse';
 import * as _table from './input-handler-table';
 import * as _keyboard from './input-handler-keyboard';
@@ -60,18 +58,18 @@ import * as _picture from './input-handler-picture';
 import * as _placement from './input-handler-placement';
 import * as _drop from './input-handler-drop';
 import * as _format from './input-handler-format';
+import * as _clipboard from './input-handler-clipboard';
+import * as _undo from './input-handler-undo';
 import { highlightPenCursor } from './overlay-svg.ts';
-import { normalizeFormatCopyParaProps, isSameSelectionCellContainer, pickDefined, FORMAT_COPY_CHAR_KEYS, FORMAT_COPY_CELL_KEYS, type FormatCopyState } from './input-handler-format';
+import { isSameSelectionCellContainer, type FormatCopyState } from './input-handler-format';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
 import { isSameNestedTablePath } from './table-bbox-cache';
 import { DeferredPaginationRunner } from './deferred-pagination-runner';
-import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { clearObjectEditingPage } from './object-selection-page';
 import { showInitialCaretAndPublishFocus } from './initial-caret-focus';
 import { CaretLayoutReveal } from './caret-layout-reveal';
-import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { CellBlockLetterImeGuard } from '@/command/contextual-shortcut';
 import { ImeNavigationGuard } from './ime-navigation-guard';
 import { atOtherSelectedField, fieldInfoAt, positionOfPlace, selectedFieldAt, type F11Field } from './control-place';
@@ -157,10 +155,12 @@ export class InputHandler {
   public textMirror: EditTextMirror | null = null;
   private textMirrorTimer: ReturnType<typeof setTimeout> | null = null;
   private imeActive = false;
-  private cancelPendingObjectCut: (() => void) | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPendingObjectCut: (() => void) | null = null;
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public insertMode = true;  // true=삽입, false=수정(덮어쓰기)
-  private editMode: EditorEditMode = 'normal';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public editMode: EditorEditMode = 'normal';
   /** 마지막 셀 키 (눈금자 셀 bbox 중복 조회 방지) */
   private lastCellKey: string | null = null;
   /** [#4162] 선택 없이 지정한 글자 서식 — 다음 삽입 런에 적용 예약(캐럿 대기 글자 모양) */
@@ -196,7 +196,8 @@ export class InputHandler {
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
   public pastedFieldEndOutsidePending = false;
   /** 모양 복사로 기억한 글자/문단 모양 */
-  private formatCopyState: FormatCopyState | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public formatCopyState: FormatCopyState | null = null;
 
   // 마우스 드래그 선택 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -254,7 +255,8 @@ export class InputHandler {
   public rawTextMutationEffects = new TextMutationEffectAccumulator();
   private pendingTextEditDamage: TextMutationEffects | null = null;
   /** 쪽/단 나누기 뒤 CanvasView의 새 page offset이 준비되면 캐럿을 다시 드러낸다. */
-  private readonly caretLayoutReveal = new CaretLayoutReveal();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public readonly caretLayoutReveal = new CaretLayoutReveal();
 
   // 표 경계선 리사이즈 드래그 상태
   /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
@@ -962,7 +964,8 @@ export class InputHandler {
   getGridStepMm(): number { return this.gridStepMm; }
 
   /** 문서 스냅샷 전환 뒤 표 resize 런타임 캐시를 비운다. */
-  private clearTableResizeRuntimeCache(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public clearTableResizeRuntimeCache(): void {
     this.cursor.invalidateSelectionCellCache();
     this.cachedTableRef = null;
     this.cachedCellBboxes = null;
@@ -2098,225 +2101,34 @@ export class InputHandler {
     }
   }
 
-  /** Undo 처리 */
+  /** 본문은 input-handler-undo.ts(#11291 R2). */
   private handleUndo(): void {
-    this.finishIOSInput();
-    if (this.isComposing) {
-      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: false });
-    }
-    if (this._earlyCommittedComposition) {
-      this._earlyCommittedComposition.allowUpgrade = false;
-    }
-    this.withCommandErrorBoundary('undo', () => {
-      this.flushDeferredPaginationIfNeeded('before-undo', false);
-      let newPos: DocumentPosition | null;
-      try { newPos = this.history.undo(this.wasm); }
-      catch (error) { this.handleCharFormatError(error); return; }
-      if (newPos) {
-        this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
-        this.clearTableResizeRuntimeCache();
-        this.resetDerivedStateAfterHistoryJump();
-        // [Task #2337] 방금 되돌린 커맨드가 HF/FN 편집이면 그 커서 모드로 복원(본문 moveTo 대신).
-        this.restoreEditContextAfterHistory(this.history.peekRedoTop(), newPos);
-        // [Task #3416] 그 위에 "지우기 전 선택" 을 되살린다 — 커서 위치가 정해진 뒤라야
-        // anchor 만 더해 범위가 완성된다. redo 쪽에는 두지 않는다(한컴도 redo 는 해제).
-        this.restoreSelectionAfterUndo(this.history.peekRedoTop());
-        this.caretLayoutReveal.requestFor(this.history.peekRedoTop()?.type ?? '');
-        this.afterEdit();
-      }
-    });
+    return _undo.handleUndo.call(this);
   }
 
-  /** Redo 처리 */
+  /** 본문은 input-handler-undo.ts(#11291 R2). */
   private handleRedo(): void {
-    this.finishIOSInput();
-    if (this.isComposing) {
-      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: true });
-    }
-    this.withCommandErrorBoundary('redo', () => {
-      this.flushDeferredPaginationIfNeeded('before-redo', false);
-      let newPos: DocumentPosition | null;
-      try { newPos = this.history.redo(this.wasm); }
-      catch (error) { this.handleCharFormatError(error); return; }
-      if (newPos) {
-        if (this._earlyCommittedComposition) {
-          this._earlyCommittedComposition.allowUpgrade = false;
-        }
-        const boundaryHandled = this.prepareTextMutationBeforeCursor(
-          this.history.consumeLastExecutionEffects(),
-        );
-        this.clearTableResizeRuntimeCache();
-        this.resetDerivedStateAfterHistoryJump();
-        // [Task #2337] 방금 다시 실행한 커맨드가 HF/FN 편집이면 그 커서 모드로 복원.
-        this.restoreEditContextAfterHistory(this.history.peekUndoTop(), newPos);
-        // HF 부분 서식은 redo 뒤에도 같은 논리 선택을 유지한다. 삭제·치환은 metadata가 없어
-        // 해제된 상태로 남는다.
-        this.restoreSelectionAfterRedo(this.history.peekUndoTop());
-        this.caretLayoutReveal.requestFor(this.history.peekUndoTop()?.type ?? '');
-        this.afterEdit(!boundaryHandled);
-      }
-    });
+    return _undo.handleRedo.call(this);
   }
 
-  /**
-   * [Task #2337] undo/redo 후 편집 컨텍스트(본문 vs HF/FN) 복원.
-   *
-   * 본문 커맨드(editContext 없음)는 기존대로 HF/FN 모드를 빠져나오고 본문 커서를
-   * 이동한다. HF/FN 편집 커맨드는 해당 모드로 (재)진입해 커서 오프셋을 복원하며,
-   * 이때 본문 moveTo 는 건너뛴다(HF/FN 커서는 별도 상태라 본문 위치 이동이 부적합).
-   * 모드 전환 시 mode-change 이벤트를 emit 해 툴바/오버레이가 따라오게 한다.
-   * enterHeaderFooterMode/enterFootnoteMode 는 _savedBodyPosition 을 덮어쓰므로 이미
-   * 같은 모드일 때는 재진입하지 않고 switch/set 만 한다.
-   */
-  private restoreEditContextAfterHistory(cmd: EditCommand | null, bodyPos: DocumentPosition): void {
-    const ctx: EditContext | null = cmd?.editContext?.() ?? null;
-
-    if (ctx?.mode === 'headerFooter') {
-      if (this.cursor.isInFootnote()) {
-        this.cursor.exitFootnoteMode();
-        this.eventBus.emit('footnoteModeChanged', false);
-      }
-      const sameTarget = this.cursor.isInHeaderFooter()
-        && this.cursor.hfSectionIdx === ctx.sectionIdx
-        && (this.cursor.headerFooterMode === 'header') === ctx.isHeader
-        && this.cursor.hfApplyTo === ctx.applyTo;
-      if (!sameTarget) {
-        if (this.cursor.isInHeaderFooter()) {
-          this.cursor.switchHeaderFooterTarget(
-            ctx.isHeader,
-            ctx.sectionIdx,
-            ctx.applyTo,
-            ctx.previewPage,
-          );
-        } else {
-          this.cursor.enterHeaderFooterMode(
-            ctx.isHeader,
-            ctx.sectionIdx,
-            ctx.applyTo,
-            ctx.previewPage,
-          );
-        }
-        // 진입/전환 양쪽 모두 mode-change 를 알려 툴바/오버레이가 stale 하지 않게 한다.
-        emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-      }
-      this.cursor.setHfCursorPosition(ctx.paraIdx, ctx.charOffset);
-      return;
-    }
-
-    if (ctx?.mode === 'footnote') {
-      if (this.cursor.isInHeaderFooter()) {
-        this.cursor.exitHeaderFooterMode();
-        emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-      }
-      const sameTarget = this.cursor.isInFootnote()
-        && this.cursor.fnSectionIdx === ctx.sectionIdx
-        && this.cursor.fnParaIdx === ctx.paraIdx
-        && this.cursor.fnControlIdx === ctx.controlIdx;
-      if (!sameTarget) {
-        if (this.cursor.isInFootnote()) this.cursor.exitFootnoteMode();
-        this.cursor.enterFootnoteMode(ctx.sectionIdx, ctx.paraIdx, ctx.controlIdx, ctx.footnoteIndex, ctx.pageNum);
-        this.eventBus.emit('footnoteModeChanged', true);
-      }
-      this.cursor.setFnCursorPosition(ctx.innerParaIdx, ctx.charOffset);
-      return;
-    }
-
-    // 본문 커맨드 — HF/FN 모드였으면 빠져나오고 본문 커서 이동.
-    if (this.cursor.isInHeaderFooter()) {
-      this.cursor.exitHeaderFooterMode();
-      emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-    }
-    if (this.cursor.isInFootnote()) {
-      this.cursor.exitFootnoteMode();
-      this.eventBus.emit('footnoteModeChanged', false);
-    }
-    this.cursor.moveTo(bodyPos);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreEditContextAfterHistory(cmd: EditCommand | null, bodyPos: DocumentPosition): void {
+    return _undo.restoreEditContextAfterHistory.call(this, cmd, bodyPos);
   }
 
-  /**
-   * [Task #2303 → #2339] 히스토리 점프(undo/redo)는 문단/컨트롤 구성을 되돌리므로,
-   * 위치 기반 파생 상태가 이전 문서를 가리킨 채 stale 로 남아 다음 조작에서 WASM 예외나
-   * 무언 오편집을 일으킨다. 커서-소유 파생 상태(개체/표 선택·텍스트 선택·셀 블록 선택)를
-   * 여기서 일괄 해제하고, 외부 모듈(find-dialog 등)이 정리할 수 있도록 'history-jumped'
-   * 를 emit 한다. 이후 stale 파생 상태는 handleUndo/Redo 수정 없이 이 이벤트를 구독만
-   * 하면 된다(계급 2 근절·확장점). 비선택/비활성 항목은 no-op.
-   */
-  private resetDerivedStateAfterHistoryJump(): void {
-    this.f11Field = null;
-    // [#2303] 위치 기반 개체/표 선택 ref({sec, ppi, ci})는 undo 로 어긋나 이후 개체 속성
-    // 커맨드가 WASM 예외("지정된 컨트롤이 그림이 아닙니다")로 실패 → 선택 모드 해제.
-    if (this.cursor.isInPictureObjectSelection()) {
-      this.cursor.exitPictureObjectSelection();
-      this.pictureObjectRenderer?.clear();
-      this.eventBus.emit('picture-object-selection-changed', false);
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      this.cursor.exitTableObjectSelection();
-      this.eventBus.emit('table-object-selection-changed', false);
-    }
-    // [#2339] 텍스트 선택 anchor/focus 는 undo 로 축소된 문서에서 유령 범위가 되어 이후
-    // Bold/Backspace 시 WASM 예외·본 적 없는 범위 무언 삭제를 유발한다. 본문 블록 선택
-    // (F3 확장 단계·F5)도 _blockSelectionMode/_expandPhase 가 stale 로 남으면 이후 F5 첫
-    // 입력이 모드 종료에만 소비되고 F3 이 미처리 단계로 넘어가므로, 선택만이 아니라 단계까지
-    // 초기화하는 exitBlockSelectionMode 로 해제(내부에서 clearSelection 수행 — 안전 최소).
-    this.cursor.exitBlockSelectionMode();
-    // [#2339] F5 셀 블록 선택은 커서 ctx 해제만으로 stale 병합을 막지만, 하이라이트 DIV 는
-    // 렌더러 clear 까지 해야 사라진다(afterEdit·document-changed 경로가 셀 렌더러 미처리) →
-    // 고스트 오버레이 제거를 위해 렌더러도 함께 clear.
-    this.cursor.exitCellSelectionMode();
-    this.cellSelectionRenderer?.clear();
-    // [#2339] 외부 위치-기반 파생 상태(find currentHit 등)를 구독으로 정리하는 확장점.
-    this.eventBus.emit('history-jumped');
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resetDerivedStateAfterHistoryJump(): void {
+    return _undo.resetDerivedStateAfterHistoryJump.call(this);
   }
 
-  /**
-   * [Task #3416] undo 뒤 "지우기 전 선택" 을 되살린다.
-   *
-   * 한컴 2024 실측 — 선택을 지우고 undo 하면 지우기 전 범위가 그대로 복원되고(캐럿은 선택 끝),
-   * redo 하면 해제된다. 선택 위에 타이핑해 대체한 경우의 undo 는 복원하지 않는다. 그래서 이
-   * 복원은 `selectionBefore()` 를 구현한 커맨드(선택 삭제)에만 걸리고, 나머지는
-   * `resetDerivedStateAfterHistoryJump` 의 해제가 그대로 최종 상태다.
-   *
-   * **복원 전에 현재 문서에서 유효한 범위인지 반드시 확인한다.** #2339 가 해제를 넣은 이유가
-   * 유령 범위이기 때문이다 — 문서에 없는 anchor/focus 를 세우면 이후 Bold·Backspace 가 본 적
-   * 없는 범위를 만진다. 유효하지 않으면 해제된 상태로 둔다(종전 동작).
-   */
-  private restoreSelectionAfterUndo(cmd: EditCommand | null): void {
-    const range = cmd?.selectionBefore?.();
-    if (!range) return;
-    if ('mode' in range) {
-      if (range.mode === 'headerFooter') {
-        this.cursor.selectHeaderFooterRange(range.start, range.end, range.previewPage);
-      } else if (range.mode === 'cellBlock') {
-        // [Task #6741] 한컴은 셀 블록에서 지운 뒤 되돌리면 지우기 전 블록을 되살린다(실측).
-        // `resetDerivedStateAfterHistoryJump` 가 방금 해제한 것을 여기서 다시 세운다 —
-        // F3 확장 단계를 본문 범위와 같은 호출로 되살리는 것과 같은 자리다.
-        // 표가 사라졌거나 범위가 밖으로 나가면 `restoreCellSelection` 이 거절한다(#2339 규약).
-        if (this.cursor.restoreCellSelection(range.state)) {
-          this.caret.hide();
-          this.selectionRenderer.clear();
-          this.updateCellSelection();
-        }
-      }
-      return;
-    }
-    // 구역을 걸치는 범위는 되살리지 않는다 — 한컴 실측을 한 구역 안에서만 했다. 이건 실재
-    // 여부가 아니라 "어디까지 맞출지" 의 판단이라 여기 남는다.
-    if (range.start.sectionIndex !== range.end.sectionIndex) return;
-    // 범위가 현재 문서에 실재하는지는 `selectRange` 가 판정하고 거절한다(#2339 유령 범위
-    // 차단은 anchor/focus 소유자의 계약이다). 거절되면 해제된 상태 그대로 둔다.
-    // 블록 단계는 범위와 같은 호출로 세운다 — `resetDerivedStateAfterHistoryJump` 의
-    // `exitBlockSelectionMode()` 가 방금 0 으로 되돌린 것을 여기서 되살린다.
-    this.cursor.selectRange(range.start, range.end, range.blockPhase);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreSelectionAfterUndo(cmd: EditCommand | null): void {
+    return _undo.restoreSelectionAfterUndo.call(this, cmd);
   }
 
-  /** redo 뒤 선택 유지가 명시된 명령(HF 부분 서식)의 범위를 복원한다. */
-  private restoreSelectionAfterRedo(cmd: EditCommand | null): void {
-    const range = cmd?.selectionAfter?.();
-    if (!range) return;
-    if ('mode' in range && range.mode === 'headerFooter') {
-      this.cursor.selectHeaderFooterRange(range.start, range.end, range.previewPage);
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreSelectionAfterRedo(cmd: EditCommand | null): void {
+    return _undo.restoreSelectionAfterRedo.call(this, cmd);
   }
 
   /**
@@ -2348,7 +2160,8 @@ export class InputHandler {
 
   getCommandErrorState() { return this.commandErrors?.state() ?? null; }
 
-  private withCommandErrorBoundary(operation: string, run: () => void): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public withCommandErrorBoundary(operation: string, run: () => void): void {
     if (!this.commandErrors || this.insideCommandBoundary) { run(); return; }
     const boundary = this.commandErrors;
     boundary.assertReady();
@@ -2384,7 +2197,8 @@ export class InputHandler {
     } finally { this.insideCommandBoundary = false; }
   }
 
-  private handleCharFormatError(error: unknown): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleCharFormatError(error: unknown): void {
     if (this.commandErrors) throw error;
     if (!isCharFormatError(error)) throw error;
     log.error(error);
@@ -3778,7 +3592,8 @@ export class InputHandler {
   }
 
   /** 개체를 타입에 따라 삭제한다 (그림/글상자 분기) */
-  private deleteObjectControl(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public deleteObjectControl(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): void {
     _picture.deleteObjectControl.call(this, ref);
   }
 
@@ -4473,8 +4288,6 @@ export class InputHandler {
   /** 선택 영역이 있는가? */
   hasSelection(): boolean { return this.getNonEmptySelection() !== null; }
 
-  /** 모양 복사 상태가 있는가? */
-  hasCopiedFormat(): boolean { return this.formatCopyState !== null; }
 
   /** 현재 커서 위치를 반환한다 */
   getCursorPosition(): DocumentPosition { return this.cursor.getPosition(); }
@@ -5142,358 +4955,59 @@ export class InputHandler {
   /** Redo 실행 (커맨드 시스템용) */
   performRedo(): void { this.handleRedo(); }
 
-  /** 복사 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performCopy(): void {
-    if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
-      void this.copySelectedObject().catch((err) => {
-        log.warn('[InputHandler] 개체 복사 실패:', err);
-      });
-      return;
-    }
-    // 텍스트 선택 → textarea 포커스 후 execCommand
-    this.focusTextarea();
-    document.execCommand('copy');
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public hasCopiedFormat(): boolean {
+    return _format.hasCopiedFormat.call(this);
   }
 
-  private async copySelectedObject(isCurrent: () => boolean = () => true): Promise<boolean> {
-    // 개체 선택 모드 → 직접 클립보드 기록 (textarea 포커스 불필요)
-    if (this.cursor.isInPictureObjectSelection()) {
-      const ref = this.cursor.getSelectedPictureRef();
-      if (ref) {
-        try {
-          const cellPathJson = _keyboard.pictureCellPathJson(ref);
-          const result = this.wasm.copyControl(ref.sec, ref.ppi, ref.ci, cellPathJson);
-          if (JSON.parse(result).ok !== true) return false;
-          const text = this.wasm.getClipboardText() || '[그림]';
-          let html = '';
-          try { html = this.wasm.exportControlHtml(ref.sec, ref.ppi, ref.ci, cellPathJson) || ''; } catch { /* 무시 */ }
-          const markedHtml = _keyboard.prepareRhwpInternalClipboardHtml(this, html, text);
-          if (!isCurrent()) return false;
-          if (ref.type === 'image') {
-            await _keyboard.writeImageToClipboard(this.wasm, ref.sec, ref.ppi, ref.ci, text, markedHtml, cellPathJson, isCurrent)
-              .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          } else {
-            await _keyboard.writeTextHtmlToClipboard(text, markedHtml)
-              .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          }
-          return isCurrent();
-        } catch (err) {
-          log.warn('[InputHandler] 개체 복사 실패:', err);
-        }
-      }
-      return false;
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      const ref = this.cursor.getSelectedTableRef();
-      if (ref) {
-        try {
-          const target = tableObjectClipboardTarget(ref);
-          const result = this.wasm.copyControl(
-            ref.sec, ref.ppi, target.controlIndex, target.ownerCellPathJson,
-          );
-          if (JSON.parse(result).ok !== true) return false;
-          const text = this.wasm.getClipboardText() || '[표]';
-          let html = '';
-          try {
-            html = this.wasm.exportControlHtml(
-              ref.sec, ref.ppi, target.controlIndex, target.ownerCellPathJson,
-            ) || '';
-          } catch { /* 무시 */ }
-          const markedHtml = _keyboard.prepareRhwpInternalClipboardHtml(this, html, text);
-          if (!isCurrent()) return false;
-          await _keyboard.writeTextHtmlToClipboard(text, markedHtml)
-            .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          return isCurrent();
-        } catch (err) {
-          log.warn('[InputHandler] 표 복사 실패:', err);
-        }
-      }
-      return false;
-    }
-    return false;
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public performFormatPaste(): void {
+    return _format.performFormatPaste.call(this);
   }
 
-  /** 붙이기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performPaste(): boolean {
-    if (this.editMode === 'form') return false;
-    this.focusTextarea();
-    if (document.execCommand('paste')) return true;
-    // 웹 페이지에서는 브라우저가 execCommand('paste')를 막아 늘 false다.
-    // 클립보드 읽기 API로 받은 내용을 Ctrl+V와 같은 paste 처리로 넘긴다.
-    void this.pasteFromClipboardApi();
-    return true;
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  private copyFormatAtCursor(): void {
+    return _format.copyFormatAtCursor.call(this);
   }
 
-  /**
-   * 클립보드 읽기 API로 글·HTML·그림을 받아 textarea에 paste 이벤트로 넘긴다.
-   * 읽기 권한이 없으면 편집기 안에서 복사한 내용을 붙이고, 그것도 없으면 Ctrl+V를 안내한다.
-   */
-  private async pasteFromClipboardApi(): Promise<void> {
-    const generation = this.wasm.documentGeneration;
-    const data = new DataTransfer();
-    let readable = false;
-    try {
-      const items = await navigator.clipboard.read();
-      readable = true;
-      for (const item of items) {
-        for (const type of item.types) {
-          if (type === 'text/plain' || type === 'text/html') {
-            data.setData(type, await (await item.getType(type)).text());
-          } else if (type.startsWith('image/')) {
-            data.items.add(new File([await item.getType(type)], 'clipboard', { type }));
-          }
-        }
-      }
-    } catch (error) {
-      log.warn('[InputHandler] 클립보드 읽기 실패:', error);
-    }
-    // 클립보드 권한 응답을 기다리는 사이 문서가 바뀔 수 있다.
-    if (!this.active || this.isFormMode() || this.wasm.documentGeneration !== generation) return;
-    this.focusTextarea();
-    if (data.items.length > 0) {
-      this.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-    } else if (!readable && this.wasm.hasInternalClipboard()) {
-      // 읽기는 됐는데 붙일 내용이 없으면(파일 복사 등) 예전에 복사한 내용을 대신 붙이지 않는다.
-      this.textarea.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
-    } else {
-      showToast({ message: t('editor.pasteWithShortcut') });
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performCopy(): void {
+    return _clipboard.performCopy.call(this);
   }
 
-  /** 잘라내기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performCut(): void {
-    if (this.editMode === 'form') return;
-    if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
-      void this.cutSelectedObject().catch((err) => {
-        log.warn('[InputHandler] 개체 잘라내기 실패:', err);
-      });
-      return;
-    }
-    // 텍스트 선택 → textarea 포커스 후 execCommand
-    this.focusTextarea();
-    document.execCommand('cut');
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async copySelectedObject(isCurrent: () => boolean = () => true): Promise<boolean> {
+    return _clipboard.copySelectedObject.call(this, isCurrent);
   }
 
-  private async cutSelectedObject(): Promise<void> {
-    if (!this.active || this.editMode === 'form' || this.isComposing || this.cancelPendingObjectCut) return;
-    const picture = this.cursor.isInPictureObjectSelection() ? this.cursor.getSelectedPictureRef() : null;
-    const table = !picture && this.cursor.isInTableObjectSelection() ? this.cursor.getSelectedTableRef() : null;
-    const ref = picture ?? table;
-    if (!ref) return;
-    // 중첩 표 잘라내기는 지원하지 않는다. keydown 경로도 같은 선택 상태를 유지한다.
-    if (table?.cellPath && table.cellPath.length > 1) return;
-    const handle = this.wasm.borrowDocumentHandle();
-    if (!handle) return;
-    const generation = this.wasm.documentGeneration;
-    const undoTop = this.history.peekUndoTop();
-    const section = ref.sec;
-    const paragraph = ref.ppi;
-    const type = picture?.type;
-    const target = picture
-      ? { controlIndex: picture.ci, ownerCellPathJson: _keyboard.pictureCellPathJson(picture) }
-      : tableObjectClipboardTarget(table!);
-    // 복사를 기다리는 동안 편집된 개체를 오래된 클립보드로 지우지 않는다.
-    let invalidated = false;
-    const stopMutation = this.eventBus.on('document-mutated', () => { invalidated = true; });
-    const stopChange = this.eventBus.on('document-changed', () => { invalidated = true; });
-    const cancel = () => {
-      invalidated = true;
-      stopMutation();
-      stopChange();
-    };
-    this.cancelPendingObjectCut = cancel;
-    const isCurrent = () => {
-      if (invalidated || this.cancelPendingObjectCut !== cancel
-        || !this.active || this.isFormMode() || this.isComposing
-        || this.wasm.documentGeneration !== generation || this.wasm.borrowDocumentHandle() !== handle
-        || this.history.peekUndoTop() !== undoTop) return false;
-      if (picture
-        ? !this.cursor.isInPictureObjectSelection() || this.cursor.getSelectedPictureRef() !== picture
-        : !this.cursor.isInTableObjectSelection() || this.cursor.getSelectedTableRef() !== table) return false;
-      const currentTarget = picture
-        ? { controlIndex: picture.ci, ownerCellPathJson: _keyboard.pictureCellPathJson(picture) }
-        : tableObjectClipboardTarget(table!);
-      return ref.sec === section && ref.ppi === paragraph && picture?.type === type
-        && currentTarget.controlIndex === target.controlIndex
-        && currentTarget.ownerCellPathJson === target.ownerCellPathJson;
-    };
-    try {
-      if (!await this.copySelectedObject(isCurrent) || !isCurrent()) return;
-      if (picture) {
-        this.cursor.moveOutOfSelectedPicture();
-        this.pictureObjectRenderer?.clear();
-        this.executeOperation({ kind: 'snapshot', operationType: 'cutObject', operation: () => {
-          this.deleteObjectControl(picture);
-          return this.cursor.getPosition();
-        }});
-        this.eventBus.emit('picture-object-selection-changed', false);
-      } else {
-        this.cursor.moveOutOfSelectedTable();
-        this.executeOperation({ kind: 'snapshot', operationType: 'cutTable', operation: (wasm: WasmBridge) => {
-          if (ref.cellPath && ref.cellPath.length > 1) {
-            const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
-            wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, ref.cellPath.slice(0, -1), innerCtrl);
-          } else {
-            wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
-          }
-          return this.cursor.getPosition();
-        }});
-        this.eventBus.emit('table-object-selection-changed', false);
-      }
-    } finally {
-      cancel();
-      if (this.cancelPendingObjectCut === cancel) this.cancelPendingObjectCut = null;
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performPaste(): boolean {
+    return _clipboard.performPaste.call(this);
   }
 
-  /** 선택 영역 삭제 (커맨드 시스템용 — 편집 > 지우기) */
-  performDelete(): void {
-    if (this.editMode === 'form') return;
-    if (this.cursor.isInPictureObjectSelection()) {
-      const ref = this.cursor.getSelectedPictureRef();
-      if (ref) {
-        this.cursor.moveOutOfSelectedPicture();
-        this.pictureObjectRenderer?.clear();
-        this.eventBus.emit('picture-object-selection-changed', false);
-        this.executeOperation({ kind: 'snapshot', operationType: 'deleteObject', operation: (_wasm: WasmBridge) => {
-          this.deleteObjectControl(ref);
-          return this.cursor.getPosition();
-        }});
-      }
-      return;
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      const ref = this.cursor.getSelectedTableRef();
-      if (!ref) return;
-      if (ref.cellPath && ref.cellPath.length > 1) {
-        const outerPath = ref.cellPath.slice(0, -1);
-        const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
-        this.cursor.moveOutOfSelectedTable();
-        this.eventBus.emit('table-object-selection-changed', false);
-        this.executeOperation({ kind: 'snapshot', operationType: 'deleteTable', operation: (wasm: WasmBridge) => {
-          wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, outerPath, innerCtrl);
-          return this.cursor.getPosition();
-        }});
-        this.updateCaret();
-        return;
-      }
-      this.cursor.moveOutOfSelectedTable();
-      this.eventBus.emit('table-object-selection-changed', false);
-      this.executeOperation({ kind: 'snapshot', operationType: 'deleteTable', operation: (wasm: WasmBridge) => {
-        wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
-        return this.cursor.getPosition();
-      }});
-      return;
-    }
-    if (this.cursor.isInCellSelectionMode()) {
-      void this.deleteSelectedCellBlock().catch((err) => {
-        log.warn('[InputHandler] 셀 블록 지우기 실패:', err);
-      });
-      return;
-    }
-    if (this.cursor.hasSelection()) {
-      this.deleteSelection();
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async pasteFromClipboardApi(): Promise<void> {
+    return _clipboard.pasteFromClipboardApi.call(this);
   }
 
-  /** Delete selected cells, asking before structurally removing complete rows or columns. */
-  private async deleteSelectedCellBlock(): Promise<void> {
-    if (this.cursor.isProtectedCellSelectionMode()) return;
-    const ctx = this.cursor.getCellTableContext();
-    const range = this.cursor.getCellSelectionAnchorRange();
-    if (!ctx || !range) return;
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performCut(): void {
+    return _clipboard.performCut.call(this);
+  }
 
-    const clearContents = () => {
-      this.clearSelectedCellBlock();
-      this.updateCellSelection();
-    };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async cutSelectedObject(): Promise<void> {
+    return _clipboard.cutSelectedObject.call(this);
+  }
 
-    const nestedPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
-    let structural: 'table' | 'rows' | 'cols' | null = null;
-    if (this.cursor.getExcludedCells().size === 0) {
-      const dims = nestedPath
-        ? this.wasm.getTableDimensionsByPath(ctx.sec, ctx.ppi, JSON.stringify(nestedPath))
-        : this.wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
-      const fullRows = range.startCol === 0 && range.endCol === dims.colCount - 1;
-      const fullCols = range.startRow === 0 && range.endRow === dims.rowCount - 1;
-      if (fullRows || fullCols) {
-        const cells = nestedPath
-          ? readTableCellInfosByPath(this.wasm, ctx.sec, ctx.ppi, nestedPath)
-          : this.wasm.getTableCellBboxes(ctx.sec, ctx.ppi, ctx.ci);
-        const straddles = cells.some((b) => {
-          if (fullRows) {
-            const inside = b.row >= range.startRow && b.row + b.rowSpan - 1 <= range.endRow;
-            const touches = b.row <= range.endRow && b.row + b.rowSpan - 1 >= range.startRow;
-            return touches && !inside;
-          }
-          const inside = b.col >= range.startCol && b.col + b.colSpan - 1 <= range.endCol;
-          const touches = b.col <= range.endCol && b.col + b.colSpan - 1 >= range.startCol;
-          return touches && !inside;
-        });
-        if (!straddles) structural = fullRows && fullCols ? 'table' : fullRows ? 'rows' : 'cols';
-      }
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performDelete(): void {
+    return _clipboard.performDelete.call(this);
+  }
 
-    if (!structural) {
-      clearContents();
-      return;
-    }
-
-    const answer = await askCellBlockDelete();
-    this.focusTextarea();
-    if (answer === 'cancel') return;
-    if (answer === 'keep') {
-      clearContents();
-      return;
-    }
-
-    const selection = this.cursor.captureCellSelection();
-    const pos = this.cursor.getPosition();
-    const fallbackPos: DocumentPosition = nestedPath
-      ? positionInParentCell(ctx.sec, ctx.ppi, nestedPath, pos.isTextBox)
-      : { sectionIndex: ctx.sec, paragraphIndex: ctx.ppi, charOffset: 0 };
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'deleteCellBlock',
-      operation: (wasm: WasmBridge) => {
-        if (structural === 'table') {
-          if (nestedPath) {
-            const innerCtrl = nestedPath[nestedPath.length - 1].controlIndex;
-            wasm.deleteCellTableControlByPath(ctx.sec, ctx.ppi, nestedPath.slice(0, -1), innerCtrl);
-          } else {
-            wasm.deleteTableControl(ctx.sec, ctx.ppi, ctx.ci);
-          }
-          return fallbackPos;
-        }
-        let result: { ok: boolean; rowCount: number; colCount: number } | null = null;
-        if (structural === 'rows') {
-          for (let r = range.endRow; r >= range.startRow; r -= 1) {
-            result = nestedPath
-              ? wasm.deleteTableRowByPath(ctx.sec, ctx.ppi, nestedPath, r)
-              : wasm.deleteTableRow(ctx.sec, ctx.ppi, ctx.ci, r);
-            if (!result?.ok) throw new Error('셀 블록 행 삭제 실패');
-          }
-        } else {
-          for (let c = range.endCol; c >= range.startCol; c -= 1) {
-            result = nestedPath
-              ? wasm.deleteTableColumnByPath(ctx.sec, ctx.ppi, nestedPath, c)
-              : wasm.deleteTableColumn(ctx.sec, ctx.ppi, ctx.ci, c);
-            if (!result?.ok) throw new Error('셀 블록 열 삭제 실패');
-          }
-        }
-        const corrected = result && clampedCellAfterDelete(
-          wasm, ctx.sec, ctx.ppi, ctx.ci,
-          range.startRow, range.startCol, result.rowCount, result.colCount,
-          nestedPath ?? pos.cellPath,
-        );
-        if (!corrected) return fallbackPos;
-        return { ...pos, charOffset: 0, ...corrected };
-      },
-      selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
-    });
-    this.cursor.exitCellSelectionMode();
-    this.cellSelectionRenderer?.clear();
-    this.updateCaret();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async deleteSelectedCellBlock(): Promise<void> {
+    return _clipboard.deleteSelectedCellBlock.call(this);
   }
 
   /** 전체 선택 (커맨드 시스템용) */
@@ -5505,12 +5019,9 @@ export class InputHandler {
     this.copyFormatAtCursor();
   }
 
-  /** 모양 붙여넣기만 수행한다 (커맨드 시스템용) */
-  performFormatPaste(): void {
-    this.applyCopiedFormatToCurrentTarget();
-  }
 
-  private applyCopiedFormatToCurrentTarget(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCopiedFormatToCurrentTarget(): boolean {
     if (!this.formatCopyState) return false;
 
     if (this.cursor.isInCellSelectionMode()) {
@@ -5538,36 +5049,6 @@ export class InputHandler {
     return true;
   }
 
-  private copyFormatAtCursor(): void {
-    const currentCharProps = this.getCharProperties();
-    const charProps = pickDefined(currentCharProps, FORMAT_COPY_CHAR_KEYS) as Partial<CharProperties>;
-    if (charProps.fontIds === undefined && charProps.fontId === undefined) {
-      const families = Array.from({ length: 7 }, (_, slot) => currentCharProps.fontFamilies?.[slot] ?? currentCharProps.fontFamily ?? null);
-      const fontSlotIds = this.wasm.resolveFontSlotIds(families);
-      if (fontSlotIds) charProps.fontSlotIds = fontSlotIds;
-    }
-    const paraProps = normalizeFormatCopyParaProps(this.getParaProperties('spacing'));
-    const pos = this.cursor.getPosition();
-    const cellProps = pos.parentParaIndex !== undefined
-      ? pickDefined(
-          (pos.cellPath?.length ?? 0) > 1
-            ? this.wasm.getCellOwnPropertiesByPath(
-                pos.sectionIndex,
-                pos.parentParaIndex,
-                pos.cellPath!,
-                pos.cellPath![pos.cellPath!.length - 1].cellIndex,
-              )
-            : this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
-          FORMAT_COPY_CELL_KEYS,
-        ) as Partial<CellProperties>
-      : undefined;
-    this.formatCopyState = {
-      charProps: JSON.parse(JSON.stringify(charProps)),
-      paraProps: JSON.parse(JSON.stringify(paraProps)),
-      cellProps: cellProps ? JSON.parse(JSON.stringify(cellProps)) : undefined,
-    };
-    this.focusTextarea();
-  }
 
   private applyCopiedCellPropsToSelection(cellProps: Partial<CellProperties>): boolean {
     const block = this.getSelectedCellBlock();

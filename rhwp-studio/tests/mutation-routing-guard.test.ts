@@ -274,7 +274,9 @@ const BASELINE: Readonly<Record<string, number>> = {
   // #11291 S2: 드롭 삽입 snapshot 1곳을 input-handler-drop.ts 로 순수 이동(실측 34 — S1·S2 이동분 반영).
   // #11291 S3: 서식 군집(글자/문단 서식 snapshot 7곳)을 input-handler-format.ts 로 순수 이동.
   // #10922 양식 입력은 셀 경로를 담은 setFormControl 호출로 합친다.
-  'src/engine/input-handler.ts': 21,
+  // #11291 R2: 클립보드/삭제 군(snapshot 10곳)을 input-handler-clipboard.ts 로 순수 이동.
+  'src/engine/input-handler.ts': 11,
+  'src/engine/input-handler-clipboard.ts': 10,
   'src/engine/input-handler-format.ts': 7,
   // 실측 3: insertPicture snapshot 1 + 콜백 내 wasm 뮤테이션 수신 2 (전부 이동분).
   'src/engine/input-handler-drop.ts': 3,

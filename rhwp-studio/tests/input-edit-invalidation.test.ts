@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import { codeOnly } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -444,11 +445,8 @@ test('document pagination은 작은 문서의 120ms idle과 명시 boundary에�
     '명시 barrier는 queued begin도 pending work로 취급해야 한다',
   );
 
-  const undoStart = inputHandlerSource.indexOf('private handleUndo(): void {');
-  const redoStart = inputHandlerSource.indexOf('private handleRedo(): void {');
-  const restoreStart = inputHandlerSource.indexOf('private restoreEditContextAfterHistory', redoStart);
-  const undoSource = inputHandlerSource.slice(undoStart, redoStart);
-  const redoSource = inputHandlerSource.slice(redoStart, restoreStart);
+  const undoSource = engineMemberSource('handleUndo').text;
+  const redoSource = engineMemberSource('handleRedo').text;
   assert.ok(
     undoSource.indexOf("flushDeferredPaginationIfNeeded('before-undo', false)") <
       undoSource.indexOf('this.history.undo(this.wasm)'),

@@ -174,7 +174,7 @@ test('#4121 undo는 HF selectionBefore, redo는 format의 selectionAfter를 복�
   const handler = src('src/engine/input-handler.ts');
   const undo = engineMemberSource('handleUndo').text;
   const redo = engineMemberSource('handleRedo').text;
-  const restore = functionBodyFrom(handler, 'private restoreSelectionAfterUndo');
+  const restore = engineMemberSource('restoreSelectionAfterUndo').text;
   assert.match(undo, /restoreSelectionAfterUndo/);
   assert.match(redo, /restoreSelectionAfterRedo/);
   assert.match(restore, /selectHeaderFooterRange/);

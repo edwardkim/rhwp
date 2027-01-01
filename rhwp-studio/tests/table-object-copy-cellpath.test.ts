@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { functionBodyFrom } from './support/source-guard.ts';
+import { functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 import { tableObjectClipboardTarget } from '../src/engine/table-object-clipboard-target.ts';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -48,9 +48,9 @@ test('#4272 키보드 표 복사는 dispatcher를 거쳐 canonical 주소 변환
   assert.doesNotMatch(ctrlCBlock, /copyControl\(|exportControlHtml\(/,
     '키보드는 주소 변환을 재구현하지 않는다');
 
-  const performCopy = functionBodyFrom(handler, 'performCopy(): void');
+  const performCopy = engineMemberSource('performCopy').text;
   assert.match(performCopy, /this\.copySelectedObject\(\)/, '공개 복사는 같은 helper로 위임');
-  const copy = functionBodyFrom(handler, 'private async copySelectedObject(');
+  const copy = engineMemberSource('copySelectedObject').text;
   const tableBranchStart = copy.indexOf('this.cursor.isInTableObjectSelection()');
   const tableBranch = copy.slice(tableBranchStart);
   assert.notEqual(tableBranchStart, -1, '개체 복사 helper의 표 분기를 찾지 못함');
