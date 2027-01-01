@@ -62,7 +62,10 @@ pub struct LayerBuilder {
     print_2024_raster: Option<bool>,
     metafile_catalogue: Option<std::sync::Arc<super::metafile_print::Catalogue>>,
     shape_group_depth: usize,
+    /// 짓고 있는 묶음의 도형 그림자. 묶음 밖이나 도형의 자식을 지을 때는 `None` 이다.
+    group_shadows: Option<Vec<LayerNode>>,
     print_crop_marks: bool,
+    pdf_pictures: bool,
     prior_print_alpha_order: u8,
     print_alpha_order: u8,
 }
@@ -90,7 +93,9 @@ impl LayerBuilder {
             print_2024_raster: None,
             metafile_catalogue: None,
             shape_group_depth: 0,
+            group_shadows: None,
             print_crop_marks: false,
+            pdf_pictures: false,
             prior_print_alpha_order: 0,
             print_alpha_order: 0,
         }
@@ -194,6 +199,14 @@ impl LayerBuilder {
 
     pub(crate) fn with_print_crop_marks(mut self, enabled: bool) -> Self {
         self.print_crop_marks = enabled && self.profile == RenderProfile::Print;
+        self
+    }
+
+    /// PDF에 실을 그림은 인쇄 장치의 전송 단위로 나누지 않는다. 띠로 나눈 큰 그림은 뷰어가 띠마다
+    /// 가장자리를 다듬어 경계에 바탕이 비치므로 한 장으로 싣고, 투명 PNG는 배치마다 다른 600dpi
+    /// 이진 마스크 대신 원본 화소와 연속 알파를 쓴다. 래스터와 인쇄 출력의 트리는 바꾸지 않는다.
+    pub(crate) fn with_pdf_pictures(mut self, enabled: bool) -> Self {
+        self.pdf_pictures = enabled && self.profile == RenderProfile::Print;
         self
     }
 
@@ -364,6 +377,14 @@ impl LayerBuilder {
         }
         let previous_context = self.page_context;
         let previous_group_depth = self.shape_group_depth;
+        // 한/글은 묶음 안 도형의 그림자를 모두 그린 뒤 도형들을 그린다. 채운 도형이 뒤에 있으면
+        // 그 앞 도형의 그림자를 덮는다(문서 #680 7쪽: 흰 바탕 사각형의 채우기만 없애 인쇄하면
+        // 안쪽 사각형들의 그림자가 나타난다).
+        let previous_shadows = std::mem::replace(
+            &mut self.group_shadows,
+            matches!(&node.node_type, RenderNodeType::Group(group) if group.control_index.is_some())
+                .then(Vec::new),
+        );
         if matches!(&node.node_type, RenderNodeType::Group(_)) {
             self.shape_group_depth += 1;
         }
@@ -389,6 +410,12 @@ impl LayerBuilder {
                 })
             })
             .collect::<Vec<_>>();
+        if let Some(mut shadows) = std::mem::replace(&mut self.group_shadows, previous_shadows) {
+            if !shadows.is_empty() {
+                shadows.append(&mut children);
+                children = shadows;
+            }
+        }
         if self.profile == RenderProfile::Print
             && !self.hangul2024_print
             && matches!(source.node_type, RenderNodeType::Column(_))
@@ -442,10 +469,14 @@ impl LayerBuilder {
             return None;
         }
 
-        let child = self.build_unclipped(node, node, previous_text)?;
         let Some(paths) = &node.paint_clip else {
-            return Some(child);
+            return self.build_unclipped(node, node, previous_text);
         };
+        // 자르기 경로는 그림자와 본체를 함께 감싼다.
+        let group_shadows = self.group_shadows.take();
+        let child = self.build_unclipped(node, node, previous_text);
+        self.group_shadows = group_shadows;
+        let child = child?;
         Some(LayerNode {
             bounds: node.bbox,
             source_node_id: Some(node.id),
@@ -470,6 +501,7 @@ impl LayerBuilder {
         let node = if let Some(bbox) = node
             .print_bbox
             .filter(|_| !self.profile.shows_editor_visuals())
+            .or_else(|| narrow_text_box(node, &source.children))
         {
             print_node = node.paint_header();
             print_node.bbox = bbox;
@@ -492,17 +524,20 @@ impl LayerBuilder {
             {
                 let shadow =
                     self.build_unclipped(&parts.silhouette, &parts.silhouette, previous_text)?;
+                let shadow = super::parallel_shadow::transformed(
+                    super::parallel_shadow::transformed(shadow, skew),
+                    parts.matrix,
+                );
                 let body = self.build_unclipped(&parts.body, source, previous_text)?;
+                let body = super::parallel_shadow::transformed(body, skew);
+                if let Some(shadows) = &mut self.group_shadows {
+                    shadows.push(shadow);
+                    return Some(body);
+                }
                 let mut group = LayerNode::group(
                     node.bbox,
                     Some(node.id),
-                    vec![
-                        super::parallel_shadow::transformed(
-                            super::parallel_shadow::transformed(shadow, skew),
-                            parts.matrix,
-                        ),
-                        super::parallel_shadow::transformed(body, skew),
-                    ],
+                    vec![shadow, body],
                     CacheHint::None,
                     GroupKind::Generic,
                 )
@@ -532,14 +567,16 @@ impl LayerBuilder {
         if let Some(parts) = super::parallel_shadow::split(node) {
             let shadow =
                 self.build_unclipped(&parts.silhouette, &parts.silhouette, previous_text)?;
+            let shadow = super::parallel_shadow::transformed(shadow, parts.matrix);
             let body = self.build_unclipped(&parts.body, source, previous_text)?;
+            if let Some(shadows) = &mut self.group_shadows {
+                shadows.push(shadow);
+                return Some(body);
+            }
             let mut group = LayerNode::group(
                 node.bbox,
                 Some(node.id),
-                vec![
-                    super::parallel_shadow::transformed(shadow, parts.matrix),
-                    body,
-                ],
+                vec![shadow, body],
                 CacheHint::None,
                 GroupKind::Generic,
             )
@@ -727,6 +764,7 @@ impl LayerBuilder {
                 if transparent_png {
                     self.print_alpha_order = self.print_alpha_order.wrapping_add(1);
                 }
+                let keeps_alpha = transparent_png && self.pdf_pictures;
                 let pixel = self
                     .metafile_device_pixel_width
                     .filter(|_| self.hancom2024_print_bitmap);
@@ -856,15 +894,19 @@ impl LayerBuilder {
                     if let Some((full, payload)) = group_projection {
                         image_fill_clip = Some(frame);
                         vec![PaintOp::image(full, image.into_owned(), Some(payload))]
-                    } else if let Some((draw, payload)) = print_frame.and_then(|device_frame| {
-                        crate::renderer::image_resolver::print_bottom_cropped_bmp(
-                            &image,
-                            frame,
-                            self.layout_dpi,
-                            device_frame,
-                        )
-                    }) {
-                        image_fill_clip = Some(frame);
+                    } else if let Some((draw, clip, payload)) =
+                        print_frame.and_then(|device_frame| {
+                            crate::renderer::image_resolver::print_bottom_cropped_bmp(
+                                &image,
+                                frame,
+                                node.bbox,
+                                self.layout_dpi,
+                                device_frame,
+                                self.print_bmp_full_color,
+                            )
+                        })
+                    {
+                        image_fill_clip = Some(clip);
                         let mut image = image.with_data(None);
                         crate::renderer::image_resolver::normalize_resolved_image_window(
                             &mut image, &payload,
@@ -878,6 +920,7 @@ impl LayerBuilder {
                             self.print_png_rgb555,
                             device_frame,
                             node.layer.as_ref().is_some_and(|layer| layer.master_page),
+                            self.pdf_pictures,
                         )
                     }) {
                         image_band_bounds = Some(frame);
@@ -911,14 +954,16 @@ impl LayerBuilder {
                         } else {
                             None
                         };
-                        let device_alpha =
-                            (transparent_png && self.shape_group_depth == 0 && !soft_edge_prepared)
-                                .then(|| self.page_context?.alpha_device_frame(node, &image))
-                                .flatten()
-                                .and_then(|(device_frame, grid)| {
-                                    let payload = grid.payload(&image, self.print_alpha_order)?;
-                                    Some((device_frame, payload))
-                                });
+                        let device_alpha = (transparent_png
+                            && !keeps_alpha
+                            && self.shape_group_depth == 0
+                            && !soft_edge_prepared)
+                            .then(|| self.page_context?.alpha_device_frame(node, &image))
+                            .flatten()
+                            .and_then(|(device_frame, grid)| {
+                                let payload = grid.payload(&image, self.print_alpha_order)?;
+                                Some((device_frame, payload))
+                            });
                         let has_device_alpha = device_alpha.is_some();
                         let mut resolved = device_alpha
                             .map(|(device_frame, payload)| {
@@ -950,6 +995,7 @@ impl LayerBuilder {
                             .or_else(|| {
                                 if self.profile != RenderProfile::Print
                                     || self.hancom2024_print_bitmap
+                                    || keeps_alpha
                                     || self.shape_group_depth > 0
                                     || image_fill_clip.is_some()
                                     || image.source_rect.is_some()
@@ -1073,21 +1119,25 @@ impl LayerBuilder {
                             }
                         }
                         if self.profile == RenderProfile::Print && !has_device_alpha {
-                            if let Some((alpha_frame, payload)) =
-                                crate::renderer::print_raster::PrintRasterFrame::new(
-                                    self.image_page_size,
-                                    self.image_reference_origin,
-                                    node.bbox,
+                            let source = crate::renderer::print_raster::PrintRasterFrame::new(
+                                self.image_page_size,
+                                self.image_reference_origin,
+                                node.bbox,
+                                self.layout_dpi,
+                            );
+                            if keeps_alpha {
+                                image_fill_clip = image_fill_clip.or_else(|| {
+                                    crate::renderer::image_resolver::print_alpha_visible_frame(
+                                        &image, source?, frame,
+                                    )
+                                });
+                            } else if let Some((alpha_frame, payload)) = source.and_then(|source| {
+                                crate::renderer::image_resolver::print_alpha_payload(
+                                    &image,
+                                    source,
                                     self.layout_dpi,
                                 )
-                                .and_then(|source| {
-                                    crate::renderer::image_resolver::print_alpha_payload(
-                                        &image,
-                                        source,
-                                        self.layout_dpi,
-                                    )
-                                })
-                            {
+                            }) {
                                 frame = alpha_frame;
                                 resolved = Some(payload);
                             }
@@ -1538,6 +1588,31 @@ fn text_run_ops(
         ));
     }
     ops
+}
+
+/// 문단 좌우 여백보다 좁은 칸이나 단에서는 줄과 런에 남은 폭이 음수다. 조판이 계산한 값은
+/// 그대로 두고 레이어에는 같은 원점의 폭 0 상자를 싣는다. 재생은 글자를 상자의 원점부터 놓고
+/// 폭은 읽지 않으므로 보이는 런도 그대로 그려진다. 줄은 자식이 차지한 자리까지 감싼다.
+/// 유한하지 않은 값은 출력 검사가 거부하도록 남긴다.
+fn narrow_text_box(node: &RenderNode, children: &[RenderNode]) -> Option<BoundingBox> {
+    let bbox = node.bbox;
+    if !matches!(
+        node.node_type,
+        RenderNodeType::TextLine(_) | RenderNodeType::TextRun(_)
+    ) || (bbox.width >= 0.0 && bbox.height >= 0.0)
+        || ![bbox.x, bbox.y, bbox.width, bbox.height]
+            .into_iter()
+            .all(f64::is_finite)
+    {
+        return None;
+    }
+    let origin = BoundingBox::new(bbox.x, bbox.y, bbox.width.max(0.0), bbox.height.max(0.0));
+    Some(
+        children
+            .iter()
+            .map(|child| child.bbox)
+            .fold(origin, super::paint_bounds::union),
+    )
 }
 
 fn node_skew(node: &RenderNode) -> Option<[f64; 6]> {

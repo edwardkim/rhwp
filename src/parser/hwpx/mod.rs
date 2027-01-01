@@ -1129,6 +1129,13 @@ fn parse_hwpx_package(
         doc.memo_parents =
             crate::model::memo_extended::decode_hwpx(&String::from_utf8_lossy(&bytes));
     }
+    use crate::model::style_inheritance;
+    if let Ok(bytes) =
+        reader.read_file_bytes_limited(style_inheritance::ENTRY, style_inheritance::LIMIT)
+    {
+        doc.extra_streams
+            .push((style_inheritance::STREAM.to_string(), bytes));
+    }
     // 개체 번호는 autoNum 필드의 저장 캐시나 필드 개수가 아니라 실제 소유 개체의
     // numberingType과 순번에서 결정한다. 각주·쪽 번호의 별도 저장 계약은 유지한다.
     super::auto_numbers::assign_object_numbers(&mut doc);

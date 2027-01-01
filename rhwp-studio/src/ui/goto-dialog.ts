@@ -1,25 +1,33 @@
 import type { CommandServices } from '@/command/types';
-import type { BookmarkInfo } from '@/core/types';
+import type { BookmarkInfo, OutlineEntry } from '@/core/types';
 import { ModalDialog } from './dialog';
 
 import { t } from '../i18n/index.ts';
+
+type GotoTab = 'page' | 'heading' | 'bookmark';
+
 /**
- * 찾아가기 대화상자 — 쪽/책갈피 탭으로 이동 위치 선택
+ * 찾아가기 대화상자 — 쪽/제목/책갈피 탭으로 이동 위치 선택
  */
 export class GotoDialog extends ModalDialog {
   private services: CommandServices;
   private pageInput!: HTMLInputElement;
   private statusLabel!: HTMLSpanElement;
-  private activeTab: 'page' | 'bookmark' = 'page';
+  private activeTab: GotoTab = 'page';
   private pagePanel!: HTMLElement;
   private bookmarkPanel!: HTMLElement;
   private tabBtnPage!: HTMLButtonElement;
   private tabBtnBookmark!: HTMLButtonElement;
+  private tabBtnHeading!: HTMLButtonElement;
+  private headingPanel!: HTMLElement;
+  private headingList!: HTMLSelectElement;
+  private headingStatus!: HTMLElement;
+  private headings: OutlineEntry[] | null = null;
   private bookmarkList!: HTMLElement;
   private selectedBookmark: BookmarkInfo | null = null;
   private pageEnterHandler: ((e: KeyboardEvent) => void) | null = null;
 
-  constructor(services: CommandServices, tab?: 'page' | 'bookmark') {
+  constructor(services: CommandServices, tab?: GotoTab) {
     super(t('dialog.goto.title'), 300);
     this.services = services;
     if (tab) this.activeTab = tab;
@@ -38,12 +46,21 @@ export class GotoDialog extends ModalDialog {
     this.tabBtnPage.textContent = t('dialog.goto.tabBtnPage.text');
     this.tabBtnPage.addEventListener('click', () => this.switchTab('page'));
 
+    this.tabBtnHeading = document.createElement('button');
+    this.tabBtnHeading.className = 'goto-tab-btn';
+    this.tabBtnHeading.textContent = t('dialog.goto.tabBtnHeading.text');
+    this.tabBtnHeading.addEventListener('click', () => {
+      this.switchTab('heading');
+      this.headingList.focus();
+    });
+
     this.tabBtnBookmark = document.createElement('button');
     this.tabBtnBookmark.className = 'goto-tab-btn';
     this.tabBtnBookmark.textContent = t('dialog.goto.tabBtnBookmark.text');
     this.tabBtnBookmark.addEventListener('click', () => this.switchTab('bookmark'));
 
     tabBar.appendChild(this.tabBtnPage);
+    tabBar.appendChild(this.tabBtnHeading);
     tabBar.appendChild(this.tabBtnBookmark);
     body.appendChild(tabBar);
 
@@ -84,6 +101,21 @@ export class GotoDialog extends ModalDialog {
     this.pagePanel.appendChild(this.statusLabel);
     body.appendChild(this.pagePanel);
 
+    // ─── 제목 패널 ───
+    this.headingPanel = document.createElement('div');
+    this.headingPanel.className = 'goto-panel';
+    this.headingList = document.createElement('select');
+    this.headingList.className = 'goto-heading-list';
+    this.headingList.size = 8;
+    this.headingList.setAttribute('aria-label', t('dialog.goto.tabBtnHeading.text'));
+    this.headingList.addEventListener('dblclick', () => this.confirmHeading());
+    this.headingPanel.appendChild(this.headingList);
+    this.headingStatus = document.createElement('div');
+    this.headingStatus.className = 'goto-heading-status';
+    this.headingStatus.setAttribute('role', 'status');
+    this.headingPanel.appendChild(this.headingStatus);
+    body.appendChild(this.headingPanel);
+
     // ─── 책갈피 패널 ───
     this.bookmarkPanel = document.createElement('div');
     this.bookmarkPanel.className = 'goto-panel';
@@ -97,15 +129,81 @@ export class GotoDialog extends ModalDialog {
     return body;
   }
 
-  private switchTab(tab: 'page' | 'bookmark'): void {
+  private switchTab(tab: GotoTab): void {
     this.activeTab = tab;
     this.tabBtnPage.classList.toggle('active', tab === 'page');
+    this.tabBtnHeading.classList.toggle('active', tab === 'heading');
     this.tabBtnBookmark.classList.toggle('active', tab === 'bookmark');
     this.pagePanel.style.display = tab === 'page' ? '' : 'none';
+    this.headingPanel.style.display = tab === 'heading' ? '' : 'none';
     this.bookmarkPanel.style.display = tab === 'bookmark' ? '' : 'none';
+    if (tab === 'heading') this.loadHeadings();
     if (tab === 'bookmark') {
       this.refreshBookmarks();
     }
+  }
+
+  /** 제목을 처음 볼 때 한 번 읽고 커서 앞의 가장 가까운 제목을 고른다. */
+  private loadHeadings(): void {
+    if (this.headings) return;
+    this.headings = this.services.wasm.getOutline();
+    if (this.headings.length === 0) {
+      this.headingStatus.textContent = t('dialog.goto.headingEmpty.text');
+      this.headingList.disabled = true;
+      return;
+    }
+    this.headingList.replaceChildren(...this.headings.map((entry) => {
+      const option = document.createElement('option');
+      const indent = '\u00a0\u00a0'.repeat(Math.max(0, entry.level - 1));
+      const name = [entry.number, entry.title.trim()].filter(Boolean).join(' ');
+      option.textContent = `${indent}${name || t('dialog.goto.item.text')}`;
+      option.setAttribute('aria-label', t('dialog.goto.headingItem.label', {
+        p1: name || t('dialog.goto.item.text'), p2: entry.level, p3: entry.page,
+      }));
+      return option;
+    }));
+    const at = this.services.getInputHandler()?.getCursorPosition();
+    const paragraph = at?.parentParaIndex ?? at?.paragraphIndex ?? 0;
+    const next = this.headings.findIndex((entry) => entry.section > (at?.sectionIndex ?? 0)
+      || (entry.section === (at?.sectionIndex ?? 0) && entry.paragraph > paragraph));
+    this.headingList.selectedIndex = Math.max(0, (next < 0 ? this.headings.length : next) - 1);
+  }
+
+  /** 공통 처리기는 선택 목록의 Enter를 막으므로 여기서 확인으로 받는다. */
+  protected override onDialogKey(e: KeyboardEvent): boolean {
+    if (e.key !== 'Enter' || e.isComposing || e.target !== this.headingList) return false;
+    this.confirmHeading();
+    return true;
+  }
+
+  private confirmHeading(): void {
+    if (this.moveToHeading()) this.hide();
+  }
+
+  private moveToHeading(): boolean {
+    const entry = this.headings?.[this.headingList.selectedIndex];
+    if (!entry) return false;
+    const ih = this.services.getInputHandler();
+    if (!ih || !this.services.gotoPage(entry.page - 1)) {
+      this.headingStatus.textContent = t('dialog.goto.statusLabel.text.x71ce6d');
+      return false;
+    }
+    ih.exitFootnoteModeForBodyNavigation();
+    const step = entry.cellPath?.at(-1);
+    const moved = step
+      ? ih.moveCursorTo({
+        sectionIndex: entry.section,
+        paragraphIndex: step.cellParaIndex,
+        charOffset: 0,
+        parentParaIndex: entry.paragraph,
+        controlIndex: step.controlIndex,
+        cellIndex: step.cellIndex,
+        cellParaIndex: step.cellParaIndex,
+        cellPath: entry.cellPath,
+      })
+      : this.tryMoveCursor(ih, entry.section, entry.paragraph, 0);
+    if (!moved) this.headingStatus.textContent = t('dialog.goto.headingFailed.text');
+    return moved;
   }
 
   private refreshBookmarks(): void {
@@ -217,6 +315,7 @@ export class GotoDialog extends ModalDialog {
       this.moveToBookmark();
       return;
     }
+    if (this.activeTab === 'heading') return this.moveToHeading();
 
     const totalPages = this.services.wasm.pageCount;
     const pageNum = parseInt(this.pageInput.value, 10);

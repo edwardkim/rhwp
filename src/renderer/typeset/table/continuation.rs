@@ -42,6 +42,8 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     pub(in crate::renderer::typeset) stored_row_box_sum: Option<(usize, f64)>,
     /// 저장 블록의 원본 행 상자와 앞 조각이 실제 수용한 물리 높이.
     pub(in crate::renderer::typeset) stored_block_frame: Option<StoredBlockPhysicalFrame>,
+    /// 앞 쪽이 다음 블록의 첫 행만 받고 닫았을 때 그 행 상자의 높이 `(행, px)`.
+    pub(in crate::renderer::typeset) opened_block_row_box: Option<(usize, f64)>,
     /// [#7531] 행 경계를 넘는 걸침 칸(칸 색인)마다 앞 조각들이 남긴 쪽 끝 빈 띠의 합(px).
     /// 다음 조각의 scan 과 paint 가 같은 행 높이 덜기(`straddle_page_band_relief`)를 쓴다.
     pub(in crate::renderer::typeset) straddle_page_bands:
@@ -139,6 +141,7 @@ impl TableContinuationCursor {
         self.straddle_page_bands.clear();
         self.nested_row_trims.clear();
         self.stored_block_frame = None;
+        self.opened_block_row_box = None;
         self.pending_row_box = None;
         if emitted_fragment {
             self.fragments_emitted = self.fragments_emitted.saturating_add(1);
@@ -174,7 +177,10 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     pub(in crate::renderer::typeset) base_available: f64,
     pub(in crate::renderer::typeset) table_available: f64,
     pub(in crate::renderer::typeset) layout_engine: crate::renderer::layout::LayoutEngine,
+    /// 바깥 표의 저장 글줄이 기록한 쪽 경계. 내부 표를 스캔할 때는 그 표의 글줄을 쓴다.
+    pub(in crate::renderer::typeset) stored_declares_table_split: bool,
     pub(in crate::renderer::typeset) rowspan_touched: Vec<bool>,
+    pub(in crate::renderer::typeset) splittable_rows: Vec<bool>,
     pub(in crate::renderer::typeset) cut_row_heights: Vec<f64>,
     /// 행 전체가 fragment에 남는지 판정할 때의 paint footprint. RowBreak의 실제
     /// intra-row cut 계산은 `cut_row_heights`를 계속 사용한다.

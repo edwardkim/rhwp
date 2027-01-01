@@ -481,7 +481,9 @@ fn data_label_text(ser: &OoxmlSeries, point: usize, value: f64) -> Option<String
     if show_value {
         let code = custom
             .and_then(|p| p.format_code.as_deref())
-            .or(ser.data_label_format_code.as_deref());
+            .or(ser.data_label_format_code.as_deref())
+            // 서식을 따로 두지 않은 레이블은 원본 값의 서식을 따른다.
+            .or(ser.format_code.as_deref());
         parts.push(
             code.and_then(|code| format_number_code(value, code))
                 .unwrap_or_else(|| format_value_axis_num(value, ser.format_code.as_deref())),
@@ -688,7 +690,7 @@ pub fn render_chart_svg_with_text_measure(
         measure,
     );
     let plot_x = x + layout.left;
-    let plot_y = y + title_h;
+    let plot_y = y + layout.stored_top.unwrap_or(title_h);
     let plot_w = layout.width;
     let plot_h = layout.height;
 
@@ -1310,6 +1312,7 @@ fn render_line(
     // 작업지시자 시각판정 반영, C1d #2129)
     let cat_span = pw / max_len as f64;
     let mut cum = vec![0.0_f64; max_len]; // 카테고리별 누적값 (값공간)
+    let mut data_labels = String::new();
     for (si, ser) in chart.series.iter().enumerate() {
         let color = series_color(ser, si);
         let mut points: Vec<(f64, f64)> = Vec::with_capacity(ser.values.len());
@@ -1340,6 +1343,7 @@ fn render_line(
             };
             points.push((px + cat_span * (i as f64 + 0.5), py + ph - ph * t));
         }
+        push_line_data_labels(&mut data_labels, chart, ser, &points, layout.frame);
         svg.push_str(&format!(
             "<path d=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.2}\"/>\n",
             polyline_path(&points),
@@ -1356,7 +1360,62 @@ fn render_line(
         }
     }
 
+    // 뒤 계열의 선이 앞 계열의 값 레이블을 덮지 않게 마지막에 칠한다.
+    svg.push_str(&data_labels);
     render_category_labels(svg, chart, px, py, pw, ph, max_len, false, layout.category);
+}
+
+/// 꺾은선 점과 값 레이블 상자 사이의 간격(px).
+const LINE_LABEL_GAP: f64 = 7.5;
+
+/// 꺾은선 점마다 저장된 자리에 값 레이블을 놓는다.
+///
+/// 한컴 2020 Print(문서 #77 3쪽과 그 차트를 옮긴 합성 문서, 10pt): `t` 는 점 가운데 위로 글자 밑선이
+/// 10.7px, `r` 은 점에서 7.6px 오른쪽에서 시작하고 숫자의 세로 가운데가 점과 같다. 점별
+/// `manualLayout` 은 그 자리에서 차트 상자 비율만큼 더 옮긴다.
+fn push_line_data_labels(
+    svg: &mut String,
+    chart: &OoxmlChart,
+    ser: &OoxmlSeries,
+    points: &[(f64, f64)],
+    frame: [f64; 2],
+) {
+    let font = data_label_font_px(chart, ser);
+    let middle = font * 0.36;
+    for (index, &(px, py)) in points.iter().enumerate() {
+        if !px.is_finite() || !py.is_finite() {
+            continue;
+        }
+        let Some(label) = data_label_text(ser, index, ser.values[index]) else {
+            continue;
+        };
+        let position = ser
+            .data_label_point_positions
+            .get(&index)
+            .or(ser.data_label_position.as_ref())
+            .map_or("r", String::as_str);
+        let (dx, dy, anchor) = match position {
+            "t" => (0.0, -LINE_LABEL_GAP - font * 0.24, "middle"),
+            "b" => (0.0, LINE_LABEL_GAP + font * 0.96, "middle"),
+            "l" => (-LINE_LABEL_GAP, middle, "end"),
+            "ctr" => (0.0, middle, "middle"),
+            _ => (LINE_LABEL_GAP, middle, "start"),
+        };
+        let (ox, oy) = ser
+            .data_label_point_offsets
+            .get(&index)
+            .copied()
+            .unwrap_or_default();
+        svg.push_str(&format!(
+            "<text class=\"hwp-chart-data-label\" x=\"{:.2}\" y=\"{:.2}\" font-family=\"inherit\" font-size=\"{:.2}\" fill=\"{}\" text-anchor=\"{}\">{}</text>\n",
+            px + dx + ox * frame[0],
+            py + dy + oy * frame[1],
+            font,
+            text_color(chart, None),
+            anchor,
+            xml_escape(&label)
+        ));
+    }
 }
 
 // ---------------- Stock (주식형, hiLowLines/upDownBars) ----------------

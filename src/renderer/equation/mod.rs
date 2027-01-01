@@ -29,6 +29,7 @@ mod fraction_sup_frame;
 mod hancom_eqn_metrics;
 mod hancom_frame;
 pub mod hancom_glyphs;
+mod horizontal_brace_outline;
 pub(crate) mod inline_box;
 pub(crate) mod integral_outline;
 pub(crate) mod multiplication_outline;
@@ -44,6 +45,7 @@ mod legacy_coordinate_plane;
 mod legacy_glyphs;
 pub(crate) mod legacy_hwpeq;
 mod legacy_symbol_ink;
+mod legacy_vertical_frame;
 mod logical_font_frame;
 pub mod parser;
 pub(crate) mod produced_frame;
@@ -58,6 +60,16 @@ pub mod symbols;
 pub mod tokenizer;
 mod uncached_flow_metrics;
 mod variable_outline;
+
+/// SVG·Canvas·Native Skia가 함께 쓰는 수식 글꼴 순서.
+/// Latin Modern Math (LaTeX 설치 시) → STIX Two Text (Mac/STIX 설치 시) → STIX Two Math → Times New Roman (Windows 기본) → serif
+/// Cambria Math 는 Windows 에서 "볼드 인상" 을 유발해 제외. Pretendard 는 산세리프라 수식 부적합으로 제외. (Task #280)
+macro_rules! equation_font_family {
+    () => {
+        "'Latin Modern Math', 'STIX Two Text', 'STIX Two Math', 'Times New Roman', 'Times', serif"
+    };
+}
+pub(crate) use equation_font_family;
 
 /// 한글 수식은 수학 글꼴의 누락 글리프 대신 본문 명조 계열을 사용한다.
 pub(crate) const CJK_EQUATION_FONT_FAMILY: &str = "Haansoft Batang, 한컴바탕, Batang, 바탕, serif";
@@ -134,11 +146,36 @@ pub fn intrinsic_size_hwp(script: &str, font_size: u32) -> (u32, u32) {
     )
 }
 
+/// 개체의 글꼴·버전을 아는 경로의 추정 배치. 스크립트만 받는 공개 추정과 메트릭은 같지만
+/// 현대 문서의 PILE은 표시와 같은 행 수로 읽는다. 구형 수식은 공개 추정을 그대로 쓴다.
+pub(crate) fn estimated_layout(
+    equation: &crate::model::control::Equation,
+    font_size_px: f64,
+) -> layout::LayoutBox {
+    let ast = if equation.reserves_empty_pile_rows() {
+        document_script::parse(equation)
+    } else {
+        parser::EqParser::for_document(document_script::tokenize(&equation.script)).parse()
+    };
+    layout::EqLayout::for_estimate(equation, font_size_px).layout(&ast)
+}
+
+/// 추정 크기로 만든 개체 상자를 다시 알아보는 비교도 같은 값을 써야 한다. 생성·HML 왕복·
+/// 저장 프레임 판정이 서로 다른 함수를 쓰면 rhwp가 만든 상자를 남의 상자로 오인한다.
+pub(crate) fn estimated_size_hwp(equation: &crate::model::control::Equation) -> (u32, u32) {
+    let font_size_px = super::hwpunit_to_px(equation.font_size.max(1) as i32, super::DEFAULT_DPI);
+    let layout = estimated_layout(equation, font_size_px);
+    (
+        super::px_to_hwpunit(layout.width, super::DEFAULT_DPI).max(1) as u32,
+        super::px_to_hwpunit(layout.height, super::DEFAULT_DPI).max(1) as u32,
+    )
+}
+
 /// Legacy edits must produce the logical HFT frame used by their painter.
 /// The modern editor's existing sizing contract remains unchanged.
 pub(crate) fn edited_size_hwp(equation: &crate::model::control::Equation) -> (u32, u32) {
     if !uses_legacy_hft_metrics(equation) {
-        return intrinsic_size_hwp(&equation.script, equation.font_size);
+        return estimated_size_hwp(equation);
     }
     let ast = parser::EqParser::new(tokenizer::tokenize(&equation.script)).parse();
     let layout = layout::EqLayout::for_equation(equation, super::DEFAULT_DPI).layout(&ast);
@@ -544,6 +581,28 @@ pub(crate) fn inline_baseline_px(
     }
 }
 
+/// 글꼴 이름·버전·기준선이 모두 없는 옛 수식인지 판정한다. 한/글은 이 상자 위끝을 글줄
+/// 기준선에 걸고, 줄 기준선은 줄 상자 비율이 아니라 글자 어센트로 정한다.
+pub(crate) fn hangs_from_text_baseline(equation: &crate::model::control::Equation) -> bool {
+    equation.common.treat_as_char && equation.baseline == 0 && equation.uses_implicit_legacy_font()
+}
+
+/// 글줄 기준선에서 수식 상자 위끝까지의 거리.
+/// 글꼴 이름과 버전이 없는 옛 수식이 기준선 0을 저장했으면 한/글은 상자 위끝을 글 기준선에
+/// 그대로 놓는다(문서 #639 64쪽 `bar{X}`: 글 기준선 273.6px, 막대 276.3px). 상자 안의 글자
+/// 자리는 바뀌지 않으므로 paint 원점은 [`inline_baseline_px`] 를 계속 쓴다.
+pub(crate) fn inline_box_ascent_px(
+    equation: &crate::model::control::Equation,
+    intrinsic: &layout::LayoutBox,
+    dpi: f64,
+) -> f64 {
+    if hangs_from_text_baseline(equation) {
+        0.0
+    } else {
+        inline_baseline_px(equation, intrinsic, dpi)
+    }
+}
+
 /// 수식 노드가 소비하는 paint 조각. 측정 재생과 실제 paint가 같은 값을 공유한다.
 ///
 /// [#10177] 배치 상자와 SVG 조각은 크고 배치가 고치지 않는다. 캐시에서 꺼낼 때도, 노드를
@@ -595,14 +654,24 @@ pub(crate) fn layout_for_paint(
         );
         return result;
     }
-    // 줄이 저장 선언 상자를 그대로 쓰는 옛 분수식은 표시도 그 폭을 채운다.
+    let declared_width = super::hwpunit_to_px(equation.common.width as i32, dpi);
     if equation.retains_legacy_source_frame()
-        && flow_metrics_hwp(equation) == declared_flow_metrics(equation)
+        && !legacy_coordinate_plane::exceeds_declared_width(&result, declared_width)
     {
-        legacy_coordinate_plane::project_fractions(
+        // 원본 저장 상자를 가진 옛 수식은 첨자·분수·괄호가 있어도 식 전체의 전진을
+        // 선언 폭에 맞춘다. 단일 글줄은 layout 이 이미 같은 폭으로 투영했다.
+        if document_script::starts_with_font_switch(&equation.script) {
+            legacy_coordinate_plane::reserve_leading_font_switch(&mut result);
+        }
+        legacy_coordinate_plane::project_implicit_rows(&mut result, declared_width);
+        // 첨자 없는 단일 글줄·분수는 이미 자기 논리 프레임에 놓였다. 확인하지 않은 구조는
+        // 아래의 선언 기준선 배치를 그대로 쓴다.
+        if legacy_vertical_frame::place(
             &mut result,
-            super::hwpunit_to_px(equation.common.width as i32, dpi),
-        );
+            super::hwpunit_to_px(equation.common.height as i32, dpi),
+        ) {
+            return result;
+        }
     }
     let fs = super::hwpunit_to_px(equation.font_size as i32, dpi);
     if ((declared_frame::retains_unpositioned_host_frame(equation)
@@ -674,15 +743,14 @@ pub(crate) fn layout_for_paint(
                 && baseline.abs_diff(declared_baseline) <= 1
         }
         && (multiline_lower_script
-            || (equation.common.width, equation.common.height)
-                == intrinsic_size_hwp(&equation.script, equation.font_size))
+            || (equation.common.width, equation.common.height) == estimated_size_hwp(equation))
     {
         // When the producer's nominal frame starts with a two-limit integral,
         // its generic baseline is the large operator's baseline, not the
         // ordinary math run's baseline. Hancom 2020 and 2024 both preserve the
         // nominal frame and paint the body at its mathematical axis.
         if leading_integral {
-            let producer = layout::EqLayout::new(fs).layout(ast);
+            let producer = layout::EqLayout::for_estimate(equation, fs).layout(ast);
             result.y = producer.baseline - fs * layout::AXIS_HEIGHT - result.baseline;
         }
         return result;

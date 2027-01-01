@@ -1093,6 +1093,44 @@ impl Table {
         if col_count == 0 || self.common.width == 0 {
             return Ok(invalid);
         }
+        // 열이 끊기지 않고 닫힌 행만 비교한다. 짧은 행은 남은 표 폭으로 닫을 수 있다.
+        fn exceeds_width<'a>(
+            cells: impl Iterator<Item = &'a Cell>,
+            col_count: usize,
+            width: u64,
+            tolerance: u64,
+        ) -> bool {
+            let mut next_col = 0usize;
+            let mut total = 0u64;
+            for cell in cells {
+                let start = usize::from(cell.col);
+                let end = start.saturating_add(usize::from(cell.col_span));
+                if cell.col_span == 0 || start != next_col || end > col_count {
+                    return false;
+                }
+                total = total.saturating_add(u64::from(cell.width));
+                next_col = end;
+            }
+            next_col == col_count && total.saturating_sub(width) > tolerance
+        }
+
+        // 쪽마다 같은 표를 검사한다. 이미 행·열 순서인 표는 행별 벡터를 만들지 않는다.
+        let width = u64::from(self.common.width);
+        // PDF 재열기처럼 요청별 예산이 있으면 행 색인과 정렬 비용을 계속 계상한다.
+        if S::UNBOUNDED && self.cells.is_sorted_by_key(|cell| (cell.row, cell.col)) {
+            for cells in self.cells.chunk_by(|a, b| a.row == b.row) {
+                let row = cells[0].row;
+                if row >= self.row_count {
+                    break;
+                }
+                let singles = cells.iter().filter(|cell| cell.row_span == 1);
+                if exceeds_width(singles, col_count, width, tolerance) {
+                    storage.insert_tree_set(&mut invalid, row)?;
+                }
+            }
+            return Ok(invalid);
+        }
+
         // 같은 행의 선언만 비교한다. 전체 셀을 행마다 다시 검색하지 않고,
         // 불변 입력을 한 번 모아 원래의 안정적 열 순서로 소비한다.
         let mut by_row = std::collections::BTreeMap::<u16, Vec<&Cell>>::new();
@@ -1107,25 +1145,7 @@ impl Table {
         for (row, mut cells) in by_row {
             storage.bytes(std::mem::size_of_val(cells.as_slice()))?;
             cells.sort_by_key(|cell| cell.col);
-            let mut next_col = 0usize;
-            let mut total = 0u64;
-            let mut complete = !cells.is_empty();
-            for cell in cells {
-                let start = usize::from(cell.col);
-                let end = start.saturating_add(usize::from(cell.col_span));
-                if cell.col_span == 0 || start != next_col || end > col_count {
-                    complete = false;
-                    break;
-                }
-                total = total.saturating_add(u64::from(cell.width));
-                next_col = end;
-            }
-            // A short row can be closed by the table-width residual. A row
-            // wider than its persisted table cannot be a valid shared grid.
-            if complete
-                && next_col == col_count
-                && total.saturating_sub(u64::from(self.common.width)) > tolerance
-            {
+            if exceeds_width(cells.into_iter(), col_count, width, tolerance) {
                 storage.insert_tree_set(&mut invalid, row)?;
             }
         }
@@ -2030,9 +2050,15 @@ impl Table {
         &mut self,
         storage: &S,
     ) -> Result<(), S::Error> {
-        self.row_sizes = storage.collect(
-            (0..self.row_count).map(|r| self.cells.iter().filter(|c| c.row == r).count() as i16),
-        )?;
+        // 병합 칸은 시작 행에서만 센다. 범위 밖의 칸은 이전의 행별 검색처럼 제외한다.
+        let mut counts = storage.filled(usize::from(self.row_count), 0i16)?;
+        for cell in &self.cells {
+            if let Some(count) = counts.get_mut(usize::from(cell.row)) {
+                // HWP의 UINT16 개수를 i16에 담으므로 기존 count() as i16과 같은 비트를 보존한다.
+                *count = count.wrapping_add(1);
+            }
+        }
+        self.row_sizes = counts;
         Ok(())
     }
 

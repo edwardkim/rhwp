@@ -20,6 +20,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 0xA1 고리는 독립 한컴 Print 윤곽(1825/2048)을 implicit_symbol이 소유한다.
         '\u{F080}'..='\u{F095}' => Some(891.0 / 1000.0),
         '\u{F0FE}' => Some(892.0 / 1000.0),
+        // Wingdings 의 빈칸은 전각이다. 문서 #779 15쪽 한컴 2020 Print: 13.33px 의 U+F09F(937/2048em)
+        // 뒤 U+F020 다음 글자가 231.23 = 211.89 + 6.10 + 13.24px 에서 시작한다.
+        '\u{F020}' => Some(1.0),
         // 독립 한컴 2020 Print issue8680: Wingdings-Regular CID9 /W385.
         // 표시용 U+1F8AD를 공급하는 Noto 글꼴의 356/1000 폭으로 바꾸지 않는다.
         '\u{F0FA}' => Some(385.0 / 1000.0),
@@ -43,6 +46,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 준비한 경우의 전진은 앞선 native_pua_metrics가 소유하고,
         // 그 프로그램이 없을 때도 표시용 Unicode ►의 전각 폭을 빌리지 않는다.
         '\u{F02FC}' => Some(0.5),
+        // 작은 흰 삼각형. 도로교통법 벌점 규제영향분석(docs#327) 13쪽의 한컴 2020 Print는
+        // 문체부 바탕체 본문의 이 글자를 Haansoft Batang(1024/1024em)으로 공급한다.
+        '\u{F02F0}' => Some(1.0),
         // #10657: 독립 Hancom 2020 Print 및 한컴바탕 1.21 GID49213, 1024/1024.
         '\u{F00DA}' => Some(1.0),
         // 한컴 2020 Print(지방공기업 사업별예산제도 보고서 8·155쪽)는 가운뎃점으로 쓴
@@ -61,11 +67,14 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
 /// 일반 유니코드 ─ 와 ═ 는 이 경로에서 처리하지 않는다.
 pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle) -> Option<f64> {
     // 한컴 2020 인쇄본의 가·기호·가 대조에서 확인한 원 프로그램 폭.
+    // 문서 #557의 두 태고딕도 같은 한컴 2020 인쇄 위치를 사용한다.
     // U+302A..U+302F는 앞 글자에 붙고 뒤 글자의 원점을 밀지 않는다.
     if style.source_font_is_hft
         && matches!(
             style.metric_font_family.as_deref(),
-            Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)")
+            Some(
+                "신명 태그래픽 (HFT)" | "한양그래픽 (HFT)" | "신명 태고딕 (HFT)" | "#태고딕 (HFT)"
+            )
         )
         && matches!(character, '\u{302a}'..='\u{302f}')
     {
@@ -73,10 +82,18 @@ pub(crate) fn implicit_rule_advance_em(character: char, style: &super::TextStyle
     }
     if style.source_font_is_hft && !style.glyph_fallback_advance_explicit {
         match (style.metric_font_family.as_deref(), character) {
-            (Some("신명 태그래픽 (HFT)" | "한양그래픽 (HFT)"), '\u{303f}' | '―') => {
-                return Some(1.0)
+            (
+                Some(
+                    "신명 태그래픽 (HFT)"
+                    | "한양그래픽 (HFT)"
+                    | "신명 태고딕 (HFT)"
+                    | "#태고딕 (HFT)",
+                ),
+                '\u{303f}' | '―',
+            ) => return Some(1.0),
+            (Some("한양그래픽 (HFT)" | "신명 태고딕 (HFT)"), '\u{3000}') => {
+                return Some(0.5)
             }
-            (Some("한양그래픽 (HFT)"), '\u{3000}') => return Some(0.5),
             (Some("신명 태그래픽 (HFT)"), '…') => return Some(1.0),
             (Some("신명 태그래픽 (HFT)"), '‧') => return Some(0.5),
             _ => {}
@@ -444,6 +461,12 @@ pub(crate) fn declared_original_glyph_advance_em(
     // FontMatrix .001, CharProc d1 1000이다. 잉크(HFT115)는 x 335~665로 칸 가운데다.
     // 표시용 HY중고딕(H2GTRM) 표의 U+2219 결측(0)을 반각으로 추정하지 않는다.
     if face == "한양중고딕" && !bold && !italic && character == '\u{2219}' {
+        return Some(1.0);
+    }
+    // 문서 #619 191쪽 한컴 2020 Print 는 한양중고딕 HFT 의 결합 네모 U+20DE 를 Type3 /T10
+    // HFT381 로 그린다. ToUnicode <03>=20de, /Widths 1000, d1 1000, 잉크는 x 92~920 이다.
+    // 이 글리프가 없는 한양신명조는 한컴바탕의 전진 0 글리프로 대체한다(#8382 66쪽).
+    if face == "한양중고딕" && !bold && !italic && character == '\u{20DE}' {
         return Some(1.0);
     }
     // 농업직업교육 보고서 71쪽의 독립 한컴 2020 Print는 굴림으로 찍은

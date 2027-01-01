@@ -29,10 +29,17 @@ after scaling. `intersection()` returns exclusive page-pixel copy bounds or
 `None` for a wholly off-page request. Output pixels outside the page retain the
 requested transparent, white, or explicit opaque background.
 
-The renderer consumes this same plan. It keeps the full page's surface size,
-device origin, transform, and clip before copying the intersection. This
-preserves exact full-page crop pixels at fractional scales; translating replay
-onto a small surface can change Skia antialiasing. It is not subtree culling.
+Exact requests retain the page's device origin and transform. Even an integer
+translation can change Skia antialiasing. A one-shot Screen replay may omit
+trailing rows and columns when the renderer can preserve every clip or ink
+extent that reaches the guarded window. The proof uses the actual rectangular
+clips and conservative bounds of supported untransformed shapes. Solid paper
+fills are local. Estimated text boxes cannot establish visibility.
+
+Unbounded drawing outside these clips, unsupported transforms, a request
+reaching the bottom-right corner, and other profiles use a complete raster.
+The allocation-free plan always budgets the full page. Neither its resource
+limits nor the pixel windows change.
 
 Limits apply independently:
 
@@ -122,12 +129,19 @@ assert_eq!(pixels.pixels.bytes.len(), plan.output_bytes());
 가장자리 안티앨리어싱 값이 달라질 수 있다. 호스트가 편집한 줄을 먼저 표시하고
 현재 리비전의 주변 타일을 준비하면 그 타일로 교체한다.
 
+패치 재생은 고정 타일과 같은 건너뛰기 규칙과 재생 색인을 쓴다. 장치 클립 밖에 있다고 증명된
+단순 사각형·타원과 자르기·효과·변환·투명도가 없는 PNG·JPEG, 빈 클립 아래의 내용은 그리지
+않는다. 범위를 증명하지 못한 내용은 표면 밖에 있어도 재생한다. 같은 쪽 트리의 타일이나 전체
+쪽을 이어서 그리면 패치가 만든 색인을 다시 쓴다. `tests/cases/issue_536_patch_culling.rs`는
+건너뛰기를 끈 재생과의 픽셀 일치, 그림 조회 수, 색인 생성 수를 검사한다.
+
 ## Native session retention
 
 `NativeDocumentSession::render_region` retains up to four prepared page/scale
 snapshots in a least-recently-used (LRU) cache. The 8 MiB default and 64 MiB
 maximum limits apply to **combined page and tile** N32 storage. The four-page cap also
-bounds metadata for very small rasters. `set_region_cache_limit(bytes)` accepts
+bounds metadata for very small rasters. Until the host sets a limit, tiled
+requests can raise the default (P73). `set_region_cache_limit(bytes)` accepts
 zero to disable retention. Changing the limit evicts all entries; an invalid
 limit leaves the cache, recency order, and counters unchanged.
 
@@ -145,10 +159,11 @@ Rejected and no-op font updates preserve them.
 Before a cacheable miss allocates its surface, the least recently used entries
 are released until the new raster fits both the combined byte limit and the
 four-entry cap. The planner also checks all remaining images plus the new
-working raster and output against the 128 MiB bitmap limit. An oversized page
-preserves the existing bypass behavior: all retained images are released before
-it renders, and its snapshot is discarded afterward. No new tile origin or
-translated-surface rasterization is introduced.
+working raster and output against the 128 MiB bitmap limit. Cacheable misses
+still create complete snapshots to serve future windows. When the full page
+exceeds the retention limit, including a disabled cache, all retained images
+are released and the one-shot rule above applies. A smaller temporary raster
+never enters the cache, even if it fits.
 
 Cold-key off-page requests do not replay and preserve useful cached pages when
 all retained images plus output fit the bitmap limit. A warm read counts all
@@ -159,9 +174,10 @@ exclude earlier output buffers still owned by callers and Skia intermediates.
 
 `region_cache_stats()` exposes current entries/retained bytes and lifetime hit,
 miss, replay, eviction, invalidation, oversized-bypass, and cold-key off-page
-counters. Replay counts successful page rasterizations; hits count successful
-matching snapshot reads. Clearing the cache preserves lifetime counters. These
-are Rust host diagnostics; this change adds no C ABI or wire command.
+counters. Replay counts successful exact rasterizations. `exact_replay_pixels`
+accumulates their actual N32 surface area in pixels, including complete draws
+whose readback was cancelled. A warm snapshot read adds a hit and no working
+pixels. Clearing the cache preserves the lifetime counters.
 
 `tests/cases/issue_536_native_region_cache.rs` compares cold/warm AA, gradient,
 clip, fractional scale, and padding pixels with independently rendered full
@@ -175,7 +191,14 @@ GPU acceleration, or final Hancom fidelity claim.
 
 `render_tiled_region`은 완성된 immutable N32 타일을 전체 페이지 snapshot과 같은 LRU에
 보관합니다. 기본 8 MiB·최대 64 MiB는 두 종류를 합친 한도이며,
-`set_region_cache_limit(0)`은 둘 다 끕니다. 전체 페이지는 최대 4개, 타일은 최대 64개로
+`set_region_cache_limit(0)`은 둘 다 끕니다.
+호스트가 한도를 정하지 않은 세션은 타일 요청마다 그 창의 타일과 다음에 들어올 한 행·한 열이
+함께 들어가도록 한도를 64 MiB 안에서 늘립니다. 고밀도 화면에서 보이는 타일이 8 MiB를 넘어
+스크롤할 때마다 서로 밀어내는 일을 막기 위해서입니다. 더 작은 요청으로는 줄이지 않으며
+`clear_caches`나 글꼴 변경 뒤에는 8 MiB에서 다시 시작합니다. `set_region_cache_limit`으로 정한
+값은 0이나 8 MiB라도 그대로 지킵니다. 늘어난 한도는 보존 상한일 뿐이며, 쪽 녹화를 받아들이는
+기준은 창 크기와 상관없이 8 MiB입니다.
+전체 페이지는 최대 4개, 타일은 최대 64개로
 metadata도 제한합니다. 한도 변경은 둘 다 비우고 잘못된 한도는 기존 상태를 보존합니다.
 
 키에는 쪽 내용 세대와 글꼴 세대, 쪽 번호, 배율의 정확한 비트와 고정 격자 타일 원점이 들어갑니다.
@@ -183,8 +206,24 @@ metadata도 제한합니다. 한도 변경은 둘 다 비우고 잘못된 한도
 타일 image와 직접 재생은 같은 격자·guard·변환·복사 코드를 쓰며 픽셀 계약이 같습니다.
 tree 생성과 layout을 생략하는 캐시는 아닙니다. 화면 구현이나 C ABI·wire 확장은 추가하지 않습니다.
 
+타일을 처음 그릴 때 쪽 전체를 한 번 기록해 두고 같은 쪽의 다른 타일에 재생합니다. 기록은 쪽마다
+하나씩 최근 16쪽까지 보관합니다. 위 바이트 한도에 남는 자리를 쓰고, 타일과 쪽 화면이 한도를 채우면
+한도의 절반을 따로 더 씁니다. 따라서 요청 사이에 보관하는 양은 한도의 1.5배까지 갈 수 있습니다.
+기록의 크기는 추정치라 실제 메모리는 더 클 수 있고, 통계에서는 `retained_bytes`가 아니라
+`picture_retained_bytes`에 따로 나옵니다. 타일과 자리를 다투게 하지 않는 까닭은 둘 다 필요하기
+때문입니다.
+
+- 창이 넓어 타일이 한도를 넘으면 전에 그린 타일은 다시 쓰이기 전에 밀려납니다. 이때는 기록이 없으면
+  타일마다 쪽 전체를 다시 기록해야 합니다.
+- 타일이 한도 안에 들면 편집한 뒤 바뀌지 않은 쪽을 다시 요청하거나 배율을 되돌릴 때, 영역을 통째로
+  다시 요청할 때 그대로 쓰입니다. 기록을 두려고 타일을 지우면 이때마다 다시 그려야 합니다.
+
+자리가 모자라면 가장 오래 쓰지 않은 기록부터 지우고, 들어갈 수 없는 큰 기록은 다른 기록을 지우지
+않고 버립니다. 이런 쪽은 타일마다 쪽 전체를 다시 그립니다. 쪽 내용이 바뀌면 그 쪽의 기록도 버리고, 배율이 바뀌면 일반 글자만 있는 쪽의 기록만
+이어서 씁니다.
+
 출력을 할당하기 전과 새 타일을 그리기 전에 보존 page+tile, 출력, working N32의 합을
-128 MiB 한도와 대조합니다. 저장 한도·종류별 개수 한도를 초과하면 해당 종류의 가장 오래된
+128 MiB 한도와 대조합니다. 기록은 이 합에 넣지 않습니다. 저장 한도·종류별 개수 한도를 초과하면 해당 종류의 가장 오래된
 항목 또는 전체 LRU를 먼저 제거합니다. 한 타일조차 보존 한도를 넘으면 기존 이미지를
 비우고 그린 뒤 보존하지 않습니다. mutable surface는 snapshot 반환 전에 해제되며 image
 clone은 같은 immutable 픽셀을 공유합니다. 총 프로세스 RSS의 상한을 뜻하지 않습니다.

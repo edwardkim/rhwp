@@ -89,7 +89,7 @@ fn header_footer_node(
 }
 
 /// 쪽 렌더 트리의 각주 영역들. 다단 쪽은 각 단 아래·오른쪽 단 아래 배치에 따라 영역이 여럿이다.
-fn footnote_area_nodes(
+pub(super) fn footnote_area_nodes(
     root: &crate::renderer::render_tree::RenderNode,
 ) -> Vec<&crate::renderer::render_tree::RenderNode> {
     use crate::renderer::render_tree::RenderNodeType;
@@ -100,7 +100,7 @@ fn footnote_area_nodes(
 }
 
 /// 점을 품은 각주 영역, 없으면 상자까지 가장 가까운 영역.
-fn footnote_area_at(
+pub(super) fn footnote_area_at(
     root: &crate::renderer::render_tree::RenderNode,
     x: f64,
     y: f64,
@@ -1814,6 +1814,35 @@ impl DocumentCore {
         })
     }
 
+    /// 그 글이 표·도형·그림의 캡션 글인지 본다. 그림 캡션은 셀 0이라 컨트롤 종류로 가린다.
+    fn is_caption_run(
+        &self,
+        section: usize,
+        context: Option<&crate::renderer::layout::CellContext>,
+    ) -> bool {
+        let Some((last, owner)) = context.and_then(|ctx| ctx.path.split_last()) else {
+            return false;
+        };
+        if last.cell_index == crate::document_core::TABLE_CAPTION_CELL_SENTINEL {
+            return true;
+        }
+        let parent = context.map_or(0, |ctx| ctx.parent_para_index);
+        let host = if owner.is_empty() {
+            self.document
+                .sections
+                .get(section)
+                .and_then(|section| section.paragraphs.get(parent))
+        } else {
+            let path: Vec<_> = owner
+                .iter()
+                .map(|step| (step.control_index, step.cell_index, step.cell_para_index))
+                .collect();
+            self.resolve_paragraph_by_path(section, parent, &path).ok()
+        };
+        host.and_then(|host| host.controls.get(last.control_index))
+            .is_some_and(|control| matches!(control, Control::Picture(_)))
+    }
+
     fn hit_test_page_tree(
         &self,
         tree: &crate::renderer::render_tree::PageRenderTree,
@@ -2329,6 +2358,27 @@ impl DocumentCore {
                     && y >= tb.y
                     && y <= tb.y + tb.h
             })
+        }
+
+        /// 누른 자리를 상자로 품은 글줄의 노드 id. 머리말·꼬리말은 본문 히트의 대상이 아니다.
+        fn collect_lines_at(node: &RenderNode, x: f64, y: f64, lines: &mut Vec<u32>) {
+            if matches!(
+                node.node_type,
+                RenderNodeType::Header | RenderNodeType::Footer
+            ) {
+                return;
+            }
+            if matches!(node.node_type, RenderNodeType::TextLine(_))
+                && x >= node.bbox.x
+                && x <= node.bbox.x + node.bbox.width
+                && y >= node.bbox.y
+                && y <= node.bbox.y + node.bbox.height
+            {
+                lines.push(node.id);
+            }
+            for child in &node.children {
+                collect_lines_at(child, x, y, lines);
+            }
         }
 
         // 같은 칸 또는 글상자의 다른 문단은 허용하되, 자식·형제 컨테이너의 글은 고르지 않는다.
@@ -2962,6 +3012,28 @@ impl DocumentCore {
 
         if let Some((idx, offset)) = hit_cell {
             return Ok(run_hit(&runs[idx], offset));
+        }
+
+        // 캡션 글줄의 빈자리도 그 캡션이다. 글자처럼 취급 그림의 본문 줄은 캡션까지 감싸므로,
+        // 여기서 고르지 않으면 짧은 캡션의 글 오른쪽을 눌러도 커서가 본문으로 간다.
+        let mut caption_lines = Vec::new();
+        collect_lines_at(&tree.root, x, y, &mut caption_lines);
+        if !caption_lines.is_empty() {
+            let caption_runs: Vec<&RunInfo> = runs
+                .iter()
+                .filter(|run| run.line_id.is_some_and(|id| caption_lines.contains(&id)))
+                .filter(|run| self.is_caption_run(run.section_index, run.cell_context.as_ref()))
+                .filter(|run| {
+                    // 캡션 안 표의 칸을 눌렀으면 그 칸이 더 안쪽이다.
+                    let depth = run.cell_context.as_ref().map_or(0, |ctx| ctx.path.len());
+                    clicked_cell
+                        .and_then(|cell| cell.cell_context.as_ref())
+                        .is_none_or(|cell| cell.path.len() <= depth)
+                })
+                .collect();
+            if let Some((run, offset)) = nearest_line_hit(&caption_runs, x, y) {
+                return Ok(run_hit(run, offset));
+            }
         }
 
         // 클릭 좌표가 속한 칼럼 결정 (다단 지원)
@@ -4826,13 +4898,17 @@ impl DocumentCore {
             return Err(HwpError::RenderError("경로가 비어있습니다".to_string()));
         }
 
-        let cell = self.resolve_cell_by_path(section_idx, parent_para_idx, &path)?;
-        let cell_para_count = cell.paragraphs.len();
+        // 표 칸뿐 아니라 글상자와 캡션도 같은 경로로 온다.
+        let container_para_count =
+            self.resolve_container_para_count_by_path(section_idx, parent_para_idx, &path)?;
         let current_para_idx = path.last().unwrap().2; // cellParaIndex
+        let para_at = |index: usize| {
+            let mut sibling = path.clone();
+            sibling.last_mut().unwrap().2 = index;
+            self.resolve_paragraph_by_path(section_idx, parent_para_idx, &sibling)
+        };
 
-        let para = cell.paragraphs.get(current_para_idx).ok_or_else(|| {
-            HwpError::RenderError(format!("셀문단 {} 범위 초과", current_para_idx))
-        })?;
+        let para = para_at(current_para_idx)?;
 
         // preferredX 결정
         let actual_px = if preferred_x < 0.0 {
@@ -4862,10 +4938,7 @@ impl DocumentCore {
         let target_line = line_info.line_index as i32 + delta;
 
         // 결과: (new_path, new_char_offset)
-        let unchanged = || LineCursorHit {
-            offset: char_offset,
-            rect: None,
-        };
+        let unchanged = || LineCursorHit::at(char_offset);
         let (new_path, hit) = if target_line >= 0 && (target_line as usize) < line_info.line_count {
             // CASE A: 같은 문단 내 다른 줄 — preferredX 기반 오프셋 찾기
             let target_range = Self::get_line_char_range(para, target_line as usize);
@@ -4884,7 +4957,7 @@ impl DocumentCore {
         } else if delta < 0 && current_para_idx > 0 {
             // CASE B-1: 이전 문단 마지막 줄
             let prev_para = current_para_idx - 1;
-            let prev = &cell.paragraphs[prev_para];
+            let prev = para_at(prev_para)?;
             let prev_line_count = Self::compute_line_info_struct(prev, 0)
                 .map(|li| li.line_count)
                 .unwrap_or(1);
@@ -4902,10 +4975,10 @@ impl DocumentCore {
             let mut p = path.clone();
             p.last_mut().unwrap().2 = prev_para;
             (p, best)
-        } else if delta > 0 && current_para_idx + 1 < cell_para_count {
+        } else if delta > 0 && current_para_idx + 1 < container_para_count {
             // CASE B-2: 다음 문단 첫 줄
             let next_para = current_para_idx + 1;
-            let next = &cell.paragraphs[next_para];
+            let next = para_at(next_para)?;
             let target_range = Self::get_line_char_range(next, 0);
             let best = self.find_best_offset_by_x_in_path(
                 section_idx,
@@ -4921,70 +4994,15 @@ impl DocumentCore {
             (p, best)
         } else {
             // CASE C: 셀 경계 — 인접 셀 이동 시도
-            let table = self.resolve_table_by_path(section_idx, parent_para_idx, &path)?;
-            let last_entry = path.last().unwrap();
-            let cell_idx = last_entry.1;
-            let current_cell = &table.cells[cell_idx];
-
-            let target_row = if delta > 0 {
-                (current_cell.row + current_cell.row_span) as i32
-            } else {
-                current_cell.row as i32 - 1
-            };
-
-            if target_row >= 0 && (target_row as u16) < table.row_count {
-                if let Some(target_cell_idx) =
-                    table.cell_index_at(target_row as u16, current_cell.col)
-                {
-                    // 인접 셀로 이동
-                    let target_cell = &table.cells[target_cell_idx];
-                    let (target_cpi, target_line_idx) = if delta > 0 {
-                        (0usize, 0usize)
-                    } else {
-                        let last_cpi = target_cell.paragraphs.len().saturating_sub(1);
-                        let last_line = target_cell
-                            .paragraphs
-                            .get(last_cpi)
-                            .map(|p| {
-                                if p.line_segs.is_empty() {
-                                    0
-                                } else {
-                                    p.line_segs.len() - 1
-                                }
-                            })
-                            .unwrap_or(0);
-                        (last_cpi, last_line)
-                    };
-                    let mut new_p = path.clone();
-                    let last = new_p.last_mut().unwrap();
-                    last.1 = target_cell_idx; // cellIndex 갱신
-                    last.2 = target_cpi; // cellParaIndex 갱신
-
-                    if let Some(target_para) = target_cell.paragraphs.get(target_cpi) {
-                        let target_range = Self::get_line_char_range(target_para, target_line_idx);
-                        let best = self.find_best_offset_by_x_in_path(
-                            section_idx,
-                            parent_para_idx,
-                            &new_p,
-                            target_cpi,
-                            target_range.0,
-                            target_range.1,
-                            actual_px,
-                        );
-                        (new_p, best)
-                    } else {
-                        (
-                            new_p,
-                            LineCursorHit {
-                                offset: 0,
-                                rect: None,
-                            },
-                        )
-                    }
-                } else {
-                    // 해당 행/열에 셀 없음 — 현재 위치 유지
-                    (path.clone(), unchanged())
-                }
+            if let Some(found) = self.vertical_line_in_adjacent_cell(
+                section_idx,
+                parent_para_idx,
+                &path,
+                (&path, char_offset),
+                delta,
+                actual_px,
+            )? {
+                found
             } else {
                 // CASE D: 표의 첫/마지막 줄 — 바깥 칸 기준으로 위/아래 줄을 찾는다
                 match self.vertical_line_in_outer_cell_by_path(
@@ -5053,10 +5071,78 @@ impl DocumentCore {
         ))
     }
 
-    /// 경로 끝 칸(`path`)이 든 표의 첫(`delta < 0`)/마지막(`delta > 0`) 줄에서 위/아래로 갈 줄을
-    /// 한 겹 바깥 칸 기준으로 찾는다: 바깥 칸의 이전/다음 문단 → 바깥 표의 위/아래 칸 → 더 바깥 칸 ….
-    /// 깊이 1 표까지 갈 곳이 없으면 `None`(본문 탈출은 평면 경로 몫). `origin` 은 이동을 시작한
-    /// 자리(경로, 글자 자리)로, 바깥 표의 그 행/열에 칸이 없을 때 그대로 돌려준다(CASE C 와 같음).
+    /// 경로 끝이 표 칸이면 같은 열의 위(`delta < 0`)/아래(`delta > 0`) 칸에서 갈 자리를 찾는다.
+    /// 아래는 그 칸 첫 문단 첫 줄, 위는 마지막 문단 마지막 줄이다. 그 행/열에 칸이 없으면 이동을
+    /// 시작한 자리(`origin`)를 돌려준다. 표의 첫/마지막 줄이거나 끝이 글상자·캡션이면 `None`이다.
+    fn vertical_line_in_adjacent_cell(
+        &self,
+        sec: usize,
+        ppi: usize,
+        path: &[(usize, usize, usize)],
+        origin: (&[(usize, usize, usize)], usize),
+        delta: i32,
+        preferred_x: f64,
+    ) -> Result<Option<(Vec<(usize, usize, usize)>, LineCursorHit)>, HwpError> {
+        let (_, cell_idx, _) = *path.last().unwrap();
+        let Ok(table) = self.resolve_table_by_path(sec, ppi, path) else {
+            return Ok(None);
+        };
+        let Some(cell) = table.cells.get(cell_idx) else {
+            return Ok(None);
+        };
+        let target_row = if delta > 0 {
+            i32::from(cell.row) + i32::from(cell.row_span)
+        } else {
+            i32::from(cell.row) - 1
+        };
+        if target_row < 0 || target_row >= i32::from(table.row_count) {
+            return Ok(None);
+        }
+        let Some(target_idx) = table.cell_index_at(target_row as u16, cell.col) else {
+            // 해당 행/열에 칸 없음 — 현재 위치 유지
+            return Ok(Some((origin.0.to_vec(), LineCursorHit::at(origin.1))));
+        };
+        let target = &table.cells[target_idx];
+        let (cpi, line) = if delta > 0 {
+            (0, 0)
+        } else {
+            let cpi = target.paragraphs.len().saturating_sub(1);
+            let line = target
+                .paragraphs
+                .get(cpi)
+                .map(|p| p.line_segs.len().saturating_sub(1))
+                .unwrap_or(0);
+            (cpi, line)
+        };
+        let mut target_path = path.to_vec();
+        {
+            let last = target_path.last_mut().unwrap();
+            last.1 = target_idx;
+            last.2 = cpi;
+        }
+        let best = match target.paragraphs.get(cpi) {
+            Some(para) => {
+                let range = Self::get_line_char_range(para, line);
+                self.find_best_offset_by_x_in_path(
+                    sec,
+                    ppi,
+                    &target_path,
+                    cpi,
+                    range.0,
+                    range.1,
+                    preferred_x,
+                )
+            }
+            None => LineCursorHit::at(0),
+        };
+        Ok(Some((target_path, best)))
+    }
+
+    /// 경로 끝(`path`)의 표·글상자·캡션 첫(`delta < 0`)/마지막(`delta > 0`) 줄에서 위/아래로 갈 줄을
+    /// 한 겹 바깥 글 기준으로 찾는다: 바깥 글의 이전/다음 문단 → 바깥 표의 위/아래 칸 → 더 바깥 글 ….
+    /// 깊이 1까지 갈 곳이 없으면 `None`(본문 탈출은 평면 경로 몫). `origin` 은 이동을 시작한
+    /// 자리(경로, 글자 자리)로, 바깥 표의 그 행/열에 칸이 없거나 머리말·꼬리말·주석을 벗어날 때
+    /// 그대로 돌려준다.
     fn vertical_line_in_outer_cell_by_path(
         &self,
         sec: usize,
@@ -5070,17 +5156,18 @@ impl DocumentCore {
             return Ok(None);
         }
         let mut parent_path = path[..path.len() - 1].to_vec();
-        let parent_cell = self.resolve_cell_by_path(sec, ppi, &parent_path)?;
-        let parent_cpi = parent_path.last().unwrap().2;
+        let parent_count = self.resolve_container_para_count_by_path(sec, ppi, &parent_path)?;
+        let (parent_control, _, parent_cpi) = *parent_path.last().unwrap();
 
-        // 바깥 칸의 이전/다음 문단
+        // 바깥 글의 이전/다음 문단
         let sibling = if delta > 0 {
-            Some(parent_cpi + 1).filter(|&cpi| cpi < parent_cell.paragraphs.len())
+            Some(parent_cpi + 1).filter(|&cpi| cpi < parent_count)
         } else {
             parent_cpi.checked_sub(1)
         };
         if let Some(cpi) = sibling {
-            let para = &parent_cell.paragraphs[cpi];
+            parent_path.last_mut().unwrap().2 = cpi;
+            let para = self.resolve_paragraph_by_path(sec, ppi, &parent_path)?;
             let line = if delta > 0 {
                 0
             } else {
@@ -5090,7 +5177,6 @@ impl DocumentCore {
                     .saturating_sub(1)
             };
             let range = Self::get_line_char_range(para, line);
-            parent_path.last_mut().unwrap().2 = cpi;
             let best = self.find_best_offset_by_x_in_path(
                 sec,
                 ppi,
@@ -5103,63 +5189,25 @@ impl DocumentCore {
             return Ok(Some((parent_path, best)));
         }
 
-        // 바깥 표의 위/아래 칸 — CASE C 와 같은 규칙(같은 열의 칸, 아래는 첫 문단 첫 줄,
-        // 위는 마지막 문단 마지막 줄)
-        let table = self.resolve_table_by_path(sec, ppi, &parent_path)?;
-        let (_, cell_idx, _) = *parent_path.last().unwrap();
-        let cell = &table.cells[cell_idx];
-        let target_row = if delta > 0 {
-            (cell.row + cell.row_span) as i32
-        } else {
-            cell.row as i32 - 1
-        };
-        if target_row >= 0 && (target_row as u16) < table.row_count {
-            let Some(target_idx) = table.cell_index_at(target_row as u16, cell.col) else {
-                // 해당 행/열에 칸 없음 — 현재 위치 유지
-                return Ok(Some((
-                    origin.0.to_vec(),
-                    LineCursorHit {
-                        offset: origin.1,
-                        rect: None,
-                    },
-                )));
-            };
-            let target = &table.cells[target_idx];
-            let (cpi, line) = if delta > 0 {
-                (0, 0)
-            } else {
-                let cpi = target.paragraphs.len().saturating_sub(1);
-                let line = target
-                    .paragraphs
-                    .get(cpi)
-                    .map(|p| p.line_segs.len().saturating_sub(1))
-                    .unwrap_or(0);
-                (cpi, line)
-            };
-            {
-                let last = parent_path.last_mut().unwrap();
-                last.1 = target_idx;
-                last.2 = cpi;
-            }
-            let best = match target.paragraphs.get(cpi) {
-                Some(para) => {
-                    let range = Self::get_line_char_range(para, line);
-                    self.find_best_offset_by_x_in_path(
-                        sec,
-                        ppi,
-                        &parent_path,
-                        cpi,
-                        range.0,
-                        range.1,
-                        preferred_x,
-                    )
-                }
-                None => LineCursorHit {
-                    offset: 0,
-                    rect: None,
-                },
-            };
-            return Ok(Some((parent_path, best)));
+        // 바깥 표의 위/아래 칸 — CASE C 와 같은 규칙
+        if let Some(found) =
+            self.vertical_line_in_adjacent_cell(sec, ppi, &parent_path, origin, delta, preferred_x)?
+        {
+            return Ok(Some(found));
+        }
+
+        // 머리말·꼬리말·주석의 글은 본문과 이어지지 않는다.
+        let holder = self.resolve_control_para(sec, ppi, &parent_path[..parent_path.len() - 1])?;
+        if matches!(
+            holder.controls.get(parent_control),
+            Some(
+                Control::Header(_)
+                    | Control::Footer(_)
+                    | Control::Footnote(_)
+                    | Control::Endnote(_)
+            )
+        ) {
+            return Ok(Some((origin.0.to_vec(), LineCursorHit::at(origin.1))));
         }
 
         // 바깥 표도 첫/마지막 줄 — 한 겹 더 바깥으로
@@ -5819,7 +5867,7 @@ impl DocumentCore {
     }
 
     /// 페이지 번호로 구역 인덱스를 찾는다.
-    fn find_section_for_page(&self, page_num: u32) -> (usize, usize) {
+    pub(super) fn find_section_for_page(&self, page_num: u32) -> (usize, usize) {
         let mut offset = 0u32;
         for (si, pr) in self.pagination.iter().enumerate() {
             let count = pr.pages.len() as u32;
@@ -6952,7 +7000,7 @@ impl DocumentCore {
 
     /// `cell_path`는 표 셀·글상자 안 미주의 소유 경로(`EndnoteRef::cell_path` 규약, `control_idx`는
     /// 최상위 표·도형)다. 본문 미주는 빈 경로다.
-    fn find_endnote_edit_target_in(
+    pub(super) fn find_endnote_edit_target_in(
         &self,
         section_idx: usize,
         para_idx: usize,

@@ -1,0 +1,51 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 2,
+   "source": "신명 견고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 8,
+   "languageSlot": 3,
+   "source": "#태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 5,
+   "source": "신명 견고딕"
+  }
+ ],
+ "id": "hwp2020-print-767-heritage",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "HY순명조",
+  "HY태고딕"
+ ],
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY순명조": "Haansoft Batang",
+  "HY태고딕": "Haansoft Batang",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "휴먼명조"
+ ]
+}

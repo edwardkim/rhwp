@@ -58,7 +58,7 @@ function bridgePublicMethods(): string[] {
 // 문서 변경을 시사하는 동사 접두어. MUTATING_METHODS 의 모든 이름을 커버해야
 // 하며(아래 자기정합 단언이 강제), 그래야 새 브리지 뮤테이터가 drift 에 걸린다.
 // find* 는 쿼리(findNextEditableControl 등)가 많아 findOrCreate 로 좁힌다.
-const MUTATING_VERB = /^(insert|copyInline|delete|create|apply|add|remove|move|resize|merge|split|update|toggle|replace|paste|assign|group|ungroup|change|clear|evaluate|transpose|promote|ensure|findOrCreate|reflow|equalize|setPage|setSection|setColumn|setCell|setTable|setPicture|setShape|setEquation|setNote|setChar|setPara|setField|setForm|setNumbering|setHeaderFooter|setActiveField|renameBookmark|relocate|scaleTable)/;
+const MUTATING_VERB = /^(insert|copyInline|delete|create|apply|add|remove|move|resize|merge|split|update|toggle|replace|paste|assign|group|ungroup|change|clear|evaluate|transpose|promote|ensure|findOrCreate|reflow|equalize|setPage|setSection|setColumn|setCell|setTable|setPicture|setShape|setEquation|setNote|setChar|setPara|setField|setForm|setObject|setNumbering|setHeaderFooter|setActiveField|renameBookmark|relocate|scaleTable)/;
 
 test('MUTATING_VERB 는 MUTATING_METHODS 전 항목을 커버한다(drift 사각 방지)', () => {
   // 목록에 있으나 동사 패턴에 안 걸리는 이름이 있으면, 그 계열의 신규 브리지
@@ -248,6 +248,7 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/command/commands/page.ts': 14, // +1 [#9747]: 셀 안 단 나누기 insertColumnBreakByPath — 본문 단 나누기와 같은 executeOperation snapshot 안 (undo 기록됨)
   // #9767 평면/경로 균등화는 모두 executeOperation 안에서 Undo를 기록한다.
   'src/command/commands/table.ts': 43, // +1 [#8262]: 칸 안 표 만들기 createTableInCellByPath — 본문 생성과 같은 executeOperation snapshot 안 (undo 기록됨) / +1: 블록계산 이관 시 evaluateTableFormula dry-run(write=false, 검증) 추가 / +2: 표 나누기·붙이기(splitTable·mergeTableWithNext) — 둘 다 executeOperation snapshot 으로 라우팅 (undo 기록됨) / +2 [#9146]: 중첩 표 구조·병합·분할·삭제 ByPath 분기 추가(중복 평면 6곳 헬퍼 통합 상쇄, 모두 기존 executeOperation snapshot 내부에서 평면과 배타 실행) / +2 [#9146]: 중첩 표 나누기·붙이기 splitTableByPath·mergeTableWithNextByPath 분기 (기존 executeOperation snapshot 안, 평면 호출과 배타)
+  'src/ui/object-description-dialog.ts': 1, // #10643: 여러 그림의 설명을 executeOperation snapshot 하나에서 바꾼다
   'src/ui/bookmark-dialog.ts': 3,
   'src/ui/cell-border-bg-dialog.ts': 5,
   'src/ui/chart-data-dialog.ts': 3, // [#4694] dryRun 선검증 1 + snapshot 라우팅 실쓰기 1 + services 미주입 폴백 1
@@ -269,7 +270,18 @@ const BASELINE: Readonly<Record<string, number>> = {
   'src/ui/toolbar.ts': 4,
   // engine/input-handler* — 드래그/nudge 등 직접-뮤테이션 최고밀도 영역.
   'src/engine/hwpjson-cell-paste.ts': 1, // [#7944] 칸 안 문서모델 붙이기: 본문 pasteHwpJson 과 같은 executeOperation snapshot 안에서 배타로 한 번 호출
-  'src/engine/input-handler.ts': 40, // +1: 누름틀 제거 이관 시 removeFieldAt 이 양식모드(직접 유지)/일반모드(snapshot) 두 분기로 분리 / +1: Edit 오버레이 커밋이 셀 내부는 setFormValueInCell 로 분기(CheckBox 와 동일 조건 — 기존 flat 호출은 표 컨트롤 슬롯을 가리켜 실패) / +1: 셀 블록 글자 서식이 applyCharFormatInCell 을 executeOperation snapshot 안에서 호출(여러 셀에 걸친 글자 서식 커맨드 부재) / +1: 중첩 셀 블록 글자 서식도 applyCharFormatInCellByPath 를 같은 snapshot 안에서 호출 / +2: 머리말·꼬리말(applyParaFormatInHf)과 각주(applyParaFormatInFootnote) 문단 서식 배선 — 둘 다 snapshot 라우팅 / +2: #4121 HF 범위 치환·부분 글자 서식을 SubmodeSelectionSnapshotCommand 안에서 원자 기록 / +2: #6741 셀 블록 내용 지우기가 deleteRangeInCell·deleteRangeInCellByPath 를 executeOperation snapshot 안에서 호출(선택 칸 전체를 한 엔트리로) / +3: 셀 블록 구조 삭제 deleteTableControl·deleteTableRow·deleteTableColumn 은 deleteCellBlock snapshot 안에서 원자 기록(부분 실패는 throw로 rollback) / +1 [#9146]: 중첩 표 삭제·셀 블록 구조 삭제 ByPath 분기 (모두 기존 executeOperation snapshot 내부, 평면 호출과 배타) / +1 [#9748]: 중첩 셀 스타일 적용 applyCellStyleByPath 를 applyStyle 의 같은 snapshot 안에서 호출(평면 applyCellStyle 과 배타)
+  // #11291 S1: 배치 기능군을 input-handler-placement.ts 로 순수 이동(40→37, 이동분 아래 신규 키).
+  // #11291 S2: 드롭 삽입 snapshot 1곳을 input-handler-drop.ts 로 순수 이동(실측 34 — S1·S2 이동분 반영).
+  // #11291 S3: 서식 군집(글자/문단 서식 snapshot 7곳)을 input-handler-format.ts 로 순수 이동.
+  // #10922 양식 입력은 셀 경로를 담은 setFormControl 호출로 합친다.
+  // #11291 R2: 클립보드/삭제 군(snapshot 10곳)을 input-handler-clipboard.ts 로 순수 이동.
+  'src/engine/input-handler.ts': 11,
+  'src/engine/input-handler-clipboard.ts': 10,
+  'src/engine/input-handler-format.ts': 7,
+  // 실측 3: insertPicture snapshot 1 + 콜백 내 wasm 뮤테이션 수신 2 (전부 이동분).
+  'src/engine/input-handler-drop.ts': 3,
+  // #11291 S1 이동분 — finishTextboxPlacement 의 글상자 생성 snapshot 2곳(로직 무변경 이동).
+  'src/engine/input-handler-placement.ts': 2, // +1: 누름틀 제거 이관 시 removeFieldAt 이 양식모드(직접 유지)/일반모드(snapshot) 두 분기로 분리 / +1: Edit 오버레이 커밋이 셀 내부는 setFormValueInCell 로 분기(CheckBox 와 동일 조건 — 기존 flat 호출은 표 컨트롤 슬롯을 가리켜 실패) / +1: 셀 블록 글자 서식이 applyCharFormatInCell 을 executeOperation snapshot 안에서 호출(여러 셀에 걸친 글자 서식 커맨드 부재) / +1: 중첩 셀 블록 글자 서식도 applyCharFormatInCellByPath 를 같은 snapshot 안에서 호출 / +2: 머리말·꼬리말(applyParaFormatInHf)과 각주(applyParaFormatInFootnote) 문단 서식 배선 — 둘 다 snapshot 라우팅 / +2: #4121 HF 범위 치환·부분 글자 서식을 SubmodeSelectionSnapshotCommand 안에서 원자 기록 / +2: #6741 셀 블록 내용 지우기가 deleteRangeInCell·deleteRangeInCellByPath 를 executeOperation snapshot 안에서 호출(선택 칸 전체를 한 엔트리로) / +3: 셀 블록 구조 삭제 deleteTableControl·deleteTableRow·deleteTableColumn 은 deleteCellBlock snapshot 안에서 원자 기록(부분 실패는 throw로 rollback) / +1 [#9146]: 중첩 표 삭제·셀 블록 구조 삭제 ByPath 분기 (모두 기존 executeOperation snapshot 내부, 평면 호출과 배타) / +1 [#9748]: 중첩 셀 스타일 적용 applyCellStyleByPath 를 applyStyle 의 같은 snapshot 안에서 호출(평면 applyCellStyle 과 배타)
   // #8174: addressed form updates + text insertion, both inside one formAction SnapshotCommand.
   'src/engine/input-handler-form-action.ts': 2,
   'src/engine/input-handler-table-relocate.ts': 3, // 떠 있는 표 쪽 옮기기: relocateFloatingControl·moveTableOffset 은 한 번의 executeOperation snapshot 안, 나머지 moveTableOffset 은 끄는 동안의 미기록 이동을 되돌린다

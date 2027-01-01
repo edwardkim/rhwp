@@ -1591,6 +1591,40 @@ impl TypesetEngine {
                         remaining_on_page_for_first_unit,
                     )
             };
+            // 칸 안에서 나뉘는 한 행 표도 실제 첫 컷이 이 쪽에 들지 않고, 다음 문단의 저장 줄이
+            // 새 쪽에서 이 표의 전체 행 높이와 바깥 여백 바로 아래에서 시작하면 표 전체가 다음
+            // 쪽 맨 위에 있다(문서 이슈 #355 5→6쪽: 저장 11203HU = 141×2 + 중첩 표 행 10921).
+            let split_row_restarts_whole_on_next_page = first_row_splittable
+                && row_count == 1
+                && fits_fresh_page
+                && !first_row_cut_fits_here
+                && !st.current_items.is_empty()
+                && st.profile.hwp5_stored_pagination_layout()
+                && !st.profile.session_edited()
+                && is_para_topbottom_float(&table.common)
+                && std::ptr::eq(row_geometry_table, table)
+                && !para.stored_text_partition_is_dirty()
+                && para
+                    .line_segs
+                    .first()
+                    .zip(
+                        paragraphs_all
+                            .get(para_idx + 1)
+                            .filter(|next| !next.stored_text_partition_is_dirty())
+                            .and_then(|next| next.line_segs.first()),
+                    )
+                    .is_some_and(|(host, next)| {
+                        let margins = i32::from(table.outer_margin_top)
+                            + i32::from(table.outer_margin_bottom);
+                        let row = crate::renderer::px_to_hwpunit(
+                            mt.row_heights.first().copied().unwrap_or(0.0),
+                            self.dpi,
+                        );
+                        !is_synthetic_line_seg(host)
+                            && !is_synthetic_line_seg(next)
+                            && next.vertical_pos < host.vertical_pos
+                            && (next.vertical_pos - margins - row).abs() <= 2
+                    });
             let first_row_content_fits_here = mt.allows_row_break_split()
                 && matches!(
                     table.common.text_wrap,
@@ -1681,6 +1715,7 @@ impl TypesetEngine {
                 || (remaining_on_page_for_first_unit < min_content && !opening_unit_fits_here)
                 || multirow_clean_defer
                 || single_row_cut_cannot_start_here
+                || split_row_restarts_whole_on_next_page
                 || (successor_restarts_below_whole_table && !st.current_items.is_empty())
             {
                 // [#8652] 저장 vpos 가 되감긴 호스트(`host_starts_new_stored_page`)는 한/글이
@@ -2189,15 +2224,20 @@ impl TypesetEngine {
             if anchor < 0.0 || top < anchor || top + frame.opening_height > actual_first_boundary {
                 return None;
             }
-            // The shared first-fragment conversion opens outer_top once.
-            let pre_margin_top = top - hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+            // HWP5는 첫 조각을 배치할 때 바깥 위 여백을 연다. HWPX의 저장된
+            // 빈 끝 조각은 그 변환을 거치지 않으므로 첫 칸의 원점을 그대로 쓴다.
+            let first_table_top = if frame.closing_is_blank && st.profile.hwpx_stored_layout() {
+                top
+            } else {
+                top - hwpunit_to_px(table.outer_margin_top as i32, self.dpi)
+            };
             Some(crate::renderer::float_placement::ParagraphFloatPlacement {
                 flow: crate::renderer::float_placement::ParagraphFloatFlow::NextLine,
                 anchor_y: anchor,
                 stored_host_origin: Some(anchor),
                 stored_successor_line_origin: None,
                 table_left: None,
-                table_top: pre_margin_top,
+                table_top: first_table_top,
                 occupied_bottom: top + frame.opening_height,
             })
         });
@@ -2313,7 +2353,9 @@ impl TypesetEngine {
             source_text_first_frame_height,
             source_closed_predecessor_opening_height,
             source_row_frames,
+            stored_declares_table_split,
             rowspan_touched,
+            splittable_rows: mt.splittable_rows(),
             cut_row_heights: cut_row_h,
             whole_row_fit_heights: whole_row_fit_h,
             stored_rewinding_rowbreak_uses_painted_row_footprint,

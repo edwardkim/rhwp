@@ -720,8 +720,7 @@ impl PagePaintContext {
             size(node.bbox.width) * sx,
             size(node.bbox.height) * sy,
         );
-        let grid = crate::renderer::image_resolver::PrintAlphaDeviceGrid::new(frame, (sx, sy))?;
-        Some((frame, grid))
+        crate::renderer::image_resolver::PrintAlphaDeviceGrid::new(frame, (sx, sy), image)
     }
 
     /// 회전/affine 아래의 좌표는 최종 장치 좌표가 아니므로 이 계약을 적용하지 않는다.

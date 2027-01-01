@@ -74,11 +74,16 @@ pub(crate) fn top_inline_equation_spacing(
 
 /// 첫 저장 줄이 옛 축에 남고 다음 줄이 새 쪽 축에서 시작한 경우의 간격.
 /// 호출자가 두 문단의 실제 단 소유와 첫 항목 여부를 확인한다.
+///
+/// 저장된 쪽 경계가 다음 문단 안에 있고(다음 문단의 줄 사다리가 되감긴다) 첫 줄의 저장
+/// 자리가 본문 아래로 넘치면 그 저장 자리는 어느 쪽에서도 쓸 수 없다. 한/글은 이 문단을
+/// 새 쪽에 다시 조판하며 앞 간격을 남긴다.
 pub(crate) fn stored_axis_restart_spacing(
     first: &Paragraph,
     next: &Paragraph,
     styles: &ResolvedStyleSet,
     dpi: f64,
+    body_height: f64,
 ) -> Option<ParagraphVerticalSpacing> {
     let valid = |para: &Paragraph| {
         !para.stored_text_partition_is_dirty()
@@ -103,9 +108,19 @@ pub(crate) fn stored_axis_restart_spacing(
             next_style.spacing_before,
             dpi,
         ));
+    let body_hu = crate::renderer::px_to_hwpunit(body_height, dpi);
+    let displaced_from_saved_page = first_line.vertical_pos <= body_hu
+        && first_line
+            .vertical_pos
+            .saturating_add(first_line.line_height)
+            > body_hu
+        && next
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos);
     (first_style.spacing_before > 0.0
         && first_line.vertical_pos > next_line.vertical_pos
-        && next_line.vertical_pos == expected_next)
+        && (next_line.vertical_pos == expected_next || displaced_from_saved_page))
         .then_some(ParagraphVerticalSpacing {
             before: first_style.spacing_before,
             after: first_style.spacing_after,

@@ -211,6 +211,7 @@ fn searching_and_saving_finish_layout_without_changing_the_revision() {
                     request: NativeSearchRequest {
                         query: "한".into(),
                         case_sensitive: true,
+                        include_stories: false,
                         max_matches: 1,
                         range: None,
                     },

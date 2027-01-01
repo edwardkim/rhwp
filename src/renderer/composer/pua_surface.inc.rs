@@ -44,6 +44,15 @@ pub(crate) fn display_projection_metric_text<'a>(
     }
 }
 
+/// 겹침 숫자 글자의 평면 15 코드. 사용자 정의 기호가 아니면 원래 코드다.
+fn pua_overlap_plane15(ch: char) -> u32 {
+    let cp = u32::from(ch);
+    u16::try_from(cp)
+        .ok()
+        .and_then(crate::parser::tags::hancom_symbol_to_plane15)
+        .unwrap_or(cp)
+}
+
 /// PUA Supplementary 영역(U+F0000~) 문자가 테두리 숫자인지 판별한다.
 ///
 /// HWP 특수문자표에서 표준 Unicode가 없는 테두리 숫자를 PUA로 인코딩한다.
@@ -72,8 +81,11 @@ pub(crate) fn display_projection_metric_text<'a>(
 ///   백의자리: F0491~F0499 (1-9)
 ///   십의자리: F049A~F04A3 (0-9)
 ///   일의자리: F04A4~F04AD (0-9)
+///
+/// HWP5 원문은 같은 글자를 `0xA000 | X` 사용자 정의 기호로 저장하기도 한다(문서 #554의
+/// 사각 안 숫자 64~69). HWPX가 저장하는 평면 15 코드로 먼저 옮겨 같은 표로 읽는다.
 fn pua_overlap_digit(ch: char) -> Option<(u8, u8)> {
-    let cp = ch as u32;
+    let cp = pua_overlap_plane15(ch);
     // 2자리 블록: 원·반전 원·사각형·반전 사각형
     for tens_base in [0xF0288, 0xF029C, 0xF02B9, 0xF02D6] {
         if (tens_base + 1..=tens_base + 9).contains(&cp) {
@@ -117,7 +129,7 @@ pub fn decode_pua_overlap_number(chars: &[char]) -> Option<String> {
 /// 자릿수별 PUA 숫자가 속한 블록의 모양. 테두리 종류가 0인 저장본도 블록이 모양을 정한다
 /// (table-vpos-01의 사각형 10/11/12 표지는 테두리 0에 사각형 블록 글자를 쓴다).
 pub fn pua_overlap_number_border(chars: &[char]) -> u8 {
-    match chars.first().map(|c| u32::from(*c)) {
+    match chars.first().map(|c| pua_overlap_plane15(*c)) {
         Some(0xF029C..=0xF02AF) => 2,
         Some(0xF02B9..=0xF02CC) => 3,
         Some(0xF02D6..=0xF02E9) => 4,

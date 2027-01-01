@@ -179,9 +179,10 @@ fn exit_codes_def() -> Value {
             "2": prim("string", "사용법 오류 (인자 없음, 알 수 없는 옵션/명령)"),
             "3": prim("string", "검증 단언 실패 (--verify IR 차이, run 계획 assertions)"),
             "4": prim("string", "--verify-pages 페이지 수 불일치"),
+            "5": prim("string", "검사 미완료 (export-pdf --preflight 작업 상한)"),
         }),
         &["0", "1", "2"],
-        "종료 코드 사전 — 키는 십진 코드 문자열, 값은 그 코드의 뜻. 3·4 는 검증 게이트를 가진 명령에만 나타난다.",
+        "종료 코드 사전 — 키는 십진 코드 문자열, 값은 그 코드의 뜻. 3·4 는 검증 게이트를 가진 명령에만, 5 는 export-pdf --preflight 에만 나타난다.",
     )
 }
 

@@ -235,11 +235,18 @@ function measureCanvasKitPrimitive(draw, warmups = 20, iterations = 64) {
 }
 
 function verticalFixture(faceKey, text, glyphId, sourceId) {
-  const equivalenceGroup = `issue-4969-q4-d4-bounded-vertical-${sourceId}`;
+  // Match build_vertical_leaf_glyph_run: one scalar, page-space origin and identity placement.
+  const equivalenceGroup = `text-${sourceId}`;
+  const source = {
+    id: sourceId,
+    utf8Range: { start: 0, end: Buffer.byteLength(text) },
+    utf16Range: { start: 0, end: text.length },
+  };
   const verticalFallback = {
     type: 'textRun',
     bbox: { x: 32, y: 8, width: 40, height: 48 },
     text,
+    source,
     variant: {
       equivalenceGroup,
       variantId: 'textRun',
@@ -252,11 +259,7 @@ function verticalFixture(faceKey, text, glyphId, sourceId) {
   const verticalGlyphRun = {
     type: 'glyphRun',
     bbox: verticalFallback.bbox,
-    source: {
-      id: sourceId,
-      utf8Range: { start: 0, end: 3 },
-      utf16Range: { start: 0, end: 1 },
-    },
+    source,
     variant: {
       equivalenceGroup,
       variantId: 'verticalGlyphRun',
@@ -286,16 +289,16 @@ function verticalFixture(faceKey, text, glyphId, sourceId) {
       fallbackPolicy: 'none',
     },
     placement: {
-      runToPage: { a: 1, b: 0, c: 0, d: 1, e: 32, f: 48 },
+      runToPage: { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 },
       baselineY: 0,
     },
     glyphIds: [glyphId],
-    positions: [{ x: 0, y: 0 }],
+    positions: [{ x: 32, y: 48 }],
     advances: [{ dx: 0, dy: 40 }],
     clusters: [{
-      sourceRangeUtf8: { start: 0, end: 3 },
-      sourceRangeUtf16: { start: 0, end: 1 },
-      textRangeUtf8: { start: 0, end: 3 },
+      sourceRangeUtf8: { ...source.utf8Range },
+      sourceRangeUtf16: { ...source.utf16Range },
+      textRangeUtf8: { ...source.utf8Range },
       glyphRange: { start: 0, end: 1 },
       flags: ['fallbackBoundary'],
     }],
@@ -470,33 +473,90 @@ try {
       assert.deepEqual([...selected], [fixture.verticalGlyphRun]);
     }
 
-    for (const malformed of [
-      {
-        ...verticalGlyphRun,
-        diagnostics: { ...verticalGlyphRun.diagnostics, reason: 'untrustedVerticalCandidate' },
-      },
-      {
-        ...verticalGlyphRun,
-        variant: { ...verticalGlyphRun.variant, variantId: 'untrustedVerticalGlyphRun' },
-      },
-      { ...verticalGlyphRun, orientation: 'vertical-sideways' },
-      {
-        ...verticalGlyphRun,
-        writingMode: 'horizontal-tb',
-        shapeKey: { ...verticalGlyphRun.shapeKey, writingMode: 'horizontal-tb' },
-        orientation: 'horizontal',
-      },
-      {
-        ...verticalGlyphRun,
-        glyphTransforms: [{ xx: 1, xy: 0, yx: 0, yy: 1, tx: 0, ty: 0 }],
-      },
+    for (const [label, mutate, reason = 'boundedVerticalGlyphRunTupleMismatch'] of [
+      ['unknown producer', run => { run.diagnostics.reason = 'untrustedVerticalCandidate'; }],
+      ['HWPX', run => { run.diagnostics.reason = 'boundedVerticalHwpxTableCellV1'; }],
+      ['unknown variant', run => { run.variant.variantId = 'untrustedVerticalGlyphRun'; }],
+      ['missing requirement', run => { run.variant.requires.pop(); }],
+      ['unknown shaper', run => { run.shapeKey.shapingEngine = 'unproven'; }],
+      ['sideways', run => { run.orientation = 'vertical-sideways'; }],
+      ['mixed', run => { run.orientation = 'mixedPerGlyph'; }],
+      ['vertical-lr', run => { run.writingMode = run.shapeKey.writingMode = 'vertical-lr'; }],
+      ['horizontal spoof', run => {
+        run.writingMode = run.shapeKey.writingMode = 'horizontal-tb';
+        run.orientation = 'horizontal';
+      }],
+      ['transform', run => {
+        run.glyphTransforms = [{ xx: 1, xy: 0, yx: 0, yy: 1, tx: 0, ty: 0 }];
+      }],
+      ['direction', run => { run.direction = 'rtl'; }],
+      ['shape direction', run => { run.shapeKey.direction = 'rtl'; }],
+      ['missing level', run => { delete run.bidiLevel; }],
+      ['nonzero level', run => { run.bidiLevel = 1; }],
+      ['synthetic bold', run => { run.shapeKey.fontInstance.syntheticBold = true; }],
+      ['synthetic italic', run => { run.shapeKey.fontInstance.syntheticItalic = true; }],
+      ['variation', run => {
+        run.shapeKey.fontInstance.variations = [{ tag: 'wght', value: 700 }];
+      }],
+      ['adjusted', run => { run.diagnostics.quality = 'positionAdjusted'; }],
+      ['missing advance', run => { delete run.advances; }],
+      ['empty advance', run => { run.advances = []; }],
+      ['two glyphs', run => {
+        run.glyphIds.push(run.glyphIds[0]);
+        run.positions.push(run.positions[0]);
+        run.advances.push(run.advances[0]);
+      }],
+      ['missing cluster', run => { run.clusters = []; }],
+      ['extra cluster', run => { run.clusters.push(run.clusters[0]); }],
+      ['null cluster', run => { run.clusters[0] = null; }],
+      ['missing source', run => { delete run.source; }],
+      ['wrong source id', run => { run.source.id++; }],
+      ['invalid source id', run => {
+        run.source.id = -1;
+        run.variant.anchorOpId = run.variant.equivalenceGroup = 'text--1';
+      }],
+      ['wrong group', run => {
+        run.variant.anchorOpId = run.variant.equivalenceGroup = 'unrelated';
+      }],
+      ['missing anchor', run => { delete run.variant.anchorOpId; }],
+      ['UTF-8 offset', run => {
+        run.source.utf8Range.start = run.clusters[0].sourceRangeUtf8.start =
+          run.clusters[0].textRangeUtf8.start = 1;
+      }],
+      ['UTF-16 offset', run => {
+        run.source.utf16Range.start = run.clusters[0].sourceRangeUtf16.start = 1;
+      }],
+      ['invalid scalar lengths', run => {
+        run.source.utf16Range.end = run.clusters[0].sourceRangeUtf16.end = 2;
+      }],
+      ['UTF-8 source', run => { run.clusters[0].sourceRangeUtf8.end--; }],
+      ['UTF-16 source', run => { delete run.clusters[0].sourceRangeUtf16; }],
+      ['UTF-8 text', run => { run.clusters[0].textRangeUtf8.start++; }],
+      ['glyph range', run => { run.clusters[0].glyphRange.end++; }],
+      ['missing flag', run => { delete run.clusters[0].flags; }],
+      ['wrong flag', run => { run.clusters[0].flags = ['ligature']; }],
+      ['extra flag', run => { run.clusters[0].flags.push('ligature'); }],
+      ['translation', run => { run.placement.runToPage.e = 15; }],
+      ['scale', run => { run.placement.runToPage.d = 2; }],
+      ['baseline', run => { run.placement.baselineY = 1; }],
+      ['different font sizes', run => { run.paintStyle.fontSize++; }],
+      ['missing paint size', run => { delete run.paintStyle.fontSize; }],
+      ['origin delta', run => { run.diagnostics.maxOriginDeltaPx = 0.1; }],
+      ['advance delta', run => { run.diagnostics.maxAdvanceDeltaPx = 0.1; }],
+      ['residual', run => { run.diagnostics.maxResidualAfterAdjustmentPx = 0.1; }],
+      ['malformed variations', run => { run.shapeKey.fontInstance.variations = null; }],
+      ['invalid position', run => { run.positions[0].y = NaN; }, 'positionNotFinite'],
+      ['invalid advance', run => { run.advances[0].dy = Infinity; }, 'advanceNotFinite'],
+      ['shadow', run => { run.paintStyle.shadowType = 1; }, 'unsupportedPaintEffect'],
     ]) {
+      const malformed = structuredClone(verticalGlyphRun);
+      mutate(malformed);
       const malformedStatus = verticalCache.replayStatus(
         malformed,
         verticalResources.fontResources,
       );
-      assert.equal(malformedStatus.replayable, false);
-      assert.equal(malformedStatus.reason, 'boundedVerticalGlyphRunTupleMismatch');
+      assert.equal(malformedStatus.replayable, false, label);
+      assert.equal(malformedStatus.reason, reason, label);
       assert.deepEqual(
         [...selectLayerTextVariantsForLeaf(
           [verticalFallback, malformed],
@@ -505,7 +565,56 @@ try {
             && verticalCache.replayStatus(op, verticalResources.fontResources).replayable,
         )],
         [verticalFallback],
+        label,
       );
+    }
+
+    // Exercise only the source proof here. The pixel controls below use actual Noto glyph IDs.
+    for (const text of ['A', 'é', '한', '𠀀']) {
+      const { verticalFallback: fallback, verticalGlyphRun: run } =
+        verticalFixture(verticalResources.faceKey, text, 11232, 2);
+      let checks = 0;
+      const select = (fallbackOp, report) => [...selectLayerTextVariantsForLeaf(
+        [fallbackOp, run],
+        () => false,
+        op => {
+          checks++;
+          return verticalCache.replayStatus(op, verticalResources.fontResources);
+        },
+        report,
+      )];
+      assert.deepEqual(select(fallback), [run], text);
+      // A single scalar can still be detached from the glyph's original source span.
+      const replacement = text === 'A' ? 'é' : 'A';
+      const rebound = verticalFixture(verticalResources.faceKey, replacement, 11232, 2).verticalFallback;
+      for (const stale of [
+        { ...fallback, text: replacement },
+        rebound,
+        { ...fallback, source: { ...fallback.source, utf16Range: { start: 1, end: 2 } } },
+        { ...fallback, source: { ...fallback.source, stableSourceKey: 'different' } },
+      ]) {
+        const before = checks;
+        const reports = [];
+        assert.deepEqual(select(stale, report => reports.push(report)), [stale], text);
+        assert.equal(checks, before, 'reject stale source spans before a cached glyph is consulted');
+        assert.deepEqual(reports[0].rejectedVariants[0].reasons, ['boundedVerticalGlyphRunTupleMismatch']);
+        assert.deepEqual(select(fallback), [run], 'the original binding is still replayable');
+      }
+      if (text === '𠀀') {
+        // Two BMP scalars can have exactly the same UTF-8/UTF-16 lengths as one supplementary scalar.
+        for (const change of [
+          { text: 'éé' }, { text: '' }, { text: '\ud800' }, { source: undefined },
+          { source: { ...fallback.source, id: 3 } },
+        ]) {
+          const invalid = { ...fallback, ...change };
+          const reports = [];
+          const before = checks;
+          assert.deepEqual(select(invalid, report => reports.push(report)), [invalid]);
+          assert.equal(checks, before, 'reject the source before consulting the glyph cache');
+          assert.deepEqual(reports[0].rejectedVariants[0].reasons, ['boundedVerticalGlyphRunTupleMismatch']);
+          assert.deepEqual(select(fallback), [run], 'fallback rejection must not poison the cached glyph');
+        }
+      }
     }
 
     const missingCapabilityCanvas = {};
@@ -623,7 +732,7 @@ try {
           fixture.verticalGlyphRun.glyphIds,
           'D3 glyph id를 reshape 없이 전달해야 한다',
         );
-        assert.deepEqual(deliveredPositions, [0, 0], 'D3 glyph position을 재측정 없이 전달해야 한다');
+        assert.deepEqual(deliveredPositions, [32, 48], 'D3 glyph position을 재측정 없이 전달해야 한다');
         assert.deepEqual(deliveredOrigin, [0, 0], 'D3 baseline origin을 변경하지 않아야 한다');
         surface.flush();
         const snapshot = surface.makeImageSnapshot();
@@ -670,13 +779,7 @@ try {
         assert.ok(firstFont && secondFont, 'Q4-D5 actual Noto fonts를 준비해야 한다');
         const secondRun = {
           ...secondFixture.verticalGlyphRun,
-          placement: {
-            ...secondFixture.verticalGlyphRun.placement,
-            runToPage: {
-              ...secondFixture.verticalGlyphRun.placement.runToPage,
-              f: 88,
-            },
-          },
+          positions: [{ x: 32, y: 88 }],
         };
         const drawLegacy = () => {
           receiptCanvas.clear(CanvasKit.TRANSPARENT);
@@ -745,6 +848,20 @@ try {
       }
     } finally {
       paint.delete();
+    }
+    // write_paint_text_style and write_shape_key use three and six decimals respectively.
+    const fractional = structuredClone(verticalGlyphRun);
+    for (const [paintSize, sizePx, expected] of [
+      [13.333, 13.333333, true],
+      [13.333, 13.3335, true],
+      [13.334, 13.3335, true],
+      [13.333, 13.333501, false],
+      [13.3331, 13.333333, false],
+    ]) {
+      fractional.paintStyle.fontSize = paintSize;
+      fractional.shapeKey.fontInstance.sizePx = sizePx;
+      assert.equal(verticalCache.replayStatus(fractional, verticalResources.fontResources).replayable,
+        expected, `paint=${paintSize}, shape=${sizePx}`);
     }
   } finally {
     surface.delete();

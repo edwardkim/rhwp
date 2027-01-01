@@ -30,7 +30,8 @@ impl GlyphRun {
             return None;
         }
         let mut glyphs = self.glyphs.chars();
-        let (Some(symbol @ ('…' | '∩' | '∪')), None) = (glyphs.next(), glyphs.next()) else {
+        let (Some(symbol @ ('…' | '∩' | '∪' | '=')), None) = (glyphs.next(), glyphs.next())
+        else {
             return None;
         };
         // 원 face의 공급 여부를 판정하기 전에는 SVG 글꼴 수집용 원문을 보존한다.
@@ -41,6 +42,23 @@ impl GlyphRun {
             return None;
         };
         let origin = baseline + self.baseline_shift;
+        if symbol == '=' {
+            // 한컴 2020 Type3의 등호는 1em 슬롯의 수학축 위아래에
+            // 너비 750, 굵기 48인 두 획이 있다(1,000단위 기준).
+            let left = offset + 0.128 * fs;
+            let right = offset + 0.878 * fs;
+            let stroke = |top: f64| {
+                let bottom = top - 0.048;
+                [
+                    Command::Move((left, origin - top * fs)),
+                    Command::Line((right, origin - top * fs)),
+                    Command::Line((right, origin - bottom * fs)),
+                    Command::Line((left, origin - bottom * fs)),
+                    Command::Close,
+                ]
+            };
+            return Some([0.469, 0.279].into_iter().flat_map(stroke).collect());
+        }
         // 아래 점열의 Type3 잉크는 120/1000em 지름, 중심선은 기준선 위 350/1000em.
         // 현대식 LDOTS가 쓰는 한컴바탕 글리프의 밑줄 위치와 다르다.
         if symbol == '…' {

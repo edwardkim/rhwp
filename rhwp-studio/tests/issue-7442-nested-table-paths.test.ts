@@ -179,7 +179,7 @@ const inputSource = readFileSync(
   new URL('../src/engine/input-handler.ts', import.meta.url),
   'utf8',
 );
-const hitSliceStart = inputSource.indexOf('private hitTestCellRowCol(');
+const hitSliceStart = inputSource.indexOf('public hitTestCellRowCol(');
 const hitSliceEnd = inputSource.indexOf('\n  /** F5 셀 선택', hitSliceStart);
 assert.ok(hitSliceStart >= 0 && hitSliceEnd > hitSliceStart);
 const hitTestCellRowCol = new Function(
@@ -187,7 +187,7 @@ const hitTestCellRowCol = new Function(
   `${stripTypeScriptTypes(
     inputSource
       .slice(hitSliceStart, hitSliceEnd)
-      .replace('private hitTestCellRowCol', 'function hitTestCellRowCol'),
+      .replace('public hitTestCellRowCol', 'function hitTestCellRowCol'),
   )}
    return hitTestCellRowCol;`,
 )(isSameNestedTablePath);

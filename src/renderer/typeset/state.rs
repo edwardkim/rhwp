@@ -340,6 +340,89 @@ impl TypesetState {
         Ok(())
     }
 
+    /// 앞 쪽에 내용이 모두 놓인 한 행 표의 빈 끝 조각이 새 쪽 맨 위에 남긴 자리 아래에서
+    /// 다음 문단을 시작한다. 한/글은 나뉜 표의 저장 높이에 앞 쪽 조각만 적고 칸에는 행 전체
+    /// 높이를 적으므로, 끝 조각은 두 값의 차와 바깥 여백이다. 다음 문단의 저장 줄이 그 자리와
+    /// 같을 때만 따른다(문서 이슈 #342 5쪽: 3487HU = 8750 - 5545 + 141×2).
+    pub(in crate::renderer::typeset) fn place_stored_row_tail_successor<
+        S: crate::storage::Storage,
+    >(
+        &mut self,
+        paragraphs: &[Paragraph],
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+        index: usize,
+        dpi: f64,
+        storage: &S,
+    ) -> Result<(), S::Error> {
+        use crate::renderer::pagination::PageItem;
+        let Some((host, next)) = index
+            .checked_sub(1)
+            .and_then(|host| paragraphs.get(host).zip(paragraphs.get(index)))
+        else {
+            return Ok(());
+        };
+        let [Control::Table(table)] = host.controls.as_slice() else {
+            return Ok(());
+        };
+        let (Some(anchor), Some(line)) = (host.line_segs.first(), next.line_segs.first()) else {
+            return Ok(());
+        };
+        let row = table
+            .cells
+            .iter()
+            .map(|cell| cell.height)
+            .max()
+            .unwrap_or(0);
+        let Some(tail) = row
+            .checked_sub(table.common.height)
+            .filter(|tail| *tail > 0)
+            .and_then(|tail| i32::try_from(tail).ok())
+        else {
+            return Ok(());
+        };
+        let spacing_before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let origin = crate::renderer::hwpunit_to_px(line.vertical_pos, dpi) - spacing_before;
+        let expected = crate::renderer::hwpunit_to_px(
+            tail + i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+            dpi,
+        );
+        if table.row_count != 1
+            || table.page_break != crate::model::table::TablePageBreak::RowBreak
+            || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            || host.stored_text_partition_is_dirty()
+            || next.stored_text_partition_is_dirty()
+            || super::is_synthetic_line_seg(anchor)
+            || super::is_synthetic_line_seg(line)
+            || line.vertical_pos >= anchor.vertical_pos
+            || (origin - expected).abs() > crate::renderer::hwpunit_to_px(2, dpi)
+        {
+            return Ok(());
+        }
+        let owns_whole_table = |item: Option<&PageItem>| matches!(item, Some(PageItem::Table { para_index, .. }) if *para_index + 1 == index);
+        if self.current_items.is_empty() {
+            let closed_by_table = self.pages.iter().rev().nth(1).is_some_and(|page| {
+                owns_whole_table(
+                    page.column_contents
+                        .last()
+                        .and_then(|column| column.items.last()),
+                )
+            });
+            if !closed_by_table {
+                return Ok(());
+            }
+        } else if owns_whole_table(self.current_items.last()) {
+            self.advance_column_or_new_page_with_storage(storage)?;
+        } else {
+            return Ok(());
+        }
+        self.align_flow_to(origin);
+        self.record_page_band_flow_start(index);
+        Ok(())
+    }
+
     /// 띠가 정한 현재 흐름 위치를 뒤 문단의 시작으로 배치에 넘긴다.
     pub(in crate::renderer::typeset) fn record_page_band_flow_start(&mut self, para_idx: usize) {
         let start = self.data.current_height;
@@ -1115,6 +1198,7 @@ impl TypesetState {
             current_height: self.data.current_height,
             base_column_height: self.base_available_height(),
             vpos_page_base: self.data.vpos_page_base,
+            vpos_lazy_base: self.data.vpos_lazy_base,
             vpos_col_anchor: self.data.vpos_col_anchor,
             current_items: &self.data.current_items,
             carried_frame: !self.data.page_start_stored_frames.is_empty()

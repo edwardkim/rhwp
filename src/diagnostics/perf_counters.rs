@@ -18,9 +18,17 @@ thread_local! {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_CONTENT_DIGESTS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_KEY_TEXT_BYTES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_TYPEFACE_CHAIN_BUILDS: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_CHARACTER_FALLBACK_QUERIES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FAMILY_ENUMERATIONS: Cell<u64> = const { Cell::new(0) };
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     static THREAD_SKIA_FONT_SOURCE_COPIES: Cell<u64> = const { Cell::new(0) };
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    static THREAD_SKIA_POSTSCRIPT_NAME_READS: Cell<u64> = const { Cell::new(0) };
     static THREAD_PAGE_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_LAYER_TREE_COPIES: Cell<u64> = const { Cell::new(0) };
     static THREAD_LAYER_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
@@ -28,6 +36,7 @@ thread_local! {
     static THREAD_DOCUMENT_SNAPSHOTS: Cell<u64> = const { Cell::new(0) };
     static THREAD_CELL_UNIT_PARAGRAPHS: Cell<u64> = const { Cell::new(0) };
     static THREAD_TABLE_ROW_HEIGHT_SOLVES: Cell<u64> = const { Cell::new(0) };
+    static THREAD_CELL_PARAGRAPH_COMPOSITIONS: Cell<u64> = const { Cell::new(0) };
     static THREAD_PAGE_TREE_BUILDS: Cell<u64> = const { Cell::new(0) };
     static THREAD_EQUATION_FRAME_LAYOUTS: Cell<u64> = const { Cell::new(0) };
     static THREAD_EQUATION_KEY_COPIES: Cell<u64> = const { Cell::new(0) };
@@ -109,6 +118,17 @@ pub(crate) fn record_skia_font_source_copy() {
     THREAD_SKIA_FONT_SOURCE_COPIES.with(|count| count.set(count.get().saturating_add(1)));
 }
 
+/// 호출 스레드에서 PostScript 이름을 찾으려고 연 시스템 face 수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_postscript_name_reads() -> u64 {
+    THREAD_SKIA_POSTSCRIPT_NAME_READS.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_postscript_name_read() {
+    THREAD_SKIA_POSTSCRIPT_NAME_READS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
 /// 호출 스레드에서 기본 서체 관리자의 시스템 family 목록을 열거한 횟수.
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub fn thread_skia_family_enumerations() -> u64 {
@@ -118,6 +138,28 @@ pub fn thread_skia_family_enumerations() -> u64 {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_family_enumeration() {
     THREAD_SKIA_FAMILY_ENUMERATIONS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 family 순서대로 글꼴 후보 목록을 새로 만든 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_typeface_chain_builds() -> u64 {
+    THREAD_SKIA_TYPEFACE_CHAIN_BUILDS.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_typeface_chain_build() {
+    THREAD_SKIA_TYPEFACE_CHAIN_BUILDS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 후보 목록에 없는 글자의 대체 face를 플랫폼과 공급 글꼴에서 찾은 횟수.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_character_fallback_queries() -> u64 {
+    THREAD_SKIA_CHARACTER_FALLBACK_QUERIES.with(Cell::get)
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_character_fallback_query() {
+    THREAD_SKIA_CHARACTER_FALLBACK_QUERIES.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 /// 같은 불변 쪽과 재생 모드에서 재사용할 수 있는 색인의 실제 생성 횟수.
@@ -132,6 +174,13 @@ pub fn thread_skia_content_digests() -> u64 {
     THREAD_SKIA_CONTENT_DIGESTS.with(Cell::get)
 }
 
+/// Skia 캐시의 키와 항목 크기를 구하려고 Debug 글로 적은 바이트 수.
+/// 키에 원본 그대로 섞은 그림 바이트는 제외한다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub fn thread_skia_key_text_bytes() -> u64 {
+    THREAD_SKIA_KEY_TEXT_BYTES.with(Cell::get)
+}
+
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_replay_index() {
     THREAD_SKIA_REPLAY_INDEXES.with(|count| count.set(count.get().saturating_add(1)));
@@ -140,6 +189,11 @@ pub(crate) fn record_skia_replay_index() {
 #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
 pub(crate) fn record_skia_content_digest() {
     THREAD_SKIA_CONTENT_DIGESTS.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn record_skia_key_text(bytes: usize) {
+    THREAD_SKIA_KEY_TEXT_BYTES.with(|count| count.set(count.get().saturating_add(bytes as u64)));
 }
 
 pub(crate) fn record_page_tree_copy() {
@@ -182,6 +236,16 @@ pub fn thread_table_row_height_solves() -> u64 {
 
 pub(crate) fn record_table_row_height_solve() {
     THREAD_TABLE_ROW_HEIGHT_SOLVES.with(|count| count.set(count.get().saturating_add(1)));
+}
+
+/// 호출 스레드에서 표 측정과 분할이 칸 문단의 줄을 실제로 구성한 횟수다.
+/// 표를 빌린 범위 안에서 이미 구성한 줄을 돌려준 질의는 제외한다.
+pub fn thread_cell_paragraph_compositions() -> u64 {
+    THREAD_CELL_PARAGRAPH_COMPOSITIONS.with(Cell::get)
+}
+
+pub(crate) fn record_cell_paragraph_composition() {
+    THREAD_CELL_PARAGRAPH_COMPOSITIONS.with(|count| count.set(count.get().saturating_add(1)));
 }
 
 /// `DocumentCore::build_page_tree` (비캐시 빌드) 호출 누적.

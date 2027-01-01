@@ -26,8 +26,12 @@ import { createDocumentForBytes } from './pdf-import-layout';
 import { userSettings } from './user-settings';
 import { blake3 } from '@noble/hashes/blake3.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
-import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
+import type { DocumentInfo, PageInfo, PageDef, SectionDef, PageBorderFillSettings, EndnoteShapeSettings, NoteEditInfo, CursorRect, HitTestResult, BodyFootnoteMarkerHit, FootnoteAtCursorResult, DeleteFootnoteResult, LineInfo, TableDimensions, CellInfo, CellBbox, CellProperties, TableProperties, DocumentPosition, MoveVerticalResult, SelectionRect, CharProperties, ParaProperties, CellPathEntry, CellPathLike, NavContextEntry, FieldInfoResult, BookmarkInfo, OutlineEntry, ControlPlace, NearestControl, LayerRenderProfile, PageLayerTree, CanvasKitDocumentPreflight } from './types';
 import { parseCanvasKitDocumentPreflight } from './canvaskit-document-preflight';
+import { readWholePageText, type PageText } from './page-text';
+import type { FormControlChange, FormControlDelta, FormControlEntry, FormControlTarget } from '../engine/form-controls.ts';
+import type { DescribedObject, DescribedObjectAddress } from './types';
+import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
 import { LayerResourceStore } from './layer-resource-store';
 import { readScreenPageChanges, type ScreenPageChanges } from './screen-page-changes';
 import { ScreenQueryCache } from './screen-query-cache';
@@ -1810,6 +1814,27 @@ export class WasmBridge {
     return this.doc.mergeParagraphInCell(sec, parentPara, controlIdx, cellIdx, cellParaIdx);
   }
 
+  /**
+   * 한 쪽에 배치된 본문·표 셀 글 (접근성용). 이 조회를 모르는 WASM이면 null이다.
+   * 문서를 바꾸지 않으며, 주소는 유니코드 스칼라다.
+   */
+  getPageText(page: number): PageText | null {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    const doc = this.doc;
+    if (typeof doc.getPageTextRanges !== 'function') return null;
+    return readWholePageText(offset => JSON.parse(doc.getPageTextRanges(page, offset)));
+  }
+
+  /**
+   * 편집 오프셋과 같은 축의 문단 글. 인라인 개체 자리에는 U+FFFC가 온다.
+   * `pathJson`이 비면 본문 문단이다. 이 조회를 모르는 WASM이면 null이다.
+   */
+  getCaretParagraphText(sec: number, para: number, pathJson = ''): string | null {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    if (typeof this.doc.getCaretParagraphText !== 'function') return null;
+    return this.doc.getCaretParagraphText(sec, para, pathJson);
+  }
+
   getTextRange(sec: number, para: number, charOffset: number, count: number): string {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return this.doc.getTextRange(sec, para, charOffset, count);
@@ -1871,7 +1896,9 @@ export class WasmBridge {
   }
 
   /** 커서에서 이전 방향으로 가장 가까운 선택 가능 컨트롤을 찾는다 (F11 키) */
-  findNearestControlBackward(sec: number, para: number, charOffset: number): { type: string; sec: number; para: number; ci: number } {
+  // 반환 실재(text_editing.rs): type/sec/para/ci/charPos만 — place류는 forward(At) 전용이라
+  // Partial 로 합류시켜 소비부의 옵셔널 접근을 타입으로 반영한다(#11259).
+  findNearestControlBackward(sec: number, para: number, charOffset: number): Partial<NearestControl> & { type: NearestControl['type']; sec: number; para: number; ci: number; charPos?: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     return JSON.parse(this.doc.findNearestControlBackward(sec, para, charOffset));
   }
@@ -4134,7 +4161,7 @@ export class WasmBridge {
     return JSON.parse((this.doc as any).getStyleList());
   }
 
-  getStyleDetail(styleId: number): { charProps: import('./types').CharProperties; paraProps: import('./types').ParaProperties } {
+  getStyleDetail(styleId: number): { charProps: import('./types').CharProperties; paraProps: import('./types').ParaProperties; baseStyleId?: number } {
     if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return JSON.parse((this.doc as any).getStyleDetail(styleId));
@@ -4963,6 +4990,65 @@ export class WasmBridge {
     (this.doc as HwpDocument & { applyFormActionUpdates(json: string): void }).applyFormActionUpdates(JSON.stringify(updates));
   }
 
+  /** 문서의 양식 개체를 읽는 순서로 준다. */
+  getFormControls(): FormControlEntry[] {
+    if (!this.doc) return [];
+    return JSON.parse(this.doc.getFormControls());
+  }
+
+  /** 한 쪽에 그린 양식 개체와 자리. */
+  getPageFormControls(page: number): FormControlTarget[] {
+    if (!this.doc || page < 0 || page >= this.pageCount) return [];
+    // 영역은 첫 응답에 모두 오므로 본문은 한 문단만 받는다.
+    const { regions = [] } = JSON.parse(this.doc.getPageTextRanges(page, 0, 1)) as PageText;
+    return regions.flatMap(region => {
+      const { anchor, form, label = '', pageBounds: [bounds] } = region;
+      if (!anchor || !form || !bounds) return [];
+      const { section, paragraph, cellPath } = anchor.position;
+      return [{
+        page, bounds, label, state: form,
+        address: {
+          section, para: paragraph, control: anchor.control,
+          cellPath: cellPath.map(step => [step.control, step.cell, step.paragraph]),
+        },
+      }];
+    });
+  }
+
+  /** 양식 값을 바꾸고 함께 바뀐 개체의 앞뒤 값을 준다. 바꿀 수 없는 개체면 던진다. */
+  setFormControl(address: FormAddress, change: FormControlChange): FormControlDelta[] {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return JSON.parse(this.doc.setFormControl(JSON.stringify(address), JSON.stringify(change)));
+  }
+
+  applyFormControlValues(values: { address: FormAddress; change: FormControlChange }[]): void {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    this.doc.applyFormControlValues(JSON.stringify(values));
+  }
+
+  /** 설명을 적을 수 있는 그림·차트·OLE·묶음 그림을 문서 순서로 준다. */
+  getDescribedObjects(): DescribedObject[] {
+    if (!this.doc) return [];
+    return JSON.parse(this.doc.getDescribedObjects());
+  }
+
+  /** 개체의 설명을 바꾼다. 읽을 수 없는 설명이면 던진다. */
+  setObjectDescription(address: DescribedObjectAddress, text: string): boolean {
+    if (!this.doc) throw new Error('문서가 로드되지 않았습니다');
+    return this.doc.setObjectDescription(JSON.stringify(address), text);
+  }
+
+  /** 브라우저가 그릴 수 있는 그림. 차트처럼 미리 볼 수 없으면 null이다. */
+  getObjectPreview(address: DescribedObjectAddress): Blob | null {
+    const preview = this.doc?.getObjectPreview(JSON.stringify(address));
+    if (!preview) return null;
+    try {
+      return new Blob([preview.takeBytes() as Uint8Array<ArrayBuffer>], { type: preview.mime });
+    } finally {
+      preview.free();
+    }
+  }
+
   /** 양식 개체 상세 정보를 반환한다. */
   getFormObjectInfo(sec: number, para: number, ci: number): import('./types').FormObjectInfoResult {
     if (!this.doc || typeof (this.doc as any).getFormObjectInfo !== 'function') return { ok: false };
@@ -5018,6 +5104,14 @@ export class WasmBridge {
     try {
       const json = (this.doc as any).getBookmarks();
       return typeof json === 'string' ? JSON.parse(json) : json;
+    } catch { return []; }
+  }
+
+  /** 개요 문단 목록. 없으면 빈 배열이다. */
+  getOutline(): OutlineEntry[] {
+    if (!this.doc) return [];
+    try {
+      return (JSON.parse(this.doc.getOutlineNavigation()) as { outline?: OutlineEntry[] }).outline ?? [];
     } catch { return []; }
   }
 

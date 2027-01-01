@@ -471,6 +471,27 @@ fn wmf_start_offset(data: &[u8]) -> Option<usize> {
     None
 }
 
+/// WMF가 처음 선언한 창의 너비(`META_SETWINDOWEXT`).
+pub(crate) fn wmf_window_width(data: &[u8]) -> Option<f64> {
+    const META_SETWINDOWEXT: u16 = 0x020C;
+    let start = wmf_start_offset(data)?;
+    let placeable = data[start..].starts_with(&[0xD7, 0xCD, 0xC6, 0x9A]);
+    let mut pos = start.checked_add(if placeable { 22 + 18 } else { 18 })?;
+    loop {
+        let head = data.get(pos..pos.checked_add(10)?)?;
+        let size_words = u32::from_le_bytes([head[0], head[1], head[2], head[3]]) as usize;
+        if size_words < 3 {
+            return None;
+        }
+        if u16::from_le_bytes([head[4], head[5]]) == META_SETWINDOWEXT {
+            // 인수는 높이, 너비 순서다.
+            let width = i16::from_le_bytes([head[8], head[9]]);
+            return (width != 0).then(|| f64::from(width.unsigned_abs()));
+        }
+        pos = pos.checked_add(size_words.checked_mul(2)?)?;
+    }
+}
+
 /// [#7266] `OlePres000` 이 EMF 를 WMF 주석 청크로 쪼개 담았으면 원본 EMF 를 복원한다.
 ///
 /// 한컴·GDI+ 산출 프레젠테이션 스트림은 EMF 를 통째로 넣지 않고

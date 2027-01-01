@@ -28,6 +28,7 @@ impl TypesetEngine {
             whole_row_fit_h,
             opening_source_frames,
             rowspan_touched,
+            splittable_rows,
             start_cut,
             straddle_page_bands,
             v,
@@ -106,7 +107,8 @@ impl TypesetEngine {
                 ));
         let physical_minimum_splittable =
             mt.allows_row_break_split() && reflow_minimum.is_some() && plain_reflow_line_units;
-        let row_units_splittable = mt.is_row_splittable(r) || physical_minimum_splittable;
+        let measured_splittable = splittable_rows[r];
+        let row_units_splittable = measured_splittable || physical_minimum_splittable;
         let ordinary_row_can_split = !rowspan_touched[r]
             || (mt.allows_row_break_split() && can_intra_split && row_units_splittable);
         // 개체가 남은 행에서도 이번 물리 조각이 일반 글줄만 이어받으면
@@ -176,6 +178,7 @@ impl TypesetEngine {
             // 아닌 큰 블록의 과도한 이월만 줄인다.
             let row_query = table::scan::row::RowScanQuery {
                 rows: &block_query,
+                measured_splittable,
                 r,
                 cursor_row,
                 start_cut,
@@ -1111,6 +1114,43 @@ impl TypesetEngine {
                     styles,
                 )
             });
+            // 앞에서 시작한 병합 칸이 다음 쪽까지 이어지면 내용이 끝난 저장
+            // 행도 비끝 조각의 닫는 선까지 채운다. 행의 선언 높이가 넘칠 때
+            // 마지막 줄과 안여백이 그 선을 침범하면 같은 물리 상자에서 다시
+            // 자른다. 온전한 행이나 이미 나뉜 글줄의 예산은 바꾸지 않는다.
+            let rest = avail_for_rows - consumed - cs_before;
+            let closing = v.blank_row_available_height().min(avail_for_rows) - consumed - cs_before;
+            if res.fully_consumed
+                && row_total > rest
+                && closing > 0.0
+                && closing < rest
+                && r > cursor_row
+                && r + 1 < row_count
+                && rowspan_touched[r]
+                && plain_body_band
+                && layout_engine.spanning_cells(table).any(|cell| {
+                    let first = usize::from(cell.row);
+                    first < r && first + usize::from(cell.row_span) > r + 1
+                })
+                && layout_engine
+                    .stored_complete_row_cut_band(table, r, &res.end_cut, rest, styles)
+                    .is_some()
+                && layout_engine.row_cut_content_height(
+                    table,
+                    r,
+                    row_start_cut,
+                    &res.end_cut,
+                    styles,
+                ) > closing
+            {
+                (res, budget) = layout_engine.advance_row_cut_for_physical_band(
+                    table,
+                    r,
+                    row_start_cut,
+                    closing,
+                    styles,
+                );
+            }
             if std::env::var("RHWP_DIAG_SCAN").is_ok() {
                 eprintln!(
                     "DIAG_SCAN CUT_BASE r={} cursor={} avail={:.3} prior={:.3} cs={:.3} padding={:.3} content_budget={:.3} cut_budget={:.3} height={:.3} fully={} end_cut={:?}",
@@ -1787,6 +1827,54 @@ impl TypesetEngine {
                     }
                     return false;
                 }
+                // 병합 칸이 닿는 이어진 조각의 끝 행은 내용이 조각을 닫는 선 안에 다 들면
+                // 그 선에서 닫고, 다음 조각은 다음 행부터 잇는다. 나눌 수 없는 행에 적용하던
+                // 규칙(RSPAN_CLOSE)과 같다. 칸 문단이 둘이라 행을 나눌 수 있다는 사실은 이 행을
+                // 통째로 넘길 근거가 아니다(제2기 지역사회복지계획 357쪽 행 118: 선언 35.32,
+                // 남은 32.97, 내용 31.55, 닫는 선 31.64px — 한/글 2020 은 357쪽에서 닫는다).
+                // 이 행에서 끝나는 병합 칸은 같은 상자에서 내용을 완결해야 한다.
+                let span_shape = row_query.band_shape();
+                let closing_box = (avail_for_rows - consumed - cs_before)
+                    - v.unreserved_outer_bottom
+                    - crate::renderer::hwpunit_to_px(
+                        crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                        self.dpi,
+                    );
+                let spanned_row_closes = rowspan_touched[r]
+                    && v.is_continuation
+                    && r > cursor_row
+                    && row_start_cut.is_empty()
+                    && mt.allows_row_break_split()
+                    && !res.end_cut.is_empty()
+                    && row_total > closing_box
+                    && span_shape.has_prior_rowspan_cover
+                    && !span_shape.row_has_nested
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout())
+                    && !st.profile.session_edited()
+                    && layout_engine
+                        .stored_complete_row_cut_band(table, r, &res.end_cut, closing_box, styles)
+                        .is_some()
+                    && row_query.complete_source_band_can_close(
+                        whole_row_fit_h,
+                        row_total,
+                        closing_box,
+                    );
+                if spanned_row_closes {
+                    consumed += cs_before + closing_box;
+                    end_row = r + 1;
+                    end_row_height_override = Some(closing_box);
+                    if std::env::var("RHWP_DIAG_SCAN").is_ok() {
+                        eprintln!(
+                            "DIAG_SCAN SPANNED_ROW_CLOSE r={} box={:.2} content={:.2} row_total={:.2}",
+                            r,
+                            closing_box,
+                            res.consumed_height + padding,
+                            row_total
+                        );
+                    }
+                    return false;
+                }
                 // 위 밴드 컷이 받지 않은 행 중, 앞 행의 병합 칸 안쪽에만 있는 행은 글줄과
                 // 안 여백이 남은 높이에 다 들어가면 이 쪽에서 남은 높이로 끝난다. 다음
                 // 쪽은 다음 행이 선언 높이로 시작하고, 남는 빈 띠의 크기는 조건이 아니다
@@ -2182,6 +2270,20 @@ impl TypesetEngine {
                 && res.consumed_height > 0.5
                 && res.end_cut.iter().any(|units| *units > 0)
                 && (avail_for_rows - consumed - cs_before) >= MIN_TOP_KEEP_PX;
+            // 두 칸 이상이 같은 자리에서 처음 되감기고 그 다음 줄이 전진한 저장 쪽 경계다.
+            let joint_first_restart_cut = !st.profile.session_edited()
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && mt.allows_row_break_split()
+                && !table.common.treat_as_char
+                && row_start_cut.is_empty()
+                && res.consumed_height > 0.5
+                && !self.render_normalization.table_text_reflowed(table)
+                && layout_engine.row_cut_ends_at_joint_first_restart(
+                    table,
+                    r,
+                    &res.end_cut,
+                    styles,
+                );
             // [#6761] 저장 사다리가 이 행을 **첫 줄 뒤에서** 나눈 자리(셀 첫 줄 `vpos=0` 다음
             // 줄도 0)와 이번 컷이 보이는 모든 셀에서 같은 unit 이면, 한컴이 그 자리에 한 줄만
             // 남긴 분할이다 — 25px 고아 기준은 그 한 줄(10pt 17.6px)을 늘 기각한다.
@@ -2225,6 +2327,7 @@ impl TypesetEngine {
                             &res.end_cut,
                             styles,
                         )
+                        || joint_first_restart_cut
                 };
             // A capacity-selected cut separates complete original line units
             // at a local restart. Do not reject that fitting line merely for
@@ -2288,6 +2391,20 @@ impl TypesetEngine {
                     &res.end_cut,
                     styles,
                 );
+            // 병합 칸이 다음 쪽으로 이어져도 행 자신이 빈 띠를 소유할 때만 쪽 끝까지 늘린다.
+            // 이 컷의 글줄이 행의 선언 높이를 넘겼으면 한/글은 글줄 끝에서 닫는다
+            // (고용센터 보고서 100쪽: 선언 5240HU 인 행의 여덟 줄 10382HU 뒤 7px 은 본문 여백).
+            let declares_remaining_band = table
+                .cells
+                .iter()
+                .filter(|cell| usize::from(cell.row) == r && cell.row_span == 1)
+                .any(|cell| {
+                    i32::try_from(cell.height).is_ok_and(|height| {
+                        crate::renderer::hwpunit_to_px(height, self.dpi)
+                            + f64::EPSILON * split_total
+                            >= split_total
+                    })
+                });
             let plain_cut_frame = plain_cut_completes_paragraphs
                 .then(|| {
                     row_query.plain_cut_physical_height(
@@ -2295,9 +2412,11 @@ impl TypesetEngine {
                         split_total,
                         (avail_for_rows - consumed - cs_before).max(0.0),
                         owns_plain_row_frame,
-                        !v.has_table_footnotes
+                        declares_remaining_band
+                            && !v.has_table_footnotes
                             && (!st.profile.session_edited() || table.cells_keep_file_lines())
                             && !self.render_normalization.table_text_reflowed(table),
+                        self.dpi,
                     )
                 })
                 .flatten();
@@ -2338,8 +2457,11 @@ impl TypesetEngine {
                 );
             // 한/글은 그 쪽 끝 조각을 내용과 칸 선언 중 큰 높이로 닫되 쪽 바닥을 넘기지 않는다
             // (#8472 선언 2648HU → 198.6px, 합성 선언 5000HU → 66.7px; 선언이 작으면 내용 18.4px).
+            // 이어받기 조각의 쪽 끝 띠는 emit이 표가 닫히는 선까지 정한다. 여기서 쪽 바닥까지
+            // 먼저 늘리면 다음 쪽의 나머지가 줄어 행이 하나 더 들어간다(issue6854 별표 3·4쪽).
+            let joint_restart_band = joint_first_restart_cut && !is_continuation;
             let (split_total, source_blank_band) =
-                if deferred_picture_band_keep && row_start_cut.is_empty() {
+                if (deferred_picture_band_keep || joint_restart_band) && row_start_cut.is_empty() {
                     let declared = layout_engine
                         .cells_starting_on_row(table, r)
                         .filter(|cell| cell.row_span == 1)

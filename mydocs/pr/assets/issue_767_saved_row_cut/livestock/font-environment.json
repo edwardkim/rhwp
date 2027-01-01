@@ -1,0 +1,44 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 6,
+   "languageSlot": 1,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 6,
+   "languageSlot": 2,
+   "source": "신명 중고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 6,
+   "languageSlot": 3,
+   "source": "신명 중고딕"
+  }
+ ],
+ "id": "hwp2020-print-767-livestock",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "굴림": "Gulim",
+  "돋움체": "DotumChe",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "DotumChe",
+  "Gulim",
+  "휴먼명조"
+ ]
+}

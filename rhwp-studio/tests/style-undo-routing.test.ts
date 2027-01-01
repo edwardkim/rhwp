@@ -93,11 +93,16 @@ test('스타일 생성·수정은 모양 적용까지 한 스냅샷으로 원자
 
 test('기존 스타일 갱신 API는 없는 ID에 false를 반환한다', () => {
   const wasmApi = source('../src/wasm_api.rs');
-  const updateStyle = slice(wasmApi, 'pub fn update_style', '\n    /// 스타일의 CharShape/ParaShape를 수정한다.');
-  const updateStyleShapes = slice(wasmApi, 'pub fn update_style_shapes', '\n    /// 새 스타일을 생성한다.');
-
-  assert.match(updateStyle, /None => return false/, '없는 기존 스타일은 updateStyle=false');
-  assert.match(updateStyleShapes, /None => return false/, '없는 기존 스타일은 updateStyleShapes=false');
+  const core = source('../src/document_core/commands/style_ops.rs');
+  for (const name of ['update_style', 'update_style_shapes']) {
+    const api = functionBodyFrom(wasmApi, `pub fn ${name}(`);
+    const native = functionBodyFrom(core, `pub fn ${name}_native(`);
+    assert.match(api, new RegExp(String.raw`self\.core\s*\.${name}_native\(style_id,`), '요청한 스타일 ID를 코어로 전달');
+    const missingStyle = name === 'update_style'
+      ? /styles\.get\(style_id as usize\)[\s\S]*?None => return false/
+      : /if style_id as usize >= self\.document\.doc_info\.styles\.len\(\)\s*\{\s*return false;/;
+    assert.match(native, missingStyle, `${name}은 없는 스타일에 false를 반환`);
+  }
   // 생성·삽입·실패 시 문서 보존은 inserted_style_keeps_references.rs의 실제 API 검사로 보호한다.
   // Vec의 push/insert나 반환 지역 변수 이름을 생성 계약의 대용으로 고정하지 않는다.
 });
@@ -163,4 +168,32 @@ test('스타일 다이얼로그 생성 지점이 services 를 넘긴다', () => 
   assert.match(cmd, /new StyleEditDialog\([\s\S]*?'edit'[\s\S]*?, services\)/, 'StyleEditDialog(edit)');
   assert.match(cmd, /new StyleEditDialog\(services\.wasm, services\.eventBus, 'add', undefined, baseInfo, services\)/,
     'StyleEditDialog(add)');
+});
+
+test('부모 0번과 글자 스타일을 골라도 현재 문단의 복사 ID와 섞이지 않는다', () => {
+  const method = functionBodyFrom(source('src/ui/style-edit-dialog.ts'), 'protected onConfirm(');
+  const executable = stripTypeScriptTypes(`const holder = { ${method.replace('protected ', '')} };`);
+  const confirm = new Function('MAX_STYLE_NAME_LEN', 't', `${executable}; return holder.onConfirm;`)(250, () => '');
+  const calls: unknown[] = [];
+  const dialog = {
+    nameInput: { value: '새 스타일' }, enNameInput: { value: '' },
+    typeChar: { checked: false }, parentStyleSelect: { value: '0' },
+    styleInfo: { type: 0, nextStyleId: 0 }, addMode: true,
+    baseInfo: { charProps: { charShapeId: 41 }, paraProps: { paraShapeId: 42 } },
+    charModsJson: '{}', paraModsJson: '{}',
+    wasm: { createStyle: (input: string) => { calls.push(JSON.parse(input)); return 10; } },
+    eventBus: { emit() {} },
+  };
+  assert.equal(confirm.call(dialog), true);
+  dialog.typeChar.checked = true;
+  dialog.parentStyleSelect.value = '7';
+  assert.equal(confirm.call(dialog), true);
+  dialog.parentStyleSelect.value = '';
+  assert.equal(confirm.call(dialog), true);
+  const common = { name: '새 스타일', englishName: '', nextStyleId: 0 };
+  assert.deepEqual(calls, [
+    { ...common, type: 0, parentStyleId: 0 },
+    { ...common, type: 1, parentStyleId: 7 },
+    { ...common, type: 1, baseCharShapeId: 41, baseParaShapeId: 42 },
+  ]);
 });

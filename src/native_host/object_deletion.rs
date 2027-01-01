@@ -58,26 +58,30 @@ fn paragraphs_deletable(paragraphs: &[Paragraph]) -> bool {
     paragraphs
         .iter()
         .flat_map(|paragraph| &paragraph.controls)
-        .all(|control| match control {
-            Control::Table(table) => can_delete_table(table),
-            Control::Picture(picture) => can_delete_picture(picture),
-            Control::Shape(shape) => shape_deletable(shape),
-            Control::Equation(equation) => {
-                !equation.common.locked && caption_deletable(equation.caption.as_ref())
-            }
-            Control::Form(form) => !form.common.locked,
-            Control::Header(header) => paragraphs_deletable(&header.paragraphs),
-            Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),
-            Control::Footnote(note) => paragraphs_deletable(&note.paragraphs),
-            Control::Endnote(note) => paragraphs_deletable(&note.paragraphs),
-            Control::HiddenComment(comment) => paragraphs_deletable(&comment.paragraphs),
-            Control::Field(field) => paragraphs_deletable(&field.memo_paragraphs),
-            Control::SectionDef(section) => section
-                .master_pages
-                .iter()
-                .all(|page| paragraphs_deletable(&page.paragraphs)),
-            _ => true,
-        })
+        .all(can_delete_control)
+}
+
+pub(super) fn can_delete_control(control: &Control) -> bool {
+    match control {
+        Control::Table(table) => can_delete_table(table),
+        Control::Picture(picture) => can_delete_picture(picture),
+        Control::Shape(shape) => shape_deletable(shape),
+        Control::Equation(equation) => {
+            !equation.common.locked && caption_deletable(equation.caption.as_ref())
+        }
+        Control::Form(form) => !form.common.locked,
+        Control::Header(header) => paragraphs_deletable(&header.paragraphs),
+        Control::Footer(footer) => paragraphs_deletable(&footer.paragraphs),
+        Control::Footnote(note) => paragraphs_deletable(&note.paragraphs),
+        Control::Endnote(note) => paragraphs_deletable(&note.paragraphs),
+        Control::HiddenComment(comment) => paragraphs_deletable(&comment.paragraphs),
+        Control::Field(field) => paragraphs_deletable(&field.memo_paragraphs),
+        Control::SectionDef(section) => section
+            .master_pages
+            .iter()
+            .all(|page| paragraphs_deletable(&page.paragraphs)),
+        _ => true,
+    }
 }
 
 /// Whether deleting text around this inline object may remove it as well.
@@ -113,16 +117,43 @@ pub(super) fn selection_after_delete(
     core: &mut DocumentCore,
     mut position: NativeTextPosition,
 ) -> Result<NativeTextSelection, NativeHostError> {
+    if let Some(selection) = existing_object_caret(core, position.clone())? {
+        return Ok(selection);
+    }
+    position.cell_path.clear();
+    position.scalar_offset = 0;
+    // A document containing only unsupported inline positions still needs one
+    // valid caret after deletion. Add a paragraph next to the former object.
+    position.paragraph = position.paragraph.checked_add(1).ok_or_else(|| {
+        NativeHostError::LimitExceeded("paragraph address range exhausted".into())
+    })?;
+    core.insert_paragraph_native(position.section as usize, position.paragraph as usize)?;
+    Ok(collapsed(position))
+}
+
+/// Find a usable scalar caret without changing the document while moving an object.
+pub(super) fn existing_object_caret(
+    core: &DocumentCore,
+    mut position: NativeTextPosition,
+) -> Result<Option<NativeTextSelection>, NativeHostError> {
     if core.check_native_interaction_support(&position).is_ok() {
-        return Ok(collapsed(position));
+        return Ok(Some(collapsed(position)));
     }
 
+    // Scalar positions exclude paragraphs that still contain an inline object.
+    // Prefer a neighboring paragraph in the same cell before leaving the cell.
     position.scalar_offset = 0;
     position.inline_affinity = 0;
-    let paragraphs = core.native_text_container(&position)?;
-    if let Some(index) = nearest_text_paragraph(paragraphs, position.paragraph as usize) {
-        position.paragraph = index;
-        return Ok(collapsed(position));
+    loop {
+        let origin = position.leaf_paragraph() as usize;
+        let paragraphs = core.native_text_container(&position)?;
+        if let Some(index) = nearest_text_paragraph(paragraphs, origin) {
+            position.set_leaf_paragraph(index);
+            return Ok(Some(collapsed(position)));
+        }
+        if position.cell_path.pop().is_none() {
+            break;
+        }
     }
 
     for (index, section) in core.document().sections.iter().enumerate() {
@@ -132,17 +163,11 @@ pub(super) fn selection_after_delete(
         ) {
             position.section = section_index;
             position.paragraph = paragraph;
-            return Ok(collapsed(position));
+            return Ok(Some(collapsed(position)));
         }
     }
 
-    // A document containing only unsupported inline positions still needs one
-    // valid caret after deletion. Add a paragraph next to the former object.
-    position.paragraph = position.paragraph.checked_add(1).ok_or_else(|| {
-        NativeHostError::LimitExceeded("paragraph address range exhausted".into())
-    })?;
-    core.insert_paragraph_native(position.section as usize, position.paragraph as usize)?;
-    Ok(collapsed(position))
+    Ok(None)
 }
 
 fn nearest_text_paragraph(paragraphs: &[Paragraph], origin: usize) -> Option<u32> {

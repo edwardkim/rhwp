@@ -170,7 +170,6 @@ def run(library):
             {"op": "imeEditContext"},
             {"op": "executeCommand", "command": {"command": "formatCharacters", "bold": True}},
             {"op": "executeCommand", "command": {"command": "setParagraphAlignment", "alignment": "left"}},
-            {"op": "executeCommand", "command": {"command": "splitParagraph"}},
         ]
         for operation in rejected:
             result = worker.wait(worker.submit({"target": target, **operation}))
@@ -178,6 +177,17 @@ def run(library):
         current = call(worker, {"op": "info"})["info"]
         assert current["revision"] == revision and current["selection"] == reverse
         assert contents(worker, target) == original_split
+
+        # 고른 글 위의 Enter는 그 글을 지우고 문단을 나눈다.
+        split = command("splitParagraph")["outcome"]
+        assert split["revision"] == revision + 1, split
+        assert contents(worker, target) == original_split[:split_index] + [
+            ("tableCellParagraph", point(0), point(0, 1), "가"),
+            ("tableCellParagraph", point(1), point(1), ""),
+        ] + original_split[split_index + 2:]
+        assert accepted("undo")["outcome"]["selection"] == reverse
+        assert contents(worker, target) == original_split
+        revision = target["revision"]
 
         cut = accepted("cutSelection")
         assert cut["payload"]["plainText"] == "👩‍💻\n다"

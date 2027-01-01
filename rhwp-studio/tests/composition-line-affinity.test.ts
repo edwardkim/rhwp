@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 import { resolveGlyphStartRect, isCompositionBoxRepresentable } from '../src/engine/line-start-affinity.ts';
-import { balancedFrom, codeOnly, functionBodyFrom } from './support/source-guard.ts';
+import { balancedFrom, codeOnly, functionBodyFrom, engineMemberSource } from './support/source-guard.ts';
 import type { CursorRect, LineInfo } from '../src/core/types.ts';
 
 /** 이전 줄 끝 — 줄 affinity 없는 exact 조회 결과. */
@@ -104,7 +104,7 @@ test('셀 오버레이 클램프용 cellBounds 는 줄 재조회 뒤에도 보�
 
 test('updateCaret 의 조합 분기가 폭 계산 전에 줄 affinity 를 적용한다', () => {
   const source = codeOnly(readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8'));
-  const updateCaret = functionBodyFrom(source, 'private updateCaret(');
+  const updateCaret = engineMemberSource('updateCaret').text;
 
   const applied = updateCaret.indexOf('startRect = this.compositionOverlayStartRect(anchor, startRect);');
   const width = updateCaret.indexOf('const charWidth = rect.x - startRect.x;');
@@ -114,7 +114,7 @@ test('updateCaret 의 조합 분기가 폭 계산 전에 줄 affinity 를 적용
 
   // 아래 가드들은 서식이 아니라 **의미**를 잠근다 — 줄바꿈·들여쓰기·연산자 간격이 바뀌어도
   // 통과해야 한다(무해한 재포맷에 깨지는 구조 정규식을 쓰지 않는다).
-  const resolver = flatten(functionBodyFrom(source, 'private compositionOverlayStartRect('));
+  const resolver = flatten(engineMemberSource('compositionOverlayStartRect').text);
   assert.match(resolver, /resolveGlyphStartRect\(\s*anchor\.charOffset\s*,\s*exact\s*,/);
   assert.match(
     resolver,
@@ -157,7 +157,7 @@ test('쪽을 넘어간 조합은 그릴 수 없다고 판정한다', () => {
 
 test('그릴 수 없는 조합은 오버레이 대신 일반 캐럿으로 물러난다', () => {
   const source = codeOnly(readFileSync(new URL('../src/engine/input-handler.ts', import.meta.url), 'utf8'));
-  const updateCaret = functionBodyFrom(source, 'private updateCaret(');
+  const updateCaret = engineMemberSource('updateCaret').text;
 
   // 블록을 괄호 짝으로 잘라 **무엇을 하는지**만 본다 — 문 사이 서식에 걸리지 않는다.
   const fallback = balancedFrom(updateCaret, 'if (!isCompositionBoxRepresentable', '{');

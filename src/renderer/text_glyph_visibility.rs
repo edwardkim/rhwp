@@ -16,6 +16,18 @@ pub(crate) fn is_nonprinting_cluster(text: &str) -> bool {
     text.chars().all(is_nonprinting_character)
 }
 
+/// Unicode `Emoji_Presentation=Yes`다. 숫자·`©`·`☎`처럼 문자 표시가 기본이면 false다.
+pub(crate) fn has_default_emoji_presentation(character: char) -> bool {
+    use unicode_properties::{EmojiStatus, UnicodeEmoji};
+    matches!(
+        character.emoji_status(),
+        EmojiStatus::EmojiPresentation
+            | EmojiStatus::EmojiPresentationAndModifierBase
+            | EmojiStatus::EmojiPresentationAndEmojiComponent
+            | EmojiStatus::EmojiPresentationAndModifierAndEmojiComponent
+    )
+}
+
 /// A printable sign with no glyph uses a visible missing-glyph mark at its
 /// original advance. Controls, spaces, combining marks and PUA have their own owners.
 pub(crate) fn visible_missing_sign(ch: char) -> bool {

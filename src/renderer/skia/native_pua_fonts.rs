@@ -63,7 +63,7 @@ impl SkiaLayerRenderer {
                     } else {
                         request.family.split(',').any(family_matches)
                     };
-                    matches.then_some((bytes, index))
+                    matches.then(|| (bytes.into_vec(), index))
                 })
                 .collect()
         })
@@ -113,6 +113,7 @@ impl SkiaLayerRenderer {
             }
             super::super::font_program::typeface_program_bytes(&selected.typeface)
                 .filter(|(bytes, _)| bytes.len() <= 32 * 1024 * 1024)
+                .map(|(bytes, index)| (bytes.into_vec(), index))
         })
     }
 }

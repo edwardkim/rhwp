@@ -3,6 +3,30 @@
 use super::*;
 
 impl EqParser {
+    /// 현재 중괄호 그룹이 끝난 자리에 가는 공백(`)과 첨자가 이어지는지 토큰만 보고 확인한다.
+    pub(super) fn group_precedes_spaced_script(&self) -> bool {
+        if self.current_type() != TokenType::LBrace {
+            return false;
+        }
+        let mut depth = 0usize;
+        let mut rest = self.tokens[self.pos..].iter();
+        for token in rest.by_ref() {
+            match token.ty {
+                TokenType::LBrace => depth += 1,
+                TokenType::RBrace => depth -= 1,
+                _ => {}
+            }
+            if depth == 0 {
+                break;
+            }
+        }
+        rest.next()
+            .is_some_and(|token| token.ty == TokenType::Whitespace && token.value == "`")
+            && rest.next().is_some_and(|token| {
+                matches!(token.ty, TokenType::Subscript | TokenType::Superscript)
+            })
+    }
+
     /// 첨자(subscript/superscript) 파싱 시도
     /// 한컴 수식에서 함수/기호 뒤에 Thin 공백(`)이 오고 첨자가 따라오는 패턴이 일반적이므로,
     /// Thin 공백 뒤에 첨자가 있으면 공백을 건너뛰고 첨자를 파싱한다.
@@ -43,6 +67,19 @@ impl EqParser {
                             && next_ty == TokenType::Superscript
                         {
                             break;
+                        }
+                        // 옛 표시의 `C_H`_max`는 가는 공백 뒤 둘째 아래첨자를 버리지 않고 앞 첨자
+                        // 뒤에 같은 크기로 이어 그린다(한글 2020·2024 Print).
+                        if self.legacy_display
+                            && has_sub
+                            && !has_sup
+                            && next_ty == TokenType::Subscript
+                        {
+                            result = EqNode::Subscript {
+                                base: Box::new(result),
+                                sub: Box::new(sub.take().unwrap_or(EqNode::Empty)),
+                            };
+                            has_sub = false;
                         }
                         self.pos += 1; // Thin 공백 소비 (폭은 아래에서 보존)
                         result = EqNode::Row(vec![result, EqNode::Space(SpaceKind::Thin)]);

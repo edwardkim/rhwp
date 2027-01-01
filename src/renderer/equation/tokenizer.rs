@@ -164,7 +164,14 @@ impl Tokenizer {
         // 하나의 장식 명령으로 읽는다. 긴 명령을 먼저 읽고 남은 항을
         // 다음 토큰에 맡긴다. 혼합 대소문자를 새로운 명령으로 합치지 않는다.
         if self.document_commands {
-            for name in ["OVERLINE", "UNDERLINE", "OVER", "UNDER", "ATOP"] {
+            for name in [
+                "OVERLINE",
+                "UNDERLINE",
+                "UNDERBRACE",
+                "OVER",
+                "UNDER",
+                "ATOP",
+            ] {
                 if self.matches_at(name)
                     || self.matches_at_by(name, |source, keyword| {
                         source == keyword.to_ascii_lowercase()

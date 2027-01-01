@@ -1,6 +1,8 @@
 import { log } from '../core/log.ts';
 import { t as uiText } from '../i18n/index.ts';
 import { executeFormButton, applyFormActionPlan } from './input-handler-form-action';
+import { EditTextMirror, type EditTextContext } from './edit-text-mirror';
+import { currentEditText } from './edit-text-context';
 import { assertFormActionsEnabled } from '../core/form-action-policy.ts';
 import type { FormActionPlan } from '../../../rhwp-shared/forms/action-runtime';
 import { CommandErrorBoundary, type CommandErrorV1 } from '../core/command-error';
@@ -13,26 +15,27 @@ import { isCharFormatError, CharFormatRecoveryError } from '@/core/char-format-e
 import { EventBus } from '@/core/event-bus';
 import { CursorState, type CellBlockSelectionState } from './cursor';
 import { CaretRenderer } from './caret-renderer';
-import { resolveGlyphStartRect, isCompositionBoxRepresentable } from './line-start-affinity';
+import { resolveGlyphStartRect } from './line-start-affinity';
 import { FieldMarkerRenderer } from './field-marker-renderer';
 import { SelectionRenderer } from './selection-renderer';
 import { dropCoveredRects } from './covered-rects';
-import { pageSpanCovers, visibleSelectionRange, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
+import { pageSpanCovers, type BodySelectionPoint, type PageSpan } from './visible-selection-range';
 import { CommandHistory } from './history';
-import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, ApplyParaFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, applyCharShapeModsToRange, cellAxisPath, cellParaIndexOf, cellParagraphPosition, cellPathJsonForPara } from './command';
-import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot, FormValueTarget } from './command';
-import { excludedCellKey, paraFormatTargetsForCellBlock, positionInParentCell, readTableCellInfosByPath, withCellPathTarget } from './cell-block-format';
+import { InsertTextCommand, SplitParagraphCommand, DeleteSelectionCommand, ApplyCharFormatCommand, SnapshotCommand, SubmodeSnapshotCommand, SubmodeSelectionSnapshotCommand, SetFormValueCommand, TextMutationEffectAccumulator, IMMEDIATE_TEXT_MUTATION_EFFECTS, cellParaIndexOf, cellPathJsonForPara } from './command';
+import type { OperationDescriptor, ParaFormatTarget, RefreshPolicy, TextMutationEffects, EditCommand, EditContext, HeaderFooterSelectionSnapshot } from './command';
+import { excludedCellKey } from './cell-block-format';
 import type { SelectedCellBlock } from './cell-block-format';
 import { chartTargetFromSelection, matchChartRef } from '@/core/chart-data-target';
 import type { SelectedOleRefLike } from '@/core/chart-data-target';
 import { VirtualScroll } from '@/view/virtual-scroll';
 import { ViewportManager } from '@/view/viewport-manager';
-import type {
+import type { CellPathEntry,
   DocumentPosition,
   CharProperties,
   ParaProperties,
   CursorRect,
   CellProperties,
+  ControlPlace,
   FormObjectHitResult,
   LayerNode,
   LayerTextRunOp,
@@ -40,7 +43,6 @@ import type {
 } from '@/core/types';
 import type { CommandDispatcher } from '@/command/dispatcher';
 import type { EditorEditMode } from '@/command/types';
-import { matchShortcut, defaultShortcuts } from '@/command/shortcut-map';
 import type { ContextMenu, ContextMenuItem } from '@/ui/context-menu';
 import type { CommandPalette } from '@/ui/command-palette';
 import type { CellSelectionRenderer } from './cell-selection-renderer';
@@ -48,33 +50,37 @@ import type { TableObjectRenderer } from './table-object-renderer';
 import type { TableResizeRenderer, BorderEdge } from './table-resize-renderer';
 import type { CellBbox, CellPathLike } from '@/core/types';
 import { showConfirm } from '@/ui/confirm-dialog';
-import { askCellBlockDelete } from '@/ui/cell-block-delete-dialog';
-import { clampedCellAfterDelete } from '@/engine/table-cell-clamp';
 import * as _mouse from './input-handler-mouse';
 import * as _table from './input-handler-table';
 import * as _keyboard from './input-handler-keyboard';
 import * as _text from './input-handler-text';
 import * as _picture from './input-handler-picture';
-import { computeHangingIndentFormat } from './hanging-indent';
+import * as _placement from './input-handler-placement';
+import * as _drop from './input-handler-drop';
+import * as _format from './input-handler-format';
+import * as _clipboard from './input-handler-clipboard';
+import * as _undo from './input-handler-undo';
+import * as _caret from './input-handler-caret';
+import { highlightPenCursor } from './overlay-svg.ts';
+import { type FormatCopyState } from './input-handler-format';
 import { isPageLocalTextEditCommand, type PageLocalTextEditOptions } from './input-edit-invalidation';
 import type { NavigationKeyInput } from './navigation-keymap';
 import { isPointNearBoxBorder } from './table-border-hit';
 import { isSameNestedTablePath } from './table-bbox-cache';
 import { DeferredPaginationRunner } from './deferred-pagination-runner';
-import { tableObjectClipboardTarget } from './table-object-clipboard-target';
 import { clearObjectEditingPage } from './object-selection-page';
 import { showInitialCaretAndPublishFocus } from './initial-caret-focus';
 import { CaretLayoutReveal } from './caret-layout-reveal';
-import { emitHeaderFooterModeChanged } from './header-footer-mode';
 import { CellBlockLetterImeGuard } from '@/command/contextual-shortcut';
 import { ImeNavigationGuard } from './ime-navigation-guard';
-import { atOtherSelectedField, fieldInfoAt, selectedFieldAt, type F11Field } from './control-place';
+import { atOtherSelectedField, fieldInfoAt, positionOfPlace, selectedFieldAt, type F11Field } from './control-place';
+import { FormControlFocus, sameFormAddress, type FormControlEntry, type FormControlTarget } from './form-controls.ts';
+import type { FormAddress } from '../../../rhwp-shared/forms/action-runtime';
+import type { PictureObjectRef } from './input-handler-picture.ts';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const DRAG_SCROLL_EDGE_PX = 48;
 const DRAG_SCROLL_MIN_STEP_PX = 2;
 const DRAG_SCROLL_MAX_STEP_PX = 20;
-const PX_TO_HWPUNIT = 75;
 const DOCUMENT_PAGINATION_IDLE_FLUSH_DELAY_MS = 120;
 // 최초 입력의 paint 기회를 확보하고 반복 입력이 이 추가 예약 지연을 연장하지 않게 한다.
 const DOCUMENT_PAGINATION_INITIAL_START_DELAY_MS = 100;
@@ -108,28 +114,7 @@ export class DocumentAgentRenderCommitError extends Error {
  */
 const DOCUMENT_PAGINATION_IDLE_FLUSH_PAGE_LIMIT = 30;
 
-/**
- * 두 위치가 같은 셀 컨테이너에 있는지 전체 경로로 판정한다(#4272).
- * 마지막 cellParaIndex는 컨테이너 안의 현재 문단 축이므로 달라도 같은 셀이다.
- */
-function isSameSelectionCellContainer(a: DocumentPosition, b: DocumentPosition): boolean {
-  if (a.sectionIndex !== b.sectionIndex || a.parentParaIndex !== b.parentParaIndex) return false;
-  const left = cellAxisPath(a);
-  const right = cellAxisPath(b);
-  if (left.length !== right.length || left.length === 0) return false;
-  return left.every((entry, index) => {
-    const other = right[index];
-    return entry.controlIndex === other.controlIndex
-      && entry.cellIndex === other.cellIndex
-      && (index + 1 === left.length || entry.cellParaIndex === other.cellParaIndex);
-  });
-}
 
-type FormatCopyState = {
-  charProps: Partial<CharProperties>;
-  paraProps: Partial<ParaProperties>;
-  cellProps?: Partial<CellProperties>;
-};
 
 type PagePoint = {
   pageIdx: number;
@@ -138,217 +123,71 @@ type PagePoint = {
 };
 
 
-const FORMAT_COPY_CHAR_KEYS: Array<keyof CharProperties> = [
-  'fontSize',
-  'bold',
-  'italic',
-  'underline',
-  'strikethrough',
-  'textColor',
-  'shadeColor',
-  'emboss',
-  'engrave',
-  'fontId',
-  'fontIds',
-  'underlineType',
-  'underlineColor',
-  'outlineType',
-  'shadowType',
-  'shadowColor',
-  'shadowOffsetX',
-  'shadowOffsetY',
-  'strikeColor',
-  'subscript',
-  'superscript',
-  'ratios',
-  'spacings',
-  'relativeSizes',
-  'charOffsets',
-  'emphasisDot',
-  'underlineShape',
-  'strikeShape',
-  'kerning',
-];
 
-const FORMAT_COPY_PARA_KEYS: Array<keyof ParaProperties> = [
-  'alignment',
-  'lineSpacing',
-  'lineSpacingType',
-  'headType',
-  'paraLevel',
-  'numberingId',
-  'widowOrphan',
-  'keepWithNext',
-  'keepLines',
-  'pageBreakBefore',
-  'fontLineHeight',
-  'singleLine',
-  'autoSpaceKrEn',
-  'autoSpaceKrNum',
-  'verticalAlign',
-  'englishBreakUnit',
-  'koreanBreakUnit',
-  'borderConnect',
-  'borderIgnoreMargin',
-];
 
-const FORMAT_COPY_CELL_KEYS: Array<keyof CellProperties> = [
-  'paddingLeft',
-  'paddingRight',
-  'paddingTop',
-  'paddingBottom',
-  'applyInnerMargin',
-  'verticalAlign',
-  'textDirection',
-  'isHeader',
-  'cellProtect',
-  'fieldName',
-  'editableInForm',
-  'borderFillId',
-];
 
-function pickDefined<T extends object, K extends keyof T>(source: T, keys: K[]): Partial<T> {
-  const result: Partial<T> = {};
-  for (const key of keys) {
-    if (source[key] !== undefined) result[key] = source[key];
-  }
-  return result;
-}
 
-function availableDropWidthPx(pageInfo: PageInfo, pageX: number): number {
-  const bodyWidth = Math.max(1, pageInfo.bodyRight - pageInfo.bodyLeft);
-  const columns = pageInfo.columns?.filter((column) => column.width > 0) ?? [];
-  if (columns.length === 0) return bodyWidth;
 
-  const containing = columns.find((column) => pageX >= column.x && pageX <= column.x + column.width);
-  if (containing) return Math.min(containing.width, bodyWidth);
 
-  const nearest = columns.reduce((best, column) => {
-    const bestCenter = best.x + best.width / 2;
-    const columnCenter = column.x + column.width / 2;
-    return Math.abs(columnCenter - pageX) < Math.abs(bestCenter - pageX) ? column : best;
-  }, columns[0]);
-  return Math.min(nearest.width, bodyWidth);
-}
 
-function fitDroppedImageSizeRaw(
-  naturalWidth: number,
-  naturalHeight: number,
-  pageInfo: PageInfo | null,
-  pageX: number,
-): { width: number; height: number } {
-  const originalWidth = Math.round(naturalWidth * PX_TO_HWPUNIT);
-  const originalHeight = Math.round(naturalHeight * PX_TO_HWPUNIT);
-  if (!pageInfo || originalWidth <= 0 || originalHeight <= 0) {
-    return { width: originalWidth, height: originalHeight };
-  }
 
-  const maxWidth = Math.floor(availableDropWidthPx(pageInfo, pageX) * PX_TO_HWPUNIT);
-  const maxHeight = Math.floor(
-    Math.max(1, pageInfo.height - pageInfo.marginTop - pageInfo.marginBottom) * PX_TO_HWPUNIT,
-  );
-  const scale = Math.min(1, maxWidth / originalWidth, maxHeight / originalHeight);
-  if (!Number.isFinite(scale) || scale <= 0) {
-    return { width: originalWidth, height: originalHeight };
-  }
-  return {
-    width: Math.max(1, Math.round(originalWidth * scale)),
-    height: Math.max(1, Math.round(originalHeight * scale)),
-  };
-}
 
-function normalizeFormatCopyParaProps(props: Partial<ParaProperties>): Partial<ParaProperties> {
-  const normalized = pickDefined(props, FORMAT_COPY_PARA_KEYS);
-  // 구 엔진의 반올림된 px는 단위 비트를 잃는다. 확인된 저장값만 복사한다.
-  if (props.marginLeftRaw !== undefined) normalized.marginLeft = props.marginLeftRaw;
-  if (props.marginRightRaw !== undefined) normalized.marginRight = props.marginRightRaw;
-  if (props.indentRaw !== undefined) normalized.indent = props.indentRaw;
-  if (props.spacingBeforeRaw !== undefined) normalized.spacingBefore = props.spacingBeforeRaw;
-  if (props.spacingAfterRaw !== undefined) normalized.spacingAfter = props.spacingAfterRaw;
-  return normalized;
-}
 
-function createOverlaySvg(): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.style.width = '100%';
-  svg.style.height = '100%';
-  svg.style.overflow = 'visible';
-  return svg;
-}
 
-function setSvgAttrs(el: SVGElement, attrs: Record<string, string | number>): void {
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, String(value));
-  }
-}
-
-function appendOverlayLine(
-  svg: SVGSVGElement,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  dashed = false,
-): void {
-  const line = document.createElementNS(SVG_NS, 'line');
-  setSvgAttrs(line, {
-    x1,
-    y1,
-    x2,
-    y2,
-    stroke: '#333',
-    'stroke-width': 2,
-  });
-  if (dashed) line.setAttribute('stroke-dasharray', '6,3');
-  svg.appendChild(line);
-}
-
-function createOverlayLabel(x: number, y: number, text: string): HTMLDivElement {
-  const label = document.createElement('div');
-  label.style.cssText =
-    `position:fixed;left:${x}px;top:${y}px;` +
-    'background:rgba(0,0,0,0.75);color:#fff;font-size:11px;padding:2px 6px;' +
-    'border-radius:3px;white-space:nowrap;pointer-events:none';
-  label.textContent = text;
-  return label;
-}
-
-/** 연속 형광펜 모드 커서: 펜 몸통을 선택한 색으로 칠한 SVG (핫스팟 = 펜촉) */
-function highlightPenCursor(color: string): string {
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'>`
-    + `<path d='M13 2l5 5-9 9H4v-5z' fill='${color}' stroke='#333' stroke-width='1.2'/>`
-    + `<path d='M2 18h7' stroke='${color}' stroke-width='2.5'/></svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 2 18, text`;
-}
 
 /** 클릭 커서 배치 + 키보드 입력을 처리한다 */
 export class InputHandler {
-  private cursor: CursorState;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cursor: CursorState;
   private formActionOnly = false;
-  private caret: CaretRenderer;
-  private fieldMarker: FieldMarkerRenderer;
-  private selectionRenderer: SelectionRenderer;
-  private history: CommandHistory;
-  private textarea: HTMLTextAreaElement;
-  private active = false;
-  private cancelPendingObjectCut: (() => void) | null = null;
-  private insertMode = true;  // true=삽입, false=수정(덮어쓰기)
-  private editMode: EditorEditMode = 'normal';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public caret: CaretRenderer;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public fieldMarker: FieldMarkerRenderer;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public selectionRenderer: SelectionRenderer;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public history: CommandHistory;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public textarea: HTMLTextAreaElement;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public active = false;
+  /** @internal sibling 계약(#11259) — 화면 읽기 프로그램이 캐럿을 따라가도록 입력 요소에 현재 문단과 선택을 비춘다. */
+  public textMirror: EditTextMirror | null = null;
+  private textMirrorTimer: ReturnType<typeof setTimeout> | null = null;
+  private imeActive = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPendingObjectCut: (() => void) | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public insertMode = true;  // true=삽입, false=수정(덮어쓰기)
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public editMode: EditorEditMode = 'normal';
   /** 마지막 셀 키 (눈금자 셀 bbox 중복 조회 방지) */
-  private lastCellKey: string | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public lastCellKey: string | null = null;
   /** [#4162] 선택 없이 지정한 글자 서식 — 다음 삽입 런에 적용 예약(캐럿 대기 글자 모양) */
-  private pendingCharShape: Partial<CharProperties> | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pendingCharShape: Partial<CharProperties> | null = null;
   /** pendingCharShape 를 예약·연장한 캐럿 위치. 여기서 벗어나면(진짜 이동) 예약을 버린다. */
-  private pendingCharShapeAnchor: DocumentPosition | null = null;
-  private dispatcher: CommandDispatcher | null = null;
-  private contextMenu: ContextMenu | null = null;
-  private commandPalette: CommandPalette | null = null;
-  private cellSelectionRenderer: CellSelectionRenderer | null = null;
-  private tableObjectRenderer: TableObjectRenderer | null = null;
-  private tableResizeRenderer: TableResizeRenderer | null = null;
-  private pictureObjectRenderer: TableObjectRenderer | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pendingCharShapeAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public dispatcher: CommandDispatcher | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public contextMenu: ContextMenu | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public commandPalette: CommandPalette | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cellSelectionRenderer: CellSelectionRenderer | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tableObjectRenderer: TableObjectRenderer | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tableResizeRenderer: TableResizeRenderer | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureObjectRenderer: TableObjectRenderer | null = null;
   /** 마지막 rhwp-studio 내부 복사의 시스템 클립보드 marker token */
-  private rhwpClipboardToken: string | null = null;
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public rhwpClipboardToken: string | null = null;
   /** 누름틀 시작 경계에서 왼쪽/Home 이동으로 필드 밖에 머문 상태 */
   private fieldStartExitKey: string | null = null;
   /** 누름틀 끝 경계에서 오른쪽 이동으로 필드 밖에 머문 상태 */
@@ -356,17 +195,22 @@ export class InputHandler {
   /** F11로 고른 누름틀. 같은 글자 자리의 누름틀은 자리로 가릴 수 없어 컨트롤 번호로 붙든다. */
   f11Field: F11Field | null = null;
   /** 누름틀을 포함한 붙여넣기 직후 마지막 필드 끝을 바깥 위치로 고정한다 */
-  private pastedFieldEndOutsidePending = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pastedFieldEndOutsidePending = false;
   /** 모양 복사로 기억한 글자/문단 모양 */
-  private formatCopyState: FormatCopyState | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public formatCopyState: FormatCopyState | null = null;
 
   // 마우스 드래그 선택 상태
-  private isDragging = false;
-  private dragRafId = 0; // requestAnimationFrame throttle용
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public dragRafId = 0; // requestAnimationFrame throttle용
   private dragAutoScrollRafId = 0;
   private dragLastClientX = 0;
   private dragLastClientY = 0;
-  private cellSelectionDragState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cellSelectionDragState: {
     startClientX: number;
     startClientY: number;
     lastClientX: number;
@@ -377,7 +221,8 @@ export class InputHandler {
     lastCol: number;
     isDragging: boolean;
   } | null = null;
-  private cellSelectionDragCandidate: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cellSelectionDragCandidate: {
     startClientX: number;
     startClientY: number;
     startRow: number;
@@ -385,33 +230,44 @@ export class InputHandler {
   } | null = null;
 
   // 표 경계선 hover 상태
-  private readonly pointerHover: ReturnType<typeof _mouse.watchPointerHover>;
-  private cachedTableRef: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public readonly pointerHover: ReturnType<typeof _mouse.watchPointerHover>;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cachedTableRef: {
     sec: number;
     ppi: number;
     ci: number;
     pageHint?: number;
     pageIndexes?: ReadonlySet<number>;
   } | null = null;
-  private cachedCellBboxes: CellBbox[] | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cachedCellBboxes: CellBbox[] | null = null;
   // [#4117] hover 캐시 채움(ensureTableCellBboxCache) 실패 메모 — 같은 (표, 페이지)
   // 조회를 마우스 이동마다 재시도하지 않기 위한 표식. 문서 변경 시 함께 비운다.
-  private tableBboxFetchFailures = new Set<string>();
-  private protectedCellHitCache: { key: string; protected: boolean } | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tableBboxFetchFailures = new Set<string>();
+  /** @internal 쓰기 전용 캐시 — afterEdit 무효화 계약을 테스트가 고정한다. 읽기 소비가
+   *  현재 없어 캐시로서는 미작동 상태(#11259 실측) — 복원·제거 판단은 별도 조사 대상. */
+  public protectedCellHitCache: { key: string; protected: boolean } | null = null;
   private protectedCellHoverEl: HTMLDivElement | null = null;
   private deferredPaginationFlushTimer: ReturnType<typeof setTimeout> | null = null;
   private deferredPaginationPending = false;
   private readonly deferredPaginationRunner: DeferredPaginationRunner;
-  private rawTextMutationEffects = new TextMutationEffectAccumulator();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public rawTextMutationEffects = new TextMutationEffectAccumulator();
   private pendingTextEditDamage: TextMutationEffects | null = null;
   /** 쪽/단 나누기 뒤 CanvasView의 새 page offset이 준비되면 캐럿을 다시 드러낸다. */
-  private readonly caretLayoutReveal = new CaretLayoutReveal();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public readonly caretLayoutReveal = new CaretLayoutReveal();
 
   // 표 경계선 리사이즈 드래그 상태
-  private isResizeDragging = false;
-  private resizeDragState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isResizeDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeDragState: {
     edge: BorderEdge;
-    tableRef: { sec: number; ppi: number; ci: number };
+    /** path: 생산자(input-handler-mouse)가 hit.cellPath를 싣는다(#7189 중첩 표 경로). */
+    tableRef: { sec: number; ppi: number; ci: number; path?: CellPathEntry[] };
     bboxes: CellBbox[];
     pageBboxes: CellBbox[];
     affectedCellIndices: number[];
@@ -421,10 +277,15 @@ export class InputHandler {
   } | null = null;
 
   // 표 이동 드래그 상태
-  private inlineDrag: import('./inline-control-drag').InlineDrag | null = null;
-  private isMoveDragging = false;
-  private moveDragState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public inlineDrag: import('./inline-control-drag').InlineDrag | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isMoveDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public moveDragState: {
     tableRef: { sec: number; ppi: number; ci: number };
+    /** 무이동 클릭이면 이 hit으로 셀 진입(생산자 input-handler-mouse, any 유래 hit 결과). */
+    pendingEnterCellHit?: any;
     startPpi: number;  // 드래그 시작 시 ppi (Undo용)
     startPageX: number;
     startPageY: number;
@@ -448,7 +309,8 @@ export class InputHandler {
    * [#10403] 표 개체 손잡이(e·s·se) 크기 끌기 — 누른 뒤 3px 넘게 움직이면 `started`.
    * 끄는 동안은 안내선만, 놓으면 엔진 `scaleTableByPath` 한 번(table-handle-resize.ts).
    */
-  private tableHandleDragState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tableHandleDragState: {
     handle: 'e' | 's' | 'se';
     sec: number;
     ppi: number;
@@ -463,45 +325,64 @@ export class InputHandler {
   } | null = null;
 
   // 그림 삽입 배치 모드 상태
-  private imagePlacementMode = false;
-  private imagePlacementData: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public imagePlacementMode = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public imagePlacementData: {
     data: Uint8Array; ext: string; fileName: string;
     naturalWidth: number; naturalHeight: number;
   } | null = null;
-  private imagePlacementDrag: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public imagePlacementDrag: {
     startClientX: number; startClientY: number;
     currentClientX: number; currentClientY: number;
     isDragging: boolean;
   } | null = null;
-  private imagePlacementOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public imagePlacementOverlay: HTMLDivElement | null = null;
 
   // 도형/글상자 삽입 배치 모드 상태
-  private shapePlacementType: string = 'rectangle'; // 'rectangle' | 'ellipse' | 'line' | 'arc' | 'polygon' | 'textbox' | 'connector-*'
-  private textboxPlacementMode = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public shapePlacementType: string = 'rectangle'; // 'rectangle' | 'ellipse' | 'line' | 'arc' | 'polygon' | 'textbox' | 'connector-*'
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public textboxPlacementMode = false;
   /** 연속 형광펜 모드 색 (null 이면 비활성). 드래그로 블록을 잡을 때마다 이 색을 칠한다. */
-  private highlightPenColor: string | null = null;
-  private textboxPlacementDrag: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public highlightPenColor: string | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public textboxPlacementDrag: {
     startClientX: number; startClientY: number;
     currentClientX: number; currentClientY: number;
     isDragging: boolean;
   } | null = null;
-  private textboxPlacementOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public textboxPlacementOverlay: HTMLDivElement | null = null;
 
   // 연결선 드로잉 모드 상태
-  private connectorDrawingMode = false;
-  private connectorType: string = 'connector-straight';
-  private connectorStartRef: { sec: number; ppi: number; ci: number; pointIndex: number; x: number; y: number } | null = null;
-  private connectorOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorDrawingMode = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorType: string = 'connector-straight';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorStartRef: { sec: number; ppi: number; ci: number; index: number; x: number; y: number; pageIdx?: number } | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorOverlay: HTMLDivElement | null = null;
 
   // 다각형 그리기 모드 상태
-  private polygonDrawingMode = false;
-  private polygonPoints: { x: number; y: number }[] = [];
-  private polygonOverlay: HTMLDivElement | null = null;
-  private polygonMousePos: { x: number; y: number } | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonDrawingMode = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonPoints: { x: number; y: number }[] = [];
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonOverlay: HTMLDivElement | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonMousePos: { x: number; y: number } | null = null;
 
   // 그림/글상자 핸들 드래그 리사이즈 상태
-  private isPictureResizeDragging = false;
-  private pictureResizeState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureResizeDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureResizeState: {
     dir: string;
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origWidth: number;
@@ -516,12 +397,24 @@ export class InputHandler {
     /** 같은 쪽의 회전 없는 본문 그림을 함께 비례 조절할 때의 배율 하한 */
     imageGroupMinScale?: number;
     /** 다중 선택 리사이즈 시 각 개체의 원래 크기/위치 */
-    multiRefs?: { sec: number; ppi: number; ci: number; type: string; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
+    multiRefs?: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origWidth: number; origHeight: number; origHorzOffset: number; origVertOffset: number; bboxX: number; bboxY: number }[];
+    /** 드래그 시작 시 개체 회전각(생산자 input-handler-mouse, 회전 리사이즈 프레임 계산). */
+    rotationAngle?: number;
+    /** 리사이즈 Undo 저널(input-handler-picture가 capture 후 record 시 소진). */
+    resizeTransformJournal?: import('./picture-resize-journal').PictureResizeJournal | null;
   } | null = null;
 
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _oleSelectionLayerStabilizeKey?: string;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  /** 하이퍼링크 hover 상태(생산 input-handler-hyperlink). */
+  public hyperlinkHover?: boolean;
+
   // 그림/글상자 이동 드래그 상태
-  private isPictureMoveDragging = false;
-  private pictureMoveState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureMoveDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureMoveState: {
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origHorzOffset: number;
     origVertOffset: number;
@@ -534,12 +427,18 @@ export class InputHandler {
     totalDeltaV: number;
     pageIndex: number;
     /** 다중 선택 이동 시 각 개체의 원래 offset 기록 */
-    multiRefs?: { sec: number; ppi: number; ci: number; type: string; origHorzOffset: number; origVertOffset: number }[];
+    multiRefs?: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type']; origHorzOffset: number; origVertOffset: number }[];
+    /** 페이지 간 이동 드롭 좌표(생산 input-handler-picture.updatePictureMoveDrag). */
+    dropPage?: number;
+    dropX?: number;
+    dropY?: number;
   } | null = null;
 
   // 그림/글상자 회전 드래그 상태
-  private isPictureRotateDragging = false;
-  private pictureRotateState: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isPictureRotateDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pictureRotateState: {
     ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: CellPathLike; headerFooter?: { kind: 'header' | 'footer'; outerParaIdx: number; outerControlIdx: number } };
     origAngle: number;      // 드래그 시작 시 원래 회전각 (도)
     centerX: number;        // 도형 중심 (scroll-content 좌표, px)
@@ -549,8 +448,10 @@ export class InputHandler {
   } | null = null;
 
   // 직선 끝점 드래그 상태
-  private isLineEndpointDragging = false;
-  private connectorMidpointDrag: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isLineEndpointDragging = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public connectorMidpointDrag: {
     ref: { sec: number; ppi: number; ci: number; cellPath?: CellPathLike };
     axis: 'x' | 'y';
     start: number;
@@ -558,8 +459,9 @@ export class InputHandler {
     zoom: number;
     applied: number;
   } | null = null;
-  private lineEndpointState: {
-    ref: { sec: number; ppi: number; ci: number; type: string };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public lineEndpointState: {
+    ref: { sec: number; ppi: number; ci: number; type: PictureObjectRef['type'] };
     endpoint: 'start' | 'end';
     pageIndex: number;
     pageLeft: number;
@@ -570,7 +472,7 @@ export class InputHandler {
   } | null = null;
 
   // 양식 개체 오버레이
-  private formOverlay: HTMLElement | null = null;
+  private readonly forms = this.createFormControls();
 
   // [Task #394] 셀 진입 자동 ON 로직 비활성화 — checkTransparentBordersTransition 와 동시 주석 처리.
   // 되돌리려면 아래 3 개 변수 + 호출 지점 + 메서드 본체의 주석을 동시에 해제.
@@ -580,21 +482,33 @@ export class InputHandler {
   // private autoTransparentBorders = false;
 
   // IME 조합 상태
-  private isComposing = false;
-  private compositionAnchor: DocumentPosition | null = null;
-  private compositionLength = 0; // 문서에 삽입된 조합 텍스트 길이
-  private compositionBodyLogical = false;
-  private compositionAreaTextStart: number | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isComposing = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionLength = 0; // 문서에 삽입된 조합 텍스트 길이
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionBodyLogical = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionAreaTextStart: number | null = null;
   /** [#7489] 수정 모드에서 이번 조합이 덮어쓴 글자. null 이면 첫 조합 글자에서 정한다. */
-  private _compositionCovered: string | null = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionCovered: string | null = '';
   /** [#7489] 이번 조합이 덮기 직전 문단 조각. 조합 취소면 되살리고, 확정이면 기록에 넘긴다. */
-  private _compositionFragment: number | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionFragment: number | null = null;
   /** [#7489] 덮은 조합의 앵커가 누름틀 밖(빠져나온 끝 포함)인가. 덮을 글자를 정할 때 함께 정한다. */
-  private _compositionOutsideField = false;
-  private _lastCompositionText = '';
-  private _lastComposedText = '';
-  private _pendingEarlyCompositionEnd = false;
-  private _earlyCommittedComposition: {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _compositionOutsideField = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _lastCompositionText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _lastComposedText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _pendingEarlyCompositionEnd = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _earlyCommittedComposition: {
     anchor: DocumentPosition;
     text: string;
     command: InsertTextCommand | null;
@@ -604,21 +518,32 @@ export class InputHandler {
   } | null = null;
   private _capturingEarlyFollowup = false;
   /** HF 선택 위 IME는 선택 삭제와 최종 조합 문자열을 하나의 snapshot으로 기록한다. */
-  private headerFooterSelectionComposition = false;
-  private _pendingNavAfterIME: NavigationKeyInput | null = null;
-  private _imeNavigationGuard = new ImeNavigationGuard();
-  private _cellBlockLetterImeGuard = new CellBlockLetterImeGuard();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public headerFooterSelectionComposition = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _pendingNavAfterIME: NavigationKeyInput | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _imeNavigationGuard = new ImeNavigationGuard();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _cellBlockLetterImeGuard = new CellBlockLetterImeGuard();
   // iOS 폴백: composition 이벤트 없이 input만으로 한글 조합 처리
-  private _iosComposing = false;
-  private _iosAnchor: DocumentPosition | null = null;
-  private _iosBeforePageIndex: number | undefined = undefined;
-  private _iosLength = 0;
-  private _iosPrevText = '';
-  private _iosCommittedText = '';
-  private _iosRequestedOffset: number | undefined;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosAnchor: DocumentPosition | null = null;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosBeforePageIndex: number | undefined = undefined;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosLength = 0;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosPrevText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosCommittedText = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosRequestedOffset: number | undefined;
   private _iosInputTimer: any = null;
-  private _iosRequiresFullRefresh = false;
-  private _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _iosRequiresFullRefresh = false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public _isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   private onClickBound: (e: MouseEvent) => void;
@@ -634,16 +559,23 @@ export class InputHandler {
   private onCutBound: (e: ClipboardEvent) => void;
   private onPasteBound: (e: ClipboardEvent) => void;
   private onContextMenuBound: (e: MouseEvent) => void;
-  private onMouseMoveBound: (e: MouseEvent) => void;
-  private onMouseUpBound: (e: MouseEvent) => void;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onMouseMoveBound: (e: MouseEvent) => void;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onMouseUpBound: (e: MouseEvent) => void;
   private onF11InterceptBound: (e: KeyboardEvent) => void;
 
   constructor(
-    private container: HTMLElement,
-    private wasm: WasmBridge,
-    private eventBus: EventBus,
-    private virtualScroll: VirtualScroll,
-    private viewportManager: ViewportManager,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public container: HTMLElement,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public wasm: WasmBridge,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public eventBus: EventBus,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public virtualScroll: VirtualScroll,
+    /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+    public viewportManager: ViewportManager,
   ) {
     this.cursor = new CursorState(wasm);
     this.caret = new CaretRenderer(container, virtualScroll);
@@ -696,6 +628,19 @@ export class InputHandler {
       this.textarea.setAttribute('aria-label', uiText('ui.input.handler.x61548ad8a'));
       this.textarea.setAttribute('data-i18n-aria-label', 'ui.input.handler.x61548ad8a');
       inputHost.appendChild(this.textarea);
+      // iOS·Android 입력기는 캐럿 둘레의 글을 조합 대상으로 다시 잡으므로 비추지 않는다.
+      if (!/Android/i.test(navigator.userAgent)) {
+        this.textMirror = new EditTextMirror(this.textarea);
+        this.textarea.addEventListener('compositionstart', () => { this.imeActive = true; });
+        this.textarea.addEventListener('compositionend', () => {
+          this.imeActive = false;
+          this.scheduleTextMirror();
+        });
+        // 처리하지 않은 키나 입력이 비춘 글과 선택을 바꿨어도 문서 상태로 되돌린다.
+        for (const type of ['input', 'keyup', 'focus']) {
+          this.textarea.addEventListener(type, () => this.scheduleTextMirror());
+        }
+      }
     }
 
     this.onClickBound = this.onClick.bind(this);
@@ -744,6 +689,16 @@ export class InputHandler {
     container.addEventListener('contextmenu', this.onContextMenuBound);
     container.addEventListener('mousemove', this.onMouseMoveBound);
     this.pointerHover = _mouse.watchPointerHover(this);
+    this.eventBus.on('form-control-activate', payload => {
+      const { address, page } = payload as { address: FormAddress; page: number };
+      const entry = this.wasm.getFormControls().find(control => sameFormAddress(control.address, address));
+      if (entry && !this.focusFormControl(entry, page, true)) {
+        log.warn(`[InputHandler] ${page + 1}쪽 양식 개체를 찾지 못함`);
+      }
+    });
+    for (const name of ['zoom-level-display', 'document-changed', 'viewport-resize'] as const) {
+      this.eventBus.on(name, () => this.forms.refresh());
+    }
     this.textarea.addEventListener('keydown', this.onKeyDownBound);
     // Capture keyup even when a replayed Tab/Escape moves focus away from the textarea.
     document.addEventListener('keyup', this.onKeyUpBound, true);
@@ -825,6 +780,7 @@ export class InputHandler {
     // `main.ts loadBytes()` 가 문서를 갈아치운 직후 이 이벤트를 낸다.
     eventBus.on('document-swapped', () => {
       this.clearTableResizeRuntimeCache();
+      this.forms.cancel();
     });
 
     // 형광펜 색 선택: 블록이 있으면 즉시 칠하고, 없으면 연속 형광펜 모드로 진입한다.
@@ -874,7 +830,8 @@ export class InputHandler {
   }
 
   /** 연속 형광펜 모드에서 드래그로 잡은 블록에 형광펜을 칠하고 블록을 해제한다 */
-  private applyHighlightPenToSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyHighlightPenToSelection(): void {
     if (!this.highlightPenColor || !this.cursor.hasSelection()) return;
     this.applyHighlight(this.highlightPenColor);
     this.cursor.clearSelection();
@@ -971,7 +928,8 @@ export class InputHandler {
   }
 
   /** 리사이즈 드래그를 시작한다 */
-  private startResizeDrag(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public startResizeDrag(
     edge: BorderEdge,
     pageX: number, pageY: number,
     pageBboxes: CellBbox[],
@@ -980,22 +938,26 @@ export class InputHandler {
   }
 
   /** 리사이즈 드래그 중 마커 위치를 갱신한다 */
-  private updateResizeDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateResizeDrag(e: MouseEvent): void {
     _table.updateResizeDrag.call(this, e);
   }
 
   /** 리사이즈 드래그를 완료하고 셀 크기를 적용한다 */
-  private finishResizeDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishResizeDrag(e: MouseEvent): void {
     _table.finishResizeDrag.call(this, e);
   }
 
   /** 리사이즈 드래그 상태를 초기화한다 */
-  private cleanupResizeDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cleanupResizeDrag(): void {
     _table.cleanupResizeDrag.call(this);
   }
 
   // ─── 격자 이동 크기 (mm) ───────────────────────────────
-  private gridStepMm = 3; // 기본 3mm
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public gridStepMm = 3; // 기본 3mm
 
   /** 격자 간격 설정 (mm 단위) */
   setGridStep(mm: number): void { this.gridStepMm = mm; }
@@ -1004,7 +966,8 @@ export class InputHandler {
   getGridStepMm(): number { return this.gridStepMm; }
 
   /** 문서 스냅샷 전환 뒤 표 resize 런타임 캐시를 비운다. */
-  private clearTableResizeRuntimeCache(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public clearTableResizeRuntimeCache(): void {
     this.cursor.invalidateSelectionCellCache();
     this.cachedTableRef = null;
     this.cachedCellBboxes = null;
@@ -1026,132 +989,28 @@ export class InputHandler {
     this.container.style.cursor = 'crosshair';
   }
 
-  /** 외부 파일 드롭 그림 삽입: 한컴처럼 원본 크기, 글자처럼 취급으로 바로 넣는다. */
-  insertDroppedImageAtClientPoint(
-    data: Uint8Array,
-    ext: string,
-    naturalWidth: number,
-    naturalHeight: number,
-    fileName: string,
-    clientX: number,
-    clientY: number,
-  ): { ok: boolean; error?: string } {
-    const pagePoint = this.pagePointFromClientPoint(clientX, clientY);
-    if (!pagePoint) {
-      return { ok: false, error: t('ui.image.noParagraph') };
-    }
-    if (naturalWidth <= 0 || naturalHeight <= 0) {
-      return { ok: false, error: t('ui.image.noSize') };
-    }
-
-    let hit: DocumentPosition | null = null;
-    try {
-      hit = this.wasm.hitTest(pagePoint.pageIdx, pagePoint.pageX, pagePoint.pageY);
-    } catch {
-      hit = null;
-    }
-    if (!hit) {
-      return { ok: false, error: t('ui.image.noParagraph') };
-    }
-
-    const sec = hit.sectionIndex;
-    const isTextBoxHit = hit.isTextBox === true;
-    const hasPath = (hit.cellPath?.length ?? 0) > 0 && hit.parentParaIndex !== undefined;
-    const inCell = hasPath && !isTextBoxHit;
-    const inTextBox = hasPath && isTextBoxHit;
-    const paraIdx = (inCell || inTextBox) && hit.parentParaIndex !== undefined
-      ? hit.parentParaIndex
-      : hit.paragraphIndex;
-    const cellPath = (inCell || inTextBox) ? hit.cellPath ?? [] : [];
-    const cellPathJson = cellPath.length > 0 ? JSON.stringify(cellPath) : '';
-    const pageInfo = this.getPageInfoForDrop(pagePoint.pageIdx);
-    const { width, height } = fitDroppedImageSizeRaw(naturalWidth, naturalHeight, pageInfo, pagePoint.pageX);
-    const desc =
-      `그림입니다.\r\n원본 그림의 이름: ${fileName}\r\n원본 그림의 크기: 가로 ${naturalWidth}pixel, 세로 ${naturalHeight}pixel`;
-
-    try {
-      // 삽입 + 인라인 전환을 하나의 스냅샷으로 기록 (Undo 지원, pasteImage 경로와 동일 패턴)
-      let insertError: string | null = null;
-      this.executeOperation({ kind: 'snapshot', operationType: 'insertPicture', operation: (wasm: WasmBridge) => {
-        const result = wasm.insertPicture(
-          sec,
-          paraIdx,
-          hit.charOffset,
-          cellPathJson,
-          data,
-          width,
-          height,
-          naturalWidth,
-          naturalHeight,
-          ext,
-          desc,
-          undefined,
-          undefined,
-        );
-        if (!result.ok) {
-          insertError = (result as any).error || '삽입 위치 또는 이미지 정보를 확인할 수 없습니다.';
-          return hit;
-        }
-
-        const logicalOffset = typeof result.logicalOffset === 'number'
-          ? result.logicalOffset
-          : hit.charOffset + 1;
-        const cursorAfter: DocumentPosition = inTextBox
-          ? { ...hit, charOffset: logicalOffset }
-          : {
-              sectionIndex: sec,
-              paragraphIndex: result.paraIdx ?? paraIdx,
-              charOffset: logicalOffset,
-            };
-
-        if (inTextBox && cellPath.length > 0) {
-          wasm.setCellPicturePropertiesByPath(
-            sec,
-            paraIdx,
-            cellPath,
-            result.controlIdx,
-            { treatAsChar: true },
-          );
-        } else {
-          wasm.setPictureProperties(
-            sec,
-            result.paraIdx ?? paraIdx,
-            result.controlIdx,
-            { treatAsChar: true },
-          );
-        }
-        this.cursor.clearSelection();
-        return cursorAfter;
-      }});
-      if (insertError) {
-        return { ok: false, error: insertError };
-      }
-      this.active = true;
-      this.focusTextarea();
-      return { ok: true };
-    } catch (err) {
-      log.warn('[InputHandler] 드롭 그림 삽입 실패:', err);
-      return { ok: false, error: err instanceof Error ? err.message : String(err) };
-    }
-  }
 
   /** 그림 배치 모드 취소 */
-  private cancelImagePlacement(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelImagePlacement(): void {
     _table.cancelImagePlacement.call(this);
   }
 
   /** 그림 배치 사각형 오버레이 표시/갱신 */
-  private showImagePlacementOverlay(x1: number, y1: number, x2: number, y2: number): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public showImagePlacementOverlay(x1: number, y1: number, x2: number, y2: number): void {
     _table.showImagePlacementOverlay.call(this, x1, y1, x2, y2);
   }
 
   /** 그림 배치 오버레이 제거 */
-  private hideImagePlacementOverlay(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hideImagePlacementOverlay(): void {
     _table.hideImagePlacementOverlay.call(this);
   }
 
   /** 그림 배치 완료: 마우스업 시 호출 */
-  private finishImagePlacement(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishImagePlacement(e: MouseEvent): void {
     _table.finishImagePlacement.call(this, e);
   }
 
@@ -1189,453 +1048,103 @@ export class InputHandler {
     }
   }
 
-  /** 다각형 그리기: 꼭짓점 추가 (클릭) */
-  private polygonAddPoint(clientX: number, clientY: number): void {
-    this.polygonPoints.push({ x: clientX, y: clientY });
-    this.updatePolygonOverlay(clientX, clientY);
+
+  /** 외부 파일 드롭 그림 삽입 — 본문은 input-handler-drop.ts(#11291 S2). */
+  insertDroppedImageAtClientPoint(
+    data: Uint8Array,
+    ext: string,
+    naturalWidth: number,
+    naturalHeight: number,
+    fileName: string,
+    clientX: number,
+    clientY: number,
+  ): { ok: boolean; error?: string } {
+    return _drop.insertDroppedImageAtClientPoint.call(this, data, ext, naturalWidth, naturalHeight, fileName, clientX, clientY);
   }
 
-  /** 다각형 그리기: 마우스 이동 시 프리뷰 갱신 */
-  private updatePolygonOverlay(mx: number, my: number): void {
-    this.polygonMousePos = { x: mx, y: my };
-    if (!this.polygonOverlay) {
-      this.polygonOverlay = document.createElement('div');
-      this.polygonOverlay.style.cssText =
-        'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-      document.body.appendChild(this.polygonOverlay);
-    }
-    const pts = this.polygonPoints;
-    if (pts.length === 0) {
-      this.polygonOverlay.replaceChildren();
-      return;
-    }
-
-    const svg = createOverlaySvg();
-    // 확정된 변
-    for (let i = 0; i < pts.length - 1; i++) {
-      appendOverlayLine(svg, pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y);
-    }
-    // 마지막 점 → 마우스 위치 (프리뷰)
-    const last = pts[pts.length - 1];
-    appendOverlayLine(svg, last.x, last.y, mx, my, true);
-    // 꼭짓점 마커
-    for (const p of pts) {
-      const circle = document.createElementNS(SVG_NS, 'circle');
-      setSvgAttrs(circle, {
-        cx: p.x,
-        cy: p.y,
-        r: 3,
-        fill: '#fff',
-        stroke: '#333',
-        'stroke-width': 1,
-      });
-      svg.appendChild(circle);
-    }
-    // 크기 표시
-    const allX = [...pts.map(p => p.x), mx];
-    const allY = [...pts.map(p => p.y), my];
-    const minX = Math.min(...allX), maxX = Math.max(...allX);
-    const minY = Math.min(...allY), maxY = Math.max(...allY);
-    const zoom = this.viewportManager.getZoom();
-    const wMm = ((maxX - minX) / zoom * 25.4 / 96).toFixed(1);
-    const hMm = ((maxY - minY) / zoom * 25.4 / 96).toFixed(1);
-    const sizeLabel = createOverlayLabel(maxX + 4, maxY + 4, `${wMm} × ${hMm} mm`);
-
-    this.polygonOverlay.replaceChildren(svg, sizeLabel);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getPageInfoForDrop(pageIdx: number): PageInfo | null {
+    return _drop.getPageInfoForDrop.call(this, pageIdx);
   }
 
-  /** 다각형 그리기: 완료 (더블클릭 또는 시작점 근접) */
-  private finishPolygonDrawing(): void {
-    const pts = this.polygonPoints;
-    if (pts.length < 2) { this.cancelPolygonDrawing(); return; }
-
-    // 화면 좌표 → 종이 좌표 (HWPUNIT)
-    const zoom = this.viewportManager.getZoom();
-    const scrollContent = this.container.querySelector('#scroll-content');
-    const contentRect = scrollContent?.getBoundingClientRect();
-    if (!contentRect) { this.cancelPolygonDrawing(); return; }
-
-    // bbox 계산
-    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
-    const minX = Math.min(...xs), minY = Math.min(...ys);
-    const maxX = Math.max(...xs), maxY = Math.max(...ys);
-    const wPx = (maxX - minX) / zoom;
-    const hPx = (maxY - minY) / zoom;
-    const wHwp = Math.round(wPx * 75);
-    const hHwp = Math.round(hPx * 75);
-
-    // 종이 좌표로 오프셋 계산
-    const centerX = (minX + maxX) / 2;
-    const centerY = (minY + maxY) / 2;
-    const cX = centerX - contentRect.left;
-    const cY = centerY - contentRect.top;
-    const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
-    const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
-    const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, (scrollContent as HTMLElement).clientWidth);
-    const paperX = ((cX - pageLeft) / zoom) * 75;
-    const paperY = ((cY - pageOffset) / zoom) * 75;
-    const horzOffset = Math.max(0, Math.round(paperX - wHwp / 2));
-    const vertOffset = Math.max(0, Math.round(paperY - hHwp / 2));
-
-    // 꼭짓점을 HWPUNIT 로컬 좌표로 변환 (bbox 기준)
-    const pointsHwp = pts.map(p => ({
-      x: Math.round(((p.x - minX) / zoom) * 75),
-      y: Math.round(((p.y - minY) / zoom) * 75),
-    }));
-
-    // 커서 위치
-    const cursorPos = this.cursor.getPosition();
-    const sec = cursorPos.sectionIndex;
-    const paraIdx = cursorPos.paragraphIndex;
-    const charOffset = cursorPos.charOffset;
-
-    try {
-      const result = this.wasm.createShapeControl({
-        sectionIdx: sec,
-        paraIdx,
-        charOffset,
-        width: wHwp || 2250,
-        height: hHwp || 2250,
-        horzOffset,
-        vertOffset,
-        shapeType: 'polygon',
-        polygonPoints: pointsHwp,
-      });
-      if (result.ok) {
-        this.eventBus.emit('document-changed');
-        this.cursor.enterPictureObjectSelectionDirect(sec, result.paraIdx, result.controlIdx, 'shape');
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-      }
-    } catch (err) {
-      log.warn('[InputHandler] 다각형 삽입 실패:', err);
-    }
-
-    this.cancelPolygonDrawing();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public polygonAddPoint(clientX: number, clientY: number): void {
+    return _placement.polygonAddPoint.call(this, clientX, clientY);
   }
 
-  /** 다각형 그리기: 취소 */
-  private cancelPolygonDrawing(): void {
-    this.polygonDrawingMode = false;
-    this.polygonPoints = [];
-    this.polygonMousePos = null;
-    if (this.polygonOverlay) {
-      this.polygonOverlay.remove();
-      this.polygonOverlay = null;
-    }
-    this.container.style.cursor = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updatePolygonOverlay(mx: number, my: number): void {
+    return _placement.updatePolygonOverlay.call(this, mx, my);
   }
 
-  /** 글상자 배치 모드 취소 */
-  private cancelTextboxPlacement(): void {
-    this.textboxPlacementMode = false;
-    this.textboxPlacementDrag = null;
-    this.hideTextboxPlacementOverlay();
-    this.container.style.cursor = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishPolygonDrawing(): void {
+    return _placement.finishPolygonDrawing.call(this);
   }
 
-  /** 도형 배치 오버레이 표시/갱신 (도형 타입별 SVG) */
-  private showTextboxPlacementOverlay(x1: number, y1: number, x2: number, y2: number, shiftKey = false): void {
-    if (!this.textboxPlacementOverlay) {
-      this.textboxPlacementOverlay = document.createElement('div');
-      this.textboxPlacementOverlay.style.cssText =
-        'position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:9999;';
-      document.body.appendChild(this.textboxPlacementOverlay);
-    }
-    const type = this.shapePlacementType;
-
-    const zoom = this.viewportManager.getZoom();
-    const left = Math.min(x1, x2);
-    const top = Math.min(y1, y2);
-    const w = Math.abs(x2 - x1);
-    const h = Math.abs(y2 - y1);
-    // mm 크기 계산 (96dpi 기준: 1px = 25.4/96 mm)
-    const wMm = (w / zoom * 25.4 / 96).toFixed(1);
-    const hMm = (h / zoom * 25.4 / 96).toFixed(1);
-    const sizeLabel = createOverlayLabel(left + w + 4, top + h + 4, `${wMm} × ${hMm} mm`);
-
-    const svg = createOverlaySvg();
-    let customLabel: HTMLDivElement | null = null;
-    if (type === 'line') {
-      let ex = x2, ey = y2;
-      if (shiftKey) {
-        const dx = x2 - x1, dy = y2 - y1;
-        const angle = Math.atan2(dy, dx);
-        const snapAngle = Math.round(angle / (Math.PI / 4)) * (Math.PI / 4);
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        ex = x1 + dist * Math.cos(snapAngle);
-        ey = y1 + dist * Math.sin(snapAngle);
-      }
-      if (this.textboxPlacementDrag && shiftKey) {
-        this.textboxPlacementDrag.currentClientX = ex;
-        this.textboxPlacementDrag.currentClientY = ey;
-      }
-      appendOverlayLine(svg, x1, y1, ex, ey, true);
-      // 직선: 길이 표시
-      const lenPx = Math.hypot(ex - x1, ey - y1);
-      const lenMm = (lenPx / zoom * 25.4 / 96).toFixed(1);
-      const mx = (x1 + ex) / 2, my = (y1 + ey) / 2;
-      customLabel = createOverlayLabel(mx + 8, my + 8, `${lenMm} mm`);
-    } else if (type === 'ellipse') {
-      const cx = left + w / 2, cy = top + h / 2;
-      const ellipse = document.createElementNS(SVG_NS, 'ellipse');
-      setSvgAttrs(ellipse, {
-        cx,
-        cy,
-        rx: w / 2,
-        ry: h / 2,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(ellipse);
-    } else if (type === 'arc') {
-      // 호: 사각형에 내접하는 타원의 1/4 호
-      // 우상 사분면: 상단 중앙 → 우측 중앙
-      const rx = w / 2, ry = h / 2;
-      if (rx > 1 && ry > 1) {
-        const cx = left + w / 2, cy = top + h / 2;
-        // 시작: 상단 중앙 (cx, top), 끝: 우측 중앙 (left+w, cy)
-        const path = document.createElementNS(SVG_NS, 'path');
-        setSvgAttrs(path, {
-          d: `M ${cx} ${top} A ${rx} ${ry} 0 0 1 ${left + w} ${cy}`,
-          fill: 'none',
-          stroke: '#333',
-          'stroke-width': 2,
-          'stroke-dasharray': '6,3',
-        });
-        svg.appendChild(path);
-        // 보조선: 내접 사각형
-        const guide = document.createElementNS(SVG_NS, 'rect');
-        setSvgAttrs(guide, {
-          x: left,
-          y: top,
-          width: w,
-          height: h,
-          fill: 'none',
-          stroke: '#ccc',
-          'stroke-width': 1,
-          'stroke-dasharray': '3,3',
-        });
-        svg.appendChild(guide);
-      }
-    } else if (type === 'polygon') {
-      // 다각형: 삼각형 프리뷰
-      const tx = left + w / 2, ty = top;
-      const polygon = document.createElementNS(SVG_NS, 'polygon');
-      setSvgAttrs(polygon, {
-        points: `${tx},${ty} ${left + w},${top + h} ${left},${top + h}`,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(polygon);
-    } else {
-      // rectangle / textbox
-      const rect = document.createElementNS(SVG_NS, 'rect');
-      setSvgAttrs(rect, {
-        x: left,
-        y: top,
-        width: w,
-        height: h,
-        fill: 'rgba(0,0,0,0.05)',
-        stroke: '#333',
-        'stroke-width': 2,
-        'stroke-dasharray': '6,3',
-      });
-      svg.appendChild(rect);
-    }
-
-    const label = customLabel || (w > 5 || h > 5 ? sizeLabel : null);
-    this.textboxPlacementOverlay.replaceChildren(...(label ? [svg, label] : [svg]));
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPolygonDrawing(): void {
+    return _placement.cancelPolygonDrawing.call(this);
   }
 
-  /** 도형 배치 오버레이 제거 */
-  private hideTextboxPlacementOverlay(): void {
-    if (this.textboxPlacementOverlay) {
-      this.textboxPlacementOverlay.remove();
-      this.textboxPlacementOverlay = null;
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelTextboxPlacement(): void {
+    return _placement.cancelTextboxPlacement.call(this);
   }
 
-  /** 글상자 배치 완료: 마우스업 시 호출 */
-  private finishTextboxPlacement(e: MouseEvent): void {
-    const drag = this.textboxPlacementDrag;
-    if (!drag) { this.cancelTextboxPlacement(); return; }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public showTextboxPlacementOverlay(x1: number, y1: number, x2: number, y2: number, shiftKey = false): void {
+    return _placement.showTextboxPlacementOverlay.call(this, x1, y1, x2, y2, shiftKey);
+  }
 
-    this.hideTextboxPlacementOverlay();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hideTextboxPlacementOverlay(): void {
+    return _placement.hideTextboxPlacementOverlay.call(this);
+  }
 
-    // 커서 위치에 도형 컨트롤 삽입 (한컴 동작: 커서 위치에 인라인 컨트롤 배치)
-    const cursorPos = this.cursor.getPosition();
-    const hit = {
-      sectionIndex: cursorPos.sectionIndex,
-      paragraphIndex: cursorPos.paragraphIndex,
-      charOffset: cursorPos.charOffset,
-    };
-    if (hit.sectionIndex === undefined) { this.cancelTextboxPlacement(); return; }
-
-    const sec = hit.sectionIndex;
-    const paraIdx = hit.paragraphIndex;
-    const charOffset = hit.charOffset;
-
-    // 크기 결정
-    const zoom = this.viewportManager.getZoom();
-    let wPx: number, hPx: number;
-    if (drag.isDragging) {
-      wPx = Math.abs(drag.currentClientX - drag.startClientX) / zoom;
-      hPx = Math.abs(drag.currentClientY - drag.startClientY) / zoom;
-      const isLineType = this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-');
-      if (!isLineType) {
-        if (wPx < 10) wPx = 10;
-        if (hPx < 10) hPx = 10;
-      }
-    } else {
-      // 클릭만 한 경우
-      const mm30 = 30 * 96 / 25.4; // ≈113.4 px
-      if (this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) {
-        wPx = mm30; hPx = 0; // 수평 직선/연결선
-      } else {
-        wPx = mm30; hPx = mm30;
-      }
-    }
-
-    // px → HWPUNIT (1px = 75 HWPUNIT at 96 DPI)
-    let wHwp = Math.round(wPx * 75);
-    let hHwp = Math.round(hPx * 75);
-
-    // 열 폭 초과 시 비례 축소
-    try {
-      const pageDef = this.wasm.getPageDef(sec);
-      const colWidth = pageDef.width - pageDef.marginLeft - pageDef.marginRight;
-      if (wHwp > colWidth) {
-        const ratio = colWidth / wHwp;
-        wHwp = Math.round(colWidth);
-        hHwp = Math.round(hHwp * ratio);
-      }
-    } catch { /* 페이지 정보 없으면 그대로 */ }
-
-    // 도형 위치 계산 (종이 기준 오프셋, HWPUNIT)
-    // [Task #1280 v2] 글상자도 floating(InFrontOfText)으로 삽입하므로 종이 기준 오프셋을
-    //   계산한다(기존 사각형 등과 동일 경로). 수정 전엔 글상자만 인라인이라 offset=0 으로 스킵했다.
-    let horzOffset = 0;
-    let vertOffset = 0;
-    {
-      // 드래그 영역 중심점의 화면 좌표
-      const centerX = (drag.startClientX + drag.currentClientX) / 2;
-      const centerY = (drag.startClientY + drag.currentClientY) / 2;
-      // 화면 좌표 → 종이 좌표 (px, 줌 보정 전)
-      const scrollContent = this.container.querySelector('#scroll-content');
-      if (scrollContent) {
-        const contentRect = scrollContent.getBoundingClientRect();
-        const cX = centerX - contentRect.left;
-        const cY = centerY - contentRect.top;
-        const pageIdx = this.virtualScroll.getPageAtPoint(cX, cY);
-        const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-        const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
-        // 종이 좌표 (px → HWPUNIT)
-        const paperX = ((cX - pageLeft) / zoom) * 75;
-        const paperY = ((cY - pageOffset) / zoom) * 75;
-        // 도형 좌상단 = 중심점 - 반폭/반높이
-        horzOffset = Math.max(0, Math.round(paperX - wHwp / 2));
-        vertOffset = Math.max(0, Math.round(paperY - hHwp / 2));
-      }
-    }
-
-    // 직선 방향 결정: 드래그 시작→끝의 X/Y 방향
-    let lineFlipX = false;
-    let lineFlipY = false;
-    if ((this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) && drag.isDragging) {
-      lineFlipX = drag.currentClientX < drag.startClientX;
-      lineFlipY = drag.currentClientY < drag.startClientY;
-    }
-
-    // WASM 호출로 도형 생성
-    try {
-      // [Task #1280 v2] 삽입 글상자는 한컴 정답값 floating(treat_as_char=false) + 글앞으로
-      //   (InFrontOfText)로 생성한다. 그래야 글상자 위 어울림(Square) 이미지가 글상자 뒤로 가고
-      //   (plane 3>2), 로드된 기존 글상자(이미 floating)와도 정합한다.
-      const isTextbox = this.shapePlacementType === 'textbox';
-      const result = this.wasm.createShapeControl({
-        sectionIdx: sec,
-        paraIdx,
-        charOffset,
-        width: wHwp,
-        height: hHwp,
-        horzOffset,
-        vertOffset,
-        shapeType: this.shapePlacementType,
-        lineFlipX,
-        lineFlipY,
-        ...(isTextbox ? { treatAsChar: false, textWrap: 'InFrontOfText' } : {}),
-      });
-      if (result.ok && isTextbox) {
-        this.eventBus.emit('document-changed');
-        // 한컴 동작: 그린 글상자는 바로 그 안에 글을 쓰는 상태로 들어간다.
-        //   개체 선택 상태로 두면 이어 친 글자가 글상자에 들어가지 않는다.
-        // 그리기 전에 선택돼 있던 개체·표는 먼저 해제한다(조절점·선택 알림 포함). 남겨 두면 편집
-        //   커서는 새 글상자에 있어도 Backspace·Delete가 이전 개체 삭제로 간다.
-        this.exitPictureObjectSelectionIfNeeded();
-        if (this.cursor.isInTableObjectSelection()) {
-          this.cursor.exitTableObjectSelection();
-          this.eventBus.emit('table-object-selection-changed', false);
-        }
-        this.enterTextboxEditing(sec, result.paraIdx, result.controlIdx);
-      } else if (result.ok) {
-        this.eventBus.emit('document-changed');
-        // 생성된 도형을 선택 상태로 진입
-        const selType = (this.shapePlacementType === 'line' || this.shapePlacementType.startsWith('connector-')) ? 'line' : 'shape';
-        this.cursor.enterPictureObjectSelectionDirect(sec, result.paraIdx, result.controlIdx, selType);
-        this.caret.hide();
-        this.selectionRenderer.clear();
-        this.renderPictureObjectSelection();
-        this.eventBus.emit('picture-object-selection-changed', true);
-      }
-    } catch (err) {
-      log.warn('[InputHandler] 글상자 삽입 실패:', err);
-    }
-
-    // 모드 종료
-    this.textboxPlacementMode = false;
-    this.textboxPlacementDrag = null;
-    this.container.style.cursor = '';
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishTextboxPlacement(_e: MouseEvent): void {
+    return _placement.finishTextboxPlacement.call(this, _e);
   }
 
   /** 표 객체 선택 모드에서 방향키로 표 위치 이동 */
-  private moveSelectedTable(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public moveSelectedTable(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.moveSelectedTable.call(this, key);
   }
 
   /** 그림 객체 선택 모드에서 방향키로 그림 위치 이동 */
-  private moveSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public moveSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.moveSelectedPicture.call(this, key);
   }
 
   /** 그림 객체 선택 모드에서 Shift+방향키로 개체 크기 조절 (#1231) */
-  private resizeSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeSelectedPicture(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _picture.resizeSelectedPicture.call(this, key);
   }
 
   /** 마우스 드래그로 표 이동 — 드래그 중 갱신 */
-  private updateMoveDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateMoveDrag(e: MouseEvent): void {
     _table.updateMoveDrag.call(this, e);
   }
 
   /** 마우스 드래그로 표 이동 — 드래그 종료 */
-  private finishMoveDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishMoveDrag(): void {
     _table.finishMoveDrag.call(this);
   }
 
   /** 셀 선택 모드에서 Ctrl+방향키로 셀 크기 조절 */
-  private resizeCellByKeyboard(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeCellByKeyboard(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.resizeCellByKeyboard.call(this, key);
   }
 
-  private resizeTableProportional(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resizeTableProportional(key: 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight'): void {
     _table.resizeTableProportional.call(this, key);
   }
 
@@ -1645,22 +1154,26 @@ export class InputHandler {
   }
 
   /** [Task #2759] 직선 끝점 드래그 종료 — 끝점 이동을 Undo 히스토리에 기록 */
-  private finishLineEndpointDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishLineEndpointDrag(): void {
     _mouse.finishLineEndpointDrag.call(this);
   }
 
   /** [#10403] 표 손잡이 크기 끌기 취소(Esc) — 문서는 그대로, 표 개체 선택은 유지. */
-  private cancelTableHandleDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelTableHandleDrag(): void {
     _mouse.cancelTableHandleDrag.call(this);
   }
 
   /** 마우스 이벤트에서 hitTest 결과를 반환한다 */
-  private hitTestFromEvent(e: MouseEvent): DocumentPosition | null {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hitTestFromEvent(e: MouseEvent): DocumentPosition | null {
     return this.hitTestFromClientPoint(e.clientX, e.clientY);
   }
 
   /** 화면 좌표에서 hitTest 결과를 반환한다 */
-  private hitTestFromClientPoint(clientX: number, clientY: number): DocumentPosition | null {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hitTestFromClientPoint(clientX: number, clientY: number): DocumentPosition | null {
     const pagePoint = this.pagePointFromClientPoint(clientX, clientY);
     if (!pagePoint) return null;
     try {
@@ -1670,7 +1183,8 @@ export class InputHandler {
     }
   }
 
-  private pagePointFromClientPoint(clientX: number, clientY: number): PagePoint | null {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public pagePointFromClientPoint(clientX: number, clientY: number): PagePoint | null {
     const zoom = this.viewportManager.getZoom();
     const scrollContent = this.container.querySelector('#scroll-content');
     if (!scrollContent) return null;
@@ -1687,13 +1201,6 @@ export class InputHandler {
     return { pageIdx, pageX, pageY };
   }
 
-  private getPageInfoForDrop(pageIdx: number): PageInfo | null {
-    try {
-      return this.wasm.getPageInfo(pageIdx);
-    } catch {
-      return null;
-    }
-  }
 
   /** 화면 좌표에서 각주/미주 내부 hitTest 결과를 반환한다. */
   private footnoteHitTestFromClientPoint(clientX: number, clientY: number): {
@@ -1757,7 +1264,8 @@ export class InputHandler {
   }
 
   /** 텍스트 선택 드래그를 시작한다 */
-  private startTextSelectionDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public startTextSelectionDrag(e: MouseEvent): void {
     this.isDragging = true;
     this.dragLastClientX = e.clientX;
     this.dragLastClientY = e.clientY;
@@ -1765,14 +1273,16 @@ export class InputHandler {
   }
 
   /** 텍스트 선택 드래그 포인터 좌표를 갱신한다 */
-  private updateTextSelectionDragPointer(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateTextSelectionDragPointer(e: MouseEvent): void {
     this.dragLastClientX = e.clientX;
     this.dragLastClientY = e.clientY;
     this.updateTextSelectionDragAutoScroll();
   }
 
   /** 마지막 포인터 좌표 기준으로 드래그 선택 focus를 갱신한다 */
-  private updateTextSelectionDragFromPointer(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateTextSelectionDragFromPointer(): void {
     if (!this.isDragging) return;
 
     if (this.cursor.isInHeaderFooter()) {
@@ -1831,7 +1341,8 @@ export class InputHandler {
   }
 
   /** 텍스트 선택 드래그를 종료한다 */
-  private stopTextSelectionDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public stopTextSelectionDrag(): void {
     this.isDragging = false;
     this.cellSelectionDragCandidate = null;
     document.removeEventListener('mousemove', this.onMouseMoveBound);
@@ -1897,7 +1408,8 @@ export class InputHandler {
   }
 
   /** 클릭 좌표가 표 외곽 경계선 위인지 판별한다 (페이지 좌표 기준) */
-  private isTableBorderClick(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isTableBorderClick(
     pageIdx: number,
     pageX: number, pageY: number,
     sec: number, ppi: number, ci: number,
@@ -1916,7 +1428,8 @@ export class InputHandler {
    * 임계값을 적용한다 — 평면 `getTableBBoxAtPage` 는 최외곽 표만 돌려줘
    * 안쪽 표 외곽을 못 잡는다.
    */
-  private isNestedTableBorderClick(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isNestedTableBorderClick(
     pageIdx: number,
     pageX: number, pageY: number,
     sec: number, ppi: number,
@@ -1989,7 +1502,8 @@ export class InputHandler {
    * 클릭 좌표 근처에 표가 있는지 확인한다 (표 바깥에서 클릭한 경우).
    * 페이지 레이아웃의 실제 표 컨트롤 인덱스를 우선 사용하고, 보조로 주변 문단을 검사한다.
    */
-  private findTableByOuterClick(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public findTableByOuterClick(
     pageIdx: number,
     pageX: number, pageY: number,
     sec: number, paragraphIndex: number,
@@ -2029,7 +1543,8 @@ export class InputHandler {
   }
 
   /** 표 객체 선택 상태 컨텍스트 메뉴 항목 */
-  private getTableObjectContextMenuItems(): ContextMenuItem[] {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getTableObjectContextMenuItems(): ContextMenuItem[] {
     return [
       { type: 'command', commandId: 'edit:cut' },
       { type: 'command', commandId: 'edit:copy' },
@@ -2058,7 +1573,8 @@ export class InputHandler {
   }
 
   /** 그림 객체 선택 컨텍스트 메뉴 항목 */
-  private getPictureObjectContextMenuItems(): ContextMenuItem[] {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getPictureObjectContextMenuItems(): ContextMenuItem[] {
     const ref = this.cursor.getSelectedPictureRef();
 
     // 다중 선택: 개체 묶기 메뉴
@@ -2124,7 +1640,8 @@ export class InputHandler {
   }
 
   /** 표 셀 내부 컨텍스트 메뉴 항목 */
-  private getTableContextMenuItems(): ContextMenuItem[] {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getTableContextMenuItems(): ContextMenuItem[] {
     return [
       { type: 'command', commandId: 'edit:cut' },
       { type: 'command', commandId: 'edit:copy' },
@@ -2160,7 +1677,8 @@ export class InputHandler {
   }
 
   /** 일반 컨텍스트 메뉴 항목 */
-  private getDefaultContextMenuItems(): ContextMenuItem[] {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getDefaultContextMenuItems(): ContextMenuItem[] {
     return [
       { type: 'command', commandId: 'edit:cut' },
       { type: 'command', commandId: 'edit:copy' },
@@ -2177,7 +1695,8 @@ export class InputHandler {
   }
 
   /** 특수 키 처리 (Backspace, Enter, 화살표, Ctrl+Z/Y) */
-  private onKeyDown(e: KeyboardEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onKeyDown(e: KeyboardEvent): void {
     _keyboard.onKeyDown.call(this, e);
   }
 
@@ -2194,7 +1713,8 @@ export class InputHandler {
   }
 
   /** Ctrl/Meta 단축키 처리 */
-  private handleCtrlKey(e: KeyboardEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleCtrlKey(e: KeyboardEvent): void {
     _keyboard.handleCtrlKey.call(this, e);
   }
 
@@ -2206,7 +1726,8 @@ export class InputHandler {
   // ─── 클립보드 이벤트 처리 ─────────────────────────────
 
   /** 복사 이벤트 처리 */
-  private onCopy(e: ClipboardEvent): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public onCopy(e: ClipboardEvent): boolean {
     return _keyboard.onCopy.call(this, e);
   }
 
@@ -2224,775 +1745,106 @@ export class InputHandler {
 
   // ─── 서식 적용 ─────────────────────────────────────────
 
-  /** 선택 범위에 글자 서식을 적용한다. 선택이 없으면 캐럿 대기 서식으로 예약한다. */
-  private applyCharFormat(props: Partial<CharProperties>): void {
-    // [#4271 리뷰] cursor.getPosition() 은 머리말/꼬리말·각주 모드 진입 전 본문 위치에
-    // 고정돼(Cursor 편집 위치는 hfCharOffset/fnCharOffset 로 별도 추적) 예약 앵커로 쓸 수
-    // 없고, 전용 삽입 분기(insertTextInHeaderFooter/insertTextInFootnote)도 예약을 소비하지
-    // 않는다 — 그대로 두면 이 모드에서 고른 서식이 모드를 나온 뒤 본문으로 샌다. 아직 지원
-    // HF는 Stage 1의 전용 범위 API로 선택된 기존 텍스트만 바꾼다. 선택 없는 다음 입력
-    // 서식 예약은 이번 이슈 범위 밖이라 그대로 no-op이다.
-    if (this.cursor.isInHeaderFooter()) {
-      this.applyCharFormatInHeaderFooterSelection(props);
-      return;
-    }
-    // 각주는 아직 전용 범위 API가 없어 예약 자체를 차단한다.
-    if (this.cursor.isInFootnote()) return;
-    const block = this.getSelectedCellBlock();
-    if (block) {
-      // F5 블록에서 Ctrl+클릭으로 모든 셀을 제외한 경우다. 빈 블록을 일반 텍스트
-      // 선택 없음으로 fallback하면 앵커 셀 하나를 바꾸므로, history도 만들지 않고 끝낸다.
-      if (block.cellIndices.length === 0) return;
-      this.applyCharFormatToCellBlock(block, props);
-      return;
-    }
-    // [#4162] getSelectionOrdered() 는 anchor 만 있어도(빈 range) non-null 을 돌려줘
-    // ApplyCharFormatCommand 가 to<=from 으로 조용히 no-op 됐다. 실제 범위가 있을 때만
-    // 즉시 적용하고, 그 외(선택 없음/빈 선택)는 한컴처럼 다음 삽입 런에 예약한다.
-    const sel = this.getNonEmptySelection();
-    if (!sel) {
-      this.stagePendingCharShape(props);
-      return;
-    }
-    const cmd = new ApplyCharFormatCommand(sel.start, sel.end, props);
-    this.executeOperation({ kind: 'command', command: cmd });
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormat(props: Partial<CharProperties>): void {
+    return _format.applyCharFormat.call(this, props);
   }
 
-  private applyCharFormatInHeaderFooterSelection(props: Partial<CharProperties>): boolean {
-    const ordered = this.getNonEmptyHeaderFooterSelection();
-    if (!ordered) return false;
-    const selection = this.headerFooterSelectionSnapshot(ordered);
-    const context: EditContext = {
-      mode: 'headerFooter',
-      sectionIdx: ordered.end.sectionIdx,
-      isHeader: ordered.end.isHeader,
-      applyTo: ordered.end.applyTo,
-      paraIdx: this.cursor.hfParaIdx,
-      charOffset: this.cursor.hfCharOffset,
-      previewPage: ordered.previewPage,
-    };
-    const bodyPosition = this.cursor.getPosition();
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'applyCharFormatInHeaderFooter',
-      editContext: context,
-      editContextAfter: context,
-      selectionBefore: selection,
-      selectionAfter: selection,
-      operation: (wasm) => {
-        wasm.applyCharFormatInHeaderFooter(
-          ordered.start.sectionIdx,
-          ordered.start.isHeader,
-          ordered.start.applyTo,
-          ordered.start.paraIdx,
-          ordered.start.charOffset,
-          ordered.end.paraIdx,
-          ordered.end.charOffset,
-          JSON.stringify(props),
-        );
-        return { ...bodyPosition };
-      },
-    });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormatInHeaderFooterSelection(props: Partial<CharProperties>): boolean {
+    return _format.applyCharFormatInHeaderFooterSelection.call(this, props);
   }
 
-  /** [#4162][#4271 리뷰] 선택 없이 지정한 글자 서식을 다음 삽입 런에 적용하도록 예약한다.
-   *
-   * 새 props 를 병합하기 전에 getPendingCharShape() 로 낡은 예약을 먼저 걷어낸다 — 안 그러면
-   * A 에서 예약한 서식이 B 로 캐럿이 실제로 이동한 뒤에도 raw 필드에 남아 있다가, B 에서
-   * 새로 예약할 때 그대로 병합돼(굵게@A + 색@B) 요청한 적 없는 서식이 B 로 샌다. */
-  private stagePendingCharShape(props: Partial<CharProperties>): void {
-    this.getPendingCharShape();
-    const pending = { ...this.pendingCharShape, ...props };
-    if (props.fontIds || props.fontId !== undefined) delete pending.fontSlotIds;
-    if (props.fontSlotIds) {
-      pending.fontSlotIds = props.fontSlotIds.map((id, slot) => id ?? this.pendingCharShape?.fontSlotIds?.[slot] ?? null);
-    }
-    this.pendingCharShape = pending;
-    this.pendingCharShapeAnchor = this.cursor.getPosition();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public stagePendingCharShape(props: Partial<CharProperties>): void {
+    return _format.stagePendingCharShape.call(this, props);
   }
 
-  /**
-   * 예약된 캐럿 대기 서식을 반환한다. 캐럿이 예약 지점에서 실제로 벗어났으면(탐색·클릭 등
-   * 진짜 이동) 예약을 버리고 undefined 를 돌려준다 — 매 이동 지점을 일일이 후킹하는 대신
-   * 조회 시점에 위치를 대조하는 지연 검증이다.
-   *
-   * [#4271 리뷰 후속] 머리말/꼬리말·각주 모드 중에는 앵커가 그대로 유효해도(진입 전 본문
-   * 위치와 cursor.getPosition() 이 여전히 같으므로) undefined 를 돌려준다. IME 조합 소비
-   * 경로(applyPendingCharShapeToRange)는 모드를 가리지 않고 이 값을 그대로 실제 wasm 범위
-   * 적용에 쓰는데, 그 범위는 hfCharOffset/fnCharOffset(모드 내부 오프셋)을 본문 charOffset
-   * 인 것처럼 anchor 에 실어 온다 — 걸러내지 않으면 모드 진입 직전 본문에서 예약한 서식이
-   * 엉뚱한 본문 오프셋에 실제로 적용된다. 예약 자체는 지우지 않으므로, 모드에 들어갔다
-   * 나오기만 하고 진짜 이동이 없었으면(캐럿이 예약 지점 그대로면) 본문 삽입에는 여전히
-   * 정상 적용된다.
-   */
-  getPendingCharShape(): Partial<CharProperties> | undefined {
-    if (!this.pendingCharShape || !this.pendingCharShapeAnchor) return undefined;
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return undefined;
-    if (CursorState.comparePositions(this.cursor.getPosition(), this.pendingCharShapeAnchor) !== 0) {
-      this.pendingCharShape = null;
-      this.pendingCharShapeAnchor = null;
-      return undefined;
-    }
-    return this.pendingCharShape;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getPendingCharShape(): Partial<CharProperties> | undefined {
+    return _format.getPendingCharShape.call(this);
   }
 
-  /** [#4162] Command 를 거치지 않는 삽입(IME 조합)에 예약 서식을 직접 적용한다. */
-  applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): boolean {
-    const props = this.getPendingCharShape();
-    if (!props || count <= 0) return false;
-    const textAnchor = this.compositionBodyLogical ? {
-      ...anchor,
-      charOffset: this.wasm.logicalToTextOffset(anchor.sectionIndex, anchor.paragraphIndex, anchor.charOffset),
-    } : anchor;
-    // 서식 범위는 텍스트 자리지만 예약은 갱신 전후의 논리 캐럿을 따른다.
-    const previous = this.cursor.getPosition();
-    applyCharShapeModsToRange(this.wasm, textAnchor, textAnchor.charOffset, textAnchor.charOffset + count, props);
-    this.advancePendingCharShapeAnchor(previous, { ...anchor, charOffset: anchor.charOffset + count });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyPendingCharShapeToRange(anchor: DocumentPosition, count: number): boolean {
+    return _format.applyPendingCharShapeToRange.call(this, anchor, count);
   }
 
-  /**
-   * [#4162][#4271 리뷰 후속] 삽입으로 캐럿이 전진한 것은 "이동"이 아니므로 예약을 새
-   * 위치로 이어간다 — 단, 이번 삽입이 실제로 예약 지점(oldPos)에서 시작했을 때만이다.
-   *
-   * `desc.command.type === 'insertText'`이기만 하면 호출부(executeOperation)가 무조건
-   * 이 메서드를 부르는데, 붙여넣기(pastePlainText)처럼 예약 서식과 무관한 삽입도
-   * `insertText` 타입이다. raw `pendingCharShape` 필드만 보고(옛 구현) 무조건 새 위치로
-   * 옮기면, A 에서 예약한 뒤 커서가 실제로 C 로 이동해(예약은 이미 낡았지만 아직
-   * getPendingCharShape() 로 걸러진 적 없어 필드엔 남아 있는 상태) C 에서 서식과 무관한
-   * 삽입(붙여넣기 등)을 해도 그 예약이 삽입 뒤 캐럿 위치로 그대로 딸려가 살아난다.
-   * oldPos 가 예약 지점과 다르면 이미 낡은 것이므로 이어가지 않고 버린다.
-   */
-  private advancePendingCharShapeAnchor(oldPos: DocumentPosition, newPos: DocumentPosition): void {
-    if (!this.pendingCharShape || !this.pendingCharShapeAnchor) return;
-    if (CursorState.comparePositions(oldPos, this.pendingCharShapeAnchor) !== 0) {
-      this.pendingCharShape = null;
-      this.pendingCharShapeAnchor = null;
-      return;
-    }
-    this.pendingCharShapeAnchor = { ...newPos };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public advancePendingCharShapeAnchor(oldPos: DocumentPosition, newPos: DocumentPosition): void {
+    return _format.advancePendingCharShapeAnchor.call(this, oldPos, newPos);
   }
 
-  /**
-   * 셀 블록 안 모든 셀의 모든 문단 전체 범위에 글자 서식을 적용한다.
-   *
-   * ApplyCharFormatCommand 는 한 셀 안의 문단만 순회한다(cellPathJsonForPara 가 start 의
-   * 셀 경로를 재사용). 여러 셀에 걸친 글자 서식 커맨드가 없어서, 같은 블록을 대상으로 하는
-   * applyCopiedCellPropsToSelection 과 같은 스냅샷 경로를 쓴다.
-   * 근본 해결: ParaFormatEntry 에 셀 좌표를 실어 ApplyCharFormatCommand 가 셀 목록을
-   * 받게 하면 셀별 charShapeId 되돌리기가 되고 스냅샷이 필요 없어진다.
-   *
-   * 빈 문단(len 0)은 건너뛴다 — 본문 텍스트 선택에서도 ApplyCharFormatCommand 가 같은
-   * 조건(to <= from)으로 건너뛴다.
-   */
-  private applyCharFormatToCellBlock(block: SelectedCellBlock, props: Partial<CharProperties>): void {
-    const propsJson = JSON.stringify(props);
-    const cursorBefore = this.cursor.getPosition();
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'applyCharFormatCellBlock',
-      operation: (wasm) => {
-        // 셀 수만큼 뮤테이터를 호출하므로 재페이지네이션을 묶는다(#4118).
-        wasm.runInBatch(() => {
-          for (const cellIdx of block.cellIndices) {
-            if (block.cellPath) {
-              const path = block.cellPath;
-              const paraCount = wasm.getCellParagraphCountByPath(block.sec, block.ppi, JSON.stringify(withCellPathTarget(path, cellIdx)));
-              for (let cellParaIdx = 0; cellParaIdx < paraCount; cellParaIdx++) {
-                const pathJson = JSON.stringify(withCellPathTarget(path, cellIdx, cellParaIdx));
-                const len = wasm.getCellParagraphLengthByPath(block.sec, block.ppi, pathJson);
-                if (len <= 0) continue;
-                wasm.applyCharFormatInCellByPath(block.sec, block.ppi, pathJson, 0, len, propsJson);
-              }
-              continue;
-            }
-            const paraCount = wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx);
-            for (let cellParaIdx = 0; cellParaIdx < paraCount; cellParaIdx++) {
-              const len = wasm.getCellParagraphLength(block.sec, block.ppi, block.ci, cellIdx, cellParaIdx);
-              if (len <= 0) continue;
-              wasm.applyCharFormatInCell(block.sec, block.ppi, block.ci, cellIdx, cellParaIdx, 0, len, propsJson);
-            }
-          }
-        });
-        return { ...cursorBefore };
-      },
-    });
-    // [#4151] 블록 적용 경로는 텍스트 선택 경로의 "적용 → 상태 재조회·방출" 후처리를 타지
-    // 않아 툴바 눌림 상태가 이전 값으로 남는다. 적용 직후 앵커 셀 기준으로 방출해 동기화한다.
-    try {
-      this.eventBus.emit('cursor-format-changed', this.getCharPropertiesAtCellBlockAnchor(block));
-    } catch {
-      // 문서 상태 경합 시 다음 캐럿 이동에서 자연 동기화
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCharFormatToCellBlock(block: SelectedCellBlock, props: Partial<CharProperties>): void {
+    return _format.applyCharFormatToCellBlock.call(this, block, props);
   }
 
-  /** [#4151] 셀 블록 서식의 토글 방향·툴바 상태 기준: 블록 첫 셀의 첫 글자 서식. */
-  private getCharPropertiesAtCellBlockAnchor(block: SelectedCellBlock): CharProperties {
-    if (block.cellPath) {
-      const pathJson = JSON.stringify(withCellPathTarget(block.cellPath, block.cellIndices[0], 0));
-      return this.wasm.getCellCharPropertiesAtByPath(block.sec, block.ppi, pathJson, 0);
-    }
-    return this.wasm.getCellCharPropertiesAt(block.sec, block.ppi, block.ci, block.cellIndices[0], 0, 0);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getCharPropertiesAtCellBlockAnchor(block: SelectedCellBlock): CharProperties {
+    return _format.getCharPropertiesAtCellBlockAnchor.call(this, block);
   }
 
-  /** 토글 서식 적용 (상호 배타 처리 포함) */
+  /** 본문은 input-handler-format.ts(#11291 S3). */
   private applyToggleFormat(prop: 'bold' | 'italic' | 'underline' | 'strikethrough' | 'emboss' | 'engrave' | 'outline' | 'superscript' | 'subscript'): void {
-    // [#4162] 선택·셀 블록이 없어도(캐럿만) applyCharFormat 이 캐럿 대기 서식으로 예약한다 —
-    // 여기서 조기 종료하면 Ctrl+B 등이 다시 무언 no-op 이 된다.
-    // 셀 블록에서는 앵커 셀 텍스트의 현재 값이 토글 방향을 정한다. 칸마다 값이 다를 때
-    // 블록 전체를 한 방향으로 맞추려면 기준이 하나여야 하고, 텍스트 선택도 같은 기준이다.
-    // [#4151] 커서 위치 조회는 셀 블록 모드에서 블록 밖(호스트 문단 등)을 읽어 방금 적용한
-    // 서식이 보이지 않는다 — 두 번째 클릭이 해제가 아니라 재적용이 되는 원인. 블록 모드에선
-    // 블록 첫 셀의 첫 글자 서식을 기준으로 삼는다. 빈 블록(전 셀 Ctrl+클릭 제외)은 앵커
-    // 셀이 없으므로 커서 기준 폴백 — applyCharFormat 이 어차피 빈 블록에서 조기 종료한다.
-    const toggleBlock = this.getSelectedCellBlock();
-    const current = toggleBlock && toggleBlock.cellIndices.length > 0
-      ? this.getCharPropertiesAtCellBlockAnchor(toggleBlock)
-      : this.getCharPropertiesAtCursor();
-
-    if (prop === 'emboss') {
-      const newVal = !current.emboss;
-      const mods: Partial<CharProperties> = { emboss: newVal };
-      if (newVal) mods.engrave = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'engrave') {
-      const newVal = !current.engrave;
-      const mods: Partial<CharProperties> = { engrave: newVal };
-      if (newVal) mods.emboss = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'outline') {
-      const curOutline = current.outlineType ?? 0;
-      this.applyCharFormat({ outlineType: curOutline ? 0 : 1 });
-    } else if (prop === 'superscript') {
-      const newVal = !current.superscript;
-      const mods: Partial<CharProperties> = { superscript: newVal };
-      if (newVal) mods.subscript = false;
-      this.applyCharFormat(mods);
-    } else if (prop === 'subscript') {
-      const newVal = !current.subscript;
-      const mods: Partial<CharProperties> = { subscript: newVal };
-      if (newVal) mods.superscript = false;
-      this.applyCharFormat(mods);
-    } else {
-      this.applyCharFormat({ [prop]: !current[prop] });
-    }
+    return _format.applyToggleFormat.call(this, prop);
   }
 
-  /**
-   * [#4162] 실제로 문자가 선택된 범위만 돌려준다. anchor 만 있고 focus 와 같은 위치
-   * (빈 선택, 드래그 없이 클릭만 한 상태)는 선택 없음으로 접는다 — getSelectionOrdered()
-   * 는 anchor 유무만 보고 non-null 을 돌려줘, 그대로 쓰면 서식 커맨드가 빈 range 로
-   * 조용히 no-op 된다.
-   */
-  private getNonEmptySelection(): { start: DocumentPosition; end: DocumentPosition } | null {
-    const sel = this.cursor.getSelectionOrdered();
-    if (!sel) return null;
-    if (CursorState.comparePositions(sel.start, sel.end) === 0) return null;
-    return sel;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getNonEmptySelection(): { start: DocumentPosition; end: DocumentPosition } | null {
+    return _format.getNonEmptySelection.call(this);
   }
 
-  /** 커서 위치의 글자 서식을 조회한다. 선택이 있으면 선택 첫 글자, 없으면 캐럿 앞 글자 기준. */
-  private getCharPropertiesAtCursor(): CharProperties {
-    if (this.cursor.isInHeaderFooter()) {
-      const selection = this.getNonEmptyHeaderFooterSelection();
-      const paraIdx = selection?.start.paraIdx ?? this.cursor.hfParaIdx;
-      const charOffset = selection
-        ? selection.start.charOffset
-        : (this.cursor.hfCharOffset > 0 ? this.cursor.hfCharOffset - 1 : 0);
-      return this.wasm.getCharPropertiesInHeaderFooter(
-        this.cursor.hfSectionIdx,
-        this.cursor.headerFooterMode === 'header',
-        this.cursor.hfApplyTo,
-        paraIdx,
-        charOffset,
-      );
-    }
-    const sel = this.getNonEmptySelection();
-    const pos = sel ? sel.start : this.cursor.getPosition();
-    // 선택 시작 offset 은 그 자리 글자가 곧 선택 첫 글자다(offset-1 이면 선택 밖을 읽는다).
-    // 선택이 없으면 offset이 0인 경우만 그 위치, 아니면 offset-1 위치(커서 앞 글자 기준).
-    const queryOffset = sel ? pos.charOffset : (pos.charOffset > 0 ? pos.charOffset - 1 : 0);
-    if (pos.parentParaIndex !== undefined) {
-      // [#2756] 중첩 표는 최내곽 셀 대상 ...ByPath 로 조회한다. flat controlIndex/cellIndex/
-      // cellParaIndex 는 hit-test 가 cellPath[0](최외곽)에서 채우므로 그대로 넘기면 **바깥
-      // 셀**의 서식을 읽는다. applyToggleFormat 이 이 값에서 !current[prop] 로 토글 방향을
-      // 정하므로(그리고 실제 적용 ApplyCharFormatCommand 는 이미 ...ByPath 로 안쪽 셀에
-      // 적용) 방향이 어긋나 Ctrl+B/I 가 거꾸로 동작하고 툴바 표시도 오답이 된다.
-      if ((pos.cellPath?.length ?? 0) > 0) {
-        return this.wasm.getCellCharPropertiesAtByPath(
-          pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), queryOffset,
-        );
-      }
-      return this.wasm.getCellCharPropertiesAt(
-        pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!,
-        pos.cellIndex!, pos.cellParaIndex!, queryOffset,
-      );
-    }
-    return this.wasm.getCharPropertiesAt(pos.sectionIndex, pos.paragraphIndex, queryOffset);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getCharPropertiesAtCursor(): CharProperties {
+    return _format.getCharPropertiesAtCursor.call(this);
   }
 
-  /** 커서 위치 문단에 문단 서식을 적용한다 */
+  /** 본문은 input-handler-format.ts(#11291 S3). */
   private applyParaFormat(props: Record<string, unknown>): void {
-    try {
-      if (this.applyParaFormatInNoteOrHeader(props)) return;
-      const targets = this.getParaFormatTargetsAtCursor();
-      this.executeParaFormatCommand(targets, props);
-    } catch (err) {
-      log.warn('[InputHandler] applyParaFormat 실패:', err);
-    }
+    return _format.applyParaFormat.call(this, props);
   }
 
-  /**
-   * 머리말/꼬리말·각주 문단에 문단 서식을 적용한다. 해당 문맥이 아니면 false.
-   *
-   * 코어에는 `applyParaFormatInHf` / `applyParaFormatInFootnote` 가 이미 있는데 호출하는
-   * 곳이 없었다 — `getParaFormatTargetsForRange` 가 두 문맥에서 빈 배열을 반환해 정렬·줄
-   * 간격이 아무 반응 없이 끝났다. 조회 쪽(`getParaProperties`)은 두 문맥을 정확히 분기하고
-   * 있어 툴바 표시만 맞고 적용은 안 되는 상태였다.
-   *
-   * `ApplyParaFormatCommand` 의 되돌리기는 문단 모양 ID 를 `setParaShapeId` /
-   * `setCellParaShapeId` 로 복원하는데 이 두 문맥용 setter 가 코어에 없다. 되돌리기를
-   * 포기하지 않으려고 표 구조 변경과 같은 스냅샷 경로를 쓴다.
-   * 근본 해결: 코어에 `setParaShapeIdInHf` / `setParaShapeIdInFootnote` 를 추가하고
-   * `ParaFormatTarget` 에 두 갈래를 넣어 네 문맥(본문/셀/머리말/각주)을 한 커맨드로 통일한다.
-   */
-  private applyParaFormatInNoteOrHeader(props: Record<string, unknown>): boolean {
-    const cur = this.cursor;
-    const propsJson = JSON.stringify(props);
-    const cursorBefore = cur.getPosition();
-
-    if (cur.isInHeaderFooter()) {
-      const isHeader = cur.headerFooterMode === 'header';
-      const sectionIdx = cur.hfSectionIdx;
-      const applyTo = cur.hfApplyTo;
-      const hfParaIdx = cur.hfParaIdx;
-      const hfCharOffset = cur.hfCharOffset;
-      this.executeOperation({
-        kind: 'snapshot',
-        operationType: 'applyParaFormatInHf',
-        editContext: {
-          mode: 'headerFooter',
-          sectionIdx,
-          isHeader,
-          applyTo,
-          paraIdx: hfParaIdx,
-          charOffset: hfCharOffset,
-          previewPage: cur.hfPreviewPage,
-        },
-        operation: (wasm) => {
-          wasm.applyParaFormatInHf(sectionIdx, isHeader, applyTo, hfParaIdx, propsJson);
-          return { ...cursorBefore };
-        },
-      });
-      return true;
-    }
-
-    if (cur.isInFootnote()) {
-      // 인자 축은 조회 쪽(getParaProperties)과 같다 — sec / para / controlIdx / innerParaIdx.
-      const sectionIdx = cur.fnSectionIdx;
-      const paraIdx = cur.fnParaIdx;
-      const controlIdx = cur.fnControlIdx;
-      const innerParaIdx = cur.fnInnerParaIdx;
-      const charOffset = cur.fnCharOffset;
-      const footnoteIndex = cur.fnFootnoteIndex;
-      const pageNum = cur.fnPageNum;
-      this.executeOperation({
-        kind: 'snapshot',
-        operationType: 'applyParaFormatInFootnote',
-        editContext: {
-          mode: 'footnote',
-          sectionIdx,
-          paraIdx,
-          controlIdx,
-          footnoteIndex,
-          pageNum,
-          innerParaIdx,
-          charOffset,
-        },
-        operation: (wasm) => {
-          wasm.applyParaFormatInFootnote(sectionIdx, paraIdx, controlIdx, innerParaIdx, propsJson);
-          return { ...cursorBefore };
-        },
-      });
-      return true;
-    }
-
-    return false;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyParaFormatInNoteOrHeader(props: Record<string, unknown>): boolean {
+    return _format.applyParaFormatInNoteOrHeader.call(this, props);
   }
 
-  private executeParaFormatCommand(targets: ParaFormatTarget[], props: Record<string, unknown>): boolean {
-    if (targets.length === 0) {
-      log.info('[InputHandler] 문단 서식 Undo/Redo: unsupported context');
-      return false;
-    }
-    const cmd = new ApplyParaFormatCommand(targets, props as Partial<ParaProperties>, this.cursor.getPosition());
-    this.executeOperation({ kind: 'command', command: cmd });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public executeParaFormatCommand(targets: ParaFormatTarget[], props: Record<string, unknown>): boolean {
+    return _format.executeParaFormatCommand.call(this, targets, props);
   }
 
-  /**
-   * F5 셀 블록 선택에 든 셀 목록을 만든다. 블록 선택이 아니면 null.
-   *
-   * 셀 블록 선택은 cellAnchor/cellFocus 축이라 텍스트 선택(anchor)을 만들지 않는다.
-   * 그래서 서식 경로가 getSelectionOrdered() 만 보면 커서가 있는 앵커 셀 하나만 대상이
-   * 된다 — 여러 칸을 골라도 첫 칸만 바뀌는 증상.
-   */
-  private getSelectedCellBlock(): SelectedCellBlock | null {
-    const ctx = this.cursor.getCellTableContext();
-    const selection = this.cursor.getResolvedCellSelection();
-    if (!ctx || !selection) return null;
-    const cellPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
-    return { sec: ctx.sec, ppi: ctx.ppi, ci: ctx.ci, cellIndices: selection.cellIndices, cellPath };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getSelectedCellBlock(): SelectedCellBlock | null {
+    return _format.getSelectedCellBlock.call(this);
   }
 
-  /**
-   * [Task #6741] 선택한 셀 블록의 내용을 한 번에 지운다.
-   *
-   * 한컴은 셀 블록에서 `Delete` 를 누르면 선택한 칸들의 글자를 모두 지우고 블록을 유지한다
-   * (#6741 실측). 종전 rhwp 에는 이 조작 자체가 없어 `Delete` 가 블록을 해제하고 캐럿에서
-   * 한 글자만 지웠다.
-   *
-   * 지우는 것이 글자만이 아니라 문단·서식·인라인 컨트롤까지라 역연산으로 되돌릴 수 없다 →
-   * 스냅샷으로 기록한다(#3230 로드맵의 "내용 보관이 필요한 조작" 분류).
-   * 지우기 전 셀 블록을 함께 실어 undo 뒤 복원되게 한다.
-   */
-  private clearSelectedCellBlock(): boolean {
-    const block = this.getSelectedCellBlock();
-    if (!block || block.cellIndices.length === 0) return false;
-    const selection = this.cursor.captureCellSelection();
-    const cursorBefore = this.cursor.getPosition();
-
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'clearCellBlock',
-      operation: (wasm) => {
-        let changed = false;
-        for (const cellIdx of block.cellIndices) {
-          // A block can start in an editable cell and span protected cells.
-          const properties = block.cellPath
-            ? wasm.getCellPropertiesByPath(block.sec, block.ppi, JSON.stringify(block.cellPath), cellIdx)
-            : wasm.getCellProperties(block.sec, block.ppi, block.ci, cellIdx);
-          if (properties.cellProtect) continue;
-          if (block.cellPath) {
-            const headJson = JSON.stringify(withCellPathTarget(block.cellPath, cellIdx));
-            const paraCount = wasm.getCellParagraphCountByPath(block.sec, block.ppi, headJson);
-            const lastPara = Math.max(0, paraCount - 1);
-            const lastJson = JSON.stringify(withCellPathTarget(block.cellPath, cellIdx, lastPara));
-            const lastLen = wasm.getCellParagraphLengthByPath(block.sec, block.ppi, lastJson);
-            if (paraCount <= 1 && lastLen === 0) continue;
-            wasm.deleteRangeInCellByPath(block.sec, block.ppi, headJson, 0, 0, lastPara, lastLen);
-          } else {
-            const paraCount = wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx);
-            const lastPara = Math.max(0, paraCount - 1);
-            const lastLen = wasm.getCellParagraphLength(block.sec, block.ppi, block.ci, cellIdx, lastPara);
-            if (paraCount <= 1 && lastLen === 0) continue;
-            wasm.deleteRangeInCell(block.sec, block.ppi, block.ci, cellIdx, 0, 0, lastPara, lastLen);
-          }
-          changed = true;
-        }
-        // [Task #2370] 이미 빈 칸만 골랐으면 문서가 그대로다 → 기록하지 않는다.
-        if (!changed) return null;
-        const caretCell = cellAxisPath(cursorBefore).at(-1);
-        if (cursorBefore.cellIndex === undefined || !caretCell || !block.cellIndices.includes(caretCell.cellIndex)) {
-          return cursorBefore;
-        }
-        const target: DocumentPosition = {
-          ...cursorBefore,
-          sectionIndex: block.sec,
-          parentParaIndex: block.ppi,
-          controlIndex: block.ci,
-          cellIndex: caretCell.cellIndex,
-          cellPath: block.cellPath && withCellPathTarget(block.cellPath, caretCell.cellIndex),
-        };
-        return isSameSelectionCellContainer(cursorBefore, target)
-          ? cellParagraphPosition(cursorBefore, 0, 0) : cursorBefore;
-      },
-      selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
-    });
-    return true;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public clearSelectedCellBlock(): boolean {
+    return _format.clearSelectedCellBlock.call(this);
   }
 
-  private getParaFormatTargetsAtCursor(): ParaFormatTarget[] {
-    const block = this.getSelectedCellBlock();
-    if (block) return this.getParaFormatTargetsForCellBlock(block);
-    const sel = this.cursor.getSelectionOrdered();
-    if (sel) return this.getParaFormatTargetsForRange(sel.start, sel.end);
-    const pos = this.cursor.getPosition();
-    return this.getParaFormatTargetsForRange(pos, pos);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsAtCursor(): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsAtCursor.call(this);
   }
 
-  /** 셀 블록 안 모든 셀의 모든 문단을 문단 서식 대상으로 만든다 */
-  private getParaFormatTargetsForCellBlock(block: SelectedCellBlock): ParaFormatTarget[] {
-    return paraFormatTargetsForCellBlock(
-      block,
-      (cellIdx) => block.cellPath
-        ? this.wasm.getCellParagraphCountByPath(
-            block.sec, block.ppi, JSON.stringify(withCellPathTarget(block.cellPath, cellIdx)),
-          )
-        : this.wasm.getCellParagraphCount(block.sec, block.ppi, block.ci, cellIdx),
-    );
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsForCellBlock(block: SelectedCellBlock): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsForCellBlock.call(this, block);
   }
 
-  private getParaFormatTargetsForRange(start: DocumentPosition, end: DocumentPosition): ParaFormatTarget[] {
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return [];
-    if (start.isTextBox || end.isTextBox) return [];
-    if ((start.cellPath?.length ?? 0) > 1 || (end.cellPath?.length ?? 0) > 1) {
-      if (start.parentParaIndex === undefined || !isSameSelectionCellContainer(start, end)) return [];
-      const path = start.cellPath!;
-      const first = path[path.length - 1];
-      const last = end.cellPath![end.cellPath!.length - 1];
-      const targets: ParaFormatTarget[] = [];
-      for (let para = Math.min(first.cellParaIndex, last.cellParaIndex);
-        para <= Math.max(first.cellParaIndex, last.cellParaIndex); para++) {
-        targets.push({
-          kind: 'cellPath', sec: start.sectionIndex, parentPara: start.parentParaIndex,
-          path: withCellPathTarget(path, first.cellIndex, para),
-        });
-      }
-      return targets;
-    }
-
-    const startInCell = start.parentParaIndex !== undefined;
-    const endInCell = end.parentParaIndex !== undefined;
-    if (startInCell || endInCell) {
-      if (!startInCell || !endInCell) return [];
-      if (start.sectionIndex !== end.sectionIndex) return [];
-      if (start.parentParaIndex !== end.parentParaIndex) return [];
-      const startPath = start.cellPath?.[0];
-      const endPath = end.cellPath?.[0];
-      const startControl = startPath?.controlIndex ?? start.controlIndex;
-      const endControl = endPath?.controlIndex ?? end.controlIndex;
-      const startCell = startPath?.cellIndex ?? start.cellIndex;
-      const endCell = endPath?.cellIndex ?? end.cellIndex;
-      const startCellPara = startPath?.cellParaIndex ?? start.cellParaIndex;
-      const endCellPara = endPath?.cellParaIndex ?? end.cellParaIndex;
-      if (
-        startControl === undefined ||
-        endControl === undefined ||
-        startCell === undefined ||
-        endCell === undefined ||
-        startCellPara === undefined ||
-        endCellPara === undefined ||
-        startControl !== endControl ||
-        startCell !== endCell
-      ) {
-        return [];
-      }
-      const from = Math.min(startCellPara, endCellPara);
-      const to = Math.max(startCellPara, endCellPara);
-      const targets: ParaFormatTarget[] = [];
-      for (let cp = from; cp <= to; cp++) {
-        targets.push({
-          kind: 'cell',
-          sec: start.sectionIndex,
-          parentPara: start.parentParaIndex!,
-          controlIdx: startControl,
-          cellIdx: startCell,
-          cellParaIdx: cp,
-        });
-      }
-      return targets;
-    }
-
-    if (start.sectionIndex !== end.sectionIndex) return [];
-    const from = Math.min(start.paragraphIndex, end.paragraphIndex);
-    const to = Math.max(start.paragraphIndex, end.paragraphIndex);
-    const targets: ParaFormatTarget[] = [];
-    for (let p = from; p <= to; p++) {
-      targets.push({ kind: 'body', sec: start.sectionIndex, para: p });
-    }
-    return targets;
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getParaFormatTargetsForRange(start: DocumentPosition, end: DocumentPosition): ParaFormatTarget[] {
+    return _format.getParaFormatTargetsForRange.call(this, start, end);
   }
 
-  /** 한컴식 Shift+Tab: 첫 줄 시작 위치를 기준으로 문단 내어쓰기를 설정한다. */
-  applyHangingIndentAtCursor(): boolean {
-    if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) {
-      log.info('[InputHandler] Shift+Tab hanging indent: unsupported note/header context');
-      return false;
-    }
-
-    const pos = this.cursor.getPosition();
-    if (pos.isTextBox || (pos.cellPath?.length ?? 0) > 1) {
-      log.info('[InputHandler] Shift+Tab hanging indent: unsupported nested/textbox context');
-      return false;
-    }
-
-    try {
-      let cursorRect: CursorRect | null = this.cursor.getRect();
-      let firstLineStartRect: CursorRect;
-
-      if (pos.parentParaIndex !== undefined) {
-        const pathEntry = pos.cellPath?.[0];
-        const controlIndex = pathEntry?.controlIndex ?? pos.controlIndex;
-        const cellIndex = pathEntry?.cellIndex ?? pos.cellIndex;
-        const cellParaIndex = pathEntry?.cellParaIndex ?? pos.cellParaIndex;
-
-        if (controlIndex === undefined || cellIndex === undefined || cellParaIndex === undefined) {
-          log.warn('[InputHandler] Shift+Tab hanging indent: incomplete cell position', pos);
-          return false;
-        }
-
-        const firstLineInfo = this.wasm.getLineInfoInCell(
-          pos.sectionIndex,
-          pos.parentParaIndex,
-          controlIndex,
-          cellIndex,
-          cellParaIndex,
-          0,
-        );
-
-        if (pos.cellPath?.length === 1) {
-          const pathJson = JSON.stringify(pos.cellPath);
-          firstLineStartRect = this.wasm.getCursorRectByPath(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            pathJson,
-            firstLineInfo.charStart,
-          );
-          cursorRect ??= this.wasm.getCursorRectByPath(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            pathJson,
-            pos.charOffset,
-          );
-        } else {
-          firstLineStartRect = this.wasm.getCursorRectInCell(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            controlIndex,
-            cellIndex,
-            cellParaIndex,
-            firstLineInfo.charStart,
-          );
-          cursorRect ??= this.wasm.getCursorRectInCell(
-            pos.sectionIndex,
-            pos.parentParaIndex,
-            controlIndex,
-            cellIndex,
-            cellParaIndex,
-            pos.charOffset,
-          );
-        }
-
-        const format = computeHangingIndentFormat(
-          cursorRect.x,
-          firstLineStartRect.x,
-          pos.cellPath?.length === 1
-            ? this.wasm.getCellParaPropertiesAtByPath(
-              pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), 'spacing')
-            : this.wasm.getCellParaPropertiesAt(
-              pos.sectionIndex, pos.parentParaIndex, controlIndex, cellIndex, cellParaIndex, 'spacing'),
-        );
-        if (format) {
-          this.executeParaFormatCommand(
-            [{
-              kind: 'cell',
-              sec: pos.sectionIndex,
-              parentPara: pos.parentParaIndex,
-              controlIdx: controlIndex,
-              cellIdx: cellIndex,
-              cellParaIdx: cellParaIndex,
-            }],
-            { ...format },
-          );
-        }
-        return true;
-      }
-
-      const firstLineInfo = this.wasm.getLineInfo(pos.sectionIndex, pos.paragraphIndex, 0);
-      firstLineStartRect = this.wasm.getCursorRect(
-        pos.sectionIndex,
-        pos.paragraphIndex,
-        firstLineInfo.charStart,
-      );
-      cursorRect ??= this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
-
-      const format = computeHangingIndentFormat(
-        cursorRect.x,
-        firstLineStartRect.x,
-        this.wasm.getParaPropertiesAt(pos.sectionIndex, pos.paragraphIndex, 'spacing'),
-      );
-      if (format) {
-        this.executeParaFormatCommand(
-          [{ kind: 'body', sec: pos.sectionIndex, para: pos.paragraphIndex }],
-          { ...format },
-        );
-      }
-      return true;
-    } catch (err) {
-      log.warn('[InputHandler] Shift+Tab hanging indent 실패:', err);
-      return false;
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyHangingIndentAtCursor(): boolean {
+    return _format.applyHangingIndentAtCursor.call(this);
   }
 
-  /** 커서 위치 서식 상태를 Toolbar에 알린다 */
-  private emitCursorFormatState(): void {
-    if (!this.active) return;
-    try {
-      const props = this.getCharPropertiesAtCursor();
-      this.eventBus.emit('cursor-format-changed', props);
-    } catch {
-      // 문서 없거나 위치 초과 시 무시
-    }
-    // 문단 속성 (눈금자 마커용) + 스타일
-    try {
-      const pos = this.cursor.getPosition();
-      const inFootnote = this.cursor.isInFootnote();
-      const inCell = !inFootnote && pos.parentParaIndex !== undefined;
-      // 문단 모양 대화상자와 같은 리더를 쓴다. 여기에 갈래를 따로 두면 문맥이 하나 빠져도
-      // 컴파일이 통과하고, 실제로 머리말/꼬리말 갈래가 빠져 있었다 — 머리말 편집 중 툴바와
-      // 눈금자가 본문 문단 값을 보여줬다(대화상자는 머리말 값을 정확히 읽는데).
-      const paraProps = this.getParaProperties();
-      this.eventBus.emit('cursor-para-changed', paraProps);
-
-      // 스타일 드롭다운 갱신용
-      try {
-        const styleInfo = inCell && (pos.cellPath?.length ?? 0) > 1
-          ? this.wasm.getCellStyleAtByPath(pos.sectionIndex, pos.parentParaIndex!, JSON.stringify(pos.cellPath))
-          : inCell
-          ? this.wasm.getCellStyleAt(
-              pos.sectionIndex, pos.parentParaIndex!, pos.controlIndex!,
-              pos.cellIndex!, pos.cellParaIndex!,
-            )
-          : this.wasm.getStyleAt(pos.sectionIndex, pos.paragraphIndex);
-        this.eventBus.emit('cursor-style-changed', styleInfo);
-      } catch { /* 스타일 조회 실패 시 무시 */ }
-
-      // 셀 영역 정보 (눈금자 셀 너비 표시용)
-      // getTableCellBboxes는 대형/중첩 표에서 수 초 동안 main thread를 막을 수 있다.
-      // 일반 커서 이동/텍스트 입력 경로에서는 새 bbox 조회를 하지 않고, 표 hover/resize 경로에서
-      // 이미 확보한 캐시가 있을 때만 재사용한다.
-      if (inCell) {
-        const cellKey = `${pos.sectionIndex}:${pos.parentParaIndex}:${pos.controlIndex}:${pos.cellIndex}`;
-        if (cellKey !== this.lastCellKey) {
-          this.lastCellKey = cellKey;
-          const sec = pos.sectionIndex;
-          const ppi = pos.parentParaIndex!;
-          const ci = pos.controlIndex!;
-          const cellIdx = pos.cellIndex!;
-          const cached = this.cachedTableRef?.sec === sec
-            && this.cachedTableRef.ppi === ppi
-            && this.cachedTableRef.ci === ci
-            ? this.cachedCellBboxes
-            : null;
-          const bbox = cached?.find(b => b.cellIdx === cellIdx);
-          if (bbox) {
-            this.eventBus.emit('cursor-cell-changed', {
-              inCell: true, cellX: bbox.x, cellWidth: bbox.w,
-            });
-          } else {
-            this.eventBus.emit('cursor-cell-changed', { inCell: false });
-          }
-        }
-      } else if (this.lastCellKey !== null) {
-        this.lastCellKey = null;
-        this.eventBus.emit('cursor-cell-changed', { inCell: false });
-      }
-    } catch {
-      // 무시
-    }
-  }
 
   /**
    * 선택 영역을 삭제한다.
@@ -3001,7 +1853,8 @@ export class InputHandler {
    *   붙여넣기 등에서 스냅샷 콜백 안에 들어갈 때 사용. 호출자가 SnapshotCommand 로
    *   기록하므로 중복 엔트리를 방지한다.
    */
-  private getNonEmptyHeaderFooterSelection(): ReturnType<CursorState['getHeaderFooterSelectionOrdered']> {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getNonEmptyHeaderFooterSelection(): ReturnType<CursorState['getHeaderFooterSelectionOrdered']> {
     const selection = this.cursor.getHeaderFooterSelectionOrdered();
     if (!selection) return null;
     return CursorState.compareHeaderFooterPositions(selection.start, selection.end) === 0
@@ -3009,7 +1862,8 @@ export class InputHandler {
       : selection;
   }
 
-  private headerFooterSelectionSnapshot(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public headerFooterSelectionSnapshot(
     selection: NonNullable<ReturnType<CursorState['getHeaderFooterSelectionOrdered']>>,
   ): HeaderFooterSelectionSnapshot {
     return {
@@ -3024,7 +1878,8 @@ export class InputHandler {
    * 현재 HF 선택(없으면 접힌 캐럿)을 코어의 원자 범위 primitive로 치환한다.
    * typing/IME/paste는 선택을 복원하지 않고, delete/cut만 undo용 선택을 보관한다.
    */
-  private replaceHeaderFooterSelection(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public replaceHeaderFooterSelection(
     replacementText: string,
     options: {
       operationType: string;
@@ -3115,7 +1970,8 @@ export class InputHandler {
   }
 
   /** IME 조합 시작 전 선택 삭제를 최종 조합 문자열과 같은 snapshot에 묶는다. */
-  private beginHeaderFooterSelectionComposition(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public beginHeaderFooterSelectionComposition(): boolean {
     const started = this.replaceHeaderFooterSelection('', {
       operationType: 'replaceSelectionInHeaderFooter',
       restoreSelectionOnUndo: false,
@@ -3125,7 +1981,8 @@ export class InputHandler {
   }
 
   /** 조합 raw mutation이 끝난 뒤 snapshot의 redo 문맥을 최종 HF 캐럿으로 확정한다. */
-  private finishHeaderFooterSelectionComposition(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishHeaderFooterSelectionComposition(): boolean {
     if (!this.headerFooterSelectionComposition) return false;
     this.headerFooterSelectionComposition = false;
     const cmd = this.history.peekUndoTop();
@@ -3142,7 +1999,8 @@ export class InputHandler {
     return true;
   }
 
-  private deleteSelection(options?: { deferRecord?: boolean }): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public deleteSelection(options?: { deferRecord?: boolean }): void {
     const hfSelection = this.getNonEmptyHeaderFooterSelection();
     if (hfSelection) {
       // HF paste는 별도 원자 치환 경로를 사용하므로 deferRecord로 분리 삭제하지 않는다.
@@ -3177,225 +2035,50 @@ export class InputHandler {
     }
   }
 
-  /** Undo 처리 */
+  /** 본문은 input-handler-caret.ts(#11291 R3). */
+  public emitCursorFormatState(): void {
+    return _caret.emitCursorFormatState.call(this);
+  }
+
+  /** 본문은 input-handler-caret.ts(#11291 R3). */
+  public updateCaret(skipScroll: boolean = false): void {
+    return _caret.updateCaret.call(this, skipScroll);
+  }
+
+  /** 본문은 input-handler-caret.ts(#11291 R3). */
+  public updateSelection(): void {
+    this.scheduleTextMirror();
+    return _caret.updateSelection.call(this);
+  }
+
+  /** 본문은 input-handler-undo.ts(#11291 R2). */
   private handleUndo(): void {
-    this.finishIOSInput();
-    if (this.isComposing) {
-      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: false });
-    }
-    if (this._earlyCommittedComposition) {
-      this._earlyCommittedComposition.allowUpgrade = false;
-    }
-    this.withCommandErrorBoundary('undo', () => {
-      this.flushDeferredPaginationIfNeeded('before-undo', false);
-      let newPos: DocumentPosition | null;
-      try { newPos = this.history.undo(this.wasm); }
-      catch (error) { this.handleCharFormatError(error); return; }
-      if (newPos) {
-        this.prepareTextMutationBeforeCursor(IMMEDIATE_TEXT_MUTATION_EFFECTS);
-        this.clearTableResizeRuntimeCache();
-        this.resetDerivedStateAfterHistoryJump();
-        // [Task #2337] 방금 되돌린 커맨드가 HF/FN 편집이면 그 커서 모드로 복원(본문 moveTo 대신).
-        this.restoreEditContextAfterHistory(this.history.peekRedoTop(), newPos);
-        // [Task #3416] 그 위에 "지우기 전 선택" 을 되살린다 — 커서 위치가 정해진 뒤라야
-        // anchor 만 더해 범위가 완성된다. redo 쪽에는 두지 않는다(한컴도 redo 는 해제).
-        this.restoreSelectionAfterUndo(this.history.peekRedoTop());
-        this.caretLayoutReveal.requestFor(this.history.peekRedoTop()?.type ?? '');
-        this.afterEdit();
-      }
-    });
+    return _undo.handleUndo.call(this);
   }
 
-  /** Redo 처리 */
+  /** 본문은 input-handler-undo.ts(#11291 R2). */
   private handleRedo(): void {
-    this.finishIOSInput();
-    if (this.isComposing) {
-      this.finalizeCompositionBeforeCommand({ allowSyllableUpgrade: true });
-    }
-    this.withCommandErrorBoundary('redo', () => {
-      this.flushDeferredPaginationIfNeeded('before-redo', false);
-      let newPos: DocumentPosition | null;
-      try { newPos = this.history.redo(this.wasm); }
-      catch (error) { this.handleCharFormatError(error); return; }
-      if (newPos) {
-        if (this._earlyCommittedComposition) {
-          this._earlyCommittedComposition.allowUpgrade = false;
-        }
-        const boundaryHandled = this.prepareTextMutationBeforeCursor(
-          this.history.consumeLastExecutionEffects(),
-        );
-        this.clearTableResizeRuntimeCache();
-        this.resetDerivedStateAfterHistoryJump();
-        // [Task #2337] 방금 다시 실행한 커맨드가 HF/FN 편집이면 그 커서 모드로 복원.
-        this.restoreEditContextAfterHistory(this.history.peekUndoTop(), newPos);
-        // HF 부분 서식은 redo 뒤에도 같은 논리 선택을 유지한다. 삭제·치환은 metadata가 없어
-        // 해제된 상태로 남는다.
-        this.restoreSelectionAfterRedo(this.history.peekUndoTop());
-        this.caretLayoutReveal.requestFor(this.history.peekUndoTop()?.type ?? '');
-        this.afterEdit(!boundaryHandled);
-      }
-    });
+    return _undo.handleRedo.call(this);
   }
 
-  /**
-   * [Task #2337] undo/redo 후 편집 컨텍스트(본문 vs HF/FN) 복원.
-   *
-   * 본문 커맨드(editContext 없음)는 기존대로 HF/FN 모드를 빠져나오고 본문 커서를
-   * 이동한다. HF/FN 편집 커맨드는 해당 모드로 (재)진입해 커서 오프셋을 복원하며,
-   * 이때 본문 moveTo 는 건너뛴다(HF/FN 커서는 별도 상태라 본문 위치 이동이 부적합).
-   * 모드 전환 시 mode-change 이벤트를 emit 해 툴바/오버레이가 따라오게 한다.
-   * enterHeaderFooterMode/enterFootnoteMode 는 _savedBodyPosition 을 덮어쓰므로 이미
-   * 같은 모드일 때는 재진입하지 않고 switch/set 만 한다.
-   */
-  private restoreEditContextAfterHistory(cmd: EditCommand | null, bodyPos: DocumentPosition): void {
-    const ctx: EditContext | null = cmd?.editContext?.() ?? null;
-
-    if (ctx?.mode === 'headerFooter') {
-      if (this.cursor.isInFootnote()) {
-        this.cursor.exitFootnoteMode();
-        this.eventBus.emit('footnoteModeChanged', false);
-      }
-      const sameTarget = this.cursor.isInHeaderFooter()
-        && this.cursor.hfSectionIdx === ctx.sectionIdx
-        && (this.cursor.headerFooterMode === 'header') === ctx.isHeader
-        && this.cursor.hfApplyTo === ctx.applyTo;
-      if (!sameTarget) {
-        if (this.cursor.isInHeaderFooter()) {
-          this.cursor.switchHeaderFooterTarget(
-            ctx.isHeader,
-            ctx.sectionIdx,
-            ctx.applyTo,
-            ctx.previewPage,
-          );
-        } else {
-          this.cursor.enterHeaderFooterMode(
-            ctx.isHeader,
-            ctx.sectionIdx,
-            ctx.applyTo,
-            ctx.previewPage,
-          );
-        }
-        // 진입/전환 양쪽 모두 mode-change 를 알려 툴바/오버레이가 stale 하지 않게 한다.
-        emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-      }
-      this.cursor.setHfCursorPosition(ctx.paraIdx, ctx.charOffset);
-      return;
-    }
-
-    if (ctx?.mode === 'footnote') {
-      if (this.cursor.isInHeaderFooter()) {
-        this.cursor.exitHeaderFooterMode();
-        emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-      }
-      const sameTarget = this.cursor.isInFootnote()
-        && this.cursor.fnSectionIdx === ctx.sectionIdx
-        && this.cursor.fnParaIdx === ctx.paraIdx
-        && this.cursor.fnControlIdx === ctx.controlIdx;
-      if (!sameTarget) {
-        if (this.cursor.isInFootnote()) this.cursor.exitFootnoteMode();
-        this.cursor.enterFootnoteMode(ctx.sectionIdx, ctx.paraIdx, ctx.controlIdx, ctx.footnoteIndex, ctx.pageNum);
-        this.eventBus.emit('footnoteModeChanged', true);
-      }
-      this.cursor.setFnCursorPosition(ctx.innerParaIdx, ctx.charOffset);
-      return;
-    }
-
-    // 본문 커맨드 — HF/FN 모드였으면 빠져나오고 본문 커서 이동.
-    if (this.cursor.isInHeaderFooter()) {
-      this.cursor.exitHeaderFooterMode();
-      emitHeaderFooterModeChanged(this.eventBus, this.cursor);
-    }
-    if (this.cursor.isInFootnote()) {
-      this.cursor.exitFootnoteMode();
-      this.eventBus.emit('footnoteModeChanged', false);
-    }
-    this.cursor.moveTo(bodyPos);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreEditContextAfterHistory(cmd: EditCommand | null, bodyPos: DocumentPosition): void {
+    return _undo.restoreEditContextAfterHistory.call(this, cmd, bodyPos);
   }
 
-  /**
-   * [Task #2303 → #2339] 히스토리 점프(undo/redo)는 문단/컨트롤 구성을 되돌리므로,
-   * 위치 기반 파생 상태가 이전 문서를 가리킨 채 stale 로 남아 다음 조작에서 WASM 예외나
-   * 무언 오편집을 일으킨다. 커서-소유 파생 상태(개체/표 선택·텍스트 선택·셀 블록 선택)를
-   * 여기서 일괄 해제하고, 외부 모듈(find-dialog 등)이 정리할 수 있도록 'history-jumped'
-   * 를 emit 한다. 이후 stale 파생 상태는 handleUndo/Redo 수정 없이 이 이벤트를 구독만
-   * 하면 된다(계급 2 근절·확장점). 비선택/비활성 항목은 no-op.
-   */
-  private resetDerivedStateAfterHistoryJump(): void {
-    this.f11Field = null;
-    // [#2303] 위치 기반 개체/표 선택 ref({sec, ppi, ci})는 undo 로 어긋나 이후 개체 속성
-    // 커맨드가 WASM 예외("지정된 컨트롤이 그림이 아닙니다")로 실패 → 선택 모드 해제.
-    if (this.cursor.isInPictureObjectSelection()) {
-      this.cursor.exitPictureObjectSelection();
-      this.pictureObjectRenderer?.clear();
-      this.eventBus.emit('picture-object-selection-changed', false);
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      this.cursor.exitTableObjectSelection();
-      this.eventBus.emit('table-object-selection-changed', false);
-    }
-    // [#2339] 텍스트 선택 anchor/focus 는 undo 로 축소된 문서에서 유령 범위가 되어 이후
-    // Bold/Backspace 시 WASM 예외·본 적 없는 범위 무언 삭제를 유발한다. 본문 블록 선택
-    // (F3 확장 단계·F5)도 _blockSelectionMode/_expandPhase 가 stale 로 남으면 이후 F5 첫
-    // 입력이 모드 종료에만 소비되고 F3 이 미처리 단계로 넘어가므로, 선택만이 아니라 단계까지
-    // 초기화하는 exitBlockSelectionMode 로 해제(내부에서 clearSelection 수행 — 안전 최소).
-    this.cursor.exitBlockSelectionMode();
-    // [#2339] F5 셀 블록 선택은 커서 ctx 해제만으로 stale 병합을 막지만, 하이라이트 DIV 는
-    // 렌더러 clear 까지 해야 사라진다(afterEdit·document-changed 경로가 셀 렌더러 미처리) →
-    // 고스트 오버레이 제거를 위해 렌더러도 함께 clear.
-    this.cursor.exitCellSelectionMode();
-    this.cellSelectionRenderer?.clear();
-    // [#2339] 외부 위치-기반 파생 상태(find currentHit 등)를 구독으로 정리하는 확장점.
-    this.eventBus.emit('history-jumped');
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resetDerivedStateAfterHistoryJump(): void {
+    return _undo.resetDerivedStateAfterHistoryJump.call(this);
   }
 
-  /**
-   * [Task #3416] undo 뒤 "지우기 전 선택" 을 되살린다.
-   *
-   * 한컴 2024 실측 — 선택을 지우고 undo 하면 지우기 전 범위가 그대로 복원되고(캐럿은 선택 끝),
-   * redo 하면 해제된다. 선택 위에 타이핑해 대체한 경우의 undo 는 복원하지 않는다. 그래서 이
-   * 복원은 `selectionBefore()` 를 구현한 커맨드(선택 삭제)에만 걸리고, 나머지는
-   * `resetDerivedStateAfterHistoryJump` 의 해제가 그대로 최종 상태다.
-   *
-   * **복원 전에 현재 문서에서 유효한 범위인지 반드시 확인한다.** #2339 가 해제를 넣은 이유가
-   * 유령 범위이기 때문이다 — 문서에 없는 anchor/focus 를 세우면 이후 Bold·Backspace 가 본 적
-   * 없는 범위를 만진다. 유효하지 않으면 해제된 상태로 둔다(종전 동작).
-   */
-  private restoreSelectionAfterUndo(cmd: EditCommand | null): void {
-    const range = cmd?.selectionBefore?.();
-    if (!range) return;
-    if ('mode' in range) {
-      if (range.mode === 'headerFooter') {
-        this.cursor.selectHeaderFooterRange(range.start, range.end, range.previewPage);
-      } else if (range.mode === 'cellBlock') {
-        // [Task #6741] 한컴은 셀 블록에서 지운 뒤 되돌리면 지우기 전 블록을 되살린다(실측).
-        // `resetDerivedStateAfterHistoryJump` 가 방금 해제한 것을 여기서 다시 세운다 —
-        // F3 확장 단계를 본문 범위와 같은 호출로 되살리는 것과 같은 자리다.
-        // 표가 사라졌거나 범위가 밖으로 나가면 `restoreCellSelection` 이 거절한다(#2339 규약).
-        if (this.cursor.restoreCellSelection(range.state)) {
-          this.caret.hide();
-          this.selectionRenderer.clear();
-          this.updateCellSelection();
-        }
-      }
-      return;
-    }
-    // 구역을 걸치는 범위는 되살리지 않는다 — 한컴 실측을 한 구역 안에서만 했다. 이건 실재
-    // 여부가 아니라 "어디까지 맞출지" 의 판단이라 여기 남는다.
-    if (range.start.sectionIndex !== range.end.sectionIndex) return;
-    // 범위가 현재 문서에 실재하는지는 `selectRange` 가 판정하고 거절한다(#2339 유령 범위
-    // 차단은 anchor/focus 소유자의 계약이다). 거절되면 해제된 상태 그대로 둔다.
-    // 블록 단계는 범위와 같은 호출로 세운다 — `resetDerivedStateAfterHistoryJump` 의
-    // `exitBlockSelectionMode()` 가 방금 0 으로 되돌린 것을 여기서 되살린다.
-    this.cursor.selectRange(range.start, range.end, range.blockPhase);
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreSelectionAfterUndo(cmd: EditCommand | null): void {
+    return _undo.restoreSelectionAfterUndo.call(this, cmd);
   }
 
-  /** redo 뒤 선택 유지가 명시된 명령(HF 부분 서식)의 범위를 복원한다. */
-  private restoreSelectionAfterRedo(cmd: EditCommand | null): void {
-    const range = cmd?.selectionAfter?.();
-    if (!range) return;
-    if ('mode' in range && range.mode === 'headerFooter') {
-      this.cursor.selectHeaderFooterRange(range.start, range.end, range.previewPage);
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public restoreSelectionAfterRedo(cmd: EditCommand | null): void {
+    return _undo.restoreSelectionAfterRedo.call(this, cmd);
   }
 
   /**
@@ -3427,7 +2110,8 @@ export class InputHandler {
 
   getCommandErrorState() { return this.commandErrors?.state() ?? null; }
 
-  private withCommandErrorBoundary(operation: string, run: () => void): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public withCommandErrorBoundary(operation: string, run: () => void): void {
     if (!this.commandErrors || this.insideCommandBoundary) { run(); return; }
     const boundary = this.commandErrors;
     boundary.assertReady();
@@ -3463,7 +2147,8 @@ export class InputHandler {
     } finally { this.insideCommandBoundary = false; }
   }
 
-  private handleCharFormatError(error: unknown): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleCharFormatError(error: unknown): void {
     if (this.commandErrors) throw error;
     if (!isCharFormatError(error)) throw error;
     log.error(error);
@@ -3495,7 +2180,8 @@ export class InputHandler {
     }
   }
 
-  private tryPasteBodyParagraphs(lines: readonly string[]): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public tryPasteBodyParagraphs(lines: readonly string[]): boolean {
     if (!this.canBatchBodyPaste()) return false;
 
     this.withCommandErrorBoundary('pastePlainText', () => {
@@ -3724,12 +2410,14 @@ export class InputHandler {
   }
 
   /** Backspace 처리 */
-  private handleBackspace(pos: DocumentPosition, inCell: boolean): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleBackspace(pos: DocumentPosition, inCell: boolean): void {
     _text.handleBackspace.call(this, pos, inCell);
   }
 
   /** Delete 처리 */
-  private handleDelete(pos: DocumentPosition, inCell: boolean): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public handleDelete(pos: DocumentPosition, inCell: boolean): void {
     _text.handleDelete.call(this, pos, inCell);
   }
 
@@ -3750,7 +2438,8 @@ export class InputHandler {
   }
 
   /** 위치에서 텍스트를 읽는다 (본문/셀 자동 분기) */
-  private getTextAt(pos: DocumentPosition, count: number): string {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getTextAt(pos: DocumentPosition, count: number): string {
     return _text.getTextAt.call(this, pos, count);
   }
 
@@ -3797,29 +2486,34 @@ export class InputHandler {
   }
 
   /** 위치에 텍스트를 삽입한다 (WASM 직접 호출, IME 조합용) */
-  private insertTextAtRaw(pos: DocumentPosition, text: string): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public insertTextAtRaw(pos: DocumentPosition, text: string): void {
     this.rawTextMutationEffects.add(_text.insertTextAtRaw.call(this, pos, text));
   }
 
-  private replaceTextAtRaw(pos: DocumentPosition, deleteCount: number, text: string): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public replaceTextAtRaw(pos: DocumentPosition, deleteCount: number, text: string): void {
     this.rawTextMutationEffects.add(
       _text.replaceTextAtRaw.call(this, pos, deleteCount, text),
     );
   }
 
   /** 위치에서 텍스트를 삭제한다 (WASM 직접 호출, IME 조합용) */
-  private deleteTextAt(pos: DocumentPosition, count: number): void {
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public deleteTextAt(pos: DocumentPosition, count: number): void {
     this.rawTextMutationEffects.add(_text.deleteTextAt.call(this, pos, count));
   }
 
   /** textarea에 포커스를 설정한다 (iOS 호환) */
-  private focusTextarea(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public focusTextarea(): void {
     if (document.querySelector('.modal-overlay')) return;
     this.textarea.focus();
   }
 
   /** 편집 후 처리: 재렌더링 + 캐럿 갱신 */
-  private afterEdit(flushDeferredPagination = true, bodyParagraph?: BodyParagraphAddress): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public afterEdit(flushDeferredPagination = true, bodyParagraph?: BodyParagraphAddress): void {
     this.pendingTextEditDamage = null;
     if (flushDeferredPagination) {
       this.flushDeferredPaginationIfNeeded('before-full-edit', false);
@@ -3935,7 +2629,8 @@ export class InputHandler {
   }
 
   /** deferred mutation을 cursor lookup 전에 등록하고 flow 경계에서는 resumable job을 시작한다. */
-  private prepareTextMutationBeforeCursor(effects: TextMutationEffects): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public prepareTextMutationBeforeCursor(effects: TextMutationEffects): boolean {
     this.pendingTextEditDamage = effects;
     const hasTextMutation = effects.documentPaginationPending
       || effects.flowChanged
@@ -3988,11 +2683,13 @@ export class InputHandler {
     this.flushDeferredPaginationIfNeeded('resumable-fallback');
   }
 
-  private resetRawTextMutationEffects(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public resetRawTextMutationEffects(): void {
     this.rawTextMutationEffects.clear();
   }
 
-  private consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public consumeRawTextMutationBeforeCursor(characterFormatApplied = false): boolean {
     const effects = this.rawTextMutationEffects.consume();
     if (!characterFormatApplied) return this.prepareTextMutationBeforeCursor(effects);
     // 글자 모양은 원문 치환 뒤에 적용된다. 치환 때 받은 캐럿과 조합 시작의 상자는
@@ -4046,7 +2743,8 @@ export class InputHandler {
   }
 
   /** raw IME/iOS 텍스트 입력처럼 command를 거치지 않는 경로의 갱신 라우터. */
-  private afterTextInputEdit(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public afterTextInputEdit(
     beforePos: DocumentPosition,
     afterPos: DocumentPosition,
     pageLocalOptions: PageLocalTextEditOptions = {},
@@ -4169,7 +2867,8 @@ export class InputHandler {
    * 머리말/꼬리말·각주는 `getCursorRectOnLine` 이 대상 문단을 지목할 수 없어 제외한다(exact 유지).
    * 2단 이상 중첩 셀은 전체 셀 경로를 받는 경로판(`…ByPath`)으로 묻는다.
    */
-  private compositionOverlayStartRect(anchor: DocumentPosition, exact: CursorRect): CursorRect {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public compositionOverlayStartRect(anchor: DocumentPosition, exact: CursorRect): CursorRect {
     if (this.cursor.isInHeaderFooter() || this.cursor.isInFootnote()) return exact;
     const inCell = anchor.parentParaIndex !== undefined;
     const nestedPath = inCell && (anchor.cellPath?.length ?? 0) > 1
@@ -4215,96 +2914,10 @@ export class InputHandler {
     });
   }
 
-  /**
-   * 캐럿 위치를 갱신한다.
-   *
-   * @param skipScroll true 시 `scrollCaretIntoView` 호출 skip — cursor 변경 trigger 가 동반되지 않은
-   *                   onMouseUp (예: drag-during-scroll 영역, scrollbar release 영역) 의 자동 scroll back
-   *                   결함 차단 영역. (Task #779)
-   */
-  private updateCaret(skipScroll: boolean = false): void {
-    const rect = this.cursor.getRect();
-    if (rect) {
-      const zoom = this.viewportManager.getZoom();
-      const caretRect = this.adjustExitedFieldEndCaretRect(rect);
-
-      // IME 조합 중: 블랙박스 캐럿 표시
-      if (this.isComposing && this.compositionAnchor && this.compositionLength > 0) {
-        try {
-          const anchor = this.compositionAnchor;
-          let startRect: CursorRect;
-          if (this.cursor.isInHeaderFooter()) {
-            const isHeader = this.cursor.headerFooterMode === 'header';
-            startRect = this.wasm.getCursorRectInHeaderFooter(
-              this.cursor.hfSectionIdx, isHeader, this.cursor.hfApplyTo,
-              this.cursor.hfParaIdx, anchor.charOffset, this.cursor.hfPreviewPage,
-            )!;
-          } else if (this.cursor.isInFootnote()) {
-            startRect = this.wasm.getCursorRectInFootnote(
-              this.cursor.fnPageNum, this.cursor.fnFootnoteIndex,
-              this.cursor.fnInnerParaIdx, anchor.charOffset,
-            )!;
-          } else if ((anchor.cellPath?.length ?? 0) > 1 && anchor.parentParaIndex !== undefined) {
-            startRect = this.wasm.getCursorRectByPath(
-              anchor.sectionIndex, anchor.parentParaIndex,
-              JSON.stringify(anchor.cellPath), anchor.charOffset,
-            );
-          } else if (anchor.parentParaIndex !== undefined) {
-            startRect = this.cursor.getFocusedCompositionStart(anchor) ?? this.wasm.getCursorRectInCell(
-              anchor.sectionIndex, anchor.parentParaIndex,
-              anchor.controlIndex!, anchor.cellIndex!,
-              anchor.cellParaIndex!, anchor.charOffset,
-            );
-          } else {
-            startRect = this.wasm.getCursorRect(
-              anchor.sectionIndex, anchor.paragraphIndex, anchor.charOffset,
-            );
-          }
-          startRect = this.compositionOverlayStartRect(anchor, startRect);
-          if (!isCompositionBoxRepresentable(startRect, rect)) {
-            // [Issue #6738] 머리말/꼬리말·각주·2단계 이상 중첩 셀에는 줄 affinity 를 물을
-            // API 가 없어, 조합 글자가 줄이나 쪽을 넘어가도 시작 좌표를 바로잡을 수 없다.
-            // 틀린 자리에 박스를 그리는 대신 조회 실패와 같은 경로로 일반 캐럿을 보여준다.
-            this.caret.hideComposition();
-            this.caret.update(rect, zoom);
-          } else {
-            const charWidth = rect.x - startRect.x;
-            this.caret.showComposition(startRect, charWidth, zoom);
-          }
-        } catch {
-          // getCursorRect 실패 시 일반 캐럿
-          this.caret.hideComposition();
-          this.caret.update(rect, zoom);
-        }
-      } else {
-        this.caret.hideComposition();
-        this.caret.update(caretRect, zoom);
-      }
-      if (!skipScroll) {
-        this.scrollCaretIntoView(caretRect);
-      }
-    }
-    this.updateSelection();
-    this.emitCursorFormatState();
-    // [Task #394] 셀 진입 자동 ON 로직 비활성화 — 한컴 출력 정합성을 위해 OFF 기본값 유지.
-    // 되돌리려면 아래 호출 + line ~1520 의 동일 호출 + 메서드 본체 / 상태 변수 / 이벤트 핸들러
-    // 의 주석을 동시에 풀면 이전 동작 복원.
-    // this.checkTransparentBordersTransition();
-    this.updateFieldMarkers();
-    // 눈금자 다단 영역 표시용 커서 좌표 전달
-    const cursorRect = this.cursor.getRect();
-    if (cursorRect) {
-      const adjustedCursorRect = this.adjustExitedFieldEndCaretRect(cursorRect);
-      this.eventBus.emit('cursor-rect-updated', {
-        pageIndex: adjustedCursorRect.pageIndex,
-        x: adjustedCursorRect.x,
-        y: adjustedCursorRect.y,
-      });
-    }
-  }
 
   /** 빈 누름틀 끝 바깥 상태에서는 caret을 안내문 오른쪽에 둔다. */
-  private adjustExitedFieldEndCaretRect(rect: CursorRect): CursorRect {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public adjustExitedFieldEndCaretRect(rect: CursorRect): CursorRect {
     const pos = this.cursor.getPosition();
     try {
       const fi = fieldInfoAt(this.wasm, pos, this.f11Field);
@@ -4375,7 +2988,8 @@ export class InputHandler {
   }
 
   /** 캐럿 위치를 갱신하되 스크롤하지 않는다 (머리말/꼬리말 닫기 등) */
-  private updateCaretNoScroll(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateCaretNoScroll(): void {
     const rect = this.cursor.getRect();
     if (rect) {
       this.caret.update(rect, this.viewportManager.getZoom());
@@ -4415,7 +3029,8 @@ export class InputHandler {
   }
 
   /** 클릭 좌표에서 같은 표 내 셀의 row/col을 반환한다. 다른 표이거나 셀이 아니면 null. */
-  private hitTestCellRowCol(e: MouseEvent): { row: number; col: number } | null {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public hitTestCellRowCol(e: MouseEvent): { row: number; col: number } | null {
     const ctx = this.cursor.getCellTableContext();
     if (!ctx) return null;
     const zoom = this.viewportManager.getZoom();
@@ -4425,7 +3040,6 @@ export class InputHandler {
     const contentY = e.clientY - contentRect.top;
     const pageIdx = this.virtualScroll.getPageAtPoint(contentX, contentY);
     const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const pageDisplayWidth = this.virtualScroll.getPageWidth(pageIdx);
     const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, scrollContent.clientWidth);
     const pageX = (contentX - pageLeft) / zoom;
     const pageY = (contentY - pageOffset) / zoom;
@@ -4451,7 +3065,8 @@ export class InputHandler {
   }
 
   /** F5 셀 선택 하이라이트를 갱신한다 */
-  private updateCellSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateCellSelection(): void {
     if (!this.cellSelectionRenderer) return;
     const selection = this.cursor.getResolvedCellSelection();
     const ctx = this.cursor.getCellTableContext();
@@ -4492,133 +3107,26 @@ export class InputHandler {
   }
 
   /** 지금 화면에 걸친 쪽 */
-  private getVisiblePages(): number[] {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getVisiblePages(): number[] {
     const { width, height } = this.viewportManager.getViewportSize();
     return this.virtualScroll.getVisiblePages(
       this.viewportManager.getScrollY(), height, this.viewportManager.getScrollX(), width);
   }
 
-  /** 선택 영역 하이라이트를 갱신한다 */
-  private updateSelection(): void {
-    const hfSel = this.cursor.getHeaderFooterSelectionOrdered();
-    if (hfSel) {
-      const { start, end } = hfSel;
-      const zoom = this.viewportManager.getZoom();
-      const pages = this.getVisiblePages();
+  /** 한 이벤트에서 여러 번 바뀐 캐럿과 선택은 마지막 상태로 한 번만 비춘다. */
+  private scheduleTextMirror(): void {
+    if (!this.textMirror || this.textMirrorTimer !== null) return;
+    this.textMirrorTimer = setTimeout(() => {
+      this.textMirrorTimer = null;
+      // 조합 중에 입력 요소를 바꾸면 IME가 끊긴다. 확정되면 다시 예약된다.
+      if (this.imeActive || this.isComposing) return;
+      let context: EditTextContext | null = null;
       try {
-        const rects = pages.flatMap((pageNum) => this.wasm.getSelectionRectsInHeaderFooter(
-          start.sectionIdx,
-          start.isHeader,
-          start.applyTo,
-          pageNum,
-          start.paraIdx,
-          start.charOffset,
-          end.paraIdx,
-          end.charOffset,
-        ));
-        this.selectionRenderer.render(rects, zoom);
-      } catch (e) {
-        log.warn('[InputHandler] getSelectionRectsInHeaderFooter 실패:', e);
-        this.selectionRenderer.clear();
-      }
-      return;
-    }
-
-    const fnSel = this.cursor.getFootnoteSelectionOrdered();
-    if (fnSel) {
-      const { start, end, pageNum, footnoteIndex } = fnSel;
-      const zoom = this.viewportManager.getZoom();
-      try {
-        const rects = this.wasm.getSelectionRectsInFootnote(
-          pageNum,
-          footnoteIndex,
-          start.fnParaIdx,
-          start.charOffset,
-          end.fnParaIdx,
-          end.charOffset,
-        );
-        this.selectionRenderer.render(rects, zoom);
-      } catch (e) {
-        log.warn('[InputHandler] getSelectionRectsInFootnote 실패:', e);
-        this.selectionRenderer.clear();
-      }
-      return;
-    }
-
-    const sel = this.cursor.getSelectionOrdered();
-    if (!sel) {
-      this.selectionRenderer.clear();
-      return;
-    }
-
-    const { start, end } = sel;
-    const zoom = this.viewportManager.getZoom();
-
-    try {
-      let rects;
-      const startInCell = start.parentParaIndex !== undefined;
-      const endInCell = end.parentParaIndex !== undefined;
-
-      if (startInCell && endInCell && isSameSelectionCellContainer(start, end)) {
-        // 같은 셀 내부 선택
-        const pageHints = start.cursorRect && end.cursorRect
-          ? {
-            startPageHint: start.cursorRect.pageIndex,
-            endPageHint: end.cursorRect.pageIndex,
-          }
-          : undefined;
-        const cellPath = cellAxisPath(start);
-        if (cellPath.length > 1) {
-          rects = this.wasm.getSelectionRectsInCellByPath(
-            start.sectionIndex,
-            start.parentParaIndex!,
-            JSON.stringify(cellPath),
-            cellParaIndexOf(start),
-            start.charOffset,
-            cellParaIndexOf(end),
-            end.charOffset,
-            pageHints,
-          );
-        } else {
-          rects = this.wasm.getSelectionRectsInCell(
-            start.sectionIndex, start.parentParaIndex!, start.controlIndex!, start.cellIndex!,
-            start.cellParaIndex!, start.charOffset,
-            end.cellParaIndex!, end.charOffset,
-            pageHints,
-          );
-        }
-      } else if (!startInCell && !endInCell) {
-        // 본문 선택 — 긴 선택은 보이는 쪽 주변만 계산한다. 나머지는 스크롤할 때 다시 계산한다.
-        const visible = visibleSelectionRange(start, end, this.getVisiblePages(), this.wasm.pageCount, page => {
-          const at = this.wasm.getPositionOfPage(page);
-          return at.ok && at.sec !== undefined && at.para !== undefined
-            ? { sectionIndex: at.sec, paragraphIndex: at.para } : null;
-        }, paragraph => this.firstPageOfParagraph(start.sectionIndex, paragraph));
-        if (!visible.range) {
-          this.selectionRenderer.render([], zoom, visible.pages);
-          return;
-        }
-        const { start: from, end: to } = visible.range;
-        rects = this.wasm.getSelectionRects(
-          from.sectionIndex,
-          from.paragraphIndex, from.charOffset,
-          to.paragraphIndex, to.charOffset,
-        );
-        // getSelectionRects 는 텍스트 run만 뒤집어 선택 범위 안의 표가 통째로 빠진다.
-        // 한컴은 범위에 든 표를 뒤집으므로 표 bbox의 페이지별 합집합을 얹는다.
-        rects = rects.concat(this.bodyTableRectsInRange(from, to, visible.pages));
-        this.selectionRenderer.render(rects, zoom, visible.pages);
-        return;
-      } else {
-        // 셀↔본문 또는 셀↔다른 셀 혼합 선택: 렌더링 생략
-        this.selectionRenderer.clear();
-        return;
-      }
-      this.selectionRenderer.render(rects, zoom);
-    } catch (e) {
-      log.warn('[InputHandler] getSelectionRects 실패:', e);
-      this.selectionRenderer.clear();
-    }
+        if (this.active) context = currentEditText(this.cursor, this.wasm);
+      } catch { /* 문서 교체·편집 도중의 낡은 위치. 다음 캐럿 갱신에서 다시 읽는다. */ }
+      this.textMirror?.show(context);
+    }, 0);
   }
 
   /**
@@ -4662,7 +3170,8 @@ export class InputHandler {
    * 표는 그 문단이 놓인 쪽부터 찾는다. 첫 쪽부터 찾으면 표마다 앞의 모든 쪽 트리를 만든다.
    * @param span 일부 쪽만 그릴 때 그 쪽 범위. 범위 밖의 쪽은 조회하지 않는다.
    */
-  private bodyTableRectsInRange(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public bodyTableRectsInRange(
     start: BodySelectionPoint,
     end: BodySelectionPoint,
     span: PageSpan | null,
@@ -4722,7 +3231,8 @@ export class InputHandler {
   }
 
   /** 본문 문단이 처음 놓인 쪽. 어느 쪽에도 놓이지 않았으면(엔진이 오류로 알린다) null. */
-  private firstPageOfParagraph(section: number, paragraph: number): number | null {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public firstPageOfParagraph(section: number, paragraph: number): number | null {
     try {
       return this.wasm.getPageOfPosition(section, paragraph).page ?? null;
     } catch {
@@ -4736,7 +3246,8 @@ export class InputHandler {
     clearObjectEditingPage(this.eventBus);
   }
 
-  private renderTableObjectSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public renderTableObjectSelection(): void {
     if (!this.tableObjectRenderer) return;
     const ref = this.cursor.getSelectedTableRef();
     if (!ref) {
@@ -4795,51 +3306,60 @@ export class InputHandler {
   }
 
   /** 그림/글상자 클릭 감지 — getPageControlLayout으로 개체 bbox 겹침 확인 */
-  private findPictureAtClick(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public findPictureAtClick(
     pageIdx: number, pageX: number, pageY: number,
-  ): { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellIdx?: number; cellParaIdx?: number; noteRef?: any; x1?: number; y1?: number; x2?: number; y2?: number } | null {
+  ): PictureObjectRef | null {
     return _picture.findPictureAtClick.call(this, pageIdx, pageX, pageY);
   }
 
   /** 선택된 그림/글상자의 bbox를 페이지 레이아웃에서 찾는다 */
-  private findPictureBbox(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public findPictureBbox(
     ref: { sec: number; ppi: number; ci: number; type?: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' },
-  ): { pageIndex: number; x: number; y: number; w: number; h: number } | null {
+  ): { pageIndex: number; x: number; y: number; w: number; h: number; x1?: number; y1?: number; x2?: number; y2?: number } | null {
     return _picture.findPictureBbox.call(this, ref);
   }
 
   /** 개체 속성을 타입에 따라 조회한다 (그림/글상자 분기) */
-  private getObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): any {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public getObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): any {
     return _picture.getObjectProperties.call(this, ref);
   }
 
   /** 개체 속성을 타입에 따라 변경한다 (그림/글상자 분기) */
-  private setObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }, props: Record<string, unknown>): void {
+  /** @internal e2e 계약(#11259) — e2e가 라이브 핸들러에서 직접 소비한다. */
+  public setObjectProperties(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }, props: Record<string, unknown>): void {
     _picture.setObjectProperties.call(this, ref, props);
   }
 
   /** 개체를 타입에 따라 삭제한다 (그림/글상자 분기) */
-  private deleteObjectControl(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public deleteObjectControl(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole' }): void {
     _picture.deleteObjectControl.call(this, ref);
   }
 
   /** [Task #2230] 그림 미지정 placeholder 에 그림 지정 (파일 선택 → assignPictureImage) */
-  private promptAssignPictureImage(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: any }): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public promptAssignPictureImage(ref: { sec: number; ppi: number; ci: number; type: 'image' | 'shape' | 'equation' | 'group' | 'line' | 'ole'; cellPath?: any }): void {
     _picture.promptAssignPictureImage.call(this, ref);
   }
 
   /** 그림 객체 선택 시 외곽선 + 핸들을 렌더링한다 */
-  private renderPictureObjectSelection(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public renderPictureObjectSelection(): void {
     _picture.renderPictureObjectSelection.call(this);
   }
 
   /** 그림 객체 선택을 해제한다 (있으면) */
-  private exitPictureObjectSelectionIfNeeded(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public exitPictureObjectSelectionIfNeeded(): void {
     _picture.exitPictureObjectSelectionIfNeeded.call(this);
   }
 
   /** 클릭 좌표가 글상자의 경계선 위인지 판정한다 */
-  private isShapeBorderClick(
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public isShapeBorderClick(
     pageX: number, pageY: number,
     shape: { sec: number; ppi: number; ci: number; type?: 'shape' | 'group' },
   ): boolean {
@@ -4850,47 +3370,56 @@ export class InputHandler {
 
 
   /** 드래그 중 실시간 피드백: 핸들 위치를 새 bbox에 맞춰 재렌더 */
-  private updatePictureResizeDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updatePictureResizeDrag(e: MouseEvent): void {
     _picture.updatePictureResizeDrag.call(this, e);
   }
 
   /** 드래그 완료: 새 크기를 WASM에 반영 */
-  private finishPictureResizeDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishPictureResizeDrag(e: MouseEvent): void {
     _picture.finishPictureResizeDrag.call(this, e);
   }
 
   /** 드래그 delta로 새 bbox 계산 (page coords) */
-  private calcResizedBbox(e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public calcResizedBbox(e: MouseEvent, zoom: number): { x: number; y: number; width: number; height: number } {
     return _picture.calcResizedBbox.call(this, e, zoom);
   }
 
-  private cleanupPictureResizeDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cleanupPictureResizeDrag(): void {
     _picture.cleanupPictureResizeDrag.call(this);
   }
 
   // ─── 그림 이동 드래그 ──────────────────────────────
 
   /** 마우스 드래그로 그림 이동 — 드래그 중 갱신 */
-  private updatePictureMoveDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updatePictureMoveDrag(e: MouseEvent): void {
     _picture.updatePictureMoveDrag.call(this, e);
   }
 
   /** 마우스 드래그로 그림 이동 — 드래그 종료 */
-  private finishPictureMoveDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishPictureMoveDrag(e: MouseEvent): void {
     _picture.finishPictureMoveDrag.call(this, e);
   }
 
-  private cancelPictureMoveDrag(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public cancelPictureMoveDrag(): void {
     _picture.cancelPictureMoveDrag.call(this);
   }
 
   /** 마우스 드래그로 그림 회전 — 드래그 업데이트 */
-  private updatePictureRotateDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updatePictureRotateDrag(e: MouseEvent): void {
     _picture.updatePictureRotateDrag.call(this, e);
   }
 
   /** 마우스 드래그로 그림 회전 — 드래그 종료 */
-  private finishPictureRotateDrag(e: MouseEvent): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public finishPictureRotateDrag(e: MouseEvent): void {
     _picture.finishPictureRotateDrag.call(this, e);
   }
 
@@ -4927,7 +3456,8 @@ export class InputHandler {
   */
 
   /** 캐럿이 화면 밖이면 스크롤을 조정한다 */
-  private scrollCaretIntoView(rect: import('@/core/types').CursorRect): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public scrollCaretIntoView(rect: import('@/core/types').CursorRect): void {
     const zoom = this.viewportManager.getZoom();
     const pageOffset = this.virtualScroll.getPageOffset(rect.pageIndex);
     const pageLeft = this.virtualScroll.getPageLeftResolved(
@@ -5051,13 +3581,12 @@ export class InputHandler {
     }
     this._iosAnchor = null;
     this._iosBeforePageIndex = undefined;
-    this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
     this._iosCommittedText = '';
     this._iosRequestedOffset = undefined;
     this._iosRequiresFullRefresh = false;
-    this.textarea.value = '';
+    _text.setTypedText.call(this, '');
     this.caret.hide();
     this.fieldMarker.hide();
     this.f11Field = null;
@@ -5113,7 +3642,6 @@ export class InputHandler {
     }
     this._iosAnchor = null;
     this._iosBeforePageIndex = undefined;
-    this._iosComposing = false;
     this._iosLength = 0;
     this._iosPrevText = '';
     this._iosCommittedText = '';
@@ -5136,6 +3664,8 @@ export class InputHandler {
     this.textarea.removeEventListener('copy', this.onCopyBound);
     this.textarea.removeEventListener('cut', this.onCutBound);
     this.textarea.removeEventListener('paste', this.onPasteBound);
+    if (this.textMirrorTimer !== null) clearTimeout(this.textMirrorTimer);
+    this.textMirror = null;
     this.textarea.remove();
     this.caret.dispose();
     this.fieldMarker.dispose();
@@ -5242,12 +3772,24 @@ export class InputHandler {
     return sel.start.charOffset >= start && sel.end.charOffset <= end;
   }
 
-  moveToAdjacentFormField(delta: number): boolean {
-    if (this.editMode !== 'form') return false;
+  /**
+   * 다음·이전 누름틀이나 양식 개체로 옮긴다. 본문에서 시작하면 양식 모드에서만 움직이고,
+   * 양식 개체(`from`)에서 시작하면 일반 편집에서도 양식 개체 사이를 움직인다.
+   */
+  moveToAdjacentFormField(delta: number, from?: FormAddress): boolean {
+    if (this.editMode !== 'form' && !from) return false;
     const currentInfo = this.getFormFieldInfoAt(this.cursor.getPosition());
     const currentFieldId = currentInfo?.fieldId;
     const currentKey = this.formFieldSortKey(this.cursor.getPosition());
-    const fields = this.wasm.getFieldList()
+    const controls = this.wasm.getFormControls()
+      .filter(control => (control.enabled && control.tabStop) || (from && sameFormAddress(control.address, from)))
+      .map(control => {
+        const { section, para, cellPath } = control.address;
+        const pos = positionOfPlace({ section, para, cellPath: cellPath as ControlPlace['cellPath'] },
+          control.charOffset, control.inTextBox ? ['textBox'] : []);
+        return { control, field: null, pos, key: [...this.formFieldSortKey(pos), control.address.control] };
+      });
+    const fields = (this.editMode === 'form' ? this.wasm.getFieldList() : [])
       .filter((field: any) =>
         field.fieldType === 'clickhere'
         && field.editableInForm === true
@@ -5257,18 +3799,30 @@ export class InputHandler {
         return pos ? { field, pos, key: this.formFieldSortKey(pos) } : null;
       })
       .filter(Boolean)
+      .concat(controls as any[])
       .sort((a: any, b: any) => this.compareFormFieldKeys(a.key, b.key));
 
     if (fields.length === 0) return false;
 
     const forward = delta >= 0;
-    const withoutCurrent = fields.filter((entry: any) => entry.field.fieldId !== currentFieldId);
+    const isCurrent = (entry: any) => from
+      ? Boolean(entry.control) && sameFormAddress(entry.control.address, from)
+      : Boolean(entry.field) && entry.field.fieldId === currentFieldId;
+    const start = fields.find(isCurrent)?.key ?? currentKey;
+    const withoutCurrent = fields.filter((entry: any) => !isCurrent(entry));
+    if (from && withoutCurrent.length === 0) return false;
     const candidates = withoutCurrent.length > 0 ? withoutCurrent : fields;
-    const target = forward
-      ? candidates.find((entry: any) => this.compareFormFieldKeys(entry.key, currentKey) > 0) ?? candidates[0]
-      : [...candidates].reverse().find((entry: any) => this.compareFormFieldKeys(entry.key, currentKey) < 0) ?? candidates[candidates.length - 1];
+    const ordered = forward ? candidates : [...candidates].reverse();
+    const next = ordered.findIndex((entry: any) => {
+      const side = this.compareFormFieldKeys(entry.key, start);
+      return forward ? side > 0 : side < 0;
+    });
+    // 쓰지 않는 바탕쪽이나 머리말의 양식은 어느 쪽에도 없으므로 다음 것으로 넘어간다.
+    const target: any = [...ordered.slice(Math.max(next, 0)), ...ordered.slice(0, Math.max(next, 0))]
+      .find((entry: any) => !entry.control || this.focusFormControl(entry.control));
 
     if (!target) return false;
+    if (target.control) return true;
     this.cursor.clearSelection();
     this.cursor.moveTo(target.pos);
     this.cursor.resetPreferredX();
@@ -5312,12 +3866,20 @@ export class InputHandler {
   }
 
   private formFieldSortKey(pos: DocumentPosition): number[] {
-    const pathKey = (pos.cellPath ?? [])
-      .flatMap((entry: any) => [
-        entry.controlIndex ?? entry.controlIdx ?? 0,
-        entry.cellIndex ?? entry.cellIdx ?? 0,
-        entry.cellParaIndex ?? entry.cellParaIdx ?? 0,
-      ]);
+    // 한 단계 셀의 위치에는 cellPath가 없다. 빼면 같은 표의 칸들이 모두 같은 자리가 된다.
+    const path = pos.cellPath ?? (pos.parentParaIndex === undefined ? []
+      : [{ controlIndex: pos.controlIndex, cellIndex: pos.cellIndex, cellParaIndex: pos.cellParaIndex }]);
+    const pathKey = path
+      .flatMap((entry: any) => {
+        const cell = entry.cellIndex ?? entry.cellIdx ?? 0;
+        return [
+          entry.controlIndex ?? entry.controlIdx ?? 0,
+          // 표 캡션(셀 65534)은 읽는 순서대로 칸들 앞에 둔다.
+          cell === 65534 ? -1 : cell,
+          entry.cellParaIndex ?? entry.cellParaIdx ?? 0,
+        ];
+      });
+
     return [
       pos.sectionIndex,
       pos.parentParaIndex ?? pos.paragraphIndex,
@@ -5423,7 +3985,8 @@ export class InputHandler {
   }
 
   /** 글상자 내부 텍스트 편집 모드 진입 */
-  private enterTextboxEditing(sec: number, ppi: number, ci: number): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public enterTextboxEditing(sec: number, ppi: number, ci: number): void {
     this.enterInlineEditing(sec, ppi, ci, 0);
   }
 
@@ -5468,8 +4031,6 @@ export class InputHandler {
   /** 선택 영역이 있는가? */
   hasSelection(): boolean { return this.getNonEmptySelection() !== null; }
 
-  /** 모양 복사 상태가 있는가? */
-  hasCopiedFormat(): boolean { return this.formatCopyState !== null; }
 
   /** 현재 커서 위치를 반환한다 */
   getCursorPosition(): DocumentPosition { return this.cursor.getPosition(); }
@@ -5519,7 +4080,11 @@ export class InputHandler {
   moveCursorTo(pos: DocumentPosition): boolean {
     // 이동 전 위치가 유효한지 사전 검증 (경고 로그 방지)
     try {
-      const testRect = this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
+      const testRect = pos.cellPath?.length && pos.parentParaIndex !== undefined
+        ? this.wasm.getCursorRectByPath(
+          pos.sectionIndex, pos.parentParaIndex, JSON.stringify(pos.cellPath), pos.charOffset,
+        )
+        : this.wasm.getCursorRect(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
       if (!testRect || testRect.pageIndex === undefined) return false;
     } catch {
       return false;
@@ -6006,7 +4571,8 @@ export class InputHandler {
   }
 
   /** 커서 위치의 필드 상태에 따라 낫표 마커를 표시/숨김한다 */
-  private updateFieldMarkers(): void {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public updateFieldMarkers(): void {
     const wasVisible = this.fieldMarker.isVisible;
     if (this.cursor.hasSelection()) {
       if (wasVisible) this.fieldMarker.hide();
@@ -6132,358 +4698,59 @@ export class InputHandler {
   /** Redo 실행 (커맨드 시스템용) */
   performRedo(): void { this.handleRedo(); }
 
-  /** 복사 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performCopy(): void {
-    if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
-      void this.copySelectedObject().catch((err) => {
-        log.warn('[InputHandler] 개체 복사 실패:', err);
-      });
-      return;
-    }
-    // 텍스트 선택 → textarea 포커스 후 execCommand
-    this.focusTextarea();
-    document.execCommand('copy');
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public hasCopiedFormat(): boolean {
+    return _format.hasCopiedFormat.call(this);
   }
 
-  private async copySelectedObject(isCurrent: () => boolean = () => true): Promise<boolean> {
-    // 개체 선택 모드 → 직접 클립보드 기록 (textarea 포커스 불필요)
-    if (this.cursor.isInPictureObjectSelection()) {
-      const ref = this.cursor.getSelectedPictureRef();
-      if (ref) {
-        try {
-          const cellPathJson = _keyboard.pictureCellPathJson(ref);
-          const result = this.wasm.copyControl(ref.sec, ref.ppi, ref.ci, cellPathJson);
-          if (JSON.parse(result).ok !== true) return false;
-          const text = this.wasm.getClipboardText() || '[그림]';
-          let html = '';
-          try { html = this.wasm.exportControlHtml(ref.sec, ref.ppi, ref.ci, cellPathJson) || ''; } catch { /* 무시 */ }
-          const markedHtml = _keyboard.prepareRhwpInternalClipboardHtml(this, html, text);
-          if (!isCurrent()) return false;
-          if (ref.type === 'image') {
-            await _keyboard.writeImageToClipboard(this.wasm, ref.sec, ref.ppi, ref.ci, text, markedHtml, cellPathJson, isCurrent)
-              .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          } else {
-            await _keyboard.writeTextHtmlToClipboard(text, markedHtml)
-              .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          }
-          return isCurrent();
-        } catch (err) {
-          log.warn('[InputHandler] 개체 복사 실패:', err);
-        }
-      }
-      return false;
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      const ref = this.cursor.getSelectedTableRef();
-      if (ref) {
-        try {
-          const target = tableObjectClipboardTarget(ref);
-          const result = this.wasm.copyControl(
-            ref.sec, ref.ppi, target.controlIndex, target.ownerCellPathJson,
-          );
-          if (JSON.parse(result).ok !== true) return false;
-          const text = this.wasm.getClipboardText() || '[표]';
-          let html = '';
-          try {
-            html = this.wasm.exportControlHtml(
-              ref.sec, ref.ppi, target.controlIndex, target.ownerCellPathJson,
-            ) || '';
-          } catch { /* 무시 */ }
-          const markedHtml = _keyboard.prepareRhwpInternalClipboardHtml(this, html, text);
-          if (!isCurrent()) return false;
-          await _keyboard.writeTextHtmlToClipboard(text, markedHtml)
-            .catch(() => { if (isCurrent()) return navigator.clipboard.writeText(text); });
-          return isCurrent();
-        } catch (err) {
-          log.warn('[InputHandler] 표 복사 실패:', err);
-        }
-      }
-      return false;
-    }
-    return false;
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  public performFormatPaste(): void {
+    return _format.performFormatPaste.call(this);
   }
 
-  /** 붙이기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performPaste(): boolean {
-    if (this.editMode === 'form') return false;
-    this.focusTextarea();
-    if (document.execCommand('paste')) return true;
-    // 웹 페이지에서는 브라우저가 execCommand('paste')를 막아 늘 false다.
-    // 클립보드 읽기 API로 받은 내용을 Ctrl+V와 같은 paste 처리로 넘긴다.
-    void this.pasteFromClipboardApi();
-    return true;
+  /** 본문은 input-handler-format.ts(#11291 R2). */
+  private copyFormatAtCursor(): void {
+    return _format.copyFormatAtCursor.call(this);
   }
 
-  /**
-   * 클립보드 읽기 API로 글·HTML·그림을 받아 textarea에 paste 이벤트로 넘긴다.
-   * 읽기 권한이 없으면 편집기 안에서 복사한 내용을 붙이고, 그것도 없으면 Ctrl+V를 안내한다.
-   */
-  private async pasteFromClipboardApi(): Promise<void> {
-    const generation = this.wasm.documentGeneration;
-    const data = new DataTransfer();
-    let readable = false;
-    try {
-      const items = await navigator.clipboard.read();
-      readable = true;
-      for (const item of items) {
-        for (const type of item.types) {
-          if (type === 'text/plain' || type === 'text/html') {
-            data.setData(type, await (await item.getType(type)).text());
-          } else if (type.startsWith('image/')) {
-            data.items.add(new File([await item.getType(type)], 'clipboard', { type }));
-          }
-        }
-      }
-    } catch (error) {
-      log.warn('[InputHandler] 클립보드 읽기 실패:', error);
-    }
-    // 클립보드 권한 응답을 기다리는 사이 문서가 바뀔 수 있다.
-    if (!this.active || this.isFormMode() || this.wasm.documentGeneration !== generation) return;
-    this.focusTextarea();
-    if (data.items.length > 0) {
-      this.textarea.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
-    } else if (!readable && this.wasm.hasInternalClipboard()) {
-      // 읽기는 됐는데 붙일 내용이 없으면(파일 복사 등) 예전에 복사한 내용을 대신 붙이지 않는다.
-      this.textarea.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true }));
-    } else {
-      showToast({ message: t('editor.pasteWithShortcut') });
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performCopy(): void {
+    return _clipboard.performCopy.call(this);
   }
 
-  /** 잘라내기 (커맨드 시스템용 — 컨텍스트 메뉴/도구 상자에서 호출) */
-  performCut(): void {
-    if (this.editMode === 'form') return;
-    if (this.cursor.isInPictureObjectSelection() || this.cursor.isInTableObjectSelection()) {
-      void this.cutSelectedObject().catch((err) => {
-        log.warn('[InputHandler] 개체 잘라내기 실패:', err);
-      });
-      return;
-    }
-    // 텍스트 선택 → textarea 포커스 후 execCommand
-    this.focusTextarea();
-    document.execCommand('cut');
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async copySelectedObject(isCurrent: () => boolean = () => true): Promise<boolean> {
+    return _clipboard.copySelectedObject.call(this, isCurrent);
   }
 
-  private async cutSelectedObject(): Promise<void> {
-    if (!this.active || this.editMode === 'form' || this.isComposing || this.cancelPendingObjectCut) return;
-    const picture = this.cursor.isInPictureObjectSelection() ? this.cursor.getSelectedPictureRef() : null;
-    const table = !picture && this.cursor.isInTableObjectSelection() ? this.cursor.getSelectedTableRef() : null;
-    const ref = picture ?? table;
-    if (!ref) return;
-    // 중첩 표 잘라내기는 지원하지 않는다. keydown 경로도 같은 선택 상태를 유지한다.
-    if (table?.cellPath && table.cellPath.length > 1) return;
-    const handle = this.wasm.borrowDocumentHandle();
-    if (!handle) return;
-    const generation = this.wasm.documentGeneration;
-    const undoTop = this.history.peekUndoTop();
-    const section = ref.sec;
-    const paragraph = ref.ppi;
-    const type = picture?.type;
-    const target = picture
-      ? { controlIndex: picture.ci, ownerCellPathJson: _keyboard.pictureCellPathJson(picture) }
-      : tableObjectClipboardTarget(table!);
-    // 복사를 기다리는 동안 편집된 개체를 오래된 클립보드로 지우지 않는다.
-    let invalidated = false;
-    const stopMutation = this.eventBus.on('document-mutated', () => { invalidated = true; });
-    const stopChange = this.eventBus.on('document-changed', () => { invalidated = true; });
-    const cancel = () => {
-      invalidated = true;
-      stopMutation();
-      stopChange();
-    };
-    this.cancelPendingObjectCut = cancel;
-    const isCurrent = () => {
-      if (invalidated || this.cancelPendingObjectCut !== cancel
-        || !this.active || this.isFormMode() || this.isComposing
-        || this.wasm.documentGeneration !== generation || this.wasm.borrowDocumentHandle() !== handle
-        || this.history.peekUndoTop() !== undoTop) return false;
-      if (picture
-        ? !this.cursor.isInPictureObjectSelection() || this.cursor.getSelectedPictureRef() !== picture
-        : !this.cursor.isInTableObjectSelection() || this.cursor.getSelectedTableRef() !== table) return false;
-      const currentTarget = picture
-        ? { controlIndex: picture.ci, ownerCellPathJson: _keyboard.pictureCellPathJson(picture) }
-        : tableObjectClipboardTarget(table!);
-      return ref.sec === section && ref.ppi === paragraph && picture?.type === type
-        && currentTarget.controlIndex === target.controlIndex
-        && currentTarget.ownerCellPathJson === target.ownerCellPathJson;
-    };
-    try {
-      if (!await this.copySelectedObject(isCurrent) || !isCurrent()) return;
-      if (picture) {
-        this.cursor.moveOutOfSelectedPicture();
-        this.pictureObjectRenderer?.clear();
-        this.executeOperation({ kind: 'snapshot', operationType: 'cutObject', operation: () => {
-          this.deleteObjectControl(picture);
-          return this.cursor.getPosition();
-        }});
-        this.eventBus.emit('picture-object-selection-changed', false);
-      } else {
-        this.cursor.moveOutOfSelectedTable();
-        this.executeOperation({ kind: 'snapshot', operationType: 'cutTable', operation: (wasm: WasmBridge) => {
-          if (ref.cellPath && ref.cellPath.length > 1) {
-            const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
-            wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, ref.cellPath.slice(0, -1), innerCtrl);
-          } else {
-            wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
-          }
-          return this.cursor.getPosition();
-        }});
-        this.eventBus.emit('table-object-selection-changed', false);
-      }
-    } finally {
-      cancel();
-      if (this.cancelPendingObjectCut === cancel) this.cancelPendingObjectCut = null;
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performPaste(): boolean {
+    return _clipboard.performPaste.call(this);
   }
 
-  /** 선택 영역 삭제 (커맨드 시스템용 — 편집 > 지우기) */
-  performDelete(): void {
-    if (this.editMode === 'form') return;
-    if (this.cursor.isInPictureObjectSelection()) {
-      const ref = this.cursor.getSelectedPictureRef();
-      if (ref) {
-        this.cursor.moveOutOfSelectedPicture();
-        this.pictureObjectRenderer?.clear();
-        this.eventBus.emit('picture-object-selection-changed', false);
-        this.executeOperation({ kind: 'snapshot', operationType: 'deleteObject', operation: (wasm: WasmBridge) => {
-          this.deleteObjectControl(ref);
-          return this.cursor.getPosition();
-        }});
-      }
-      return;
-    }
-    if (this.cursor.isInTableObjectSelection()) {
-      const ref = this.cursor.getSelectedTableRef();
-      if (!ref) return;
-      if (ref.cellPath && ref.cellPath.length > 1) {
-        const outerPath = ref.cellPath.slice(0, -1);
-        const innerCtrl = ref.cellPath[ref.cellPath.length - 1].controlIndex;
-        this.cursor.moveOutOfSelectedTable();
-        this.eventBus.emit('table-object-selection-changed', false);
-        this.executeOperation({ kind: 'snapshot', operationType: 'deleteTable', operation: (wasm: WasmBridge) => {
-          wasm.deleteCellTableControlByPath(ref.sec, ref.ppi, outerPath, innerCtrl);
-          return this.cursor.getPosition();
-        }});
-        this.updateCaret();
-        return;
-      }
-      this.cursor.moveOutOfSelectedTable();
-      this.eventBus.emit('table-object-selection-changed', false);
-      this.executeOperation({ kind: 'snapshot', operationType: 'deleteTable', operation: (wasm: WasmBridge) => {
-        wasm.deleteTableControl(ref.sec, ref.ppi, ref.ci);
-        return this.cursor.getPosition();
-      }});
-      return;
-    }
-    if (this.cursor.isInCellSelectionMode()) {
-      void this.deleteSelectedCellBlock().catch((err) => {
-        log.warn('[InputHandler] 셀 블록 지우기 실패:', err);
-      });
-      return;
-    }
-    if (this.cursor.hasSelection()) {
-      this.deleteSelection();
-    }
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async pasteFromClipboardApi(): Promise<void> {
+    return _clipboard.pasteFromClipboardApi.call(this);
   }
 
-  /** Delete selected cells, asking before structurally removing complete rows or columns. */
-  private async deleteSelectedCellBlock(): Promise<void> {
-    if (this.cursor.isProtectedCellSelectionMode()) return;
-    const ctx = this.cursor.getCellTableContext();
-    const range = this.cursor.getCellSelectionAnchorRange();
-    if (!ctx || !range) return;
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performCut(): void {
+    return _clipboard.performCut.call(this);
+  }
 
-    const clearContents = () => {
-      this.clearSelectedCellBlock();
-      this.updateCellSelection();
-    };
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async cutSelectedObject(): Promise<void> {
+    return _clipboard.cutSelectedObject.call(this);
+  }
 
-    const nestedPath = ctx.cellPath && ctx.cellPath.length > 1 ? ctx.cellPath : undefined;
-    let structural: 'table' | 'rows' | 'cols' | null = null;
-    if (this.cursor.getExcludedCells().size === 0) {
-      const dims = nestedPath
-        ? this.wasm.getTableDimensionsByPath(ctx.sec, ctx.ppi, JSON.stringify(nestedPath))
-        : this.wasm.getTableDimensions(ctx.sec, ctx.ppi, ctx.ci);
-      const fullRows = range.startCol === 0 && range.endCol === dims.colCount - 1;
-      const fullCols = range.startRow === 0 && range.endRow === dims.rowCount - 1;
-      if (fullRows || fullCols) {
-        const cells = nestedPath
-          ? readTableCellInfosByPath(this.wasm, ctx.sec, ctx.ppi, nestedPath)
-          : this.wasm.getTableCellBboxes(ctx.sec, ctx.ppi, ctx.ci);
-        const straddles = cells.some((b) => {
-          if (fullRows) {
-            const inside = b.row >= range.startRow && b.row + b.rowSpan - 1 <= range.endRow;
-            const touches = b.row <= range.endRow && b.row + b.rowSpan - 1 >= range.startRow;
-            return touches && !inside;
-          }
-          const inside = b.col >= range.startCol && b.col + b.colSpan - 1 <= range.endCol;
-          const touches = b.col <= range.endCol && b.col + b.colSpan - 1 >= range.startCol;
-          return touches && !inside;
-        });
-        if (!straddles) structural = fullRows && fullCols ? 'table' : fullRows ? 'rows' : 'cols';
-      }
-    }
+  /** 본문은 input-handler-clipboard.ts(#11291 R2). */
+  public performDelete(): void {
+    return _clipboard.performDelete.call(this);
+  }
 
-    if (!structural) {
-      clearContents();
-      return;
-    }
-
-    const answer = await askCellBlockDelete();
-    this.focusTextarea();
-    if (answer === 'cancel') return;
-    if (answer === 'keep') {
-      clearContents();
-      return;
-    }
-
-    const selection = this.cursor.captureCellSelection();
-    const pos = this.cursor.getPosition();
-    const fallbackPos: DocumentPosition = nestedPath
-      ? positionInParentCell(ctx.sec, ctx.ppi, nestedPath, pos.isTextBox)
-      : { sectionIndex: ctx.sec, paragraphIndex: ctx.ppi, charOffset: 0 };
-    this.executeOperation({
-      kind: 'snapshot',
-      operationType: 'deleteCellBlock',
-      operation: (wasm: WasmBridge) => {
-        if (structural === 'table') {
-          if (nestedPath) {
-            const innerCtrl = nestedPath[nestedPath.length - 1].controlIndex;
-            wasm.deleteCellTableControlByPath(ctx.sec, ctx.ppi, nestedPath.slice(0, -1), innerCtrl);
-          } else {
-            wasm.deleteTableControl(ctx.sec, ctx.ppi, ctx.ci);
-          }
-          return fallbackPos;
-        }
-        let result: { ok: boolean; rowCount: number; colCount: number } | null = null;
-        if (structural === 'rows') {
-          for (let r = range.endRow; r >= range.startRow; r -= 1) {
-            result = nestedPath
-              ? wasm.deleteTableRowByPath(ctx.sec, ctx.ppi, nestedPath, r)
-              : wasm.deleteTableRow(ctx.sec, ctx.ppi, ctx.ci, r);
-            if (!result?.ok) throw new Error('셀 블록 행 삭제 실패');
-          }
-        } else {
-          for (let c = range.endCol; c >= range.startCol; c -= 1) {
-            result = nestedPath
-              ? wasm.deleteTableColumnByPath(ctx.sec, ctx.ppi, nestedPath, c)
-              : wasm.deleteTableColumn(ctx.sec, ctx.ppi, ctx.ci, c);
-            if (!result?.ok) throw new Error('셀 블록 열 삭제 실패');
-          }
-        }
-        const corrected = result && clampedCellAfterDelete(
-          wasm, ctx.sec, ctx.ppi, ctx.ci,
-          range.startRow, range.startCol, result.rowCount, result.colCount,
-          nestedPath ?? pos.cellPath,
-        );
-        if (!corrected) return fallbackPos;
-        return { ...pos, charOffset: 0, ...corrected };
-      },
-      selectionBefore: selection ? { mode: 'cellBlock', state: selection } : null,
-    });
-    this.cursor.exitCellSelectionMode();
-    this.cellSelectionRenderer?.clear();
-    this.updateCaret();
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public async deleteSelectedCellBlock(): Promise<void> {
+    return _clipboard.deleteSelectedCellBlock.call(this);
   }
 
   /** 전체 선택 (커맨드 시스템용) */
@@ -6495,12 +4762,9 @@ export class InputHandler {
     this.copyFormatAtCursor();
   }
 
-  /** 모양 붙여넣기만 수행한다 (커맨드 시스템용) */
-  performFormatPaste(): void {
-    this.applyCopiedFormatToCurrentTarget();
-  }
 
-  private applyCopiedFormatToCurrentTarget(): boolean {
+  /** @internal sibling 계약(#11259) — this:InputHandler로 전환된 모듈 함수가 소비한다. */
+  public applyCopiedFormatToCurrentTarget(): boolean {
     if (!this.formatCopyState) return false;
 
     if (this.cursor.isInCellSelectionMode()) {
@@ -6528,36 +4792,6 @@ export class InputHandler {
     return true;
   }
 
-  private copyFormatAtCursor(): void {
-    const currentCharProps = this.getCharProperties();
-    const charProps = pickDefined(currentCharProps, FORMAT_COPY_CHAR_KEYS) as Partial<CharProperties>;
-    if (charProps.fontIds === undefined && charProps.fontId === undefined) {
-      const families = Array.from({ length: 7 }, (_, slot) => currentCharProps.fontFamilies?.[slot] ?? currentCharProps.fontFamily ?? null);
-      const fontSlotIds = this.wasm.resolveFontSlotIds(families);
-      if (fontSlotIds) charProps.fontSlotIds = fontSlotIds;
-    }
-    const paraProps = normalizeFormatCopyParaProps(this.getParaProperties('spacing'));
-    const pos = this.cursor.getPosition();
-    const cellProps = pos.parentParaIndex !== undefined
-      ? pickDefined(
-          (pos.cellPath?.length ?? 0) > 1
-            ? this.wasm.getCellOwnPropertiesByPath(
-                pos.sectionIndex,
-                pos.parentParaIndex,
-                pos.cellPath!,
-                pos.cellPath![pos.cellPath!.length - 1].cellIndex,
-              )
-            : this.wasm.getCellOwnProperties(pos.sectionIndex, pos.parentParaIndex, pos.controlIndex!, pos.cellIndex!),
-          FORMAT_COPY_CELL_KEYS,
-        ) as Partial<CellProperties>
-      : undefined;
-    this.formatCopyState = {
-      charProps: JSON.parse(JSON.stringify(charProps)),
-      paraProps: JSON.parse(JSON.stringify(paraProps)),
-      cellProps: cellProps ? JSON.parse(JSON.stringify(cellProps)) : undefined,
-    };
-    this.focusTextarea();
-  }
 
   private applyCopiedCellPropsToSelection(cellProps: Partial<CellProperties>): boolean {
     const block = this.getSelectedCellBlock();
@@ -6893,92 +5127,133 @@ export class InputHandler {
     this.applyParaFormat(props as Record<string, unknown>);
   }
 
-  /**
-   * [Task #2374] 이미 적용된 양식 값 변경을 역연산 커맨드로 기록한다(no-op 제외).
-   * 미기록 시 이후 스냅샷 undo 가 값 변경 이전 문서를 복원해 양식 값을 무언 파괴한다
-   * (#2337 계급). 양식 모드에서는 snapshot 이 게이트에서 드롭되므로 record 가 유일한
-   * 기록 경로다. before==after(이미 선택된 라디오 재클릭 등)는 유령 엔트리 방지를 위해
-   * 기록하지 않는다.
-   */
-  private recordFormValueChanges(targets: FormValueTarget[]): void {
-    const changed = targets.filter((t) => t.beforeJson !== t.afterJson);
-    if (changed.length === 0) return;
-    this.executeOperation({
-      kind: 'record',
-      command: new SetFormValueCommand(changed, this.cursor.getPosition()),
+  /** 양식 개체 클릭 처리. 셀 안 개체도 쪽의 글 조회가 준 전체 주소로 다룬다. */
+  handleFormObjectClick(formHit: FormObjectHitResult, pageIdx: number, _zoom: number): void {
+    if (!formHit.found || !formHit.bbox) return;
+    const { bbox } = formHit;
+    const x = bbox.x + bbox.w / 2, y = bbox.y + bbox.h / 2;
+    const target = this.wasm.getPageFormControls(pageIdx).find(({ bounds }) =>
+      x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height);
+    if (formHit.formType === 'PushButton') {
+      // 쪽의 글 조회에 없는 단추도 누를 수 있다.
+      if (target?.state.enabled !== false) this.pressFormButton(formHit, pageIdx, target?.address);
+      return;
+    }
+    if (!target) return;
+    if (target.state.type === 'edit' || target.state.type === 'comboBox') {
+      // 누른 뒤에 본문으로 가는 포커스보다 늦게 연다.
+      requestAnimationFrame(() => this.forms.activate(target));
+    } else {
+      this.forms.activate(target);
+    }
+  }
+
+  private pressFormButton(hit: FormObjectHitResult, pageIdx: number, address?: FormAddress): void {
+    void executeFormButton({ owner: this, wasm: this.wasm, eventBus: this.eventBus,
+      executePlan: plan => this.executeFormActionPlan(plan) }, hit, pageIdx, address)
+      .catch(error => showToast({ message: String(error) }));
+  }
+
+  private createFormControls(): FormControlFocus {
+    return new FormControlFocus({
+      change: (address, change) => {
+        const deltas = this.wasm.setFormControl(address, change);
+        if (deltas.length === 0) return;
+        const { scrollLeft, scrollTop } = this.container;
+        this.executeOperation({
+          kind: 'record',
+          command: new SetFormValueCommand(deltas, this.cursor.getPosition()),
+        });
+        this.afterEdit();
+        // 각주처럼 본문 캐럿과 다른 쪽에 놓인 양식을 누르고 있을 수 있다.
+        this.container.scrollTo(scrollLeft, scrollTop);
+      },
+      press: ({ address, page, bounds, label }) => {
+        const hit = this.wasm.getFormObjectAt(page, bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+        if (hit.found) this.pressFormButton(hit, page, address);
+        else log.warn('[InputHandler] 단추를 찾지 못함:', label);
+      },
+      reread: target => this.findFormControl(target.address, target.page),
+      place: ({ page, bounds }) => {
+        const zoom = this.viewportManager.getZoom();
+        const contentWidth = this.container.querySelector('#scroll-content')?.clientWidth ?? 0;
+        return {
+          left: this.virtualScroll.getPageLeftResolved(page, contentWidth) + bounds.x * zoom,
+          top: this.virtualScroll.getPageOffset(page) + bounds.y * zoom,
+          width: bounds.width * zoom,
+          height: bounds.height * zoom,
+        };
+      },
+      mount: element => (this.container.querySelector('#scroll-content') ?? this.container).append(element),
+      move: (from, delta) => this.moveToAdjacentFormField(delta, from),
+      focusBody: () => this.focusTextarea(),
+      forwardKey: event => this.textarea.dispatchEvent(new KeyboardEvent('keydown', event)),
+      onError: error => showToast({ message: error instanceof Error ? error.message : String(error) }),
     });
   }
 
-  /**
-   * 셀 내부 컨트롤 locator (뮤테이션 분기와 record 대상이 같은 조건을 공유).
-   *
-   * 셀 안 양식 개체는 hit 결과의 para 가 "표를 담은 최상위 문단" 이고 ci 는 "셀 문단 안의
-   * 컨트롤 인덱스" 다(form_query.rs get_form_object_at_native). 따라서 flat
-   * setFormValue(sec, para, ci) 로 쓰면 표 컨트롤 슬롯을 가리켜 항상 실패한다
-   * (set_form_value_native 의 `not a form object`). 셀 안이면 반드시 이 locator 로
-   * setFormValueInCell 을 쓰고, 기록에도 inCell 을 실어야 undo 가 같은 슬롯을 되돌린다.
-   */
-  private formInCellLoc(formHit: FormObjectHitResult):
-    { tablePara: number; tableCi: number; cellIdx: number; cellPara: number } | undefined {
-    return (formHit.inCell && formHit.tablePara !== undefined && formHit.tableCi !== undefined
-        && formHit.cellIdx !== undefined && formHit.cellPara !== undefined)
-      ? { tablePara: formHit.tablePara, tableCi: formHit.tableCi, cellIdx: formHit.cellIdx, cellPara: formHit.cellPara }
-      : undefined;
+  private pageOfParagraph({ section, para }: FormAddress): number {
+    try {
+      return this.wasm.getCursorRect(section, para, 0).pageIndex;
+    } catch {
+      return 0;
+    }
   }
 
-  /** 양식 개체 클릭 처리 */
-  handleFormObjectClick(formHit: FormObjectHitResult, pageIdx: number, _zoom: number): void {
-    if (!formHit.found || formHit.sec === undefined || formHit.para === undefined || formHit.ci === undefined) return;
+  /** 문단이 놓인 쪽과 바로 앞뒤 쪽에서 개체를 찾는다. */
+  private findFormControl(address: FormAddress, page: number): FormControlTarget | null {
+    for (const at of [page, page + 1, page - 1]) {
+      const found = this.wasm.getPageFormControls(at).find(target => sameFormAddress(target.address, address));
+      if (found) return found;
+    }
+    return null;
+  }
 
-    const { sec, para, ci, formType } = formHit;
-
-    const inCellLoc = this.formInCellLoc(formHit);
-
-    // 셀 내부 폼 값 설정 헬퍼
-    const setFormVal = (valueJson: string) => {
-      if (inCellLoc) {
-        this.wasm.setFormValueInCell(sec, inCellLoc.tablePara, inCellLoc.tableCi,
-          inCellLoc.cellIdx, inCellLoc.cellPara, ci, valueJson);
-      } else {
-        this.wasm.setFormValue(sec, para, ci, valueJson);
-      }
-    };
-
-    switch (formType) {
-      case 'CheckBox': {
-        // 체크박스 토글: value 0↔1
-        const oldValue = formHit.value ?? 0;
-        const newValue = oldValue === 0 ? 1 : 0;
-        const afterJson = JSON.stringify({ value: newValue });
-        setFormVal(afterJson);
-        this.recordFormValueChanges([{
-          sec, para, ci, inCell: inCellLoc,
-          beforeJson: JSON.stringify({ value: oldValue }),
-          afterJson,
-        }]);
-        this.afterEdit();
-        break;
-      }
-      case 'RadioButton': {
-        // 라디오 버튼: 같은 그룹 내 다른 라디오 버튼 해제 후 선택
-        this.handleRadioButtonClick(sec, para, ci);
-        break;
-      }
-      case 'PushButton': {
-        void executeFormButton({ owner: this, wasm: this.wasm, eventBus: this.eventBus,
-          executePlan: plan => this.executeFormActionPlan(plan) }, formHit, pageIdx)
-          .catch(error => showToast({ message: String(error) }));
-        break;
-      }
-      case 'ComboBox': {
-        this.showComboBoxOverlay(sec, para, ci, formHit, pageIdx);
-        break;
-      }
-      case 'Edit': {
-        this.showEditOverlay(sec, para, ci, formHit, pageIdx);
-        break;
+  /**
+   * 본문 밖의 개체를 문서 전체에서 찾는다. 각주는 문단이 끝나는 쪽에, 미주는 문서 끝에 놓일 수 있으므로
+   * 문단이 놓인 쪽에서 뒤로 가는 순서와 끝에서 앞으로 오는 순서를 번갈아 본다.
+   */
+  private findFormControlOutsideBody(address: FormAddress): FormControlTarget | null {
+    const start = this.pageOfParagraph(address);
+    const last = this.wasm.pageCount - 1;
+    const seen = new Set<number>();
+    for (let step = 0; step <= last; step++) {
+      for (const page of [start + step, last - step]) {
+        if (page < 0 || page > last || seen.has(page)) continue;
+        seen.add(page);
+        const found = this.wasm.getPageFormControls(page).find(target => sameFormAddress(target.address, address));
+        if (found) return found;
       }
     }
+    return null;
+  }
+
+  /** 캐럿을 양식 개체 자리로 옮기고 키보드 포커스를 준다. */
+  focusFormControl(
+    { address, charOffset, inTextBox, outsideBody }: Pick<FormControlEntry, 'address' | 'charOffset'> & Partial<FormControlEntry>,
+    page?: number, activate = false,
+  ): boolean {
+    this.cursor.clearSelection();
+    if (outsideBody) {
+      // 머리말처럼 여러 쪽에 나올 수 있으므로 지금 쪽에서 먼저 찾는다. 본문 캐럿은 그대로 둔다.
+      page ??= this.cursor.getRect()?.pageIndex ?? 0;
+    } else {
+      this.cursor.moveTo(positionOfPlace({
+        section: address.section, para: address.para, cellPath: address.cellPath as ControlPlace['cellPath'],
+      }, charOffset, inTextBox ? ['textBox'] : []));
+      this.cursor.resetPreferredX();
+      page = this.cursor.getRect()?.pageIndex ?? page ?? 0;
+    }
+    this.active = true;
+    this.updateCaret();
+    const target = this.findFormControl(address, page)
+      ?? (outsideBody ? this.findFormControlOutsideBody(address) : null);
+    if (!target) return false;
+    // 본문 캐럿이 따라가지 않으므로 개체가 놓인 쪽으로 직접 스크롤한다.
+    if (outsideBody) this.scrollCaretIntoView({ pageIndex: target.page, ...target.bounds });
+    this.forms.focus(target);
+    if (activate) this.forms.activate();
+    return true;
   }
 
   executeFormActionPlan(plan: FormActionPlan): void {
@@ -7003,205 +5278,5 @@ export class InputHandler {
       if (command.name === 'Print') this.dispatcher?.dispatch('file:print');
       else if (command.name === 'FileSave') this.dispatcher?.dispatch('file:save');
     }
-  }
-
-  /** 라디오 버튼 클릭: 같은 그룹 내 다른 라디오 버튼 해제 */
-  private handleRadioButtonClick(sec: number, para: number, ci: number): void {
-    // 현재 클릭된 라디오 버튼의 그룹 이름 조회
-    const info = this.wasm.getFormObjectInfo(sec, para, ci);
-    if (!info.ok) return;
-
-    const groupName = info.properties?.['GroupName'] ?? '';
-    // [Task #2374] 그룹 해제+선택은 다중 쓰기 — 이전 값을 캡처해 1 엔트리로 원자 기록
-    // (개별 기록 시 undo 가 해제만 복원하는 반쪽 상태를 만든다).
-    const changes: FormValueTarget[] = [];
-
-    // 같은 문단 내 다른 라디오 버튼 찾아서 해제
-    // (HWP 양식에서 라디오 버튼은 보통 같은 문단에 배치됨)
-    const section = sec;
-    // 동일 문단의 모든 컨트롤을 순회하여 같은 그룹의 라디오 버튼 해제
-    for (let i = 0; i < 50; i++) { // 최대 50개 컨트롤 검사
-      if (i === ci) continue;
-      const otherInfo = this.wasm.getFormObjectInfo(section, para, i);
-      if (!otherInfo.ok || otherInfo.formType !== 'RadioButton') continue;
-      const otherGroup = otherInfo.properties?.['GroupName'] ?? '';
-      if (otherGroup === groupName && otherInfo.value !== 0) {
-        this.wasm.setFormValue(section, para, i, JSON.stringify({ value: 0 }));
-        changes.push({
-          sec: section, para, ci: i,
-          beforeJson: JSON.stringify({ value: otherInfo.value }),
-          afterJson: JSON.stringify({ value: 0 }),
-        });
-      }
-    }
-
-    // 클릭된 라디오 버튼 선택
-    this.wasm.setFormValue(sec, para, ci, JSON.stringify({ value: 1 }));
-    changes.push({
-      sec, para, ci,
-      beforeJson: JSON.stringify({ value: info.value ?? 0 }),
-      afterJson: JSON.stringify({ value: 1 }),
-    });
-    this.recordFormValueChanges(changes);
-    this.afterEdit();
-  }
-
-  /** 양식 개체 bbox를 scroll-content 내 절대 좌표로 변환 */
-  private formBboxToOverlayRect(bbox: { x: number; y: number; w: number; h: number }, pageIdx: number): { left: number; top: number; width: number; height: number } {
-    const zoom = this.viewportManager.getZoom();
-    const pageOffset = this.virtualScroll.getPageOffset(pageIdx);
-    const scrollContent = this.container.querySelector('#scroll-content');
-    const contentWidth = scrollContent?.clientWidth ?? 0;
-    const pageLeft = this.virtualScroll.getPageLeftResolved(pageIdx, contentWidth);
-
-    return {
-      left: pageLeft + bbox.x * zoom,
-      top: pageOffset + bbox.y * zoom,
-      width: bbox.w * zoom,
-      height: bbox.h * zoom,
-    };
-  }
-
-  /** 기존 양식 오버레이 제거 */
-  private removeFormOverlay(): void {
-    if (this.formOverlay) {
-      try { this.formOverlay.remove(); } catch { /* 이미 제거됨 */ }
-      this.formOverlay = null;
-    }
-  }
-
-  /** ComboBox 드롭다운 오버레이 */
-  private showComboBoxOverlay(sec: number, para: number, ci: number, formHit: FormObjectHitResult, pageIdx: number): void {
-    this.removeFormOverlay();
-    if (!formHit.bbox) return;
-
-    const info = this.wasm.getFormObjectInfo(sec, para, ci);
-    if (!info.ok) return;
-
-    // 항목 목록: 스크립트 InsertString 추출 결과 (WASM에서 제공)
-    const items: string[] = info.items ?? [];
-    const currentText = formHit.text ?? '';
-
-    if (items.length === 0) {
-      // 항목 없으면 Edit 오버레이로 대체
-      this.showEditOverlay(sec, para, ci, formHit, pageIdx);
-      return;
-    }
-
-    const rect = this.formBboxToOverlayRect(formHit.bbox, pageIdx);
-    const fontSize = Math.max(rect.height * 0.6, 10);
-    const itemHeight = fontSize * 1.6;
-
-    // 컨테이너 (콤보박스 위치에 드롭다운 리스트 표시)
-    const dropdown = document.createElement('div');
-    dropdown.className = 'form-combo-dropdown';
-    dropdown.style.left = `${rect.left}px`;
-    dropdown.style.top = `${rect.top + rect.height}px`;
-    dropdown.style.width = `${rect.width}px`;
-
-    for (const item of items) {
-      const row = document.createElement('div');
-      row.className = 'form-combo-item' + (item === currentText ? ' selected' : '');
-      row.textContent = item;
-      row.style.fontSize = `${fontSize}px`;
-      row.style.lineHeight = `${itemHeight}px`;
-      row.addEventListener('mousedown', (e) => {
-        e.preventDefault();
-        this.wasm.setFormValue(sec, para, ci, JSON.stringify({ text: item }));
-        // [Task #2374] 콤보 선택 기록(동일 항목 재선택은 no-op 제외).
-        this.recordFormValueChanges([{
-          sec, para, ci,
-          beforeJson: JSON.stringify({ text: currentText }),
-          afterJson: JSON.stringify({ text: item }),
-        }]);
-        this.removeFormOverlay();
-        this.afterEdit();
-      });
-      dropdown.appendChild(row);
-    }
-
-    // 외부 클릭 시 닫기
-    const onDocClick = (e: MouseEvent) => {
-      if (!dropdown.contains(e.target as Node)) {
-        this.removeFormOverlay();
-        document.removeEventListener('mousedown', onDocClick, true);
-      }
-    };
-    // 다음 프레임에 등록 (현재 클릭 이벤트 무시)
-    requestAnimationFrame(() => {
-      document.addEventListener('mousedown', onDocClick, true);
-    });
-
-    const scrollContent = this.container.querySelector('#scroll-content');
-    (scrollContent ?? this.container).appendChild(dropdown);
-    this.formOverlay = dropdown;
-  }
-
-  /** Edit 입력 오버레이 */
-  private showEditOverlay(sec: number, para: number, ci: number, formHit: FormObjectHitResult, pageIdx: number): void {
-    this.removeFormOverlay();
-    if (!formHit.bbox) return;
-
-    const rect = this.formBboxToOverlayRect(formHit.bbox, pageIdx);
-
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.value = formHit.text ?? '';
-    input.className = 'form-edit-input';
-    input.style.left = `${rect.left}px`;
-    input.style.top = `${rect.top}px`;
-    input.style.width = `${rect.width}px`;
-    input.style.height = `${rect.height}px`;
-    input.style.fontSize = `${rect.height * 0.6}px`;
-
-    // Enter 커밋의 오버레이 제거가 blur 커밋을 재유발해도 이중 적용·이중 기록되지 않게 1회 가드.
-    let committed = false;
-    const commit = () => {
-      if (committed) return;
-      committed = true;
-      // 셀 안 Edit 필드는 flat setFormValue 로 쓰면 표 컨트롤 슬롯을 가리켜 조용히 실패한다
-      // (CheckBox 분기와 동일 조건 — formInCellLoc 참고). 기록에도 inCell 을 실어야 undo 가
-      // 같은 슬롯을 되돌린다(SetFormValueCommand.apply 가 inCell 로 분기).
-      const inCellLoc = this.formInCellLoc(formHit);
-      const afterJson = JSON.stringify({ text: input.value });
-      if (inCellLoc) {
-        this.wasm.setFormValueInCell(sec, inCellLoc.tablePara, inCellLoc.tableCi,
-          inCellLoc.cellIdx, inCellLoc.cellPara, ci, afterJson);
-      } else {
-        this.wasm.setFormValue(sec, para, ci, afterJson);
-      }
-      // [Task #2374] 편집 필드 커밋 기록(동일 텍스트는 no-op 제외).
-      this.recordFormValueChanges([{
-        sec, para, ci, inCell: inCellLoc,
-        beforeJson: JSON.stringify({ text: formHit.text ?? '' }),
-        afterJson,
-      }]);
-      this.removeFormOverlay();
-      this.afterEdit();
-    };
-
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        commit();
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        // 취소는 blur가 뒤따라도 값을 적용하거나 히스토리를 기록하지 않아야 한다.
-        committed = true;
-        this.removeFormOverlay();
-      }
-    });
-    input.addEventListener('blur', () => {
-      commit();
-    });
-
-    const scrollContent = this.container.querySelector('#scroll-content');
-    (scrollContent ?? this.container).appendChild(input);
-    this.formOverlay = input;
-
-    requestAnimationFrame(() => {
-      input.focus();
-      input.select();
-    });
   }
 }

@@ -367,6 +367,32 @@ struct BitmapSourceRect {
     height: i16,
 }
 
+impl BitmapSourceRect {
+    /// 비트맵 밖으로 나간 오른쪽·아래쪽 원본은 읽지 않고, 남은 원본을 목적 사각형 전체에 늘린다.
+    ///
+    /// 실측(한/글 2020 Print): 519×229 비트맵을 폭 520(문서 #593 115쪽)이나 780, 높이 344로 읽는
+    /// `META_DIBSTRETCHBLT`와 `META_STRETCHDIB`는 모두 519×229를 읽은 것과 똑같이 인쇄된다. 왼쪽에서
+    /// 60칸 들어간 원본은 남은 459칸이 목적 폭 전체를 채운다. 아래로 옮긴 원본은 재지 않아 그대로 둔다.
+    fn within(self, (columns, rows): (usize, usize)) -> Self {
+        let clamp = |start: i16, length: i16, limit: usize| {
+            let available = i16::try_from(limit)
+                .ok()
+                .and_then(|limit| limit.checked_sub(start))
+                .filter(|&available| start >= 0 && available > 0);
+            available.map_or(length, |available| length.min(available))
+        };
+        Self {
+            width: clamp(self.x, self.width, columns),
+            height: if self.y == 0 {
+                clamp(0, self.height, rows)
+            } else {
+                self.height
+            },
+            ..self
+        }
+    }
+}
+
 enum Source {
     Bitmap16(Bitmap16),
     Bitmap(DeviceIndependentBitmap),
@@ -493,6 +519,7 @@ impl TernaryRasterOperator {
         if source.width == 0 || source.height == 0 || dimensions.0 == 0 || dimensions.1 == 0 {
             return None;
         }
+        let source = source.within(dimensions);
         // 전체 원본은 직접 전송한다. 부분 원본에는 명시적 viewport가 필요하다.
         if source.x == 0
             && source.y == 0

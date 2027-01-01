@@ -1,0 +1,41 @@
+{
+  "cases": [
+    {
+      "input": "tests/fixtures/institution-rendering/kmcc-meeting-34-2026.hwpx",
+      "input_sha256": "64e16a8e59dc3f7fe4a72653a8163ad6fbaf197bccad9134a37a434dedcbb711",
+      "pdf": "pdf/institution-rendering/kmcc-meeting-34-2026-hwpx-2020.pdf",
+      "pdf_sha256": "b2c7a8ec984fc07c9443d9c49476a8ac6c22d940fdbf0985f02fddf88a8697f4",
+      "origin": {
+        "kind": "MCP Print",
+        "engine": "2020",
+        "job_id": "f1fa143c-f325-443e-987a-c37c1170ba84",
+        "print_result": {
+          "job_id": "f1fa143c-f325-443e-987a-c37c1170ba84",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "bytes": 158980
+        },
+        "download_result": {
+          "job_id": "f1fa143c-f325-443e-987a-c37c1170ba84",
+          "engine": "2020",
+          "hancom_version": "11.0.0.9172",
+          "pdf_output_mode": "hancom2020_pdf_driver_one_up",
+          "pdf_print_method": 0,
+          "input_preprocess": "none",
+          "pdf_page_count": 3,
+          "comment": "한컴 PDF 출력의 글꼴 이름 공백 문법 오류를 보정했습니다. PDF 구조 및 전체 쪽 검사를 통과했습니다.",
+          "size": 158980,
+          "sha256": "b2c7a8ec984fc07c9443d9c49476a8ac6c22d940fdbf0985f02fddf88a8697f4"
+        },
+        "request_options": {
+          "timeout_seconds": 900
+        }
+      }
+    }
+  ]
+}

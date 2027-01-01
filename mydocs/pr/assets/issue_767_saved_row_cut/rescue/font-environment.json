@@ -1,0 +1,24 @@
+{
+ "id": "hwp2020-print-767-rescue",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "DotumChe",
+  "HCR Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

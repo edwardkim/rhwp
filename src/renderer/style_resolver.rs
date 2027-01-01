@@ -130,14 +130,40 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
             style.font_families_source_ttf.fill(false);
             style.font_families_print_text_device_frame.fill(false);
         }
+    } else if document.provenance.format == crate::model::provenance::SourceFormat::Hwpx
+        || document.provenance.hwpx_lineage
+    {
+        // 한컴 2020 Print의 학습지원 소프트웨어 선정 기준에서 비내장 맑은 고딕의
+        // 보통·굵은 글자는 모두 같은 600 dpi 텍스트 좌표를 쓴다. 원본의 인쇄
+        // 좌표는 표시용 대체 글꼴의 설치 여부와 분리한다. 다른 TTF와 내장·대체
+        // 선언으로 일반화하지 않으며 자연 전진을 명시한 세션은 아래에서 해제한다.
+        // HWPX를 rhwp가 HWP로 저장한 문서도 같은 글꼴 유형을 보관하므로 함께 적용한다.
+        for (shape, style) in lookup.char_shapes.iter().zip(&mut styles.char_styles) {
+            if style.italic {
+                continue;
+            }
+            for (lang, &id) in shape.font_ids.iter().enumerate() {
+                if lookup
+                    .font_faces
+                    .get(lang)
+                    .and_then(|fonts| fonts.get(id as usize))
+                    .is_some_and(|face| {
+                        face.alt_type == 1
+                            && !face.is_embedded
+                            && face.native_program.is_none()
+                            && face.subst_font.is_none()
+                            && matches!(face.name.as_str(), "맑은 고딕" | "Malgun Gothic")
+                            && style.font_family_for_lang(lang) == face.name.as_str()
+                    })
+                {
+                    style.font_families_print_text_device_frame[lang] = true;
+                }
+            }
+        }
     }
     // HWP5에서 내보낸 HWPX도 같은 줄을 다시 구성할 때 원본 폭이 필요하다.
     if profile.hwp5_stored_pagination_layout() {
         for (shape, style) in lookup.char_shapes.iter().zip(&mut styles.char_styles) {
-            // #7092의 한글용 HY신명조 대체 폭은 영문 프로그램을 확정하지 않는다.
-            // 82846 한컴 2020 Print 9쪽의 한글은 H2mjsM, 숫자·괄호는
-            // 굴림으로 표시한 한양신명조 원본 전진이다. 76076처럼 실제로
-            // HY신명조를 선택한 경우에는 그 프로그램의 폭과 구두점 소속을 둔다.
             let latin_id = shape.font_ids[1];
             let Some(font) = lookup
                 .font_faces
@@ -146,10 +172,55 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
             else {
                 continue;
             };
-            if font.name == "한양신명조"
-                && !font.is_embedded
+            let metric = match (font.name.as_str(), font.default_name.as_deref()) {
+                // #7092의 한글용 HY신명조 대체 폭은 영문 프로그램을 확정하지 않는다.
+                // 82846 한컴 2020 Print 9쪽의 한글은 H2mjsM, 숫자·괄호는
+                // 굴림으로 표시한 한양신명조 원본 전진이다.
+                ("한양신명조", _) if verified_ttf_substitute(font) == Some("HY신명조") => {
+                    super::legacy_font_advances::HANYANG_HFT_METRIC_FACE
+                }
+                // [#8480] 편의증진 계획의 한컴 2024 Print는 영문 슬롯이 지정한
+                // 한컴바탕으로 숫자·영문·구두점을 전진한다. 17쪽 밖에서도
+                // 하이픈 76개와 B 48개가 각각 HBATANG의 853/1024, 682/1024 em이다.
+                // 47·72·74쪽의 윤고딕310은 두 슬롯에 같은 원본이 있고,
+                // 한글과 함께 묶인 하이픈도 영문 프로그램의 전진을 쓴다.
+                ("산돌명조 L" | "-윤고딕310", _)
+                    if font.alt_type == 1
+                        && !style.bold
+                        && !style.italic
+                        && font.subst_font.as_ref().is_some_and(|sub| {
+                            sub.font_type == 1 && !sub.is_embedded && sub.face == "한컴바탕"
+                        })
+                        // 원본 프로그램을 직접 골랐으면 해시가 없는 CFF라도 그 폭을 쓴다.
+                        && !environment.is_some_and(|env| {
+                            env.selects_source_program_for(&font.name, 1, latin_id)
+                        }) =>
+                {
+                    "Haansoft Batang"
+                }
+                // [#8480, #2809] 한컴 2024·2020 인쇄에서 윤고딕 보통체는
+                // 아래 기본 영문 이름을 쓸 때 숫자·영문을 한컴바탕으로 전진했다.
+                // useFontSpace는 font_space_em으로 공백 폭에만 반영한다.
+                ("-윤고딕320", Some(default @ "YDIYGO320"))
+                | ("-윤고딕330", Some(default @ "YDIYGO330"))
+                    if font.alt_type == 1
+                        && !style.bold
+                        && !style.italic
+                        && font.alt_name.is_none()
+                        && font.subst_font.is_none()
+                        && !environment.is_some_and(|env| {
+                            env.selects_true_type(&font.name)
+                                || env.selects_true_type(default)
+                                || env.has_program_selection_for(&font.name, 1, latin_id)
+                        }) =>
+                {
+                    "Haansoft Batang"
+                }
+                _ => continue,
+            };
+            if !font.is_embedded
                 && font.native_program.is_none()
-                && verified_ttf_substitute(font) == Some("HY신명조")
+                // 76076처럼 실제로 고른 프로그램의 폭과 구두점 소속을 보존한다.
                 // 원본 폭을 보존하는 표시용 웹폰트는 프로그램 선택이 아니다.
                 && !environment.is_some_and(|env| {
                     env.replacement_for(&font.name, 1, latin_id).is_some_and(|target| {
@@ -159,8 +230,7 @@ pub(crate) fn try_resolve_styles_for_document<S: storage::Storage>(
                     })
                 })
             {
-                style.font_families_metric_face[1] =
-                    Some(storage.string(super::legacy_font_advances::HANYANG_HFT_METRIC_FACE)?);
+                style.font_families_metric_face[1] = Some(storage.string(metric)?);
                 style.ascii_punct_latin_slot = true;
             }
         }
@@ -325,6 +395,24 @@ pub(crate) fn resolve_styles_with_environment(
 ) -> ResolvedStyleSet {
     let mut styles = resolve_styles_for_document(document, dpi, environment);
     apply_profile_text_metrics(&mut styles, document, profile);
+    // HWPX 원본이 직접 선언한 맑은 고딕은 2024 인쇄에서 단색 채움 이후
+    // 장치 좌표의 반올림 상태를 이어받는다. 실제 출력 프로필로 판별하며,
+    // 2020의 고정 좌표와 명시적으로 공급된 글꼴 프로그램 선택은 유지한다.
+    if profile.hangul2024_layout() && environment.is_none() {
+        for style in &mut styles.char_styles {
+            for lang in 0..style.font_families_print_text_device_frame.len() {
+                if style.font_families_print_text_device_frame[lang]
+                    && matches!(
+                        style.font_family_for_lang(lang),
+                        "맑은 고딕" | "Malgun Gothic"
+                    )
+                {
+                    style.font_families_print_text_device_frame[lang] = false;
+                    style.font_families_source_dc_frame[lang] = true;
+                }
+            }
+        }
+    }
     styles.inferred_ttf_requires_selection =
         environment.is_some_and(|env| env.explicitly_replaces_source_metrics());
     styles.word_spacing = word_compat::WordSpacing::for_document(
@@ -705,7 +793,22 @@ pub(crate) fn resolve_styles_with_environment(
                         && source_font.is_some_and(|face| face.native_program.is_none())
                         && style.font_families_primary_program[lang].is_some()
                         && environment.is_some_and(|env| env.selects_true_type(target));
-                    if preserve_source_metrics
+                    // 자동 공급에서도 같은 원본 맑은 고딕 TTF를 고른 경우에는
+                    // 2024 단색 채움 뒤의 좌표 반올림을 유지한다. 표시용 대체와
+                    // 자연 전진은 원본 프로그램이 사용하는 좌표를 물려받지 않는다.
+                    let rounded_malgun = profile.hangul2024_layout()
+                        && style.font_families_print_text_device_frame[lang]
+                        && selected_source_truetype
+                        && preserve_source_metrics
+                        && original.embedded != Some(true)
+                        && matches!(
+                            original.requested_face.as_deref(),
+                            Some("맑은 고딕" | "Malgun Gothic")
+                        )
+                        && matches!(target, "맑은 고딕" | "Malgun Gothic");
+                    if rounded_malgun {
+                        style.font_families_print_text_device_frame[lang] = false;
+                    } else if preserve_source_metrics
                         && original.embedded != Some(true)
                         && primary_true_type_program
                     {
@@ -714,7 +817,7 @@ pub(crate) fn resolve_styles_with_environment(
                     style.font_families_source_dc_frame[lang] = preserve_source_metrics
                         && original.embedded != Some(true)
                         && selected_source_truetype
-                        && !primary_true_type_program;
+                        && (rounded_malgun || !primary_true_type_program);
                     // 표시용 TrueType을 명시해도 검증된 옛 face의 폭을 보존할 수 있다.
                     // 한컴 Print는 HCI Poppy를 TTF로 기록한 문서에서도 대체 face로
                     // 글리프를 찍고 원 HFT의 숫자·구두점 전진을 사용한다.
@@ -1365,12 +1468,17 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
     let mut latin_declared_hft = false;
     let latin_slot_explicit = false;
 
-    for lang in 0..LANG_COUNT {
+    use super::symbol_slot_supply::BatangSubstituteSource;
+    let mut batang_substitutes = [BatangSubstituteSource::default(); LANG_COUNT];
+    for (lang, substitute) in batang_substitutes.iter_mut().enumerate() {
         let font_id = cs.font_ids[lang];
         let source_font = doc_info
             .font_faces
             .get(lang)
             .and_then(|faces| faces.get(font_id as usize));
+        *substitute = source_font
+            .map(BatangSubstituteSource::from_font)
+            .unwrap_or_default();
         font_families_source_hft.push(source_font.is_some_and(|face| face.alt_type == 2));
         font_families_hft_symbol_program.push(
             source_font
@@ -1595,6 +1703,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_source_hft,
         font_families_hft_symbol_program,
         font_families_source_hft_substitute,
+        batang_substitutes,
         font_families_source_ttf,
         fallback_heavy_faces: [false; LANG_COUNT],
         font_families_primary_program: vec![None; LANG_COUNT],
@@ -1602,6 +1711,7 @@ pub(crate) fn try_resolve_single_char_style<A: storage::Storage>(
         font_families_hft_print_frame,
         font_families_print_text_device_frame,
         font_families_source_dc_frame: [false; LANG_COUNT],
+        hanyang_fallback_ink: [false; LANG_COUNT],
         font_families_preserve_glyph_ink: vec![false; LANG_COUNT],
         font_families_natural_program_metrics: vec![false; LANG_COUNT],
         selected_natural_hangul_truetype: false,
@@ -1755,6 +1865,10 @@ pub fn detect_lang_category(ch: char) -> usize {
         // 슬롯을 쓴다. 한글/영문/기호 face를 교차한 한컴2020 출력으로 확인했다.
         // 본문 face의 결측 여부로 소유 슬롯을 추정하지 않는다.
         0x2024 | 0x2027 => 5,
+
+        // 단독 결합 네모 ⃞ 도 기호 슬롯이다. 한글·기호 슬롯의 장평·자간이 다른 문단(문서 #619
+        // 191쪽: 한글 97%·-7%, 기호 85%·-5%, 14px)에서 한컴 2020 Print 는 11.2px 전진한다.
+        0x20DE => 5,
 
         // 전각 ASCII와 통화 기호도 기호 슬롯을 쓴다. 2020/2024 독립
         // 103자 표본에서 슬롯별 상대 크기를 달리해 같은 선택을 확인했다.

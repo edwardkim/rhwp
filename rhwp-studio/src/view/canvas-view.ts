@@ -6,8 +6,9 @@ import { EventBus } from '@/core/event-bus';
 import type { BodyParagraphAddress } from '@/core/canvas-metric-session';
 import type { PageInfo, PageLayerTree } from '@/core/types';
 import { VirtualScroll } from './virtual-scroll';
+import { PageTextAccessibility, type PageTextPlacement } from './page-text-accessibility.ts';
 import { CanvasPool } from './canvas-pool';
-import { PageRenderer, type PageRenderContext, type PageRenderResult } from './page-renderer';
+import { PageRenderer, withVisiblePageTree, type PageRenderContext, type PageRenderResult } from './page-renderer';
 import { ViewportManager } from './viewport-manager';
 import { CoordinateSystem } from './coordinate-system';
 import { scrollByPageStep, type PageScrollDirection } from './page-scroll';
@@ -140,6 +141,8 @@ export class CanvasView {
   private coordinateSystem: CoordinateSystem;
 
   private scrollContent: HTMLElement;
+  /** 캔버스에 그린 글을 보조 기술에 전달하는 렌더러 공용 DOM. */
+  private pageText: PageTextAccessibility;
   private pageArrangement: PageArrangement;
   private pageMovement: PageMovementSettings;
   private pages: PageInfo[] = [];
@@ -238,6 +241,26 @@ export class CanvasView {
 
     this.scrollContent = container.querySelector('#scroll-content')!;
     this.viewportManager.attachTo(container);
+    this.pageText = new PageTextAccessibility({
+      read: page => page < this.wasm.pageCount ? this.wasm.getPageText(page) : null,
+      place: page => this.placePageText(page),
+      pageLabel: page => t('pageText.page', { page: page + 1, count: this.pages.length }),
+      regionName: kind => t(`pageText.region.${kind}`),
+      limitationNote: limitations => limitations.some(value => !value.startsWith('geometry'))
+        ? t('pageText.incomplete') : '',
+      onForm: ({ anchor }, page) => {
+        if (!anchor) return;
+        const { section, paragraph, cellPath } = anchor.position;
+        eventBus.emit('form-control-activate', {
+          page,
+          address: {
+            section, para: paragraph, control: anchor.control,
+            cellPath: cellPath.map(step => [step.control, step.cell, step.paragraph]),
+          },
+        });
+      },
+      onError: (error, page) => log.warn(`[CanvasView] ${page + 1}쪽 접근성 글 조회 실패:`, error),
+    });
 
     this.unsubscribers.push(
       eventBus.on('viewport-scroll', () => {
@@ -273,6 +296,10 @@ export class CanvasView {
       eventBus.on('document-view-changed', () => {
         void this.refreshPagesForRevision();
       }),
+      // 실행 취소와 자동화 편집도 문서 변경 이벤트를 낸다. 화면 갱신 경로와 무관하게 글을 다시 읽는다.
+      eventBus.on('document-changed', () => this.pageText.invalidate()),
+      eventBus.on('document-page-invalidated', () => this.pageText.invalidate()),
+      eventBus.on('document-layout-refreshed', () => this.pageText.invalidate()),
       eventBus.on('grid-view-changed', () => this.refreshGridOverlays()),
       eventBus.on('cursor-rect-updated', (payload) => {
         const pageIndex = this.pageIndexFromPayload(payload);
@@ -777,8 +804,33 @@ export class CanvasView {
     this.applyCanvasRasterFilter(element, pageIdx, this.viewportManager.getZoom());
   }
 
+  private placePageText(pageIdx: number): PageTextPlacement | null {
+    const page = this.pages[pageIdx];
+    if (!page) return null;
+    const scale = this.viewportManager.getZoom();
+    const left = this.virtualScroll.getPageLeft(pageIdx);
+    return {
+      left: left >= 0 ? `${left}px` : `calc(50% - ${page.width * scale / 2}px)`,
+      top: `${this.virtualScroll.getPageOffset(pageIdx)}px`,
+      width: page.width,
+      height: page.height,
+      scale,
+    };
+  }
+
+  /** 보이는 쪽을 먼저 읽고, 이어 읽을 수 있도록 미리 그리는 이웃 쪽까지 노출한다. */
+  private showPageText(): void {
+    if (!this.pageText) return;
+    // 문서 교체는 scrollContent를 비운다. 캔버스보다 앞에 두어 읽기 순서를 고정한다.
+    if (this.pageText.element.parentElement !== this.scrollContent) {
+      this.scrollContent.prepend(this.pageText.element);
+    }
+    this.pageText.show([...new Set([...this.currentVisiblePages, ...this.currentRetainedPages])]);
+  }
+
   /** [#3377] 이미 렌더된 페이지의 캔버스와 오버레이를 현재 레이아웃 좌표로 재배치한다. */
   private repositionActivePages(): void {
+    this.pageText?.reposition();
     const zoom = this.viewportManager.getZoom();
     for (const pageIdx of this.canvasPool.activePages) {
       const canvas = this.canvasPool.getCanvas(pageIdx);
@@ -858,25 +910,29 @@ export class CanvasView {
     this.currentVisiblePages = visiblePages;
     this.currentRetainedPages = prefetchPages;
     this.updateActivePageSnapshot();
-    this.refreshRenderSurfacePlan(
-      !deferVisible,
-      isScroll ? 'scrolling' : isScrollSettled ? 'scroll-settled' : 'default',
-    );
-    this.reconcilePageSurfaceBudget();
-    if (isZoomSettled) this.trimOffscreenZoomSurfaces(visibleSet);
-    for (const bundle of detachedBundles) this.pageSurfaceLru.put(bundle);
-    this.reconcilePageSurfaceBudget();
+    const treePage = deferVisible ? undefined
+      : visibleSet.has(this.editingPageIndex ?? -1) ? this.editingPageIndex! : visiblePages[0];
+    withVisiblePageTree(this.pageRenderer, treePage, () => {
+      this.refreshRenderSurfacePlan(
+        !deferVisible,
+        isScroll ? 'scrolling' : isScrollSettled ? 'scroll-settled' : 'default',
+      );
+      this.reconcilePageSurfaceBudget();
+      if (isZoomSettled) this.trimOffscreenZoomSurfaces(visibleSet);
+      for (const bundle of detachedBundles) this.pageSurfaceLru.put(bundle);
+      this.reconcilePageSurfaceBudget();
 
-    if (!deferVisible) {
-      // 초기/resize/편집/strict는 visible 전체를 응답 전에 동기 렌더한다.
-      for (const pageIdx of visiblePages) {
-        if (!this.canvasPool.has(pageIdx)) this.renderPage(pageIdx);
+      if (!deferVisible) {
+        // 초기/resize/편집/strict는 visible 전체를 응답 전에 동기 렌더한다.
+        for (const pageIdx of visiblePages) {
+          if (!this.canvasPool.has(pageIdx)) this.renderPage(pageIdx);
+        }
+      } else {
+        // exact cache hit는 raster queue를 거치지 않고 현재 retained working set에 즉시
+        // 재부착한다. LRU 안에만 남겨 두면 queue는 비었어도 retained-complete가 될 수 없다.
+        for (const pageIdx of prefetchPages) this.restoreCachedSurface(pageIdx);
       }
-    } else {
-      // exact cache hit는 raster queue를 거치지 않고 현재 retained working set에 즉시
-      // 재부착한다. LRU 안에만 남겨 두면 queue는 비었어도 retained-complete가 될 수 없다.
-      for (const pageIdx of prefetchPages) this.restoreCachedSurface(pageIdx);
-    }
+    });
 
     const centerPage = visiblePages.length > 0
       ? this.virtualScroll.getPageAtPoint(
@@ -914,6 +970,7 @@ export class CanvasView {
       isScroll,
       { yieldAfterVisible: isZoomSettled },
     );
+    this.showPageText();
     this.renderHeaderFooterEditOverlays();
     if (isZoomSettled && generation === this.renderWorkGeneration) {
       this.settledZoomViewport = {
@@ -2499,6 +2556,7 @@ export class CanvasView {
     if (hadActivePage) this.eventBus.emit('active-page-changed', null);
     if (hadFocusedPage) this.eventBus.emit('focused-page-changed', null);
     this.pages = [];
+    this.pageText?.clear();
     this.scrollContent.replaceChildren();
     this.blankPagePlaceholder = null;
   }

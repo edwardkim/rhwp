@@ -126,11 +126,12 @@ test('배치모드 그림 삽입은 스냅샷으로 undo 기록된다', () => {
 });
 
 test('드래그드롭 그림 삽입은 스냅샷으로 undo 기록된다', () => {
-  const ih = source('src/engine/input-handler.ts');
+  // #11291 S2: 본문이 input-handler-drop.ts 로 이동 — 추출 대상 경로 동반 갱신.
+  const ih = source('src/engine/input-handler-drop.ts');
 
   const start = ih.indexOf('insertDroppedImageAtClientPoint(');
   assert.notEqual(start, -1, 'insertDroppedImageAtClientPoint not found');
-  const block = ih.slice(start, ih.indexOf('\n  private ', start + 1));
+  const block = ih.slice(start, ih.indexOf('\n}', start + 1));
 
   assert.match(
     block,

@@ -23,7 +23,7 @@ def caret(paragraph, offset=0):
     return {"anchor": point(paragraph, offset), "focus": point(paragraph, offset)}
 
 
-def inspect_hwpx(data, texts, script=None, equation_paragraph=None, font_size=None):
+def inspect_hwpx(data, texts, script=None, equation_paragraph=None, font_size=None, color="#000000"):
     with ZipFile(BytesIO(data)) as package:
         section = ElementTree.fromstring(package.read("Contents/section0.xml"))
     paragraphs = section.findall("hp:p", PARAGRAPH_NS)
@@ -36,6 +36,7 @@ def inspect_hwpx(data, texts, script=None, equation_paragraph=None, font_size=No
     equation = equations[0]
     assert equation.findtext("hp:script", namespaces=PARAGRAPH_NS) == script
     assert int(equation.attrib["baseUnit"]) == font_size
+    assert equation.attrib["textColor"].upper() == color
     size = equation.find("hp:sz", PARAGRAPH_NS)
     assert int(size.attrib["width"]) > 0 and int(size.attrib["height"]) > 0
 
@@ -67,7 +68,7 @@ def run(library):
             return data
 
         capabilities = worker.host.call("capabilities")
-        assert capabilities["insertEquation"]
+        assert capabilities["insertEquation"] and capabilities["equationColor"]
         assert capabilities["maxEquationScriptBytes"] == 4096
         assert capabilities["minEquationFontSize"] == 200
         assert capabilities["maxEquationFontSize"] == 40000
@@ -94,6 +95,7 @@ def run(library):
             ("가" * 1366, {}, "limitExceeded"),
             (script, {"fontSize": 199}, "invalidArgument"),
             (script, {"fontSize": 40001}, "invalidArgument"),
+            (script, {"color": 0x01000000}, "invalidArgument"),
         ):
             result = insert(invalid, **options)
             assert not result["ok"] and result["code"] == code, result
@@ -102,7 +104,7 @@ def run(library):
         accepted(op="cancelComposition", target=target, compositionId=composing["compositionId"])
         assert accepted(op="info")["info"] == before
 
-        inserted = insert(script.replace("\n", "\r\n"), fontSize=1350)
+        inserted = insert(script.replace("\n", "\r\n"), fontSize=1350, color=0x563412)
         assert inserted["ok"] and inserted["kind"] == "command", inserted
         outcome = inserted["outcome"]
         assert outcome["documentChanged"] and outcome["historyChanged"], outcome
@@ -112,12 +114,12 @@ def run(library):
         rectangle = accepted(op="caretRect", target=target, position=point(2))["caret"]
         assert rectangle["height"] > 0, rectangle
 
-        inspect_hwpx(worker_save("hwpx"), [prefix, "", tail], script, 1, 1350)
+        inspect_hwpx(worker_save("hwpx"), [prefix, "", tail], script, 1, 1350, "#123456")
         hwp = worker_save("hwp")
         assert hwp.startswith(bytes.fromhex("d0cf11e0a1b11ae1"))
         handle = worker.host.open_bytes(hwp)
         try:
-            inspect_hwpx(session_save(handle), [prefix, "", tail], script, 1, 1350)
+            inspect_hwpx(session_save(handle), [prefix, "", tail], script, 1, 1350, "#123456")
         finally:
             worker.host.call("close", handle)
 
@@ -128,10 +130,10 @@ def run(library):
         redone = accepted(op="redo", target=target)["outcome"]
         assert redone["revision"] == target["revision"] + 1 and redone["selection"] == caret(2), redone
         target["revision"] = redone["revision"]
-        inspect_hwpx(worker_save("hwpx"), [prefix, "", tail], script, 1, 1350)
+        inspect_hwpx(worker_save("hwpx"), [prefix, "", tail], script, 1, 1350, "#123456")
         changed = accepted(op="replace", target=target, text="끝")
         target["revision"] = changed["outcome"]["revision"]
-        inspect_hwpx(worker_save("hwpx"), [prefix, "", "끝" + tail], script, 1, 1350)
+        inspect_hwpx(worker_save("hwpx"), [prefix, "", "끝" + tail], script, 1, 1350, "#123456")
 
         created = accepted(op="executeCommand", target=target,
                            command={"command": "createTable", "rows": 1, "columns": 1})

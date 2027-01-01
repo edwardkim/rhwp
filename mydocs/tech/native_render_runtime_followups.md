@@ -20,7 +20,8 @@ sRGB이고 `byteLength = stride × height`를 만족한다.
 페이지에서도 제한된 고정 격자 타일로 viewport를 준비하며 두 API의 의미를 바꾸지 않는다.
 `setRasterCacheLimit`의 `maxBytes`는 full-page snapshot과 tile snapshot을 합산한 보존
 한계다. 0은 보존을 끄고 기존 raster를 비우며, 64 MiB 초과는 거부한다. Worker 제어 요청은
-추가로 현재 `target`을 요구한다.
+추가로 현재 `target`을 요구한다. 이 요청을 한 번도 보내지 않은 세션은 8 MiB에서 시작해
+타일로 그리는 창에 맞춰 최대 64 MiB까지 한계를 늘린다. 보낸 값은 8 MiB라도 그대로 지킨다.
 
 `rasterCacheStats`는 `entries`, `tileEntries`, 합산 `retainedBytes`, 타일 `tileHits`,
 `tileMisses`, `tileReplays`, `tileEvictions` 등을 반환한다. 기존 `cacheStats`는 Skia

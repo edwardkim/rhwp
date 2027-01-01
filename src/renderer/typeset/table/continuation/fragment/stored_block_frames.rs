@@ -257,21 +257,46 @@ impl TypesetEngine {
         {
             frame.clone()
         } else {
+            let mut rows = layout
+                .stored_block_source_rows(table, (first, end), &scan.split_end_cut, styles)
+                .or_else(|| {
+                    layout.stored_block_split_row_rows(
+                        table,
+                        (first, stop, end),
+                        &scan.split_end_cut,
+                        input.source.measured_table.row_heights.get(first..end)?,
+                        styles,
+                    )
+                })?;
+            // 앞 쪽이 이 블록의 첫 행만 받고 닫았으면 그 상자도 이미 수용한 높이다. 남은 높이가
+            // 한 줄 상자도 못 담으면 그 행은 앞 쪽에서 끝났다(문서 #557 313→314쪽: 행 3 의
+            // 21044HU 중 266px 만 313쪽에 있고 314쪽은 행 4 에서 시작한다).
+            let opened = cursor
+                .opened_block_row_box
+                .filter(|&(row, _)| row == first && input.start.cursor_row == first)
+                .map_or(0.0, |(_, height)| height.min(rows[0]));
+            let left = rows[0] - opened;
+            if opened > 0.0
+                && left > 0.0
+                && layout.row_block_cut_row_content_height(
+                    table,
+                    first,
+                    end,
+                    first,
+                    &input.start.start_cut,
+                    &[],
+                    styles,
+                ) <= 0.0
+                && layout.stored_row_tail_is_shorter_than_line(table, first, left)
+            {
+                rows[0] = opened;
+                layout.restore_open_span_frames(table, (first, end), &mut rows, 0);
+            }
             StoredBlockPhysicalFrame {
                 start: first,
                 end,
-                rows: layout
-                    .stored_block_source_rows(table, (first, end), &scan.split_end_cut, styles)
-                    .or_else(|| {
-                        layout.stored_block_split_row_rows(
-                            table,
-                            (first, stop, end),
-                            &scan.split_end_cut,
-                            input.source.measured_table.row_heights.get(first..end)?,
-                            styles,
-                        )
-                    })?,
-                accepted: 0.0,
+                rows,
+                accepted: opened,
             }
         };
         let current = layout.stored_block_remaining_rows(
@@ -338,6 +363,34 @@ impl TypesetEngine {
         }
         if rest > 0.0 {
             rows[stop - 1] += rest;
+        }
+        let closing = stop - 1 - first;
+        if stop < end {
+            if rest > 0.0 {
+                // 쪽 끝까지 더 받은 빈 높이는 닫는 행의 것이다. 아직 시작하지 않은 다음 행의
+                // 저장 높이에서 빼지 않는다(문서 #557 314→315쪽: 행 4 의 63494HU 가 쪽 끝까지
+                // 늘어나도 행 5 는 60065HU 그대로 800.9px 이다).
+                frame.rows[closing] += rest;
+            } else {
+                // 이 쪽에서 내용을 다 그린 행의 남은 높이가 한 줄 상자도 못 담으면 다음 쪽에
+                // 그 행의 빈 띠를 남기지 않는다(문서 #557 297→298쪽 3.8px).
+                let left = current[closing] - rows[stop - 1];
+                if left > 0.0
+                    && layout.row_block_cut_row_content_height(
+                        table,
+                        first,
+                        end,
+                        stop - 1,
+                        &scan.split_end_cut,
+                        &[],
+                        styles,
+                    ) <= 0.0
+                    && layout.stored_row_tail_is_shorter_than_line(table, stop - 1, left)
+                {
+                    frame.rows[closing] -= left;
+                    layout.restore_open_span_frames(table, (first, end), &mut frame.rows, closing);
+                }
+            }
         }
         frame.accepted += height;
         if std::env::var_os("RHWP_TABLE_DRIFT").is_some() {

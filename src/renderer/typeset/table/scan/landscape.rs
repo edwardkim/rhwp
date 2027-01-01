@@ -171,8 +171,6 @@ impl LandscapeRowQuery<'_> {
             table_storage_declares_splits,
             ..
         } = *self;
-        let mt = row.rows.mt;
-        let r = row.r;
-        can_intra_split && mt.is_row_splittable(r) && !table_storage_declares_splits
+        can_intra_split && row.measured_splittable && !table_storage_declares_splits
     }
 }

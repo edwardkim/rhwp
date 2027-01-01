@@ -176,19 +176,23 @@ impl Table {
             zone.end_row = e.max(s + 1) - 1;
         }
         self.row_count = rows;
-        let mut order: Vec<usize> = (0..self.cells.len()).collect();
-        order.sort_by_key(|&i| (self.cells[i].row, self.cells[i].col));
-        let mut cells: Vec<Option<super::Cell>> = std::mem::take(&mut self.cells)
-            .into_iter()
-            .map(Some)
-            .collect();
-        self.cells = order.iter().filter_map(|&i| cells[i].take()).collect();
+        // 줄 전체를 옮기는 등 칸 순서가 유지되면 기존 셀 배열을 그대로 쓰고
+        // 제자리 대응만 돌려준다. 격자와 행별 칸 수는 두 경우 모두 다시 만든다.
+        let moved_to = if self.cells.is_sorted_by_key(|cell| (cell.row, cell.col)) {
+            (0..self.cells.len()).collect()
+        } else {
+            let mut order: Vec<usize> = (0..self.cells.len()).collect();
+            order.sort_by_key(|&i| (self.cells[i].row, self.cells[i].col));
+            let mut cells = std::mem::replace(&mut self.cells, Vec::with_capacity(order.len()));
+            let mut moved_to = vec![0; order.len()];
+            for (new, old) in order.into_iter().enumerate() {
+                self.cells.push(std::mem::take(&mut cells[old]));
+                moved_to[old] = new;
+            }
+            moved_to
+        };
         self.rebuild_row_sizes();
         self.rebuild_grid();
-        let mut moved_to = vec![0; order.len()];
-        for (new, &old) in order.iter().enumerate() {
-            moved_to[old] = new;
-        }
         Ok(moved_to)
     }
 }

@@ -40,7 +40,7 @@ impl TypesetEngine {
         let caption_overhead = input.prepared.caption_overhead;
         let queue_table_footnotes = input.prepared.queue_table_footnotes;
         let table_footnotes = &input.prepared.table_footnotes;
-        let table_footnotes_follow_terminal = table.cells.iter().any(|cell| cell.row_span > 1);
+        let table_footnotes_follow_terminal = layout_engine.spanning_cells(table).next().is_some();
         let host_spacing_total = input.prepared.host_spacing_total;
         let relax_terminal_table_footnote_fit = input.prepared.relax_terminal_table_footnote_fit;
         let cursor_row = input.start.cursor_row;
@@ -62,6 +62,14 @@ impl TypesetEngine {
                     .get(input.source.paragraph.para_shape_id as usize)
                     .map_or(0, |style| {
                         crate::renderer::px_to_hwpunit(style.spacing_after, self.dpi)
+                    }),
+                input
+                    .source
+                    .paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                    .map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_before, self.dpi)
                     }),
             )
             .map_or(0.0, |advance| hwpunit_to_px(advance, self.dpi));
@@ -857,6 +865,10 @@ impl TypesetEngine {
                 || crate::renderer::float_placement::empty_square_fragment_box(
                     input.source.paragraph,
                     table,
+                )
+                || crate::renderer::float_placement::stored_titled_square_continuation(
+                    input.source.paragraph,
+                    table,
                 ))
             // [#5585] 끝 조각 뒤 흐름을 중첩 자식의 저장 빈 엔터 줄(`terminal_host_spacing`)가
             // 소유하면 그 간격이 이미 표 아래를 닫는다. 바깥 아래 여백을 따로 열면 둘을
@@ -1125,10 +1137,15 @@ impl TypesetEngine {
                                owner_height: f64,
                                terminal: bool,
                                terminal_successor_gap: Option<f64>| {
-            let relocated_successor =
-                (terminal && !is_continuation && cursor_row == 0 && start_cut.is_empty())
-                    .then_some(input.prepared.relocated_picture_successor)
-                    .flatten();
+            let whole_first_fragment =
+                terminal && !is_continuation && cursor_row == 0 && start_cut.is_empty();
+            let relocated_square = whole_first_fragment
+                .then(|| self.relocated_square_successor(st, &input, fragment_flow_start, styles))
+                .flatten();
+            let relocated_successor = whole_first_fragment
+                .then_some(input.prepared.relocated_picture_successor)
+                .flatten()
+                .or(relocated_square);
             let wrapper_top = fragment_flow_start + host_before_overhead + vert_offset_overhead;
             let wrapper_successor = (terminal
                 && is_continuation
@@ -1278,6 +1295,11 @@ impl TypesetEngine {
                     // 오래된 상자 높이는 paint에만 남기고 흐름에 다시 더하지 않는다.
                     placement.stored_successor_line_origin = Some(top);
                     placement.occupied_bottom = end;
+                    if relocated_square.is_some() {
+                        // 다음 줄이 이 상자 아래의 확정 원점에서 저장 사다리를 새로 잇는다.
+                        placement.flow =
+                            crate::renderer::float_placement::ParagraphFloatFlow::NextLine;
+                    }
                 }
                 st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
                 st.align_flow_to(successor_flow_end.unwrap_or(
@@ -1351,6 +1373,7 @@ impl TypesetEngine {
                     straddle_page_bands,
                     styles,
                 )
+                && !self.stored_successor_owns_terminal_fragment(st, &input, partial_height)
                 && (cursor_row..end_row).all(|r| {
                     let su: &[usize] = if r == cursor_row { &start_cut } else { &[] };
                     !layout_engine.row_cut_range_has_visible_content(
@@ -1362,6 +1385,10 @@ impl TypesetEngine {
                     )
                 });
             if skip_terminal_empty_sliver {
+                // 빈 꼬리 조각을 버린 새 쪽의 첫 줄이 이 문단의 글줄이다(문서 #593 46쪽).
+                if st.current_items.is_empty() {
+                    self.emit_host_line_opening_page_after_table(st, &input, None);
+                }
                 continuation.finish(row_count, false);
                 return TableContinuationIteration::Complete;
             }
@@ -2194,10 +2221,9 @@ impl TypesetEngine {
         // 내용 컷을 넘는 셀과 뒤 행까지 이어지는 물리 걸침은 다르다.
         // 같은 공통 경계에 빈 컷을 질의하면 내용 컷 없이도 뒤 행이 남는지 알 수 있다.
         // 뒤 행이 없는 내부 컷의 허용만으로 빈 종료 띠까지 소유했다고 판정하지 않는다.
-        let span_has_following_rows = row_geometry_table.cells.iter().any(|cell| {
-            cell.row_span > 1
-                && crate::renderer::layout::cell_crosses_fragment_end(cell, end_row, &[])
-        });
+        let span_has_following_rows = layout_engine
+            .spanning_cells(row_geometry_table)
+            .any(|cell| crate::renderer::layout::cell_crosses_fragment_end(cell, end_row, &[]));
         let plain_paragraph_cut = split_end_limit > 0.0
             && end_row > cursor_row
             && layout_engine.row_cut_respects_plain_paragraph_keeps(
@@ -2275,8 +2301,6 @@ impl TypesetEngine {
                             )
                         })
             };
-            let starts_next_row =
-                |cell: &&crate::model::table::Cell| usize::from(cell.row) == end_row;
             // 끝 행을 지나는 칸(걸침 칸 포함)에 개체가 없다: 끝 행이 사진 행이나 사진 칸이 걸친 행이
             // 아니라 캡션 같은 글 행이다.
             let end_row_holds_only_text = row_geometry_table
@@ -2288,17 +2312,13 @@ impl TypesetEngine {
                 })
                 .all(|cell| !holds_objects(cell));
             end_row_holds_only_text
-                && row_geometry_table
-                    .cells
-                    .iter()
-                    .filter(starts_next_row)
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, end_row)
                     .any(is_photo_cell)
                 && super::physical_rows::declared_row_height(row_geometry_table, end_row, self.dpi)
                     > band
-                && row_geometry_table
-                    .cells
-                    .iter()
-                    .filter(starts_next_row)
+                && layout_engine
+                    .cells_starting_on_row(row_geometry_table, end_row)
                     .any(|cell| {
                         let padding = cell.effective_padding(&row_geometry_table.padding);
                         let budget = band
@@ -2346,9 +2366,8 @@ impl TypesetEngine {
                 || budget.stored_partial_frame_height.is_some()
                 || row_geometry_table.cells_keep_file_lines())
             && mt.allows_row_break_split()
-            && (row_geometry_table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && crate::renderer::layout::cell_crosses_fragment_end(
+            && (layout_engine.spanning_cells(row_geometry_table).any(|cell| {
+                crate::renderer::layout::cell_crosses_fragment_end(
                         cell,
                         end_row,
                         &split_end_cut,
@@ -2406,7 +2425,21 @@ impl TypesetEngine {
                         row_geometry_table,
                         last_row,
                     );
-                let (band, ledger_band) = if span_rule {
+                // 내용 컷으로 나뉜 행은 걸침 칸의 선언에 남는 몫이 있을 때만 쪽 끝까지 늘어난다.
+                let exhausted_spans = plain_paragraph_cut
+                    && span_has_following_rows
+                    && crate::renderer::typeset::table::scan::row::crossing_spans_are_exhausted(
+                        row_geometry_table,
+                        cursor_row,
+                        last_row,
+                        &split_end_cut,
+                        &mt.row_heights,
+                        last_height,
+                        self.dpi,
+                    );
+                let (band, ledger_band) = if exhausted_spans {
+                    (0.0, 0.0)
+                } else if span_rule {
                     let shared = |room: f64| {
                         self.crossing_span_page_end_band(
                             st,
@@ -2465,12 +2498,13 @@ impl TypesetEngine {
                 // 한/글 2020 Print 는 행을 닫는 선까지 긋는다. 걸침 칸이 이어지면 그 몫을 따른다(70833 2쪽).
                 // 나뉜 행에서 끝나는 걸침 칸은 그 행과 함께 나뉠 뿐 다음 행으로 몫을 넘기지 않는다
                 // (상주시 5쪽 0열 칸: 행 1–3, 컷 행 3에서 끝남).
-                let span_crosses_end = row_geometry_table.cells.iter().any(|cell| {
-                    let first = usize::from(cell.row);
-                    cell.row_span > 1
-                        && first < end_row
-                        && first + usize::from(cell.row_span) > end_row
-                });
+                let span_crosses_end =
+                    layout_engine
+                        .spanning_cells(row_geometry_table)
+                        .any(|cell| {
+                            let first = usize::from(cell.row);
+                            first < end_row && first + usize::from(cell.row_span) > end_row
+                        });
                 let own_declared = super::physical_rows::declared_row_height(
                     row_geometry_table,
                     last_row,
@@ -2526,12 +2560,13 @@ impl TypesetEngine {
                 // 나뉜 행이 앞에서 시작한 걸침 칸과 함께 끝나면 그 행은 행 블록의 끝이다 — 블록 머리
                 // 띠(아래)처럼 닫는 선까지 간다. 걸침 칸이 없는 단독 행(9038 44쪽 행 12: 1열 표, 선언
                 // 541.9px · 컷 내용 247px)은 한/글 2020 이 내용 상자에서 끝낸다(종전과 같다).
-                let block_ends_at_cut = row_geometry_table.cells.iter().any(|cell| {
-                    let first = usize::from(cell.row);
-                    cell.row_span > 1
-                        && first < last_row
-                        && first + usize::from(cell.row_span) == end_row
-                });
+                let block_ends_at_cut =
+                    layout_engine
+                        .spanning_cells(row_geometry_table)
+                        .any(|cell| {
+                            let first = usize::from(cell.row);
+                            first < last_row && first + usize::from(cell.row_span) == end_row
+                        });
                 if !span_crosses_end && block_ends_at_cut && prior_row_override.is_none() {
                     let row_box = room.min(own_declared).max(last_height);
                     let ledger_box = ledger_room.min(own_declared).max(row_box);
@@ -2638,10 +2673,9 @@ impl TypesetEngine {
                         })
                         .collect();
                     row_cells.sort_by_key(|(col, _)| *col);
-                    let row_cell_count = table
-                        .cells
-                        .iter()
-                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                    let row_cell_count = layout_engine
+                        .cells_starting_on_row(table, row)
+                        .filter(|cell| cell.row_span == 1)
                         .count();
                     (!row_cells.is_empty() && row_cells.len() == row_cell_count).then(|| {
                         let per_end: Vec<usize> = row_cells.iter().map(|(_, end)| *end).collect();
@@ -3011,24 +3045,26 @@ impl TypesetEngine {
         // 끝 행 칸에 내부 표가 있으면 컷은 그 표 조각 안에서 일어나고 바깥 행은 내부 표
         // 조각의 상자로 닫힌다. 쪽 끝까지의 예약은 글줄로 나뉜 행만 소유한다(86712 26쪽
         // 문단 161·172, 70833 6쪽 문단 15: 한/글 Print 바깥 괘선 1041.26px, 예약은 1043.69px).
-        let end_row_cells_hold_nested_tables = row_geometry_table
-            .cells
-            .iter()
-            .filter(|cell| {
-                let row = usize::from(cell.row);
-                row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
-            })
-            .any(|cell| {
-                cell.paragraphs.iter().any(|para| {
-                    para.controls
-                        .iter()
-                        .any(|control| matches!(control, crate::model::control::Control::Table(_)))
+        let end_row_cells_hold_nested_tables = || {
+            row_geometry_table
+                .cells
+                .iter()
+                .filter(|cell| {
+                    let row = usize::from(cell.row);
+                    row < end_row && end_row <= row + usize::from(cell.row_span.max(1))
                 })
-            });
+                .any(|cell| {
+                    cell.paragraphs.iter().any(|para| {
+                        para.controls.iter().any(|control| {
+                            matches!(control, crate::model::control::Control::Table(_))
+                        })
+                    })
+                })
+        };
         let reserved_other_end_band = other_content_cut
-            && !end_row_cells_hold_nested_tables
             && split_block_start.is_none()
             && split_end_reserved > 0.0
+            && !end_row_cells_hold_nested_tables()
             && end_row_height_override.is_some_and(|height| {
                 (height - ledger_end_row_trim - split_end_reserved).abs() < 0.01
             });
@@ -3244,6 +3280,14 @@ impl TypesetEngine {
                 true,
                 terminal_successor_gap,
             );
+            // 컷으로 끝난 조각 뒤에도 새 쪽 맨 위에 저장한 host 글줄은 온전한 끝 조각과 같이 낸다.
+            let host_push = input.prepared.terminal_outer_bottom_flow.clamp(
+                0.0,
+                (host_spacing_after_only + terminal_host_spacing).max(0.0),
+            );
+            if is_continuation {
+                self.emit_host_line_opening_page_after_table(st, &input, Some(host_push));
+            }
             continuation.finish(row_count, true);
             return TableContinuationIteration::Complete;
         }
@@ -3487,9 +3531,8 @@ impl TypesetEngine {
         // 이 조각 경계를 넘어 물리 공간을 소유한다.
         // 일반 칸의 독립 최소와 걸침 칸의 누적 공간은 각 장부가 소유한다.
         // 내용을 소진했다는 이유로 어느 쪽의 잔여 밴드도 없애지 않는다.
-        let crossing_span_owns_tail = table.cells.iter().any(|cell| {
-            (cell.row as usize) < end_row
-                && cell.row as usize + (cell.row_span as usize).max(1) > end_row
+        let crossing_span_owns_tail = layout_engine.spanning_cells(table).any(|cell| {
+            (cell.row as usize) < end_row && cell.row as usize + cell.row_span as usize > end_row
         });
         // 원본 쪽 프레임을 닫은 블록 컷의 끝 행 상자는 해당 쪽의 배분이다.
         // 일반 행의 `선언 높이 - 이번 상자`로 되풀어 블록 시작 행에 넘기면,
@@ -3847,36 +3890,26 @@ impl TypesetEngine {
             // 263.3px). 선언이 행 합과 같으면 행 자신의 선언으로 잰다(1613000 143·144쪽 행 121–122 칸
             // 2564HU = 1282 × 2).
             let row_declared_hu = |r: usize| {
-                table
-                    .cells
-                    .iter()
-                    .filter(|cell| usize::from(cell.row) == r && cell.row_span == 1)
+                layout_engine.cells_starting_on_row(table, r).filter(|cell| cell.row_span == 1)
                     .filter(|cell| cell.height <= i32::MAX as u32)
                     .map(|cell| u64::from(cell.height))
                     .max()
                     .unwrap_or(0)
             };
-            let span_ends_on_row = table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && usize::from(cell.row) + usize::from(cell.row_span) == row + 1
+            let span_ends_on_row = layout_engine.spanning_cells(table).any(|cell| {
+                usize::from(cell.row) + usize::from(cell.row_span) == row + 1
                     && u64::from(cell.height)
                         > (usize::from(cell.row)..=row).map(row_declared_hu).sum::<u64>()
             });
             // 개체를 담은 칸의 행은 공통 계획 높이를 그대로 쓴다 — 개체 높이는 칸 선언 밖에서 자라고
             // 그 남은 몫은 내용 측정이 따로 잰다(86712 27·28쪽 행 27: 칸 선언 5.9px, 개체 글상자 칸).
-            let row_cells_are_plain_text = table
-                .cells
-                .iter()
-                .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+            let row_cells_are_plain_text = layout_engine.cells_starting_on_row(table, row).filter(|cell| cell.row_span == 1)
                 .all(|cell| cell.paragraphs.iter().all(|para| para.controls.is_empty()));
             let row_cell_declared = (split_end_limit > 0.0
                 && !span_ends_on_row
                 && row_cells_are_plain_text)
                 .then(|| {
-                    table
-                        .cells
-                        .iter()
-                        .filter(|cell| usize::from(cell.row) == row && cell.row_span == 1)
+                    layout_engine.cells_starting_on_row(table, row).filter(|cell| cell.row_span == 1)
                         .filter(|cell| cell.height <= i32::MAX as u32)
                         .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
                         .reduce(f64::max)
@@ -4087,6 +4120,10 @@ impl TypesetEngine {
             );
         continuation.nested_row_trims = next_nested_row_trims;
         continuation.stored_block_frame = block_acceptance.and_then(|accepted| accepted.frame);
+        continuation.opened_block_row_box = split_block_start
+            .filter(|&first| first >= cursor_row && end_row == first + 1)
+            .filter(|&first| first > cursor_row || start_cut.is_empty())
+            .zip(end_row_height_override);
         continuation.advance(
             end_row,
             split_block_start,
@@ -4114,7 +4151,148 @@ impl TypesetEngine {
             continuation.start_row_height_override = Some(height);
         }
 
+        // 끝 행의 내용을 다 담아 쪽을 넘기지 않고 표를 닫았다. 새 쪽 맨 위에 저장한 host 글줄은
+        // 그 쪽을 열어 낸다(문서 #593 46쪽).
+        if continuation.row >= row_count {
+            self.emit_host_line_opening_page_after_table(st, &input, None);
+        }
         TableContinuationIteration::Emitted
+    }
+
+    /// 다음 쪽으로 되감긴 뒤 문단의 저장 줄이 이 끝 조각의 상자와 바깥 여백 바로 아래에서
+    /// 시작하는가. 그러면 글자가 없는 조각도 한/글이 실제로 그린 행이다(문서 이슈 #342
+    /// 10쪽: 저장 2028HU = 바깥 여백 141×2 + 빈 줄 1300 + 칸 여백 223×2).
+    fn stored_successor_owns_terminal_fragment(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        fragment_height: f64,
+    ) -> bool {
+        let table = input.source.table;
+        if !st.profile.hwp5_stored_pagination_layout()
+            || st.profile.session_edited()
+            || self.render_normalization.table_text_reflowed(table)
+        {
+            return false;
+        }
+        let Some(next) = input.source.paragraphs_all.get(input.source.para_index + 1) else {
+            return false;
+        };
+        let (Some(host), Some(line)) = (
+            input.source.paragraph.line_segs.first(),
+            next.line_segs.first(),
+        ) else {
+            return false;
+        };
+        if next.stored_text_partition_is_dirty()
+            || is_synthetic_line_seg(line)
+            || line.vertical_pos >= host.vertical_pos
+        {
+            return false;
+        }
+        let before = input
+            .source
+            .styles
+            .para_styles
+            .get(next.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        let stored = hwpunit_to_px(line.vertical_pos - margins, self.dpi) - before;
+        (stored - fragment_height).abs() <= hwpunit_to_px(2, self.dpi)
+    }
+
+    /// 표가 앞 쪽에서 끝나고 새 쪽 맨 위에 저장된 host 글줄을 낸다. `push`는 같은 쪽에 끝 조각이
+    /// 있을 때 그 아래로 미는 거리이고, `None`이면 새 쪽을 열어 저장한 자리에 놓는다.
+    pub(super) fn emit_host_line_opening_page_after_table(
+        &self,
+        st: &mut TypesetState,
+        input: &FragmentInput<'_>,
+        push: Option<f64>,
+    ) {
+        let para = input.source.paragraph;
+        let table = input.source.table;
+        let styles = input.source.styles;
+        let spacing_before = styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or(0.0, |style| style.spacing_before);
+        if input.prepared.computed_host_tail.is_some()
+            || !crate::renderer::typeset::stored_reset_ownership::host_line_opens_page_after_table(
+                para,
+                crate::renderer::px_to_hwpunit(spacing_before, self.dpi),
+                table,
+                st.profile,
+                st.col_count,
+            )
+        {
+            return;
+        }
+        if push.is_none() && !st.current_items.is_empty() {
+            st.advance_column_or_new_page();
+        }
+        let host_push = push.unwrap_or_else(|| {
+            let top = para
+                .line_segs
+                .first()
+                .map_or(0.0, |line| hwpunit_to_px(line.vertical_pos, self.dpi));
+            st.advance_flow_by(top);
+            top
+        });
+        let emitted = self.post_emit_visible_rowbreak_host_text(
+            st,
+            input.source.para_index,
+            input.source.control_index,
+            para,
+            table,
+            input.source.composed_all,
+            styles,
+            host_push,
+        );
+        if emitted && push.is_none() {
+            st.mark_pre_emitted_host(input.source.para_index);
+        }
+    }
+
+    /// 행 스캔이 새 쪽 맨 위로 옮겨 통째로 놓은 어울림 표의 후속 저장 줄 원점과 흐름 끝.
+    ///
+    /// 옮긴 상자는 앞 쪽의 문단 오프셋과 호스트 줄 간격을 다시 열지 않는다. 다음 저장 줄이
+    /// 바깥 상자를 정확히 닫으면 그 줄이 흐름을 잇는다(문서 #779 38쪽: 14700 = 140 + 14420 + 140).
+    fn relocated_square_successor(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        fragment_flow_start: f64,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> Option<(f64, f64)> {
+        let table = input.source.table;
+        if st.col_count != 1
+            || fragment_flow_start != 0.0
+            || (st.pages.len(), st.current_column)
+                == (input.prepared.host_frame.0, input.prepared.host_frame.1)
+            || st.profile.session_edited()
+            || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            || !std::ptr::eq(table, input.source.row_geometry_table)
+            || self.render_normalization.table_text_reflowed(table)
+            || crate::renderer::float_placement::square_float_outer_margin_top_hu(table).is_none()
+        {
+            return None;
+        }
+        let (_, next) =
+            st.table_flow_successor(input.source.para_index, input.source.paragraphs_all)?;
+        let top =
+            crate::renderer::float_placement::stored_relocated_measured_table_successor_origin(
+                true,
+                input.source.paragraph,
+                table,
+                Some(next),
+                input.prepared.total_rows_height,
+                self.dpi,
+            )?;
+        let before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)?
+            .spacing_before;
+        (top >= before && top <= st.available_height()).then_some((top, top - before))
     }
 
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.

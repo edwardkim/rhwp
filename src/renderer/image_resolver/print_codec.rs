@@ -21,7 +21,7 @@ pub(super) fn quality_for_palette(quality: u8, source_colors: usize) -> u8 {
     }
 }
 
-pub(super) fn requested_quality(width_points: f64, pixel_width: u32) -> u8 {
+pub(crate) fn requested_quality(width_points: f64, pixel_width: u32) -> u8 {
     ((width_points as f32 / pixel_width as f32 * 100.0) as i32).clamp(35, 75) as u8
 }
 
@@ -273,22 +273,58 @@ fn count_colors(pixels: impl Iterator<Item = [u8; 3]>) -> usize {
 
 /// RGB의 압축만 공유한다. 원본 색의 디코딩·RGB555 여부는 호출 계약이 결정한다.
 pub(super) fn encode_rgb(rgb: image::RgbImage, quality: u8) -> Option<Vec<u8>> {
-    let (width, height) = (
-        u16::try_from(rgb.width()).ok()?,
-        u16::try_from(rgb.height()).ok()?,
-    );
     if rgb.as_raw().len() < MIN_JPEG_RGB_BYTES || palette_len(&rgb) < 32 {
         return None;
     }
+    encode_pixels(rgb.as_raw(), rgb.dimensions(), quality, ColorType::Rgb)
+}
+
+/// JPEG 원본에서 색이나 창을 바꾼 RGBA 화소를 `recompress_original_rgb`와 같은 품질과 부호화로
+/// 압축한다. 세 성분이 같은 그림은 휘도만 싣는다. 투명한 화소가 있거나 색이 적은 그림은 압축하지
+/// 않으므로 호출자가 무손실로 저장한다.
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+pub(crate) fn recompress_changed_pixels(
+    rgba: &[u8],
+    size: (u32, u32),
+    quality: u8,
+) -> Option<Vec<u8>> {
+    let pixels = || rgba.chunks_exact(4);
+    if rgba.len() / 4 * 3 < MIN_JPEG_RGB_BYTES || pixels().any(|pixel| pixel[3] != 255) {
+        return None;
+    }
+    let colors = count_colors(pixels().map(|pixel| [pixel[0], pixel[1], pixel[2]]));
+    if colors < 32 {
+        return None;
+    }
+    let quality = quality_for_palette(quality, colors);
+    if pixels().all(|pixel| pixel[0] == pixel[1] && pixel[1] == pixel[2]) {
+        let luma: Vec<u8> = pixels().map(|pixel| pixel[0]).collect();
+        return encode_pixels(&luma, size, quality, ColorType::Luma);
+    }
+    encode_pixels(rgba, size, quality, ColorType::Rgba)
+}
+
+fn encode_pixels(
+    pixels: &[u8],
+    (width, height): (u32, u32),
+    quality: u8,
+    color: ColorType,
+) -> Option<Vec<u8>> {
     let mut data = Vec::new();
     let mut encoder = Encoder::new(&mut data, quality);
     encoder.set_sampling_factor(SamplingFactor::F_2_2);
     encoder.set_chroma_subsampling_method(ChromaSubsamplingMethod::Average);
     // 컴포넌트별 순차 scan 대신 baseline interleaved JPEG를 공통 전달한다.
     // 실제 Canvas 이미지 decoder의 순차 scan 색 오류를 피하며 DCT·양자화는 유지한다.
-    encoder.set_optimized_huffman_tables(false);
+    // 휘도만 있는 JPEG는 scan이 하나뿐이므로 표를 그림에 맞춘다. 여백이 많은 회색 쪽이 작아진다.
+    encoder.set_optimized_huffman_tables(color == ColorType::Luma);
     encoder
-        .encode(rgb.as_raw(), width, height, ColorType::Rgb)
+        .encode(
+            pixels,
+            width.try_into().ok()?,
+            height.try_into().ok()?,
+            color,
+        )
         .ok()?;
     Some(data)
 }

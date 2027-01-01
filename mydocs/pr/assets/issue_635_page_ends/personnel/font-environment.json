@@ -1,0 +1,58 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 2,
+   "source": "신명 견고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 3,
+   "source": "#태고딕"
+  },
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 11,
+   "languageSlot": 5,
+   "source": "신명 견고딕"
+  }
+ ],
+ "id": "hwp2020-print-635-personnel",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "HY순명조"
+ ],
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY견고딕": "HYGothic-Extra",
+  "HY순명조": "Haansoft Batang",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "GulimChe",
+  "HYGothic-Extra",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

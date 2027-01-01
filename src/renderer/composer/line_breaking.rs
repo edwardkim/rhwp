@@ -1749,6 +1749,35 @@ pub(crate) fn condense_space_budget_for_px(space_width_px: f64, percent: u8, dpi
     condense_space_budget(source_width, percent)
 }
 
+/// 이어진 공백을 모두 최소값까지 줄이면 바로 뒤 낱말까지 줄에 드는지 본다.
+fn word_after_spaces_fits(
+    tokens: &[BreakToken],
+    mut width_hwp: i32,
+    mut condense_budget: i64,
+    condense_min_space: u8,
+    fits: impl Fn(i32, FitWidthHwp, i64) -> bool,
+) -> bool {
+    for token in tokens {
+        match token {
+            BreakToken::Space {
+                width,
+                condense_base,
+                inline_width,
+                ..
+            } if *inline_width == 0.0 => {
+                width_hwp += to_hwp(*width);
+                condense_budget +=
+                    condense_space_budget(to_hwp(*condense_base), condense_min_space);
+            }
+            BreakToken::Text { base_width, .. } => {
+                return fits(width_hwp, FitWidthHwp(to_hwp(*base_width)), condense_budget);
+            }
+            _ => return false,
+        }
+    }
+    false
+}
+
 fn condensed_line_width_hwp(width_hwp: i32, space_savings_hwp: i32) -> i32 {
     width_hwp - space_savings_hwp
 }
@@ -2751,11 +2780,39 @@ fn fill_one_interval(
                 } else {
                     condense_space_budget(to_hwp(*condense_base), condense_min_space)
                 };
+                // 공백 최소값은 낱말을 더 담으려고 쓴다. 거듭 친 공백은 줄이지 않은 폭으로 줄 끝을
+                // 넘는지 보고, 넘친 뒤 남은 공백은 다음 줄 앞에 둔다(문서 이슈 #520 2쪽, 공백
+                // 최소값 25%: 낱말 사이 공백 6~9칸 가운데 자연 폭에 드는 만큼만 앞줄에 건다).
+                // 공백을 모두 줄여 다음 낱말까지 담을 수 있으면 종전처럼 그 낱말을 앞줄에 둔다
+                // (`86712_regulatory_analysis.hwp` 25쪽 `위하여  월`, 한글 2024 인쇄본).
+                let repeated = !leading
+                    && *inline_width == 0.0
+                    && text_chars.get(*idx) == Some(&' ')
+                    && text_chars.get(*idx - 1) == Some(&' ')
+                    && !word_after_spaces_fits(
+                        &tokens[ti..],
+                        cursor.lw,
+                        cursor.line_condense_budget,
+                        condense_min_space,
+                        |current, token, budget| {
+                            fits_physical_line(
+                                current,
+                                token,
+                                budget,
+                                eff_w(cursor.is_first_line),
+                                None,
+                            )
+                        },
+                    );
                 if let Some(cut) = overflowing_space_cut(
                     cursor.line_start_idx,
                     *idx,
                     cursor.lw + space_hwp,
-                    whole_space_savings_hwp(cursor.line_condense_budget + space_budget),
+                    if repeated {
+                        0
+                    } else {
+                        whole_space_savings_hwp(cursor.line_condense_budget + space_budget)
+                    },
                     eff_w(cursor.is_first_line),
                     (*inline_width > 0.0).then(|| {
                         (
@@ -4029,11 +4086,34 @@ fn header_footer_anchor_font_sizes<S: Storage>(
 }
 
 /// 재조판에 쓰는 실제 흐름 크기에 일반 여백과 그림자가 차지하는 몫을 포함한다.
+///
+/// 위·아래 캡션과 그 간격도 줄 높이에 든다. 한컴이 저장한 줄이 그렇다
+/// (`samples/3-10월_교육_통합_2022.hwp`: 도형 8070 + 간격 141 + 캡션 700 = 줄 8911,
+/// `samples/hwpx/aift.hwpx`: 26907 + 850 + 1200 = 28957). 그리는 쪽(`tac_object_box_height_px`)과
+/// 글자처럼 취급 그림(`inline_picture_occupied_size_hu`)도 같은 상자를 쓴다.
 pub(super) fn tac_shape_box_hu(shape: &crate::model::shape::ShapeObject) -> (i32, i32) {
+    use crate::model::shape::CaptionDirection;
     let [left, right, top, bottom] = super::inline_shape_outsets_hu(shape);
+    let caption = super::shape_caption_for_layout(shape).filter(|caption| {
+        !caption.paragraphs.is_empty()
+            && matches!(
+                caption.direction,
+                CaptionDirection::Top | CaptionDirection::Bottom
+            )
+    });
+    let caption_height = caption.as_ref().map_or(0, |cap| {
+        let dpi = crate::renderer::DEFAULT_DPI;
+        i32::from(cap.spacing).saturating_add(crate::renderer::px_to_hwpunit(
+            super::caption_height_px(&caption, dpi),
+            dpi,
+        ))
+    });
     (
         shape.flow_width_hu().saturating_add(left + right),
-        shape.flow_height_hu().saturating_add(top + bottom),
+        shape
+            .flow_height_hu()
+            .saturating_add(top + bottom)
+            .saturating_add(caption_height),
     )
 }
 
@@ -4072,7 +4152,7 @@ fn inline_control_line_box_height_hwp(control: &Control) -> Option<i32> {
     height.filter(|height| *height > 0)
 }
 
-fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
+pub(crate) fn inline_control_size_hwp(ctrl: &Control) -> Option<(i32, i32)> {
     match inline_control_size_hwp_with_storage(ctrl, &crate::storage::Unbounded) {
         Ok(value) => value,
         Err(never) => match never {},

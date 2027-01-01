@@ -1,6 +1,7 @@
 /** input-handler table relocation methods — extracted from InputHandler class */
 import { log } from '../core/log.ts';
 import type { WasmBridge } from '@/core/wasm-bridge';
+import type { InputHandler } from './input-handler.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -10,7 +11,7 @@ import type { WasmBridge } from '@/core/wasm-bridge';
  * 한컴은 떠 있는 표를 끌어 놓으면 조판 부호를 표 윗선이 놓인 줄의 문단 첫머리로 옮긴다. 조판 부호가 원래 쪽에
  * 남으면 세로 위치값만 커져 표가 원래 쪽을 벗어나지 못한다.
  */
-export function relocateTableToDropPage(this: any, state: any): void {
+export function relocateTableToDropPage(this: InputHandler, state: any): void {
   const { tableRef, startPpi, totalDeltaH, totalDeltaV } = state;
   const { sec } = tableRef;
   const drop = { ...state.drop };

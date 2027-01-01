@@ -37,6 +37,12 @@ struct ViewerPictureProperties {
         var canDelete: Bool?
         let properties: Properties
         let bounds: PageBounds
+
+        mutating func requireEditStart(_ start: TextPosition?) {
+            guard start == nil else { return }
+            canResize = false
+            canDelete = false
+        }
     }
     let page: ViewerPage
     let picture: Picture
@@ -96,10 +102,7 @@ extension NativeViewer {
             if !active {
                 // Keep inspection and export available when the picture's own section is view-only.
                 start = try? objectEditStart(section: picture.address.section, document: page.document)
-                if start == nil {
-                    picture.canResize = false
-                    picture.canDelete = false
-                }
+                picture.requireEditStart(start)
             }
         }
         return ViewerPictureProperties(page: page, picture: picture, limit: limit, editStart: start,

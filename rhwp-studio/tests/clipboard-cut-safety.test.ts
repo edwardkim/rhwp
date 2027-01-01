@@ -150,8 +150,8 @@ test('ClipboardEvent 잘라내기는 이번 복사가 성공한 뒤에만 문서
   try {
     const keyboard = await vite.ssrLoadModule('/src/engine/input-handler-keyboard.ts');
     // 실제 InputHandler 위임도 실행해서 성공 여부가 호출자까지 전달되는지 확인한다.
-    const method = functionBodyFrom(readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8'), 'private onCopy(');
-    const methodCode = stripTypeScriptTypes(`const holder = { ${method.replace('private ', '')} };`);
+    const method = functionBodyFrom(readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8'), 'public onCopy(');
+    const methodCode = stripTypeScriptTypes(`const holder = { ${method.replace('public ', '')} };`);
     const copy = new Function('_keyboard', `${methodCode} return holder.onCopy;`)(keyboard);
 
     for (const mode of ['body', 'cell', 'nested'] as const) {

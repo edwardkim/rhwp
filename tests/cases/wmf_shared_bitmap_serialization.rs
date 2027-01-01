@@ -1,5 +1,5 @@
 //! 관계형 검사. 합성 WMF의 창과 비트맵 배치·반복 자원 직렬화를 대조한다.
-//! 주석 갱신 2026-12-30T20:22:29+09:00. 직전 파일 변경 2026-12-30T19:26:47+09:00 4d65962dd6d9a093eb6ab38116f623600250b862.
+//! 주석 갱신 2026-12-31T11:11:52+09:00. 직전 파일 변경 2026-12-30T20:22:31+09:00 560eb2d73d66dc62b52ce0e779619bb8b088d1f4.
 //! 글꼴·문서 좌표에 의존하지 않는 합성 레코드 검사다. 문서 시각 일치는 별도 Print로 대조한다.
 #![cfg(not(target_arch = "wasm32"))]
 
@@ -345,7 +345,9 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         if outer {
             assert_eq!(result[2], "0 0 301 88");
         }
-        if !outer && (!save || extent == (width, height)) {
+        // 마지막 화소 번호로 적은 창이 끝까지 남으면 창이 그림 틀이고 넘친 한 칸은 잘린다.
+        let last_pixel_window = !save && extent == (width - 1, height - 1);
+        if !outer && !last_pixel_window && (!save || extent == (width, height)) {
             for key in ["width", "height"] {
                 assert_eq!(root.attribute(key), bitmap.attribute(key));
             }
@@ -359,10 +361,15 @@ fn wmf_saved_full_bitmap_keeps_its_window_unless_an_outer_window_is_explicit() {
         // #11056 창 범위를 화소 수 또는 0부터 센 마지막 화소 번호로 기록한다.
         for extent in [(149, 41), (148, 41), (149, 40), (148, 40)] {
             let inner = frame(false, false, contract, extent);
+            let saved = frame(true, false, contract, extent);
             if extent == (148, 40) {
-                assert_eq!(inner[2], "0 0 149 41");
+                // RestoreDC 로 창이 사라지면 비트맵 전체를, 창이 파일 끝까지 남으면 그 창을 담는다.
+                // 뒤 규칙은 문서 #593 115쪽(창 522×228, 비트맵 523×229)의 한/글 2020 Print 에서 쟀다.
+                assert_eq!(saved[2], "0 0 149 41");
+                assert_eq!(inner[2], "0 0 148 40");
+            } else {
+                assert_eq!(saved, inner);
             }
-            assert_eq!(frame(true, false, contract, extent), inner);
             let outer = frame(false, true, contract, extent);
             assert_ne!(outer, inner);
             assert_eq!(frame(true, true, contract, extent), outer);

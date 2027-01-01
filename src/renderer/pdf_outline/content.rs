@@ -1,11 +1,11 @@
 //! Build structure in layer order before replay selects text variants.
+//! Used only for raw layer trees, which have no document to describe them.
 //! A rejected table must not leave individual cell paragraphs at document level.
 use super::PdfHeadingTags;
 use crate::paint::{
     render_layer_replay_plane, GroupKind, LayerNode, LayerNodeKind, PaintOp, PaintReplayPlane,
 };
-use crate::renderer::pdf::DirectPdfFigureAlt;
-use crate::renderer::render_tree::{NodeId, TableNode, TextLineNode, TextRunNode};
+use crate::renderer::render_tree::{TableNode, TextLineNode, TextRunNode};
 use skia_safe::pdf::StructureElementNode;
 use std::collections::BTreeMap;
 
@@ -22,7 +22,6 @@ enum Block {
         columns: usize,
         cells: Vec<Paragraph>,
     },
-    Figure(NodeId, String),
 }
 
 #[derive(Clone, Copy)]
@@ -126,7 +125,7 @@ fn table(table: &TableNode, children: &[LayerNode]) -> Option<Block> {
         };
         let mut blocks = Vec::new();
         for child in children {
-            collect(child, None, Some(owner), None, &mut blocks)?;
+            collect(child, None, Some(owner), &mut blocks)?;
         }
         // A single nonempty paragraph per cell. A blank or nested cell must
         // not be removed and shift the remaining column associations.
@@ -148,7 +147,6 @@ fn collect(
     node: &LayerNode,
     line: Option<&TextLineNode>,
     cell: Option<Cell>,
-    alt: Option<&DirectPdfFigureAlt<'_>>,
     blocks: &mut Vec<Block>,
 ) -> Option<()> {
     if render_layer_replay_plane(node.layer) != PaintReplayPlane::Flow {
@@ -156,7 +154,7 @@ fn collect(
     }
     match &node.kind {
         LayerNodeKind::ClipRect { child, .. } | LayerNodeKind::ClipPath { child, .. } => {
-            collect(child, line, cell, alt, blocks)?
+            collect(child, line, cell, blocks)?
         }
         LayerNodeKind::Group {
             group_kind,
@@ -175,7 +173,7 @@ fn collect(
             for child in children {
                 // Omit unsupported body blocks independently. Within a table,
                 // require all the cells to have verifiable ownership.
-                let result = collect(child, line, cell, alt, blocks);
+                let result = collect(child, line, cell, blocks);
                 if cell.is_some() {
                     result?;
                 }
@@ -187,13 +185,7 @@ fn collect(
                     PaintOp::TextRun { run, source, .. } if !run.text.trim().is_empty() => {
                         append_run(blocks, line?, cell, run, source.as_ref()?.id.0)?;
                     }
-                    PaintOp::Image { image, .. } if image.fill_mode.is_none() => {
-                        let id = node.source_node_id?;
-                        let description = alt?(image)?;
-                        if !description.trim().is_empty() && image.opacity > 0.0 {
-                            blocks.push(Block::Figure(id, description));
-                        }
-                    }
+                    PaintOp::Image { image, .. } if image.fill_mode.is_none() => return None,
                     PaintOp::RawSvg { .. }
                     | PaintOp::Equation { .. }
                     | PaintOp::FormObject { .. }
@@ -230,23 +222,14 @@ pub(super) fn append_page(
     next_id: &mut i32,
     tags: &mut PdfHeadingTags,
     tree: &LayerNode,
-    alt: Option<&DirectPdfFigureAlt<'_>>,
 ) -> Option<()> {
     let mut blocks = Vec::new();
-    if collect(tree, None, None, alt, &mut blocks).is_none() {
+    if collect(tree, None, None, &mut blocks).is_none() {
         return Some(());
     }
     for block in blocks {
         let node = match block {
             Block::Paragraph(p) => paragraph(&p, next_id, tags)?,
-            Block::Figure(source, description) => {
-                let mut figure = element("Figure", next_id)?;
-                figure.set_alt(description);
-                if tags.figures.insert(source, figure.node_id()).is_some() {
-                    return None;
-                }
-                figure
-            }
             Block::Table { columns, cells } => {
                 let mut table = element("Table", next_id)?;
                 for row in cells.chunks_exact(columns) {

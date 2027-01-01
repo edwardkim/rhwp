@@ -1,0 +1,23 @@
+{
+ "id": "hwp2020-print-635-military",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕320"
+ ],
+ "substitutions": {
+  "-윤고딕320": "Haansoft Batang",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "휴먼명조"
+ ]
+}

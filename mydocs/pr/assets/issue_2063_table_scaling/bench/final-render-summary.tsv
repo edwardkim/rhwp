@@ -1,0 +1,3 @@
+case	phase	n	base_cpu_ms	final_cpu_ms	cpu_reduction_pct	median_of_reductions_pct	wins	base_wall_ms	final_wall_ms	base_peak_mib	final_peak_mib	base_alloc_mb	final_alloc_mb
+2063-paired	open	4	9092.306	6959.436	23.46	23.83	4	12742.028	10919.635	264.621	264.727	0.0	0.0
+2063-paired	svg	4	4836.686	4442.791	8.14	13.77	4	6092.321	5533.423	265.277	264.727	0.0	0.0

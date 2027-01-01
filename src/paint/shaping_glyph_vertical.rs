@@ -262,7 +262,7 @@ fn build_vertical_leaf_glyph_run(
         .map_err(|_| VerticalGlyphLinePublicationRejectReason::SourceRangeOverflow)?;
     let equivalence_group = format!("text-{}", leaf.text_source_id());
     let mut variant = PaintVariantMeta::text_run_default(equivalence_group.clone());
-    variant.variant_id = "verticalGlyphRun".to_string();
+    variant.variant_id = LayerGlyphRunPaint::VERTICAL_VARIANT.to_string();
     variant.variant_kind = TextVariantKind::GlyphRun;
     variant.is_default_fallback = false;
     variant.requires = vec![
@@ -357,7 +357,7 @@ fn build_vertical_leaf_glyph_run(
             cluster_mismatch_count: 0,
             missing_glyph_count: 0,
             used_fallback_font_count: 0,
-            reason: Some("boundedVerticalHwp5TableCellV1".to_string()),
+            reason: Some(LayerGlyphRunPaint::BOUNDED_VERTICAL_REASON.to_string()),
         },
     })
 }

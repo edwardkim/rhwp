@@ -525,6 +525,17 @@ impl TypesetEngine {
         // 표 내 각주를 고려한 가용 높이 계산 (Paginator engine.rs:583-586 동일)
         let mut total_footnote =
             st.projected_footnote_height(ft.table_footnote_height, ft.table_footnote_count);
+        // 나누지 않는 자리차지 표가 빈 쪽에는 들어가지만 자기 각주까지는 어느 쪽에도 함께 들어가지
+        // 못하면, 한/글은 표를 통째로 두고 각주 본문을 다음 쪽으로 넘긴다(문서 #626 1~2쪽).
+        // 각주를 예산에서 빼면 나누지 않는 표가 나뉜다.
+        if Self::unsplit_float_sends_notes_forward(
+            st,
+            table,
+            ft.effective_height + ft.host_spacing.before,
+            total_footnote,
+        ) {
+            total_footnote = st.projected_footnote_height(0.0, 0);
+        }
         // [#1921 d=+1] 다음 문단의 stored LINE_SEG 가 새 쪽 시작(vpos≤500)을 명시하는
         // tail-before-vpos-reset 표를 구분한다.
         let table_anchor_vpos = para
@@ -1363,7 +1374,8 @@ impl TypesetEngine {
             placement_para_start_height = st.current_height;
         }
 
-        let stored_first_frame = (st.profile.hwp5_stored_pagination_layout()
+        let stored_first_frame = ((st.profile.hwp5_stored_pagination_layout()
+            || st.profile.hwpx_stored_layout())
             && !st.profile.session_edited()
             && !self.render_normalization.table_text_reflowed(table))
         .then(|| {
@@ -3296,7 +3308,8 @@ impl TypesetEngine {
             && st.current_height + (table_total - host_spacing_total).max(0.0)
                 > available + below_body_slack + 0.5;
         let stored_completed_row_frames = (st.col_count == 1
-            && st.profile.hwp5_stored_pagination_layout()
+            && (st.profile.hwp5_stored_pagination_layout()
+                || (st.profile.hwpx_stored_layout() && stored_first_frame.is_some()))
             && table.row_count == 1
             && table
                 .cells

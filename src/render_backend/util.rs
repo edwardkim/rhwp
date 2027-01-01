@@ -131,8 +131,8 @@ impl PageState {
 
 /// 기존 `PageLayerTree` 한 장을 임의의 백엔드로 재생한다.
 ///
-/// 이 함수가 `RenderBackend` 와 기존 IR 을 잇는 다리다. 새 백엔드는 트리 순회를
-/// 다시 짤 필요 없이 [`RenderBackend`] 만 구현하면 된다.
+/// [`RenderBackend::replay_layer_tree`] 에 원본 트리를 전달한다. 기본 구현은
+/// leaf op를 순서대로 넘기고, Native Skia는 그룹과 클립을 포함한 트리를 재생한다.
 ///
 /// # 재생 순서
 ///
@@ -143,6 +143,14 @@ impl PageState {
 /// 조상 `LayerNode::layer` 는 자손에게 상속되며, plane 판정은
 /// `paint_op_replay_plane_with_layer` 에 위임한다.
 pub fn replay_page<B>(backend: &mut B, tree: &PageLayerTree) -> Result<(), B::Error>
+where
+    B: RenderBackend + ?Sized,
+    B::Error: From<RenderBackendError>,
+{
+    backend.replay_layer_tree(tree)
+}
+
+pub(super) fn replay_leaf_page<B>(backend: &mut B, tree: &PageLayerTree) -> Result<(), B::Error>
 where
     B: RenderBackend + ?Sized,
     B::Error: From<RenderBackendError>,

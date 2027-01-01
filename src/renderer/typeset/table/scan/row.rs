@@ -7,6 +7,7 @@ use crate::renderer::typeset::{MIN_TOP_KEEP_PX, TERMINAL_ROW_BOTTOM_SQUEEZE_TOLE
 
 pub(in crate::renderer::typeset) struct RowScanQuery<'a> {
     pub(in crate::renderer::typeset) rows: &'a RowBlockQuery<'a>,
+    pub(in crate::renderer::typeset) measured_splittable: bool,
     pub(in crate::renderer::typeset) r: usize,
     pub(in crate::renderer::typeset) cursor_row: usize,
     pub(in crate::renderer::typeset) start_cut: &'a [usize],
@@ -22,6 +23,39 @@ pub(in crate::renderer::typeset) struct RowBandShape {
 pub(in crate::renderer::typeset) struct RowBandProbe {
     pub(in crate::renderer::typeset) probe: RowCutResult,
     pub(in crate::renderer::typeset) visible_height: f64,
+}
+
+/// 끝 행 `r` 을 지나 이어지는 걸침 칸들의 선언 높이가 이 조각에서 이미 다 쓰였는가.
+///
+/// 쪽 끝 띠는 걸침 칸의 선언에 남는 몫이다. 몫이 없으면 한/글은 나뉜 행을 내용 상자에서 닫고
+/// 쪽 끝까지 늘리지 않는다(문서 #779 33쪽 한컴 2020 Print: 선언 282HU 씩인 네 행의 걸침 칸,
+/// 앞 행 187.8px, 나뉜 행 7줄의 아래 괘선 1001.75 = 856.88 + 내용 145.1, 본문 아래 1009.2).
+/// 앞 쪽에서 시작한 걸침 칸은 이미 쓴 몫을 여기서 알 수 없으므로 판정하지 않는다.
+pub(in crate::renderer::typeset) fn crossing_spans_are_exhausted(
+    table: &crate::model::table::Table,
+    cursor_row: usize,
+    r: usize,
+    end_cut: &[usize],
+    row_heights: &[f64],
+    end_row_height: f64,
+    dpi: f64,
+) -> bool {
+    table
+        .cells
+        .iter()
+        .filter(|cell| {
+            cell.row_span > 1
+                && crate::renderer::layout::cell_crosses_fragment_end(cell, r + 1, end_cut)
+        })
+        .all(|cell| {
+            let first = usize::from(cell.row);
+            first >= cursor_row
+                && first < r
+                && row_heights.get(first..r).is_some_and(|heights| {
+                    crate::renderer::hwpunit_to_px(cell.height as i32, dpi)
+                        <= heights.iter().sum::<f64>() + end_row_height
+                })
+        })
 }
 
 impl RowScanQuery<'_> {
@@ -50,6 +84,7 @@ impl RowScanQuery<'_> {
     /// 문단 유지 계약을 통과한 컷이 실제로 소유할 상자를 수용 전에 확정한다.
     /// 내용 높이만으로 최소 조각을 검사한 뒤 paint에서 상자를 늘리지 않는다.
     /// 반환값은 누적 예약과 부분 행 상자에 함께 전달한다.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::renderer::typeset) fn plain_cut_physical_height(
         &self,
         end_cut: &[usize],
@@ -57,13 +92,22 @@ impl RowScanQuery<'_> {
         available_height: f64,
         owns_minimum: bool,
         fills_page_end: bool,
+        dpi: f64,
     ) -> Option<f64> {
         let table = self.rows.table;
         if fills_page_end
-            && table.cells.iter().any(|cell| {
-                cell.row_span > 1
-                    && crate::renderer::layout::cell_crosses_fragment_end(cell, self.r + 1, end_cut)
+            && self.rows.layout_engine.spanning_cells(table).any(|cell| {
+                crate::renderer::layout::cell_crosses_fragment_end(cell, self.r + 1, end_cut)
             })
+            && !crossing_spans_are_exhausted(
+                table,
+                self.cursor_row,
+                self.r,
+                end_cut,
+                &self.rows.mt.row_heights,
+                visible_height,
+                dpi,
+            )
         {
             return Some(available_height.max(visible_height));
         }
@@ -103,9 +147,9 @@ impl RowScanQuery<'_> {
             cursor_row,
             ..
         } = *self;
-        let continues = rows.table.cells.iter().any(|cell| {
+        let continues = rows.layout_engine.spanning_cells(rows.table).any(|cell| {
             let first = cell.row as usize;
-            cell.row_span > 1 && first <= r && first + cell.row_span as usize > r + 1
+            first <= r && first + cell.row_span as usize > r + 1
         });
         row_total <= physical + TERMINAL_ROW_BOTTOM_SQUEEZE_TOLERANCE_PX
             && (!continues
@@ -133,6 +177,7 @@ impl RowScanQuery<'_> {
             start_cut,
             start_cut_is_block,
             start_row_height_override,
+            ..
         } = *self;
         let RowBlockQuery {
             layout_engine,
@@ -200,16 +245,16 @@ impl RowScanQuery<'_> {
     pub(in crate::renderer::typeset) fn band_shape(&self) -> RowBandShape {
         let Self { rows, r, .. } = *self;
         let table = rows.table;
-        let has_prior_rowspan_cover = table.cells.iter().any(|c| {
-            c.row_span > 1 && (c.row as usize) < r && r < c.row as usize + c.row_span as usize
-        });
-        let row_has_nested = table.cells.iter().any(|c| {
-            c.row as usize == r
-                && c.paragraphs.iter().any(|p| {
-                    p.controls
-                        .iter()
-                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
-                })
+        let has_prior_rowspan_cover = rows
+            .layout_engine
+            .spanning_cells(table)
+            .any(|c| (c.row as usize) < r && r < c.row as usize + c.row_span as usize);
+        let row_has_nested = rows.layout_engine.cells_starting_on_row(table, r).any(|c| {
+            c.paragraphs.iter().any(|p| {
+                p.controls
+                    .iter()
+                    .any(|ctrl| matches!(ctrl, Control::Table(_)))
+            })
         });
 
         RowBandShape {

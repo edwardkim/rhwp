@@ -220,16 +220,27 @@ pub(crate) fn print_jpeg_payload(
     })
 }
 
-/// 한컴 2020 Print는 아래쪽만 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
-/// JPEG의 그리기 높이는 전송 창에 맞추고 원래 그림의 클립은 그대로 유지한다.
+/// 한컴 2020 Print는 아래쪽을 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
+/// JPEG 전송 창과 가시 클립은 같은 장치 원점을 사용한다.
 pub(crate) fn print_bottom_cropped_bmp(
     image: &ImageNode,
     bbox: BoundingBox,
+    logical: BoundingBox,
     dpi: f64,
     frame: PrintRasterFrame,
-) -> Option<(BoundingBox, ResolvedImagePayload)> {
+    print_bmp_full_color: bool,
+) -> Option<(BoundingBox, BoundingBox, ResolvedImagePayload)> {
     let (left, top, right, bottom) = image.crop?;
     let (reference_width, reference_height) = image.original_size_hu?;
+    // #593 91·121쪽과 #360 23쪽의 두 축 자르기 끝은 60 HU 격자에 있으며
+    // 원본 기준보다 31~90 HU 작다. 실제 부분 선택과 구별한다.
+    let preceding_tick = |extent: u32, end: i32| {
+        end > 0 && end % 60 == 0 && (31..=90).contains(&(i64::from(extent) - i64::from(end)))
+    };
+    let both_edges = print_bmp_full_color
+        && !image.transform.has_transform()
+        && preceding_tick(reference_width, right)
+        && preceding_tick(reference_height, bottom);
     if image.hancom2024_print_bitmap
         || image.fill_mode.is_some()
         || image.content_inset.is_some()
@@ -239,7 +250,7 @@ pub(crate) fn print_bottom_cropped_bmp(
         || image.pre_rotation_ratio.is_some()
         || left != 0
         || top != 0
-        || i64::from(right) != i64::from(reference_width)
+        || (!both_edges && i64::from(right) != i64::from(reference_width))
         || bottom <= 0
         || i64::from(bottom) >= i64::from(reference_height)
     {
@@ -250,21 +261,62 @@ pub(crate) fn print_bottom_cropped_bmp(
         return None;
     }
     let plan = print_jpeg_plan(image, bbox, dpi, None, true, false)?;
-    let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
-    let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
-    let height_ratio = f64::from(rows) / visible_rows;
+    let (rows, draw, clip, device, quality) = if both_edges {
+        // 저장 imgDim이 있으면 우선하고 없으면 노드가 보충한 75 HU/px를 쓴다.
+        // 물리 밀도가 있거나 기준 크기가 다르거나 띠 전송이 필요하면 기존 경로에 맡긴다.
+        if data.get(38..46) != Some(&[0; 8])
+            || reference_width.abs_diff(plan.width.checked_mul(75)?) > 30
+            || reference_height.abs_diff(plan.height.checked_mul(75)?) > 30
+            || u64::from(plan.width) * u64::from(plan.height) > 1 << 20
+        {
+            return None;
+        }
+        // 원본 개체의 60 HU 격자로 복원한 다음 정수 HWPUNIT, 600dpi 순으로
+        // 반올림한다. 그리기 크기만 늘리고 원래 그림의 네 클립 경계는 유지한다.
+        let full_hu = |size: f64, extent: u32, end: i32| {
+            let grid = (f64::from(extent) / 60.0).round() * 60.0;
+            (size * 7200.0 / dpi * grid / f64::from(end)).round()
+        };
+        // 원본 HU는 종이 축을 적용하기 전의 조판 크기로 복원한다.
+        let mut values = frame.values();
+        values[4] = (full_hu(logical.width, reference_width, right) / 12.0).round();
+        values[5] = (full_hu(logical.height, reference_height, bottom) / 12.0).round();
+        let device = PrintRasterFrame::from_values(values)?;
+        // 두 축을 잘라 전송한 경우 바깥 클립도 JPEG와 같은 장치 좌표를 쓴다.
+        // 첫 표본을 올림한 일반 그림 틀로 다시 자르면 맨 위 가로선이 사라진다.
+        let [pw, ph, l, t, w, h, r, b] = values;
+        let unit = |page: f64| (page / 100.0 + 1e-9).floor() / (page / 12.0).round() * dpi / 72.0;
+        let (sx, sy) = (unit(pw), unit(ph));
+        if !sx.is_finite() || !sy.is_finite() || sx <= 0.0 || sy <= 0.0 {
+            return None;
+        }
+        let draw = BoundingBox::new(l * sx, t * sy, w * sx, h * sy);
+        let clip = BoundingBox::new(l * sx, t * sy, (r - l) * sx, (b - t) * sy);
+        let quality = super::print_codec::requested_quality(bbox.width * 72.0 / dpi, plan.width);
+        (plan.height, draw, clip, device, quality)
+    } else {
+        let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
+        let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
+        let height_ratio = f64::from(rows) / visible_rows;
+        let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+        (
+            rows,
+            draw,
+            bbox,
+            frame.with_draw_height_ratio(height_ratio)?,
+            plan.quality,
+        )
+    };
     let mut data = encode_print_jpeg_window(
         plan.data,
-        plan.quality,
+        quality,
         plan.transfer,
         Some([0, 0, plan.width, rows]),
     )?;
-    frame
-        .with_draw_height_ratio(height_ratio)?
-        .attach(&mut data);
-    let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+    device.attach(&mut data);
     Some((
         draw,
+        clip,
         ResolvedImagePayload {
             data,
             mime: "image/jpeg",
@@ -275,6 +327,7 @@ pub(crate) fn print_bottom_cropped_bmp(
 }
 
 /// 한컴 Print의 전송 방식에 따라 큰 비트맵을 JPEG 띠로 나눈다.
+/// `whole`이면 같은 화소를 나누지 않고 한 장으로 압축한다. 품질은 전체 색 수로 정한다.
 pub(crate) fn print_jpeg_bands(
     image: &ImageNode,
     bbox: BoundingBox,
@@ -282,6 +335,7 @@ pub(crate) fn print_jpeg_bands(
     print_png_rgb555: Option<bool>,
     frame: PrintRasterFrame,
     master_page: bool,
+    whole: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     let source = image.data.as_deref()?;
     let format = match detect_image_mime_type(source) {
@@ -291,7 +345,7 @@ pub(crate) fn print_jpeg_bands(
         _ => return None,
     };
     if image.hancom2024_print_bitmap && format == image::ImageFormat::Png && image.crop.is_some() {
-        return cropped_print_png_bands(image, bbox, dpi, frame);
+        return cropped_print_png_bands(image, bbox, dpi, frame, whole);
     }
     // 한컴 2024는 큰 본문 JPEG는 띠로 보내고, 바탕쪽 JPEG는 여러 쪽에서
     // 같은 원본 한 장을 재사용한다. 잘린 PNG의 별도 처리는 위에서 마친다.
@@ -366,7 +420,9 @@ pub(crate) fn print_jpeg_bands(
     let transfer_rows = end_source_row.checked_sub(first_source_row)?;
     let transfer_width = width.checked_sub(first_column)?;
     let jpeg = format == image::ImageFormat::Jpeg;
-    let band_rows = if jpeg {
+    // 원본 전체를 보내는 24비트 BMP도 JPEG와 같은 분할을 쓴다.
+    // 원본 바깥을 잘라 전송한 창은 기존 분할을 보존한다.
+    let band_rows = if jpeg || (format == image::ImageFormat::Bmp && source_window.is_none()) {
         // #8480 원본 JPEG는 전체 픽셀로 띠 수를 먼저 구해 행을 균등 분할한다.
         // 한컴 Print 1766×1293 → 431×3행, 1290×876 → 438×2행,
         // 1890×2775 → 463×5행과 마지막 460행. DIB의 이등분과 구분한다.
@@ -382,6 +438,7 @@ pub(crate) fn print_jpeg_bands(
     if band_rows == transfer_rows {
         return None;
     }
+    let band_rows = if whole { transfer_rows } else { band_rows };
     let rgb = if jpeg {
         let rgb = super::print_tone::decode_jpeg_fill_rgb(data)?;
         if super::print_codec::palette_len(&rgb) < 32 {
@@ -441,6 +498,7 @@ fn cropped_print_png_bands(
     bbox: BoundingBox,
     dpi: f64,
     frame: PrintRasterFrame,
+    whole: bool,
 ) -> Option<Vec<(BoundingBox, ResolvedImagePayload)>> {
     if image.transform.has_transform() || image.fill_mode.is_some() || image.source_rect.is_some() {
         return None;
@@ -488,7 +546,11 @@ fn cropped_print_png_bands(
     if count <= 1 {
         return None;
     }
-    let band_rows = height.div_ceil(u32::try_from(count).ok()?);
+    let band_rows = if whole {
+        height
+    } else {
+        height.div_ceil(u32::try_from(count).ok()?)
+    };
     let rgba = decode_image_with_format_limited(source, image::ImageFormat::Png)?.into_rgba8();
     let view = image::imageops::crop_imm(&rgba, x, y, width, height).to_image();
     if opaque_palette(&view)?.len() < 32 || rgba.pixels().all(|pixel| pixel[3] == 255) {

@@ -1,0 +1,23 @@
+{
+ "id": "hwp2020-print-635-women",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "굴림": "Gulim",
+  "맑은 고딕": "Malgun Gothic",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

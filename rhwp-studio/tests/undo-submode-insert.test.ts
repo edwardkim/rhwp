@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { engineMemberSource } from './support/source-guard.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -33,7 +34,7 @@ test('설계 전제: SnapshotCommand 는 editContext 를 노출하지 않아 und
   assert.doesNotMatch(snapshotCmd, /editContext/,
     'SnapshotCommand 에 editContext 가 생기면 삽입 undo 의 서브모드 이탈 전제가 깨진다');
   // 본문 분기가 HF/FN 모드를 실제로 빠져나오는지.
-  const restore = slice(ihSrc, 'private restoreEditContextAfterHistory', 'private resetDerivedStateAfterHistoryJump');
+  const restore = engineMemberSource('restoreEditContextAfterHistory').text;
   assert.match(restore, /exitHeaderFooterMode\(\)/, '본문 분기가 HF 모드 이탈');
   assert.match(restore, /exitFootnoteMode\(\)/, '본문 분기가 각주 모드 이탈');
 });

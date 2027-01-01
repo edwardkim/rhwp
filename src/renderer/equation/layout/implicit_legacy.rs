@@ -62,6 +62,19 @@ pub(super) fn supports(node: &EqNode, allow_newline: bool) -> bool {
     }
 }
 
+/// 문서 #639 64쪽 `bar{X}`: 막대 아래 글자도 같은 옛 이탤릭 글리프로 그린다.
+/// 줄이 차지하는 폭은 저장 상자가 정하므로 [`supports`] 의 흐름 판정에는 넣지 않는다.
+pub(super) fn is_barred_atom(node: &EqNode) -> bool {
+    match node.ungrouped() {
+        EqNode::Row(items) => matches!(items.as_slice(), [item] if is_barred_atom(item)),
+        EqNode::Decoration {
+            kind: super::super::symbols::DecoKind::Bar,
+            body,
+        } => atom(body),
+        _ => false,
+    }
+}
+
 pub(super) fn line_frame(mut body: LayoutBox, fs: f64) -> LayoutBox {
     let ascent = body.baseline.max(fs * 1.2 * 0.84);
     let descent = (body.height - body.baseline).max(fs * 1.2 * (1.0 - 0.84));

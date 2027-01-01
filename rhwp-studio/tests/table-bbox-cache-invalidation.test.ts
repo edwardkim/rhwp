@@ -25,7 +25,8 @@ const src = readFileSync(join(rootDir, 'src/engine/input-handler.ts'), 'utf8');
 
 /** 메서드 본문을 다음 최상위 멤버 직전까지 잘라낸다. */
 function methodBody(name: string): string {
-  const start = src.indexOf(`  private ${name}(`);
+  let start = src.indexOf(`  private ${name}(`);
+  if (start === -1) start = src.indexOf(`  public ${name}(`);
   assert.notEqual(start, -1, `${name} 메서드 not found`);
   const rest = src.slice(start + 1);
   const end = rest.search(/\n {2}(private |public )?[a-zA-Z_]\w*\s*\(/);

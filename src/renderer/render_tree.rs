@@ -758,9 +758,9 @@ impl RawSvgNode {
 /// 차트/OLE placeholder 렌더 노드 (Task #195)
 #[derive(Debug, Clone, Serialize)]
 pub struct PlaceholderNode {
-    /// 배경 색상 (ARGB)
+    /// 배경 색상. 모든 출력이 COLORREF(0x00BBGGRR)로 읽는다.
     pub fill_color: u32,
-    /// 테두리 색상 (ARGB)
+    /// 테두리·라벨 색상 (COLORREF)
     pub stroke_color: u32,
     /// 표시할 라벨(중앙 정렬)
     pub label: String,

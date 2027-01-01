@@ -175,6 +175,7 @@ fn native_match_limit_counts_source_ranges_across_pages_of_results() {
     let request = NativeSearchRequest {
         query: JAMO.into(),
         case_sensitive: false,
+        include_stories: false,
         max_matches: 1,
         range: None,
     };

@@ -3,7 +3,7 @@
 use crate::renderer::typeset::{
     controls, hwpunit_to_px, is_synthetic_line_seg, nearest_saved_rowbreak_frame_row_end,
     para_has_non_whitespace_text, para_has_visible_text, paragraph,
-    partial_rowbreak_fragment_spacing_px, rowbreak_row_has_internal_saved_vpos_reset,
+    partial_rowbreak_fragment_spacing_px, rowbreak_rows_have_internal_saved_vpos_reset,
     saved_rowbreak_first_fragment_flow_overflow_allowance, table,
     table_declared_object_covers_cell_row_frames, Control, TypesetEngine, TypesetState,
     SINGLE_ROW_DECLARED_TRUST_MAX_RATIO,
@@ -469,9 +469,13 @@ impl TypesetEngine {
                                 | crate::model::table::TablePageBreak::CellBreak
                         )
                         && start_cut.iter().all(|&unit| unit == 0)
-                        && empty_square_outer_top.is_none()
                         && host_before_overhead < 0.5))
+                // 빈 끝 조각의 위 여백은 partial_rowbreak_fragment_spacing_px에서 예약했다.
+                && !(closes_blank_source_row && st.profile.hwpx_stored_layout())
                 && !text_host_reopened_outer_top
+                // 빈 어울림 host 의 이어받기는 바로 위에서 같은 여백을 이미 열었다. 칸 중간에서
+                // 이어지는 반복 제목행 표(`grid_fragment_opens_outer_top`)도 한 번만 연다.
+                && empty_square_outer_top.is_none()
                 && !strict_following_plain_text_fit
                 && !single_cell_page_fragment
                 && !recursive_overlay_frame
@@ -973,6 +977,25 @@ impl TypesetEngine {
                     {
                         original
                     } else {
+                        // 배치가 확정 원점을 받으면 조각 상자 규칙을 다시 적용하지 않는다. 1×1 표의
+                        // 이어받기 조각이 쪽 위에서 여는 바깥 위 여백을 예산이 세지 않는 계보도 같은
+                        // 여백을 원점에 싣는다(docs#78 9·10쪽: 한/글 2020 Print 위 괘선 = 본문 위 + 141HU).
+                        let outer_top = hwpunit_to_px(table.outer_margin_top as i32, self.dpi);
+                        let reopened_outer_top = if is_continuation
+                            && !recursive_overlay_frame
+                            && st.current_height <= 0.5
+                            && host_before_overhead + 0.01 < outer_top
+                            && std::ptr::eq(row_geometry_table, table)
+                            && crate::renderer::float_placement::native_single_cell_rowbreak_page_fragment(
+                                true, table,
+                            )
+                        {
+                            outer_top - host_before_overhead
+                        } else {
+                            0.0
+                        };
+                        let table_top =
+                            st.current_height + host_before_overhead + reopened_outer_top;
                         // 첫 조각 전체가 이월된 경우에도 이전 frame의 거리를 재가산하지 않는다.
                         let unanchored_fragment =
                             crate::renderer::float_placement::ParagraphFloatPlacement {
@@ -991,8 +1014,8 @@ impl TypesetEngine {
                                 stored_host_origin: None,
                                 stored_successor_line_origin: None,
                                 table_left: None,
-                                table_top: st.current_height + host_before_overhead,
-                                occupied_bottom: st.current_height + host_before_overhead,
+                                table_top,
+                                occupied_bottom: table_top,
                             };
                         // 내용 소비 없이 이월한 첫 유닛은 원래 문단 오프셋을 계속 소유한다.
                         // 이어받기 조각은 그 앵커를 이미 소비했다.
@@ -1199,7 +1222,7 @@ impl TypesetEngine {
                 && (table.common.vertical_offset as i32) >= 0
                 && table.caption.is_none()
                 && !self.render_normalization.table_text_reflowed(table)
-                && (crate::renderer::typeset::rowbreak_table_has_internal_saved_vpos_reset(table)
+                && (prepared.stored_declares_table_split
                     || self.stored_cell_page_frames_require_split(table, input.source.styles))
                 && st.current_zone_y_offset.abs() < f64::EPSILON)
                 .then(|| {
@@ -1839,8 +1862,7 @@ impl TypesetEngine {
                                     })
                             })
                     })
-                    && (0..row_count)
-                        .any(|row| rowbreak_row_has_internal_saved_vpos_reset(table, row))))
+                    && rowbreak_rows_have_internal_saved_vpos_reset(table, row_count)))
             && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
             && !st.profile.session_edited()
             && !para.stored_text_partition_is_dirty()
@@ -1914,15 +1936,18 @@ impl TypesetEngine {
             exact_source_row_end.map_or(scan_row_count, |end| scan_row_count.min(end));
         // [#6123] 저장 행 높이(행 안 row_span==1 셀의 최대 저장 높이). 프레임
         // 바닥이 진짜 행 경계인지 저장 좌표계에서 검산하는 데 쓴다.
-        // [#7639] 셀을 한 번만 훑는다. 행마다 전체 셀을 거르면 조각마다 행×셀이 된다.
-        let mut stored_row_heights = vec![0.0f64; row_count];
-        for cell in &table.cells {
-            let row = cell.row as usize;
-            if row < row_count && cell.row_span == 1 && cell.height < 0x8000_0000 {
-                let height = hwpunit_to_px(cell.height as i32, self.dpi);
-                stored_row_heights[row] = stored_row_heights[row].max(height);
+        // [#7639] 첫 조각의 저장 경계를 검산할 때만 셀을 한 번 훑는다.
+        let stored_row_heights = std::cell::LazyCell::new(|| {
+            let mut heights = vec![0.0f64; row_count];
+            for cell in &table.cells {
+                let row = cell.row as usize;
+                if row < row_count && cell.row_span == 1 && cell.height < 0x8000_0000 {
+                    let height = hwpunit_to_px(cell.height as i32, self.dpi);
+                    heights[row] = heights[row].max(height);
+                }
             }
-        }
+            heights
+        });
         const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
         // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
         // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
@@ -1958,7 +1983,8 @@ impl TypesetEngine {
                 let mut measured = 0.0;
                 let mut stored = 0.0;
                 let mut crossed = None;
-                for (r, (&row, &raw)) in cut_row_h.iter().zip(&stored_row_heights).enumerate() {
+                for (r, (&row, &raw)) in cut_row_h.iter().zip(stored_row_heights.iter()).enumerate()
+                {
                     let gap = if r == 0 { 0.0 } else { cs };
                     measured += gap + row;
                     stored += gap + raw;
@@ -2633,6 +2659,40 @@ impl TypesetEngine {
         let reflow_blank_avail_for_rows = reflow_frame_raw.map(|(_, raw)| {
             raw.max(0.0)
                 .min(accepted_source_frame_limit.unwrap_or(f64::MAX))
+        });
+
+        // 첫 조각의 저장 상자가 행 중간에서 끝나면, 앞에서 시작해 다음 행까지
+        // 이어지는 병합 칸 안의 일반 글줄은 비끝 조각의 닫는 선까지 들어야 한다.
+        // 저장 높이는 그대로 두고, 마지막 줄과 안여백이 선을 넘을 때만 완결 행
+        // 압축을 풀어 일반 행 스캔이 같은 닫는 선으로 글줄을 고르게 한다.
+        let source_complete_frame_last_row = source_complete_frame_last_row.filter(|&(row, _)| {
+            let Some(closing) = reflow_blank_avail_for_rows else {
+                return true;
+            };
+            if stored_partial_frame.is_none()
+                || closing >= avail_for_rows
+                || row <= cursor_row
+                || row + 1 >= scan_row_count
+                || !prepared.can_intra_split
+                || !prepared.splittable_rows[row]
+                || !matches!(
+                    table.common.text_wrap,
+                    crate::model::shape::TextWrap::TopAndBottom
+                )
+            {
+                return true;
+            }
+            let engine = &prepared.layout_engine;
+            let styles = input.source.styles;
+            let prefix = cut_row_h[..row].iter().sum::<f64>() + cs * row as f64;
+            let content = engine.row_complete_cut_content_height(row_geometry_table, row, styles);
+            closing <= prefix
+                || prefix + content <= closing
+                || !engine.row_has_plain_line_units(row_geometry_table, row, styles)
+                || !engine.spanning_cells(row_geometry_table).any(|cell| {
+                    let first = usize::from(cell.row);
+                    first < row && first + usize::from(cell.row_span) > row + 1
+                })
         });
 
         // [Task #1046 Stage 2 진단] 첫/연속 fragment 의 가용공간 분해 — 렌더러

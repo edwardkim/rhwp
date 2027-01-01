@@ -11,12 +11,12 @@
 //! **건너뛴다** (`finish` 산출물은 빈 문서 — 바이트 없음, 0×0). 능력 선언은 그
 //! 사실을 숨기지 않는다.
 //!
-//! # 얇음의 대가 (알려진 한계)
-//!
-//! 어댑터는 받은 op 들을 `LayerNode::leaf` 하나로 묶어 기존 렌더러에 넘긴다.
-//! 따라서 원본 트리의 그룹·클립 구조는 이 경로에서 평탄해진다. SVG 어댑터와
-//! 같은 대가이며, `capabilities().clipping` 을 켜지 않는다.
+//! [`super::replay_page`] 는 Native Skia에 원본 트리를 전달해 그룹·클립·리소스와
+//! 출력 옵션을 보존한다. 수동 `begin_page` → `draw` → `end_page` 호출은
+//! 받은 op를 기존처럼 하나의 leaf로 묶는다.
 
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+use crate::paint::PageLayerTree;
 use crate::paint::{PaintOp, RenderProfile};
 use crate::renderer::layer_renderer::{
     RasterColorSpace, RasterOutputFormat, RasterRenderOptions, RasterRenderOutput,
@@ -34,19 +34,19 @@ use super::util::PageState;
 #[derive(Debug)]
 pub struct SkiaBackend {
     state: PageState,
-    profile: RenderProfile,
+    profile: Option<RenderProfile>,
     options: RasterRenderOptions,
     pending: Vec<PaintOp>,
     pages: Vec<RasterRenderOutput>,
 }
 
 impl SkiaBackend {
-    /// 화면 프로파일과 기본 래스터 옵션으로 어댑터를 만든다.
+    /// 트리의 프로파일과 기본 래스터 옵션을 사용한다. 수동 `draw` 의 기본값은 Screen이다.
     pub fn new() -> Self {
-        Self::with_options(RenderProfile::Screen, RasterRenderOptions::default())
+        Self::with_raster_options(RasterRenderOptions::default())
     }
 
-    /// 렌더 프로파일을 지정해 어댑터를 만든다.
+    /// 트리의 프로파일보다 우선할 렌더 프로파일을 지정한다.
     pub fn with_profile(profile: RenderProfile) -> Self {
         Self::with_options(profile, RasterRenderOptions::default())
     }
@@ -56,19 +56,22 @@ impl SkiaBackend {
     /// 옵션은 페이지마다 바뀌지 않고 생성자에 고정된다. 기존
     /// `LayerRasterRenderer::render_raster` 가 받는 값과 같다.
     pub fn with_raster_options(options: RasterRenderOptions) -> Self {
-        Self::with_options(RenderProfile::Screen, options)
+        Self {
+            state: PageState::new(),
+            profile: None,
+            options,
+            pending: Vec::new(),
+            pages: Vec::new(),
+        }
     }
 
-    /// 렌더 프로파일과 래스터 옵션을 지정해 어댑터를 만든다.
+    /// 트리의 프로파일보다 우선할 렌더 프로파일과 래스터 옵션을 지정한다.
     ///
     /// `native-skia` 가 꺼져 있으면 이 옵션은 쓰이지 않는다.
     pub fn with_options(profile: RenderProfile, options: RasterRenderOptions) -> Self {
         Self {
-            state: PageState::new(),
-            profile,
-            options,
-            pending: Vec::new(),
-            pages: Vec::new(),
+            profile: Some(profile),
+            ..Self::with_raster_options(options)
         }
     }
 
@@ -77,6 +80,19 @@ impl SkiaBackend {
     /// 래스터를 건너뛴 페이지는 빈 문서(0×0, 바이트 없음)다.
     pub fn pages(&self) -> &[RasterRenderOutput] {
         &self.pages
+    }
+
+    fn publish_page(
+        &mut self,
+        output: Result<RasterRenderOutput, RenderBackendError>,
+    ) -> Result<(), RenderBackendError> {
+        let page = output.inspect_err(|_| {
+            // 단일 페이지 어댑터에서 출력이 실패하면 완료된 페이지가 없다.
+            // end()가 센 한 장을 다음 시도의 UnclosedPage에 남기지 않는다.
+            self.state = PageState::new();
+        })?;
+        self.pages.push(page);
+        Ok(())
     }
 
     /// 이 빌드가 실제 native-skia 래스터를 돌릴 수 있는가.
@@ -100,17 +116,35 @@ impl RenderBackend for SkiaBackend {
 
     fn capabilities(&self) -> BackendCapabilities {
         // 래스터 전용 산출물이므로 vector_text 는 끈다 (`raster("skia")` 기본값).
-        // 얇은 어댑터는 PaintOp 만 받아 새 leaf 로 평탄화하므로 클립을 보존하지 못한다.
         // RasterRenderOutput 한 장은 한 페이지 — 여러 장을 한 산출물로 묶을 형식이 없다.
         // 실제 래스터가 없으면 이미지·그라디언트도 산출물에 남지 않는다.
         let live = Self::raster_available();
         BackendCapabilities {
             gradients: live,
-            clipping: false,
+            clipping: live,
             images: live,
             multi_page: false,
             ..BackendCapabilities::raster("skia")
         }
+    }
+
+    #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+    fn replay_layer_tree(&mut self, tree: &PageLayerTree) -> Result<(), Self::Error> {
+        self.begin_page(PageSize::from_layer_tree(tree))?;
+        // 렌더러는 프로파일을 트리에서 읽는다. 명시적 변경이 있을 때만 복사한다.
+        let adjusted;
+        let tree = match self.profile {
+            Some(profile) if profile != tree.profile => {
+                adjusted = PageLayerTree {
+                    profile,
+                    ..tree.clone()
+                };
+                &adjusted
+            }
+            _ => tree,
+        };
+        self.state.end()?;
+        self.publish_page(raster_tree(tree, self.options))
     }
 
     fn begin_page(&mut self, size: PageSize) -> Result<(), Self::Error> {
@@ -132,12 +166,11 @@ impl RenderBackend for SkiaBackend {
         let (size, _) = self.state.end()?;
         let document = raster_document(
             size,
-            self.profile,
+            self.profile.unwrap_or_default(),
             self.options,
             std::mem::take(&mut self.pending),
-        )?;
-        self.pages.push(document);
-        Ok(())
+        );
+        self.publish_page(document)
     }
 
     fn finish(self) -> Result<Self::Output, Self::Error> {
@@ -170,21 +203,30 @@ fn raster_document(
 ) -> Result<RasterRenderOutput, RenderBackendError> {
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
     {
-        use crate::paint::{LayerNode, PageLayerTree};
-        use crate::renderer::layer_renderer::LayerRasterRenderer;
+        use crate::paint::LayerNode;
         use crate::renderer::render_tree::BoundingBox;
-        use crate::renderer::skia::SkiaLayerRenderer;
 
         let bounds = BoundingBox::new(0.0, 0.0, size.width, size.height);
         let root = LayerNode::leaf(bounds, None, pending);
         let tree = PageLayerTree::with_profile(size.width, size.height, root, profile);
-        SkiaLayerRenderer::new()
-            .render_raster(&tree, options)
-            .map_err(RenderBackendError::from)
+        raster_tree(&tree, options)
     }
     #[cfg(not(all(not(target_arch = "wasm32"), feature = "native-skia")))]
     {
         let _ = (size, profile, options, pending);
         Ok(empty_document())
     }
+}
+
+#[cfg(all(not(target_arch = "wasm32"), feature = "native-skia"))]
+fn raster_tree(
+    tree: &PageLayerTree,
+    options: RasterRenderOptions,
+) -> Result<RasterRenderOutput, RenderBackendError> {
+    use crate::renderer::layer_renderer::LayerRasterRenderer;
+    use crate::renderer::skia::SkiaLayerRenderer;
+
+    SkiaLayerRenderer::new()
+        .render_raster(tree, options)
+        .map_err(RenderBackendError::from)
 }

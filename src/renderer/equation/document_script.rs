@@ -24,6 +24,19 @@ pub(super) fn contains_command_candidate(script: &str, keyword: &[u8]) -> bool {
         .any(|word| word.eq_ignore_ascii_case(keyword))
 }
 
+/// 옛 표시의 식이 글자 모양 전환 `rm`·`it`으로 시작하는지 확인한다.
+/// AST는 전환을 뒤 글자들의 모양으로 합치므로 전환 자체의 자리는 원문에서 찾는다.
+pub(super) fn starts_with_font_switch(script: &str) -> bool {
+    tokenize_with_display(script, true)
+        .first()
+        .is_some_and(|token| {
+            token.ty == super::tokenizer::TokenType::Command
+                && ["rm", "it"]
+                    .iter()
+                    .any(|name| token.value.eq_ignore_ascii_case(name))
+        })
+}
+
 /// bare LaTeX 전용 이름은 문서에서 일반 문자다. 인자와 첨자는 원래 토큰을
 /// 유지한다. 백슬래시의 문서 해석도 공개 LaTeX API와 구분한다.
 pub(crate) fn tokenize(script: &str) -> Vec<Token> {

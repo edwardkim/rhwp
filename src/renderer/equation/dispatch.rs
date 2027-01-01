@@ -76,6 +76,8 @@ pub(crate) enum EqCommandClass {
     Sup,
     /// `SUB` 동의어.
     Sub,
+    /// 한컴 문서의 `UNDERBRACE {설명} {본문}`. 공개 LaTeX 의 `\underbrace` 는 장식으로 남는다.
+    UnderBrace,
     /// 장식·글꼴·기호·함수·미지 명령.
     Fallback,
 }
@@ -129,6 +131,7 @@ pub(crate) fn classify_command(cmd: &str) -> EqCommandClass {
         "BIGG" => EqCommandClass::Bigg,
         "CHOOSE" => EqCommandClass::Choose,
         "BINOM" => EqCommandClass::Binom,
+        "UNDERBRACE" => EqCommandClass::UnderBrace,
         "COLOR" => EqCommandClass::Color,
         "LSUB" | "LSUP" => EqCommandClass::LeftScript,
         "SUP" => EqCommandClass::Sup,

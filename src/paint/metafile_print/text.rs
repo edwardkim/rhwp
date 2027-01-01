@@ -7,6 +7,9 @@ use crate::paint::metafile_fonts::{family, requests, MetafileFonts};
 
 pub(super) const ATTRIBUTE: &str = "data-rhwp-print-wmf-text";
 
+/// 기울임 얼굴이 없는 글꼴에 한컴 인쇄가 주는 기울기(`Tm`의 0.333, 문서 이슈 #165 3쪽).
+const SYNTHETIC_SLANT: f64 = 0.333;
+
 pub(super) struct Marker {
     pub(super) pdf: [f64; 4],
     pub(super) window: [f64; 8],
@@ -153,6 +156,7 @@ pub(super) fn prepare(
                 return None;
             }
             let synthetic_bold = requested_weight >= 600 && face.weight().to_number() < 600;
+            let synthetic_italic = source_font[5] != 0.0 && !face.is_italic();
             let advances = (|| {
                 if node.attribute("data-rhwp-wmf-text-align") != Some("start auto 0") {
                     return None;
@@ -211,7 +215,7 @@ pub(super) fn prepare(
                 };
                 Some(reference + (f64::from(offset) / scale).round())
             })();
-            Some((advances, synthetic_bold, baseline))
+            Some((advances, synthetic_bold, baseline, synthetic_italic))
         })??;
         if let Some(baseline) = selected.2 {
             edits.extend(xml::attributes(
@@ -250,11 +254,17 @@ pub(super) fn prepare(
                 ],
             )?);
         }
+        let baseline = selected.2.or_else(|| xml::number(node, "y"));
+        let pdf = match (compact && clip.is_some(), xml::number(node, "x"), baseline) {
+            (true, Some(x), Some(y)) => frame.clipped_text_matrix(pdf, window, [x, y])?,
+            _ => pdf,
+        };
         markers.push((
             id,
             node.range(),
             contents(node),
             clip,
+            baseline.filter(|_| selected.3),
             Marker {
                 pdf,
                 window,
@@ -295,7 +305,7 @@ pub(super) fn prepare(
         .filter_map(|node| Some((node.attribute("id")?, node)))
         .collect::<std::collections::HashMap<_, _>>();
     let mut replacements = Vec::new();
-    for (id, range, text, clip, marker) in markers {
+    for (id, range, text, clip, slant, marker) in markers {
         let body = if let Some(group) = groups.get(id.as_str()) {
             written.get(group.range())?
         } else if text.trim().is_empty() {
@@ -305,6 +315,14 @@ pub(super) fn prepare(
         };
         // 그림·mask defs는 원래 SVG를 보존한다. writer의 전체 문서를 다시
         // 사용하면 원본 pattern 격자와 공유 image/use의 프레임이 사라진다.
+        let body = match slant {
+            Some(baseline) => format!(
+                "<g transform=\"matrix(1 0 {} 1 {} 0)\">{body}</g>",
+                -SYNTHETIC_SLANT,
+                baseline * SYNTHETIC_SLANT
+            ),
+            None => body.to_owned(),
+        };
         let glyphs = format!("<g {ATTRIBUTE}=\"{}\">{body}</g>", marker.encode());
         let clipped = match clip {
             Some(clip) => format!(

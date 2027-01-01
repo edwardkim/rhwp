@@ -223,9 +223,18 @@ fn into_header_footer(
 }
 
 fn into_equation(source: HmlEquation) -> Control {
-    let mut common = source.implicit_float.unwrap_or_else(|| {
-        let (width, height) =
-            crate::renderer::equation::intrinsic_size_hwp(&source.script, source.font_size);
+    let mut equation = Equation {
+        script: source.script,
+        font_size: source.font_size,
+        color: source.color,
+        baseline: source.baseline,
+        version_info: source.version_info,
+        font_name: source.font_name,
+        ..Default::default()
+    };
+    // HML에는 상자 크기가 없다. 글꼴·버전이 PILE의 행 수를 정하므로 개체를 먼저 만든다.
+    equation.common = source.implicit_float.unwrap_or_else(|| {
+        let (width, height) = crate::renderer::equation::estimated_size_hwp(&equation);
         CommonObjAttr {
             ctrl_id: crate::parser::tags::CTRL_EQUATION,
             treat_as_char: true,
@@ -234,17 +243,8 @@ fn into_equation(source: HmlEquation) -> Control {
             ..Default::default()
         }
     });
-    common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
-    Control::Equation(Box::new(Equation {
-        common,
-        script: source.script,
-        font_size: source.font_size,
-        color: source.color,
-        baseline: source.baseline,
-        version_info: source.version_info,
-        font_name: source.font_name,
-        ..Default::default()
-    }))
+    equation.common.numbering_type = crate::model::shape::ObjectNumberingType::Equation;
+    Control::Equation(Box::new(equation))
 }
 
 fn into_rectangle(source: HmlRectangle, default_para_shape_id: u16) -> Result<Control, HmlError> {
