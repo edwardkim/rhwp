@@ -75,9 +75,25 @@ pub(in crate::renderer::typeset) fn decide_whole_fit(
             available - st.current_height,
             dpi,
         );
-    let stored_vpos_rewind_break = stored_vpos_rewind_break && !reconsider_synthetic_break;
-    let stored_vpos_rewind_overflow_break =
-        stored_vpos_rewind_overflow_break && !reconsider_synthetic_break;
+    // 문단 사이 되감김을 옛 쪽 끝의 기록으로 판정했으면 여기서도 같은 판정을 쓴다. 저장 때보다
+    // 위로 올라온 쪽에서는 그 되감김이 지금 쪽의 끝이 아니다(문서 #849 85쪽 끝의 빈 문단).
+    let reset_closed_shifted_page = para_idx
+        .checked_sub(1)
+        .and_then(|previous| paragraphs.get(previous))
+        .is_some_and(|previous| {
+            crate::renderer::typeset::section::stored_reset::reset_belongs_to_shifted_page_end(
+                st,
+                previous,
+                para,
+                st.current_height,
+                dpi,
+            )
+        });
+    let stored_vpos_rewind_break =
+        stored_vpos_rewind_break && !reconsider_synthetic_break && !reset_closed_shifted_page;
+    let stored_vpos_rewind_overflow_break = stored_vpos_rewind_overflow_break
+        && !reconsider_synthetic_break
+        && !reset_closed_shifted_page;
     if std::env::var("RHWP_DIAG_COMPAT24").is_ok()
         && stored_vpos_rewinds(preceding_stored_vpos(paragraphs, para_idx), para)
     {

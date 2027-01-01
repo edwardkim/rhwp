@@ -87,6 +87,7 @@ impl TypesetEngine {
                 .map(|height| (cursor_row, height)),
         };
         let scan_start_row = r;
+        let raised_closing_row = v.raised_opening_rows.map(|(_, closing)| closing);
         let consumed_before_row = consumed;
         let reflow_minimum =
             layout_engine.reflow_row_physical_minimum(table, r, mt.row_heights[r], None, styles);
@@ -1041,6 +1042,20 @@ impl TypesetEngine {
                 },
                 physical_minimum_splittable,
             );
+            // 위로 올라온 표의 한 줄 행은 가를 자리가 없지만, 글줄이 쪽 끝에 들고 남는 빈 띠가
+            // 흡수 한도 안이면 이 쪽에서 행을 닫는다(문서 #849 84쪽 표 18의 `40` 행: 글줄 상자
+            // 15.8px, 남은 높이 19.6px, 행 21.3px).
+            if !splittable && raised_closing_row == Some(r) && r > cursor_row && !rowspan_touched[r]
+            {
+                let rest = avail_for_rows - consumed - cs_before;
+                if layout_engine.complete_row_blank_tail_is_absorbed(row_total - rest) {
+                    st.set_flow_shifted_from_stored_pages(true);
+                    end_row = r + 1;
+                    end_row_height_override = Some(rest);
+                    consumed += cs_before + rest;
+                    return false;
+                }
+            }
             if !splittable {
                 if r == cursor_row {
                     // 페이지 시작 행 — 강제 통째 배치(오버플로 감수).
@@ -2601,6 +2616,16 @@ impl TypesetEngine {
                     &res.end_cut,
                     styles,
                 );
+            // 저장 첫 조각 뒤로 밀렸던 첫 줄이 지금은 들어간다고 입증된 행은 고아 줄 문턱으로
+            // 다시 넘기지 않는다.
+            let raised_opening_keep = raised_closing_row == Some(r)
+                && row_start_cut.is_empty()
+                && res.consumed_height > 0.5
+                && res.end_cut.iter().all(|units| *units > 0)
+                && split_total <= remaining_band + 0.5;
+            if raised_opening_keep {
+                st.set_flow_shifted_from_stored_pages(true);
+            }
             if r > cursor_row
                 && !repaginated_terminal_line
                 && (defer_single_unit_row_start
@@ -2616,6 +2641,7 @@ impl TypesetEngine {
                         && !stored_zero_origin_rewind_keep
                         && !stored_restart_capacity_keep
                         && !closed_paragraph_restart_keep
+                        && !raised_opening_keep
                         && !row_split_meets_min_top_keep(
                             res.consumed_height,
                             split_total,

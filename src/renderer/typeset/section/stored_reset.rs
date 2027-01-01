@@ -828,7 +828,7 @@ pub(super) fn stale_inline_table_reset_at(
 /// 문단 안의 되감김과 같은 판정이다(한/글 2020: 국제공동연구 가이드라인 25쪽 — 앞 표의 마지막
 /// 행이 넘어와 저장 때보다 흐름이 위에 있고, vpos 0 인 4줄 문단을 모두 둔다. 그래서 밀린 26쪽도
 /// 저장 때의 쪽 끝을 지나 각주 앞까지 채운다). `flow_end` 는 `previous` 까지 놓은 흐름의 끝이다.
-pub(super) fn reset_belongs_to_shifted_page_end(
+pub(in crate::renderer::typeset) fn reset_belongs_to_shifted_page_end(
     st: &TypesetState,
     previous: &Paragraph,
     para: &Paragraph,
@@ -839,6 +839,26 @@ pub(super) fn reset_belongs_to_shifted_page_end(
         return false;
     };
     let next = hwpunit_to_px(first.line_height, dpi);
+    let stored_end = last
+        .vertical_pos
+        .saturating_add(last.line_height)
+        .saturating_add(last.line_spacing);
+    // 이어받은 표로 시작한 쪽에는 첫머리의 저장 좌표가 없고, 지연 기준은 이 문단의 되감긴 줄로
+    // 다시 잡혔을 수 있다. 그때는 앞 문단의 저장 끝이 흐름의 끝보다 아래인 만큼을 쓴다.
+    let page_base = st
+        .vpos_page_base
+        .or(st.vpos_lazy_base.filter(|base| *base > 0))
+        .or_else(|| {
+            matches!(
+                st.current_items.first(),
+                Some(crate::renderer::typeset::PageItem::PartialTable {
+                    is_continuation: true,
+                    ..
+                })
+            )
+            .then(|| stored_end - crate::renderer::px_to_hwpunit(flow_end, dpi))
+        })
+        .unwrap_or(0);
     st.flow_shifted_from_stored_pages.get()
         && st.col_count == 1
         && !st.profile.session_edited()
@@ -852,10 +872,8 @@ pub(super) fn reset_belongs_to_shifted_page_end(
             .iter()
             .all(|control| matches!(control, Control::Footnote(_) | Control::Endnote(_)))
         && crate::renderer::typeset::stored_table_frame::stored_end_closed_unshifted_page(
-            st.vpos_page_base.or(st.vpos_lazy_base).unwrap_or(0),
-            last.vertical_pos
-                .saturating_add(last.line_height)
-                .saturating_add(last.line_spacing),
+            page_base,
+            stored_end,
             next,
             // 이 쪽의 각주가 차지한 자리는 저장할 때의 쪽에도 없었다.
             st.available_height(),

@@ -340,6 +340,12 @@ impl TypesetEngine {
                 variant_prev_para_idx,
             );
 
+        let picture_page_break = !force_page_break
+            && !para_style_break
+            && super::page_square_picture::opens_picture_covered_page(
+                st, paragraphs, para_idx, self.dpi,
+            );
+
         // [#1956] 명시적 쪽나누기 문단부터는 wrap 밴드 무효 — 새 쪽에는 anchor
         // 개체가 없으므로 후속 문단을 옆에 흡수하면 안 된다. current_items 가 비어
         // 있어 force_new_page 를 생략하는 경우에도 사용자 의도(새 쪽)는 동일하므로
@@ -354,7 +360,7 @@ impl TypesetEngine {
             st.finish_behind_float_absorption();
         }
 
-        if (force_page_break || para_style_break || variant_vpos_reset_break)
+        if (force_page_break || para_style_break || variant_vpos_reset_break || picture_page_break)
             && !st.current_items.is_empty()
         {
             st.force_new_page_with_storage(storage)?;

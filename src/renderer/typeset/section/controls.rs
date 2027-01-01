@@ -81,6 +81,17 @@ impl TypesetEngine {
         let fullpage_img_ctrls: Vec<usize> = if fullpage_img_body_h > 0.0 && !has_table {
             storage.collect(para.controls.iter().enumerate().filter_map(|(ci, c)| {
                 let pic = flow_noninline_picture(c)?;
+                // 겹침을 허용한 쪽·종이 기준 그림은 앞 그림을 피하지 않고 앵커 쪽의 제자리에 겹친다
+                // (한/글 2020: HPV 코호트 보고서 169쪽).
+                if pic.common.allow_overlap
+                    && matches!(
+                        pic.common.vert_rel_to,
+                        crate::model::shape::VertRelTo::Page
+                            | crate::model::shape::VertRelTo::Paper
+                    )
+                {
+                    return None;
+                }
                 let h = hwpunit_to_px(pic.common.height as i32, self.dpi);
                 (h >= fullpage_img_body_h * 0.6).then_some(ci)
             }))?

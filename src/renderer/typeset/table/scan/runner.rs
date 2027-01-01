@@ -107,6 +107,8 @@ impl TypesetEngine {
             && !st.current_endnote_flow)
             .then(|| stored_opening_fragment_row_end(table))
             .flatten()
+            // 저장 때 들지 않던 다음 행의 첫 줄이 지금은 드는 표에서는 그 경계를 쓰지 않는다.
+            .filter(|&end| v.raised_opening_rows.map(|(first, _)| first) != Some(end))
             // 개체 높이는 한/글이 저장할 때의 첫 조각 상자다. 표가 그 자리를 떠나 다른 쪽에서
             // 시작하면(07362 261쪽: 표 3-Ⅱ-4 는 저장 때 앞 표 뒤 쪽 아래에서 시작, 인쇄는 새 쪽
             // 맨 위) 그 상자는 이 쪽의 분할 근거가 아니다. 지금 예산이 그 경계 바로 다음 행까지만
