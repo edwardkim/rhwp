@@ -1123,12 +1123,14 @@ fn hwp3_para_flow_spacing(para_shape: Option<&crate::model::style::ParaShape>) -
 }
 
 /// 단일 inline 개체만 있는 본문 줄의 종료 간격을 인접 저장 프레임에서 읽는다.
-/// 다음 문단 앞 간격은 그 문단의 소유이므로 개체 줄의 후행 간격에 포함하지 않는다.
+/// 다음 문단 앞 간격은 그 문단의 소유이고 이 문단의 아래 간격은 문단 모양이 따로 더하므로,
+/// 둘 다 개체 줄의 후행 간격에 포함하지 않는다.
 fn hwp3_inline_object_closing_spacing(
     next_cursor: &Cursor<&[u8]>,
     source_line: &Hwp3LineInfo,
     line_height: i32,
     inherited_spacing_before: i32,
+    own_spacing_after: i32,
     body_height_hu: i32,
 ) -> Option<i32> {
     let mut cursor = next_cursor.clone();
@@ -1152,7 +1154,7 @@ fn hwp3_inline_object_closing_spacing(
         .map_or(inherited_spacing_before, |shape| {
             i32::from(shape.margin_top) * 4
         });
-    let spacing = next_origin - current_origin - line_height - next_before;
+    let spacing = next_origin - current_origin - line_height - own_spacing_after - next_before;
     (spacing >= 0).then_some(spacing)
 }
 
@@ -4174,6 +4176,7 @@ fn parse_paragraph_list_inner(
                     &line_infos[0],
                     para.line_segs[0].line_height,
                     para_flow_spacing.0,
+                    para_flow_spacing.1,
                     body_height_hu,
                 ) {
                     para.line_segs[0].line_spacing = spacing;

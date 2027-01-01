@@ -2425,20 +2425,26 @@ impl TypesetEngine {
                         row_geometry_table,
                         last_row,
                     );
-                // 내용 컷으로 나뉜 행은 걸침 칸의 선언에 남는 몫이 있을 때만 쪽 끝까지 늘어난다.
-                let exhausted_spans = plain_paragraph_cut
-                    && span_has_following_rows
-                    && crate::renderer::typeset::table::scan::row::crossing_spans_are_exhausted(
-                        row_geometry_table,
-                        cursor_row,
-                        last_row,
-                        &split_end_cut,
-                        &mt.row_heights,
-                        last_height,
-                        self.dpi,
-                    );
-                let (band, ledger_band) = if exhausted_spans {
-                    (0.0, 0.0)
+                // 내용 컷으로 나뉜 행은 걸침 칸의 선언에 남는 몫까지만 쪽 끝 쪽으로 늘어난다.
+                let span_share = (plain_paragraph_cut && span_has_following_rows)
+                    .then(|| {
+                        crate::renderer::typeset::table::scan::row::crossing_span_remaining_height(
+                            row_geometry_table,
+                            (cursor_row, start_cut.as_slice()),
+                            last_row,
+                            &split_end_cut,
+                            &mt.row_heights,
+                            last_height,
+                            self.dpi,
+                        )
+                    })
+                    .flatten()
+                    .map(|remaining| (remaining - last_height).max(0.0));
+                let (band, ledger_band) = if let Some(share) = span_share {
+                    (
+                        unreserved_page_end_band.min(share),
+                        ledger_page_end_band.min(share),
+                    )
                 } else if span_rule {
                     let shared = |room: f64| {
                         self.crossing_span_page_end_band(

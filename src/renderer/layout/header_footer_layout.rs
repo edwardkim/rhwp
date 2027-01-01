@@ -145,7 +145,8 @@ impl LayoutEngine {
             .iter()
             .filter_map(|para| para.line_segs.iter().map(|seg| seg.line_height).max())
             .map(|lh| hwpunit_to_px(lh, self.dpi))
-            .sum();
+            .sum::<f64>()
+            + self.header_footer_paragraph_gaps_px(hf_paragraphs, styles);
         // 정렬 기준은 **문서가 선언한 밴드 높이**(HWPX subList `textHeight`)다.
         // 공유 `layout.footer_area` 는 아래 여백까지 품고 있고(그 rect 는 쪽 계산에도
         // 쓰여 건드리면 쪽수가 흔들린다 — issue_1733 등 8핀 실측), 한글의 세로 정렬은
@@ -807,6 +808,30 @@ impl LayoutEngine {
         *self.para_border_ranges.borrow_mut() = parent_border_ranges;
         self.border_box_override.set(parent_border_override);
         occupied_bottom
+    }
+
+    /// 세로 정렬할 글 내용의 문단 간격. 첫 문단의 위 간격도 글줄 위 공간을 차지하므로
+    /// 빼면 아래 정렬한 꼬리말이 그만큼 밴드 밖으로 내려간다(문서 #1233 한컴 2020 Print
+    /// 270쪽: 위 간격 1984·줄 1000·밴드 4252 → 글줄 아래끝이 밴드 아래끝).
+    fn header_footer_paragraph_gaps_px(
+        &self,
+        paragraphs: &[Paragraph],
+        styles: &ResolvedStyleSet,
+    ) -> f64 {
+        let style = |para: &Paragraph| styles.para_styles.get(para.para_shape_id as usize);
+        let before: f64 = paragraphs
+            .iter()
+            .filter_map(style)
+            .map(|style| style.spacing_before.max(0.0))
+            .sum();
+        let after: f64 = paragraphs
+            .iter()
+            .rev()
+            .skip(1)
+            .filter_map(style)
+            .map(|style| style.spacing_after.max(0.0))
+            .sum();
+        before + after
     }
 
     /// 자리차지 도형을 원래 문단 원점에 한 번 배치한다. 그 바깥 상자를 재조판

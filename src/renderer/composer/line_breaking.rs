@@ -5,7 +5,10 @@
 
 use super::picture_anchor_projection::{self, FramePurpose};
 use super::supplemental_clusters::{ParagraphMetricScope, SourceScalars};
-use super::{char_lang_slot, find_active_char_shape, is_lang_neutral, ComposedParagraph};
+use super::{
+    char_lang_slot, find_active_char_shape, is_lang_neutral, keeps_run_lang, run_lang_category,
+    ComposedParagraph,
+};
 use crate::model::control::{Control, CTRL_CHAR_CODE_UNITS};
 use crate::model::paragraph::{CharShapeRef, ColumnBreakType, LineSeg, Paragraph, SpaceMetric};
 use crate::model::style::{Alignment, HeadType, LineSpacingType};
@@ -882,10 +885,10 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                         i as u32
                     };
                     let style_id = find_active_char_shape(char_shapes, utf16_pos);
-                    let lang = if is_lang_neutral(c) {
+                    let lang = if keeps_run_lang(c, current_lang) {
                         current_lang
                     } else {
-                        let detected = detect_lang_category(c);
+                        let detected = run_lang_category(c);
                         current_lang = detected;
                         detected
                     };
@@ -1144,10 +1147,10 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                 i as u32
             };
             let style_id = find_active_char_shape(char_shapes, utf16_pos);
-            let lang = if is_lang_neutral(ch) {
+            let lang = if keeps_run_lang(ch, current_lang) {
                 current_lang
             } else {
-                let detected = detect_lang_category(ch);
+                let detected = run_lang_category(ch);
                 current_lang = detected;
                 detected
             };
@@ -1285,10 +1288,10 @@ fn try_measure_token_chars<S: crate::renderer::style_resolver::storage::Storage>
             idx as u32
         };
         let style_id = find_active_char_shape(char_shapes, utf16_pos);
-        let lang = if is_lang_neutral(ch) {
+        let lang = if keeps_run_lang(ch, current_lang) {
             current_lang
         } else {
-            let detected = detect_lang_category(ch);
+            let detected = run_lang_category(ch);
             current_lang = detected;
             detected
         };
@@ -1381,10 +1384,10 @@ fn prepare_paragraph_projection(
     base_positions.push(pen);
 
     for (index, character) in text_chars.iter().copied().enumerate() {
-        let language_index = if is_lang_neutral(character) {
+        let language_index = if keeps_run_lang(character, current_lang) {
             current_lang
         } else {
-            let detected = detect_lang_category(character);
+            let detected = run_lang_category(character);
             current_lang = detected;
             detected
         };

@@ -200,6 +200,8 @@ issue8891/1480000-201900510_facility_pollution_study.hwp	1
 156636617_240617 2024년 5월 월간 수출입 현황(확정치).hwp	0
 # 문서 #4: 58쪽 결재 칸은 원본 줄 간격이 글자 높이보다 좁다. 한글 2020 인쇄본도 같은 자리에 겹치고, 수정 전후가 같다(Native·fresh WASM 100.00%).
 issue11262/corruption-report-guideline.hwp	2
+# 문서 #1233: 38·118쪽 표의 두 줄 칸은 원본 줄 간격이 80%라 글줄 상자가 겹친다. 한글 2020 인쇄본도 같은 자리이고(Native 100.00%·99.96%), 수정 전후가 같다.
+issue11298/youth-employment-survey.hwp	87
 86712_regulatory_analysis.hwp	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0

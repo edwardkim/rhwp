@@ -7,6 +7,8 @@
 //! walk 가 더한다. 표시 대체(HY신명조)는 `-` 가 0.833em 이지만 이 프로그램들은 0.5em 이다.
 //! 낱말 공백은 「글꼴에 어울리는 빈칸」을 켠 글자모양에서만 0.4em 이고(같은 탐침에 그 속성만 켠
 //! 한컴 2020·2024 Print 의 글자 원점 간격), 끈 글자모양에서는 다른 글꼴과 같이 반각이다.
+//! 신명 중명조·태명조·세고딕은 같은 탐침의 CJK 기호 아홉 글자를 `§ÄÖÜßäéöü` 로 바꾸어 잰 값이고,
+//! 입력과 인쇄본은 `samples/issue11298/`, `pdf/issue11298/` 의 `hft-sinmyeong-*-probe` 이다.
 //! 인쇄본이 한컴바탕으로 그린 화살표·CJK 기호는 넣지 않는다.
 
 use super::super::{FontMetric, LatinRange};
@@ -64,6 +66,232 @@ static SINMYEONGJO_RANGES: [LatinRange; 4] = ranges(&SINMYEONGJO);
 static SINSINMYEONGJO_RANGES: [LatinRange; 4] = ranges(&SINSINMYEONGJO);
 static SEMYEONGJO_RANGES: [LatinRange; 4] = ranges(&SEMYEONGJO);
 
+static JUNGMYEONGJO: [u16; 95] = [
+    400, 500, 400, 620, 620, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 620, 620,
+    620, 620, 620, 620, 620, 620, 620, 620, 500, 500, 500, 1000, 500, 620, 1000, 821, 816, 823,
+    888, 819, 789, 879, 938, 462, 647, 861, 770, 1057, 919, 881, 770, 883, 829, 728, 765, 918, 821,
+    1084, 806, 805, 708, 500, 500, 500, 500, 500, 400, 654, 654, 539, 674, 594, 386, 627, 710, 380,
+    363, 697, 382, 998, 709, 597, 674, 648, 515, 561, 486, 710, 636, 878, 636, 635, 580, 500, 500,
+    500, 1000,
+];
+static JUNGMYEONGJO_RANGES: [LatinRange; 13] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007e,
+        widths: &JUNGMYEONGJO,
+    },
+    LatinRange {
+        start: 0x00a7,
+        end: 0x00a7,
+        widths: &[486],
+    },
+    LatinRange {
+        start: 0x00b7,
+        end: 0x00b7,
+        widths: &[384],
+    },
+    LatinRange {
+        start: 0x00c4,
+        end: 0x00c4,
+        widths: &[794],
+    },
+    LatinRange {
+        start: 0x00d6,
+        end: 0x00d6,
+        widths: &[748],
+    },
+    LatinRange {
+        start: 0x00dc,
+        end: 0x00dc,
+        widths: &[770],
+    },
+    LatinRange {
+        start: 0x00df,
+        end: 0x00df,
+        widths: &[553],
+    },
+    LatinRange {
+        start: 0x00e4,
+        end: 0x00e4,
+        widths: &[509],
+    },
+    LatinRange {
+        start: 0x00e9,
+        end: 0x00e9,
+        widths: &[490],
+    },
+    LatinRange {
+        start: 0x00f6,
+        end: 0x00f6,
+        widths: &[519],
+    },
+    LatinRange {
+        start: 0x00fc,
+        end: 0x00fc,
+        widths: &[560],
+    },
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[200, 200],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[300, 300],
+    },
+];
+static TAEMYEONGJO: [u16; 95] = [
+    400, 500, 400, 710, 710, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 710, 710,
+    710, 710, 710, 710, 710, 710, 710, 710, 500, 500, 500, 1000, 500, 710, 1000, 725, 798, 788,
+    846, 771, 692, 850, 847, 374, 654, 769, 646, 961, 792, 845, 659, 854, 753, 711, 671, 834, 742,
+    969, 768, 689, 683, 500, 500, 500, 500, 500, 400, 648, 705, 607, 708, 605, 389, 620, 745, 372,
+    371, 703, 372, 1027, 748, 644, 706, 663, 500, 607, 451, 768, 607, 859, 644, 698, 563, 500, 500,
+    500, 1000,
+];
+static TAEMYEONGJO_RANGES: [LatinRange; 13] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007e,
+        widths: &TAEMYEONGJO,
+    },
+    LatinRange {
+        start: 0x00a7,
+        end: 0x00a7,
+        widths: &[486],
+    },
+    LatinRange {
+        start: 0x00b7,
+        end: 0x00b7,
+        widths: &[384],
+    },
+    LatinRange {
+        start: 0x00c4,
+        end: 0x00c4,
+        widths: &[794],
+    },
+    LatinRange {
+        start: 0x00d6,
+        end: 0x00d6,
+        widths: &[748],
+    },
+    LatinRange {
+        start: 0x00dc,
+        end: 0x00dc,
+        widths: &[770],
+    },
+    LatinRange {
+        start: 0x00df,
+        end: 0x00df,
+        widths: &[553],
+    },
+    LatinRange {
+        start: 0x00e4,
+        end: 0x00e4,
+        widths: &[509],
+    },
+    LatinRange {
+        start: 0x00e9,
+        end: 0x00e9,
+        widths: &[490],
+    },
+    LatinRange {
+        start: 0x00f6,
+        end: 0x00f6,
+        widths: &[519],
+    },
+    LatinRange {
+        start: 0x00fc,
+        end: 0x00fc,
+        widths: &[560],
+    },
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[200, 200],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[400, 400],
+    },
+];
+static SEGOTHIC: [u16; 95] = [
+    400, 500, 400, 650, 650, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 650, 650,
+    650, 650, 650, 650, 650, 650, 650, 650, 500, 500, 500, 1000, 500, 650, 1000, 720, 752, 797,
+    775, 672, 613, 845, 785, 261, 587, 719, 620, 921, 784, 833, 710, 836, 749, 733, 641, 782, 689,
+    1002, 666, 658, 650, 500, 500, 500, 500, 500, 400, 617, 678, 629, 677, 634, 347, 657, 637, 264,
+    264, 589, 264, 945, 637, 657, 678, 677, 371, 595, 335, 637, 553, 838, 569, 548, 557, 500, 500,
+    500, 1000,
+];
+static SEGOTHIC_RANGES: [LatinRange; 13] = [
+    LatinRange {
+        start: 0x0020,
+        end: 0x007e,
+        widths: &SEGOTHIC,
+    },
+    LatinRange {
+        start: 0x00a7,
+        end: 0x00a7,
+        widths: &[643],
+    },
+    LatinRange {
+        start: 0x00b7,
+        end: 0x00b7,
+        widths: &[381],
+    },
+    LatinRange {
+        start: 0x00c4,
+        end: 0x00c4,
+        widths: &[632],
+    },
+    LatinRange {
+        start: 0x00d6,
+        end: 0x00d6,
+        widths: &[749],
+    },
+    LatinRange {
+        start: 0x00dc,
+        end: 0x00dc,
+        widths: &[688],
+    },
+    LatinRange {
+        start: 0x00df,
+        end: 0x00df,
+        widths: &[585],
+    },
+    LatinRange {
+        start: 0x00e4,
+        end: 0x00e4,
+        widths: &[534],
+    },
+    LatinRange {
+        start: 0x00e9,
+        end: 0x00e9,
+        widths: &[532],
+    },
+    LatinRange {
+        start: 0x00f6,
+        end: 0x00f6,
+        widths: &[539],
+    },
+    LatinRange {
+        start: 0x00fc,
+        end: 0x00fc,
+        widths: &[531],
+    },
+    LatinRange {
+        start: 0x2018,
+        end: 0x2019,
+        widths: &[200, 200],
+    },
+    LatinRange {
+        start: 0x201c,
+        end: 0x201d,
+        widths: &[300, 300],
+    },
+];
+
 const fn face(name: &'static str, latin_ranges: &'static [LatinRange]) -> FontMetric {
     FontMetric {
         name,
@@ -75,10 +303,15 @@ const fn face(name: &'static str, latin_ranges: &'static [LatinRange]) -> FontMe
     }
 }
 
-pub(in super::super) static METRICS: [FontMetric; 3] = [
+/// 이 두 글꼴은 옛 HFT 표(`font_metric_legacy_faces`)의 자리에 그대로 실린다.
+pub(super) const JUNGMYEONGJO_FACE: FontMetric = face("신명 중명조 (HFT)", &JUNGMYEONGJO_RANGES);
+pub(super) const TAEMYEONGJO_FACE: FontMetric = face("신명 태명조 (HFT)", &TAEMYEONGJO_RANGES);
+
+pub(in super::super) static METRICS: [FontMetric; 4] = [
     face("신명 신명조 (HFT)", &SINMYEONGJO_RANGES),
     face("신명 신신명조 (HFT)", &SINSINMYEONGJO_RANGES),
     face("신명 세명조 (HFT)", &SEMYEONGJO_RANGES),
+    face("신명 세고딕 (HFT)", &SEGOTHIC_RANGES),
 ];
 
 pub(super) fn metric_face_name(requested: &str) -> Option<&'static str> {
@@ -86,12 +319,16 @@ pub(super) fn metric_face_name(requested: &str) -> Option<&'static str> {
         "신명 신명조" => Some("신명 신명조 (HFT)"),
         "신명 신신명조" => Some("신명 신신명조 (HFT)"),
         "신명 세명조" => Some("신명 세명조 (HFT)"),
+        "신명 세고딕" => Some("신명 세고딕 (HFT)"),
         _ => None,
     }
 }
 
 /// 「글꼴에 어울리는 빈칸」을 켠 글자모양이 쓰는 원 프로그램의 공백 폭(em).
 pub(in super::super) fn space_advance_em(metric_face: &str) -> Option<f64> {
-    let metric = METRICS.iter().find(|metric| metric.name == metric_face)?;
+    let metric = METRICS
+        .iter()
+        .chain([&JUNGMYEONGJO_FACE, &TAEMYEONGJO_FACE])
+        .find(|metric| metric.name == metric_face)?;
     Some(f64::from(metric.get_width(' ')?) / f64::from(metric.em_size))
 }

@@ -110,6 +110,7 @@ impl TypesetState {
                     // the same initial origin as build_single_column.
                     self.seed_whole_table_column_origin(para_index, paragraphs, styles);
                 } else {
+                    self.keep_lazy_origin_confirmed_by_table(para_index, paragraphs);
                     self.data.vpos_page_base = None;
                     self.data.vpos_lazy_base = None;
                 }
@@ -118,6 +119,57 @@ impl TypesetState {
                     Some(PageItem::PartialTable { .. })
                 );
             }
+        }
+    }
+
+    /// 글자처럼 놓은 표 한 줄의 저장 끝(줄 높이와 줄간격 포함)이 지연 기준으로 옮긴 자리와 지금 흐름이
+    /// 같으면 그 기준이 이 단의 원점이다. 표 뒤에서 기준을 비우더라도 원점으로 남겨, 다음 문단이 표의
+    /// 줄간격을 흐름에 한 번 더 더하지 않게 한다.
+    /// 단 첫 줄이 앞 쪽에서 이어진 좌표를 가졌으면 그 줄로 세운 원점은 뒤 줄과 다른 축이다. 그 원점이
+    /// 지금 흐름과 맞지 않을 때만 바꾼다.
+    pub(in crate::renderer::typeset) fn keep_lazy_origin_confirmed_by_table(
+        &mut self,
+        para_index: usize,
+        paragraphs: &[Paragraph],
+    ) {
+        let Some(base) = self.data.vpos_lazy_base else {
+            return;
+        };
+        let Some(para) = paragraphs.get(para_index) else {
+            return;
+        };
+        let (
+            Some(PageItem::Table {
+                para_index: owner, ..
+            }),
+            [Control::Table(table)],
+            [line],
+        ) = (
+            self.data.current_items.last(),
+            para.controls.as_slice(),
+            para.line_segs.as_slice(),
+        )
+        else {
+            return;
+        };
+        let end = line.vertical_pos + line.line_height + line.line_spacing;
+        let dpi = self.data.layout.dpi;
+        let flow = self.data.current_height;
+        let flow_is_at = |origin: i32, anchor: f64| {
+            (anchor + crate::renderer::hwpunit_to_px(end - origin, dpi) - flow).abs() < 0.1
+        };
+        if *owner == para_index
+            && table.common.treat_as_char
+            && !crate::renderer::typeset::is_synthetic_line_seg(line)
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && flow_is_at(base, 0.0)
+            && !self
+                .data
+                .vpos_stored_column_origin
+                .is_some_and(|(origin, anchor)| flow_is_at(origin, anchor))
+        {
+            self.data.vpos_stored_column_origin = Some((base, 0.0));
         }
     }
 

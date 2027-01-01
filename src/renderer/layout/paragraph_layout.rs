@@ -8868,6 +8868,27 @@ impl LayoutEngine {
                 && cell_ctx.is_none()
                 && cs_is_own_margin
                 && (stored_tac_assignment.is_some() || line_has_inline_tac_table);
+            // 칸 안에서도 시작이 문단 여백이고 끝이 칸 안쪽 끝인 전폭 줄은 여백을 이미
+            // 소비했다. 글자처럼 표가 있다는 이유로 저장 줄 상자를 쓰면서 여백을 다시
+            // 더하지 않는다(문서 #1233 한컴 2020 Print 270쪽의 전공 입력 줄).
+            let stored_cell_inline_full_row = uses_stored_segment_geometry
+                && cell_ctx.is_some()
+                && cs_is_own_margin
+                && own_margin_hu > 0
+                && line_has_inline_tac_table
+                && para.is_some_and(|source| {
+                    stored_wrap_frame::is_full_cell_row(
+                        source,
+                        line_idx,
+                        comp_line.column_start,
+                        comp_line.segment_width,
+                        &crate::renderer::composer::ParagraphBox::content_for_style(
+                            col_area.width,
+                            para_style,
+                            self.dpi,
+                        ),
+                    )
+                });
             let stored_wrap_column_frame = uses_stored_segment_geometry
                 && cell_ctx.is_none()
                 && self.is_body_flow_col_area(col_area)
@@ -8911,6 +8932,7 @@ impl LayoutEngine {
                 // 별도로 차감한 들여쓰기는 글자 원점과 가용 폭에도 한 번 적용한다.
                 (line_indent, 0.0)
             } else if stored_inline_own_margin
+                || stored_cell_inline_full_row
                 || stored_textbox_line
                 || stored_wrap_column_frame
                 || cell_wrap_lane_holds_margin

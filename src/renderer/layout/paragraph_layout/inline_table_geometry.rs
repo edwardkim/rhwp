@@ -20,8 +20,8 @@ impl InlineTableTextMetrics {
         for &(start, end) in segments {
             let mut language = 0;
             for (index, &ch) in chars.iter().enumerate().take(end).skip(start) {
-                if !crate::renderer::composer::is_lang_neutral(ch) {
-                    language = crate::renderer::style_resolver::detect_lang_category(ch);
+                if !crate::renderer::composer::keeps_run_lang(ch, language) {
+                    language = crate::renderer::composer::run_lang_category(ch);
                 }
                 result.languages[index] = language;
                 result.advances[index] = advance(index, language);

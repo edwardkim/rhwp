@@ -29,6 +29,36 @@ pub(super) fn is_full_paragraph_row(
     })
 }
 
+/// 칸 안 저장 줄의 시작이 문단 여백이고 끝이 칸 안쪽 끝인지 판정한다.
+/// 한컴은 칸 안쪽 폭을 짝수 단위로 맞춰 줄에 적으므로(문서 #1233: 칸 45220 − 여백 282 =
+/// 44938, 줄 2600 + 42340 = 44940) 끝은 그 반올림까지 허용한다.
+pub(super) fn is_full_cell_row(
+    para: &Paragraph,
+    line_index: usize,
+    column_start: i32,
+    segment_width: i32,
+    paragraph_box: &ParagraphBox,
+) -> bool {
+    const CELL_WIDTH_ROUNDING_HU: u32 = 4;
+    if !paragraph_box.origin_is_derivable()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+    {
+        return false;
+    }
+    let horizontal = paragraph_box.effective();
+    para.line_segs.get(line_index).is_some_and(|row| {
+        row.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && row.column_start == column_start
+            && row.segment_width == segment_width
+            && segment_width > 0
+            && column_start.abs_diff(horizontal.start) <= 1
+            && column_start
+                .checked_add(segment_width)
+                .is_some_and(|end| end.abs_diff(horizontal.end) <= CELL_WIDTH_ROUNDING_HU)
+    })
+}
+
 /// 개체 옆 좁은 줄과 대비되는 원본 전폭 줄의 시작·끝이다.
 pub(super) fn full_width_line_box(para: &Paragraph) -> Option<(i32, i32)> {
     let original: Vec<_> = para

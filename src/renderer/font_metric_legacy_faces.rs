@@ -241,17 +241,6 @@ const fn single(code: u32, widths: &'static [u16]) -> LatinRange {
     }
 }
 
-// 문서 #673 의 신명 태명조 HFT(유형 2, 보통). ASCII 94자를 이 글꼴로 적은 시험 문서의 한컴 2020
-// Print(11.0.0.9172) Type3 /Widths 다. 낱말 공백은 글자 원점 간격으로 잰 0.5em 이다.
-static SINMYEONG_TAEMYEONGJO: [u16; 95] = [
-    500, 500, 400, 710, 710, 1000, 1000, 400, 500, 500, 500, 1000, 400, 500, 400, 500, 710, 710,
-    710, 710, 710, 710, 710, 710, 710, 710, 500, 500, 500, 1000, 500, 710, 1000, 725, 798, 788,
-    846, 771, 692, 850, 847, 374, 654, 769, 646, 961, 792, 845, 659, 854, 753, 711, 671, 834, 742,
-    969, 768, 689, 683, 500, 500, 500, 500, 500, 400, 648, 705, 607, 708, 605, 389, 620, 745, 372,
-    371, 703, 372, 1027, 748, 644, 706, 663, 500, 607, 451, 768, 607, 859, 644, 698, 563, 500, 500,
-    500, 1000,
-];
-
 // 문서 #557 의 신명 태고딕 HFT(유형 2). 탐침 samples/docs557/hft-sinmyeong_taegothic-probe.hwpx
 // (일곱 슬롯 모두 HFT 신명 태고딕)의 한컴 2020 Print Type3 /Widths 다. 이 프로그램으로 그린
 // 글자만 싣는다. 낱말 공백은 같은 문서 326쪽의 글자 원점 간격으로 잰 0.5em 이다.
@@ -360,33 +349,9 @@ pub(super) static METRICS: [FontMetric; 17] = [
         latin_ranges: &RANGES_5,
         hangul: None,
     },
-    // [#9426] 한/글이 HFT(유형 2)로 저장한 `신명 중명조` 도 표시 대체(HY신명조)가 아니라
-    // 원 프로그램의 폭으로 잰다. 폭은 #7293 이 한/글 2020 Print 의 Type3 `/Widths` 로 잰
-    // 표를 그대로 공유한다 — `germany_law-resaved2020.hwp` 의 한/글 2020·2024 Print 260쪽
-    // 보통(T7)·굵게(T4) 글꼴의 공통 51·65자도 이 표와 1.2% 안에서 같다. 굵게의 원점은
-    // 같은 폭에 TJ 로만 약 0.05em 더 전진하며(비공백, 마지막 줄 `Schulrecht` 포함) 그 간격은
-    // 다른 HFT 표와 같이 문자 측정 walk 가 더한다.
-    FontMetric {
-        name: "신명 중명조 (HFT)",
-        bold: false,
-        italic: false,
-        em_size: 1024,
-        latin_ranges: &super::SINMYEONG_JUNGMYEONGJO_LATIN_RANGES,
-        hangul: None,
-    },
-    // 표시 대체(HY신명조)는 `-` 가 0.833em 이라 줄 머리 `- ` 뒤 글이 밀린다. 인쇄본은 0.5em 이다.
-    FontMetric {
-        name: "신명 태명조 (HFT)",
-        bold: false,
-        italic: false,
-        em_size: 1000,
-        latin_ranges: &[LatinRange {
-            start: 0x0020,
-            end: 0x007e,
-            widths: &SINMYEONG_TAEMYEONGJO,
-        }],
-        hangul: None,
-    },
+    // 표시 대체(HY신명조)가 아니라 원 프로그램의 폭으로 잰다(#9426). 표는 다른 신명 명조와 함께 둔다.
+    sinmyeong::JUNGMYEONGJO_FACE,
+    sinmyeong::TAEMYEONGJO_FACE,
     FontMetric {
         name: "신명 태고딕 (HFT)",
         bold: false,

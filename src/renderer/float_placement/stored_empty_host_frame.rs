@@ -98,6 +98,66 @@ pub(crate) fn stored_vertical_caption_hu(table: &Table) -> Option<i64> {
     Some(i64::from(caption.spacing) + height)
 }
 
+/// 글자 없는 문단의 첫 자리차지 표와 그 뒤 글자처럼 표가 저장 줄로 닫는 바깥 상자.
+///
+/// 앞 문단의 저장 줄 끝에 표의 위치 오프셋·위 여백·높이·아래 여백을 더한 자리가 이 문단의
+/// 첫 저장 줄이면, 한/글은 표를 위 여백 안쪽에 두고 글자처럼 표의 줄을 아래 여백 뒤에 둔다
+/// (문서 #1233 한컴 2020 Print 71쪽: 17600 + 141 + 22924 + 141 = 40806).
+/// `anchor_y`는 앞 간격이 없는 이 문단의 시작이며, 결과는 표 윗변과 첫 줄 원점이다.
+pub(crate) fn stored_float_before_inline_tables(
+    previous: &Paragraph,
+    host: &Paragraph,
+    table: &Table,
+    ctrl_idx: usize,
+    anchor_y: f64,
+    measured_height: f64,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let host_line = stored_line(host)?;
+    stored_line(previous)?;
+    let Some((Control::Table(_), inline)) = host.controls.split_first() else {
+        return None;
+    };
+    let declared = i32::try_from(table.common.height).ok()?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    let top = i32::from(table.outer_margin_top);
+    let bottom = i32::from(table.outer_margin_bottom);
+    if ctrl_idx != 0
+        || !host.text.is_empty()
+        || host.column_type != ColumnBreakType::None
+        || inline.is_empty()
+        || !inline
+            .iter()
+            .all(|control| matches!(control, Control::Table(t) if t.common.treat_as_char))
+        || !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || offset < 0
+        || (px_to_hwpunit(measured_height, dpi) - declared).abs() > 2
+    {
+        return None;
+    }
+    let closed = crate::renderer::composer::paragraph_flow_end(previous)?
+        .checked_add(offset)?
+        .checked_add(top)?
+        .checked_add(declared)?
+        .checked_add(bottom)?;
+    if closed != host_line {
+        return None;
+    }
+    let table_top = anchor_y + hwpunit_to_px(offset + top, dpi);
+    let occupied_bottom = table_top + measured_height + hwpunit_to_px(bottom, dpi);
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::Exclusion,
+        anchor_y,
+        stored_host_origin: Some(occupied_bottom),
+        stored_successor_line_origin: None,
+        table_left: None,
+        table_top,
+        occupied_bottom,
+    })
+}
+
 fn stored_line(para: &Paragraph) -> Option<i32> {
     let line = para.line_segs.first()?;
     (line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0

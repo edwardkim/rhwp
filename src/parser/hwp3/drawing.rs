@@ -801,7 +801,7 @@ mod modified_arc_overread_tests {
             },
             ..Default::default()
         };
-        assert!(super::shape_mapping::hwp3_rectangle_uses_no_fill_marker(
+        assert!(super::shape_mapping::hwp3_shape_uses_no_fill_marker(
             &rectangle
         ));
 
@@ -814,7 +814,7 @@ mod modified_arc_overread_tests {
             ..Default::default()
         };
         assert!(
-            !super::shape_mapping::hwp3_rectangle_uses_no_fill_marker(&text_box),
+            !super::shape_mapping::hwp3_shape_uses_no_fill_marker(&text_box),
             "글상자의 동일 marker는 기본 스타일이지 사각형 no-fill이 아님"
         );
     }
