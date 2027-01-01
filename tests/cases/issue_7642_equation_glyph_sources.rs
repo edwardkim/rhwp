@@ -1,5 +1,5 @@
 //! 관계형: 수식 글꼴에 없는 문자를 어느 글꼴의 어떤 글자로 그리고, PDF에서 어떤 글자로 추출하는지 검사한다.
-//! 주석 갱신 2027-01-01T15:50:50+09:00. 직전 파일 변경 2027-01-01T09:31:20+09:00 (d5022af1b109341cb163ed26d5e90c5e5b72dfb8).
+//! 주석 갱신 2027-01-01T23:42:46+09:00. 직전 파일 변경 2027-01-01T15:58:01+09:00 (f114ecc63a7dd627004d6a5bc96296918ac28bf5).
 //! 입력: 글자 하나씩만 든 합성 수식 상자, 그리고 samples/equation-lim.hwp의 수식 원문만 바꾼 합성 수식.
 //! 글꼴은 저장소의 공개 fixture만 쓴다. 원 수식 face가 없거나 그 글리프를 가진 조건은 fixture의 cmap과 이름으로 만든다.
 //! 계약: ① 원 face가 없을 때 고른 글꼴·글자가 같은 fixture를 직접 그린 Skia 그림과 화소까지 같다.
@@ -12,6 +12,7 @@
 //!   ⑦ 원 글꼴이 없는 구형 둥근괄호는 중앙 세로획의 폭이 한 화소 미만일 때만 본문처럼 표본화한다.
 //!      원 글꼴이 있거나 획이 충분히 넓으면 수식의 소수 위치를 유지한다.
 //!   ⑧ 일반 수식의 별표(*)와 글꼴을 지정한 별표, 수학 연산자(∗)의 표본화를 구분한다.
+//!   ⑨ 한컴바탕 계열에 배정된 수학 프라임은 원 글리프의 소수점 위치와 획을 유지한다.
 //! 시각 측정 해당 없음: 실제 문서의 쪽을 그리지 않고 쪽 좌표·쪽수·golden을 기대값으로 두지 않는다. 한컴 Print와
 //! 비교할 쪽이 없어 raw 일치율을 적지 않으며, 다른 문서의 수치를 이 검사의 측정값으로 옮기지 않는다.
 //! Native 검사는 정한 글꼴만 설치된 별도 프로세스에서 돈다. 표준 폴더의 글꼴이 전제를 깨면 건너뛰지 않고 실패한다.
@@ -892,6 +893,24 @@ mod native {
                 assert!(render(text("*")) == star);
                 assert!(render(boxed("*", FAMILY)) == precise);
                 assert!(render(text("∗")) == reference(&fractional, '∗'));
+            }
+        });
+    }
+
+    #[test]
+    fn math_prime_keeps_fractional_sampling_in_the_batang_fallback() {
+        with_installed(None, || {
+            const FAMILY: &str = "Haansoft Batang, 한컴바탕, Batang, 바탕, serif";
+            let math = wuff::decompress_woff2(MATH).unwrap();
+            let renderer = renderer(&[("Haansoft Batang", &math)]);
+            let face = face(&math);
+            assert!(has(&face, '′'));
+            let mut standard = Font::new(face.clone(), SIZE as f32);
+            standard.set_edging(font::Edging::AntiAlias);
+            let expected = reference(&positioned(&face, false), '′');
+            assert!(reference(&standard, '′') != expected);
+            for profile in [RenderProfile::Screen, RenderProfile::Print] {
+                assert!(paint(&renderer, boxed("′", FAMILY), profile) == expected);
             }
         });
     }

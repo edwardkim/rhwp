@@ -126,7 +126,9 @@ fn uses_text_sampling(
         return true;
     }
     match explicit_family {
-        Some(CJK_EQUATION_FONT_FAMILY) => true,
+        // 미분 기호는 한컴바탕에서 빌려도 수식의 소수점 위치를 유지한다.
+        // 본문 힌팅을 적용하면 작은 프라임의 아래 획이 굵어진다.
+        Some(CJK_EQUATION_FONT_FAMILY) => text != "′",
         Some(LEGACY_FAMILY) if matches!(text, "(" | ")") => {
             // 한컴 2020 Type3 둥근괄호 중앙 획의 가로 두께는 80/1,000em이다.
             // 장평·화면 배율을 적용한 획이 한 화소보다 얇은 대체 글자에만 힌팅을 쓴다.
