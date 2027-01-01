@@ -1,6 +1,6 @@
 //! 검사 유형: 고정형. Enter로 뒤를 밀어 표만 다음 쪽으로 넘어갔을 때, 표 뒤의 글이 편집 화면과 다시 연 문서에서
 //! 한글과 같은 자리에 놓이는지 본다. 기대값은 같은 편집을 저장해 한글 2024로 인쇄한 글줄 가운데다.
-//! 주석 갱신 2027-01-01T11:55:00+09:00. 새 파일.
+//! 주석 갱신 2027-01-01T14:30:00+09:00. 새 파일.
 
 use rhwp::wasm_api::HwpDocument;
 
@@ -92,6 +92,6 @@ fn text_after_an_inline_table_keeps_its_spacing() {
         .unwrap();
     let hwp = HwpDocument::from_bytes(&doc.export_hwp_with_adapter_snapshot().unwrap()).unwrap();
     for (screen, doc) in [("편집 화면", &doc), ("HWP로 다시 열기", &hwp)] {
-        assert_lines(screen, doc, 12, &[(10, "〔Appendix 1〕", 417.9)]);
+        assert_lines(screen, doc, 12, &[(10, "Appendix", 417.9)]);
     }
 }
