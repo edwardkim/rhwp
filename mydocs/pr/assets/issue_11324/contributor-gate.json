@@ -329,7 +329,7 @@
   "binary": {
     "configured": "<home>/rhwp/output/pr-review/p1rest/p2f/cand-toolsW/rhwp.exe",
     "path": "<home>\\rhwp\\output\\pr-review\\p1rest\\p2f\\cand-toolsW\\rhwp.exe",
-    "sha256": "957009fc927066738b6710ea3d4e7851c53a30b2a21bd7ed92c2dea655fc0f64"
+    "sha256": "1b92af506740a341195aa40255131768ac8f93a4252755fe546f038f0afad9fa"
   },
   "wasm": {
     "files": [
@@ -339,7 +339,7 @@
       },
       {
         "path": "<home>\\rhwp\\output\\pr-review\\p1rest\\p2f\\cand-toolsW\\pkg\\rhwp_bg.wasm",
-        "sha256": "1c1dcc67e25d0cd151792cbbd2e829e8d394dad9bc777b10d4a02b8151a0bfb0"
+        "sha256": "f0a2bd113a1894f5b122ccf628bd1d133efd709edfba2b4878b76be8fa0b83b1"
       }
     ],
     "exporter_sha256": "18ab17f86e05a63b1264f4e0b85314c74e63d836d02f0b4ba53cafeb24af971b",
