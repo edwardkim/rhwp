@@ -113,7 +113,7 @@ impl DocumentCore {
         let section = &self.document.sections[sec];
         let columns = Self::find_initial_column_def(&section.paragraphs);
         let layout =
-            PageLayoutInfo::from_page_def(&section.section_def.page_def, &columns, self.dpi);
+            PageLayoutInfo::from_page_def(section.page_def_for_paragraph(para), &columns, self.dpi);
         let width = layout
             .column_areas
             .first()

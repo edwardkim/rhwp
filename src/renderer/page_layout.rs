@@ -7,6 +7,8 @@ use crate::model::Rect;
 /// 페이지 레이아웃 정보 (픽셀 단위로 변환된 영역)
 #[derive(Debug, Clone)]
 pub struct PageLayoutInfo {
+    /// 이 쪽을 만든 용지. 번호 확정 후의 맞쪽 여백과 편집기 눈금자도 이 정의를 따른다.
+    pub page_def: PageDef,
     /// 페이지 전체 크기 (px)
     pub page_width: f64,
     pub page_height: f64,
@@ -35,7 +37,7 @@ pub struct PageLayoutInfo {
     /// 페이지네이션 하단 허용치 (px). body_area 를 변경하지 않고 paginator 에게만 추가 공간 제공.
     pub pagination_tolerance_px: f64,
 }
-crate::storage::clone_fields!(PageLayoutInfo, {page_width, page_height, header_area, body_area, unmirrored_body_x, column_areas, column_direction, footnote_area, footer_area, dpi, separator_type, separator_width, separator_color, pagination_tolerance_px});
+crate::storage::clone_fields!(PageLayoutInfo, {page_def, page_width, page_height, header_area, body_area, unmirrored_body_x, column_areas, column_direction, footnote_area, footer_area, dpi, separator_type, separator_width, separator_color, pagination_tolerance_px});
 
 /// 레이아웃 영역 (픽셀 단위)
 #[derive(Debug, Clone, Copy, Default)]
@@ -141,6 +143,7 @@ impl PageLayoutInfo {
         let pagination_tolerance_px =
             hwpunit_to_px(page_def.pagination_bottom_tolerance as i32, dpi);
         Ok(Self {
+            page_def: page_def.clone(),
             page_width,
             page_height,
             header_area,

@@ -9343,15 +9343,12 @@ impl LayoutEngine {
 
         if depth == 0
             && !table_treat_as_char
-            && matches!(
+            && (matches!(
                 table_text_wrap,
-                crate::model::shape::TextWrap::TopAndBottom
-                    | crate::model::shape::TextWrap::BehindText
-                    | crate::model::shape::TextWrap::InFrontOfText
-            )
+                TextWrap::TopAndBottom | TextWrap::BehindText | TextWrap::InFrontOfText
+            ) || crate::renderer::float_placement::is_paper_through_overlay_table(table))
         {
-            // 자리차지(1) / 글뒤로(2) / 글앞으로(3): v_offset 기반 절대 위치
-
+            // 용지 기준 통과 표도 호스트 문단의 y_start 대신 저장된 원점을 쓴다.
             let v_offset = hwpunit_to_px(
                 crate::renderer::float_placement::captioned_table_flow_vertical_offset_hu(table),
                 self.dpi,

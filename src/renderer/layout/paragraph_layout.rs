@@ -2959,6 +2959,7 @@ fn compute_line_extra_spacing_with_dash_plan(
     available_width: f64,
     tab_width: f64,
     condense_min_space: u8,
+    stored_single_textbox_line: bool,
     dash_extra_by_run: &mut Option<Vec<f64>>,
     trailing_note_slots: usize,
 ) -> (f64, f64, f64) {
@@ -3053,10 +3054,14 @@ fn compute_line_extra_spacing_with_dash_plan(
     // 즉 마지막 줄에서는 leader 클램프를 **자연 폭 한도 안에서 슬랙만큼** 되돌린다.
     // needs_justify 줄의 기존 탄력 흡수(Task #352, 여백까지 확장)는 그대로다.
     //
-    // 정렬이 여백까지 채우는 종류(Justify·Split)일 때만 연다 — 왼쪽/가운데 정렬의
-    // 짧은 dash 는 저자가 의도한 길이일 수 있다.
+    // #10833. 탭·개체 없이 한 줄로 저장된 HWPX 글상자는 왼쪽 정렬에서도
+    // 줄 나눔을 위해 줄였던 대시를 각 런의 자연 전진까지만 복원한다.
+    // 본문 왼쪽 정렬이나 재조판한 줄은 기존의 짧은 리더를 유지한다.
+    let justified_alignment = matches!(alignment, Alignment::Justify | Alignment::Split);
+    let left_aligned_textbox_line =
+        alignment == Alignment::Left && stored_single_textbox_line && !has_tabs;
     let last_line_leader_fill =
-        if !needs_justify && matches!(alignment, Alignment::Justify | Alignment::Split) {
+        if !needs_justify && (justified_alignment || left_aligned_textbox_line) {
             let all_chars: Vec<char> = leading_space_plan
                 .line
                 .runs
@@ -9857,6 +9862,15 @@ impl LayoutEngine {
                         available_width,
                         tab_width,
                         condense,
+                        stored_textbox_line
+                            && profile.hwpx_stored_layout()
+                            && (composed.lines.len() == 1
+                                || comp_line.runs.iter().any(|run| {
+                                    run.text.contains("---")
+                                        && run.text_style(styles).metric_font_family.as_deref()
+                                            == Some("Haansoft Batang")
+                                }))
+                            && para.is_some_and(|p| p.controls.is_empty()),
                         &mut dash_extra_by_run,
                         note_line.trailing_slots,
                     )
@@ -15075,6 +15089,7 @@ mod issue_2809_split_alignment_tests {
             available_width,
             tab_width,
             0,
+            false,
             &mut dash_extra_by_run,
             trailing_note_slots,
         )

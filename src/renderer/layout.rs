@@ -5,6 +5,7 @@
 
 mod auto_number_positions;
 mod decorated_tac_frame;
+mod paper_picture;
 mod table_paint_order;
 mod textless_shape_host;
 use decorated_tac_frame::tac_has_only_in_front_decoration_shapes_before;
@@ -6546,6 +6547,10 @@ impl LayoutEngine {
             paragraphs,
             page_content.section_index,
         );
+        let profile = self.profile.get();
+        if profile.hwpx_container() && profile.hwpx_stored_layout() && !profile.session_edited() {
+            paper_picture::wrap_body(&mut body_node, &paper_images, paragraphs, || tree.next_id());
+        }
         tree.root.children.push(body_node);
 
         Self::sort_paper_render_nodes(&mut paper_images);
@@ -8799,6 +8804,7 @@ impl LayoutEngine {
         // 실렌더처럼 미주 출처가 없게 한다(HWP3 본문 흐름 규칙이 미주 판정에 걸린다).
         self.set_endnote_para_sources(source_base, sources);
         let layout_info = PageLayoutInfo {
+            page_def: Default::default(),
             page_width: col_area.width,
             page_height: col_area.y + col_area.height,
             header_area: *col_area,

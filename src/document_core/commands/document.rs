@@ -5194,6 +5194,7 @@ impl DocumentCore {
         self.snapshot_store.push(super::super::DocumentSnapshot {
             id,
             document: self.document.clone(),
+            loaded_source_indices: self.loaded_source_indices().cloned(),
             text_reflowed_tables: self.text_reflowed_table_paths_for_snapshot(),
             loaded_unreferenced_bin_data: self.loaded_unreferenced_bin_data.clone(),
         });
@@ -5236,6 +5237,9 @@ impl DocumentCore {
             .ok_or_else(|| HwpError::RenderError(format!("스냅샷 {} 없음", id)))?;
         let snapshot = self.snapshot_store[idx].clone();
         self.document = snapshot.document;
+        if let Some(frames) = &mut self.render_normalization.loaded_frames {
+            frames.source_indices = snapshot.loaded_source_indices;
+        }
         self.loaded_unreferenced_bin_data = snapshot.loaded_unreferenced_bin_data;
         self.restore_text_reflowed_tables_from_snapshot(&snapshot.text_reflowed_tables);
         self.bump_bin_data_epoch();
@@ -5261,6 +5265,7 @@ impl DocumentCore {
             .ok_or_else(|| HwpError::RenderError(format!("스냅샷 {} 없음", id)))?;
         let snapshot = &self.snapshot_store[idx];
         if snapshot.document.sections.len() != self.document.sections.len()
+            || snapshot.loaded_source_indices.as_ref() != self.loaded_source_indices()
             || !self.can_restore_text_sections(sections)
         {
             self.restore_snapshot_native(id)?;

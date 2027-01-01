@@ -34,6 +34,9 @@ pub struct PageDef {
     pub binding: BindingMethod,
 }
 
+crate::storage::clone_copy!(BindingMethod);
+crate::storage::clone_fields!(PageDef, {width, height, margin_left, margin_right, margin_top, margin_bottom, margin_header, margin_footer, margin_gutter, pagination_bottom_tolerance, attr, landscape, binding});
+
 impl PageDef {
     /// 한컴 새 문서 기본 용지: A4 세로(210×297mm = 59528×84188 HWPUNIT),
     /// 여백 좌우 30mm / 위 20mm / 아래 15mm / 머리말·꼬리말 15mm / 제본 0.

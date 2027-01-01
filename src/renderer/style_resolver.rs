@@ -956,6 +956,41 @@ pub(crate) fn resolve_styles_with_environment(
         }
         styles.display_only_otf_slots = std::sync::Arc::new(display_only_slots);
     }
+    // #10833. 일부 변환기가 UTF-8 "바탕"을 CP949로 읽어 저장한다.
+    // 한컴 2020은 이 이름을 설치된 바탕으로 되돌리지 않고 한컴바탕으로
+    // 인쇄한다(숫자 597, 하이픈 853 / 1024 em). 표시 글꼴과 원문은 보존한다.
+    if profile.hwpx_container() && !profile.hangul2024_layout() {
+        for (style, shape) in styles
+            .char_styles
+            .iter_mut()
+            .zip(&document.doc_info.char_shapes)
+        {
+            for (lang, &id) in shape.font_ids.iter().enumerate() {
+                let Some(font) = document
+                    .doc_info
+                    .font_faces
+                    .get(lang)
+                    .and_then(|faces| faces.get(id as usize))
+                else {
+                    continue;
+                };
+                if font.name != "諛뷀깢"
+                    || font.alt_type != 1
+                    || font.is_embedded
+                    || font.native_program.is_some()
+                    || font.subst_font.is_some()
+                    || environment.is_some_and(|env| {
+                        !env.preserves_source_metrics_for_slot(&font.name, lang, id)
+                            || env.selected_program_query_for(&font.name, lang, id)
+                                == Some(&font.name)
+                    })
+                {
+                    continue;
+                }
+                style.font_families_metric_face[lang] = Some("Haansoft Batang".to_owned());
+            }
+        }
+    }
     match original_font_slots::refresh(&document.doc_info, &mut styles, &storage::Unbounded) {
         Ok(()) => (),
         Err(never) => match never {},

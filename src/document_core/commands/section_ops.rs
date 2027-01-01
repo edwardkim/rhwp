@@ -75,15 +75,20 @@ impl DocumentCore {
         let column_def = Self::find_column_def_for_paragraph(&section.paragraphs, first_moved - 1);
         // 구역 중간의 구역 정의(HWPX 한 파일의 여러 secPr 등)가 있으면 그 자리에서 쓰이는 정의를 잇는다.
         // 첫 문단의 정의는 구역 정의(`section_def`)가 주인이다.
-        let mut section_def = section.paragraphs[1..first_moved]
+        let middle_def = section.paragraphs[1..first_moved]
             .iter()
             .rev()
             .flat_map(|para| para.controls.iter().rev())
             .find_map(|control| match control {
                 Control::SectionDef(def) => Some((**def).clone()),
                 _ => None,
-            })
-            .unwrap_or_else(|| section.section_def.clone());
+            });
+        // 다만 구역 정의의 용지는 구역 안 마지막 정의의 값이다. 뒤로 옮기는 정의의 용지일 수 있으므로
+        // 나눈 자리까지 이어진 첫 문단의 용지를 새 구역의 첫 정의에 적는다.
+        let leading_page_def = middle_def
+            .is_none()
+            .then(|| section.first_page_def_for_export().clone());
+        let mut section_def = middle_def.unwrap_or_else(|| section.section_def.clone());
         section_def.page_num = 0;
         section_def.picture_num = 0;
         section_def.table_num = 0;
@@ -143,11 +148,11 @@ impl DocumentCore {
         let section_def = match own_section_def {
             Some(def) => def,
             None => {
-                insert_leading_control_at(
-                    first,
-                    0,
-                    Control::SectionDef(Box::new(section_def.clone())),
-                );
+                let mut leading_def = section_def.clone();
+                if let Some(page_def) = leading_page_def {
+                    leading_def.page_def = page_def;
+                }
+                insert_leading_control_at(first, 0, Control::SectionDef(Box::new(leading_def)));
                 section_def
             }
         };
@@ -158,6 +163,7 @@ impl DocumentCore {
         // 새 구역은 새 쪽 맨 위에서 시작한다.
         self.reconnect_moved_lines(&mut paragraphs, 0, true);
 
+        let previous_count = self.document.sections.len();
         let new_section_idx = section_idx + 1;
         self.document.sections.insert(
             new_section_idx,
@@ -172,7 +178,12 @@ impl DocumentCore {
         if tail_sealed {
             self.document.seal_section_tail_provenance();
         }
-        self.rebuild_after_section_change();
+        self.rebuild_after_section_change(
+            (0..new_section_idx)
+                .map(Some)
+                .chain([None])
+                .chain((new_section_idx..previous_count).map(Some)),
+        );
         Ok(json_ok_with(&format!(
             "\"section\":{},\"para\":0,\"charOffset\":0",
             new_section_idx
@@ -232,6 +243,19 @@ impl DocumentCore {
             first.raw_break_type = 0;
             first.invalidate_layout_inputs();
         }
+        // 앞 구역을 다시 열면 유효 용지는 마지막 정의의 값이다. 뒤 구역의
+        // 중간 정의들이 이어지면 그 값의 출처가 모호해지므로 병합 직전에
+        // 나누기와 같은 첫 정의 기준으로 바꾼다. 직접 편집한 값은 그대로 둔다.
+        let target = &mut self.document.sections[previous];
+        if let Some(first) = target.first_source_page_def().cloned() {
+            target.section_def.page_def = crate::model::page::PageDef {
+                pagination_bottom_tolerance: target
+                    .section_def
+                    .page_def
+                    .pagination_bottom_tolerance,
+                ..first
+            };
+        }
         let first_moved = self.document.sections[previous].paragraphs.len();
         let mut merged = std::mem::take(&mut self.document.sections[previous].paragraphs);
         merged.append(&mut paragraphs);
@@ -248,7 +272,7 @@ impl DocumentCore {
         if tail_sealed {
             self.document.seal_section_tail_provenance();
         }
-        self.rebuild_after_section_change();
+        self.rebuild_after_section_change((0..count).filter(|&i| i != section_idx).map(Some));
         Ok(json_ok_with(&format!(
             "\"section\":{},\"para\":{}",
             previous, first_moved
@@ -314,7 +338,13 @@ impl DocumentCore {
 
     /// 구역 수가 바뀌면 구역 번호로 맞춘 파생 상태를 모두 다시 만든다. 주석 번호는 그대로 둔다
     /// (새 구역은 앞 구역의 번호 매기기를 이어받는다).
-    fn rebuild_after_section_change(&mut self) {
+    pub(super) fn rebuild_after_section_change(
+        &mut self,
+        previous: impl Iterator<Item = Option<usize>>,
+    ) {
+        if let Some(frames) = &mut self.render_normalization.loaded_frames {
+            frames.remap_sources(previous);
+        }
         self.rebuild_derived_state();
     }
 }

@@ -1591,13 +1591,16 @@ fn insert_section_def_control<S: crate::storage::Storage>(
     if section.paragraphs.is_empty() {
         return Ok(());
     }
+    let page_def = section.first_page_def_for_export().clone();
     let first_para = &mut section.paragraphs[0];
     if let Some(Control::SectionDef(section_def)) = first_para
         .controls
         .iter_mut()
         .find(|c| matches!(c, Control::SectionDef(_)))
     {
+        // 패키지에서 추가한 바탕쪽과 뒤쪽 목록은 구역 정의에서 가져온다.
         **section_def = storage.clone_section_def(&section.section_def)?;
+        section_def.page_def = page_def;
         return Ok(());
     }
     storage.bytes(std::mem::size_of::<SectionDef>())?;

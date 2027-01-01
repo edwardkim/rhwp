@@ -307,3 +307,486 @@ pub(super) fn prepare(
         height: hwpunit_to_px(required, dpi),
     })
 }
+
+/// 용지 기준 글상자의 저장 줄도 용지 좌표일 때 렌더용 사본만 상자 안으로 옮긴다.
+/// 첫 줄의 높이가 상자 안에 있으면 세로 오프셋만으로는 안 여백과 구분할 수 없다.
+/// 세로 원점이 모호하면 두 축 모두 넘침이 확인되고 보정한 모든 줄이 상자에 들어와야 한다.
+pub(super) fn localize_paper_lines(
+    common: &crate::model::shape::CommonObjAttr,
+    drawing: &crate::model::shape::DrawingObjAttr,
+    vertical_origin: Option<i32>,
+) -> Option<Vec<crate::model::paragraph::Paragraph>> {
+    use crate::model::shape::{HorzAlign, HorzRelTo};
+    use crate::renderer::float_placement::signed_hwpunit;
+    let text_box = drawing.text_box.as_ref()?;
+    if common.treat_as_char
+        || common.vert_rel_to != VertRelTo::Paper
+        || common.horz_rel_to != HorzRelTo::Paper
+        || common.horz_align != HorzAlign::Left
+        || common.width_criterion != SizeCriterion::Absolute
+        || drawing.shape_attr.group_level != 0
+        || drawing.shape_attr.rotation_angle != 0
+        || text_box.list_attr & 0x07 != 0
+        || text_box.margin_left != 0
+        || text_box.margin_right != 0
+    {
+        return None;
+    }
+    let left = signed_hwpunit(common.horizontal_offset);
+    let top = signed_hwpunit(common.vertical_offset);
+    let width = i32::try_from(common.width).ok()?;
+    let height = i32::try_from(common.height).ok()?;
+    let first = text_box.paragraphs.first()?.line_segs.first()?;
+    if left <= 0
+        || top <= 0
+        || first.vertical_pos != top
+        || (vertical_origin.is_some() && first.column_start != left)
+        || first.column_start.checked_add(first.segment_width)? <= width
+    {
+        return None;
+    }
+    // 기존 세로 보정이 없는 높은 글상자는 양쪽 원점과 줄 범위를 함께 확인한다.
+    let localize_y = vertical_origin.is_none();
+    if localize_y
+        && (top >= height
+            || common.vert_align != VertAlign::Top
+            || common.height_criterion != SizeCriterion::Absolute
+            || text_box.vertical_align != VerticalAlign::Top
+            || text_box.margin_top != 0
+            || text_box.margin_bottom != 0)
+    {
+        return None;
+    }
+    let mut touches_left = false;
+    let mut past_bottom = false;
+    for paragraph in &text_box.paragraphs {
+        if paragraph.stored_text_partition_is_dirty()
+            || paragraph.cell_format_vpos_dirty
+            || !paragraph.controls.is_empty()
+            || paragraph.line_segs.is_empty()
+        {
+            return None;
+        }
+        for line in &paragraph.line_segs {
+            if line.vertical_pos < top
+                || line.column_start < left
+                || line.segment_width <= 0
+                || line.segment_width > width
+            {
+                return None;
+            }
+            // 첫 줄이 상자의 용지 좌표와 일치하고 세로 좌표가 상자 높이 밖이면
+            // 뒤의 들여쓴 줄은 시작점과 폭이 각각 유효한지 본다. 저장 폭에는
+            // 들여쓰기가 반영되지 않아 오른쪽 끝이 상자 밖일 수 있다.
+            let x = line.column_start - left;
+            if x >= width
+                || (localize_y
+                    && (line.segment_width > width - x || line.vertical_pos - top >= height))
+            {
+                return None;
+            }
+            touches_left |= line.column_start == left;
+            past_bottom |= line.vertical_pos >= height;
+        }
+    }
+    // 들여쓴 첫 줄 뒤에 왼쪽 끝을 쓰는 줄이 올 수도 있다.
+    if !touches_left || (localize_y && !past_bottom) {
+        return None;
+    }
+    let mut paragraphs = text_box.paragraphs.clone();
+    for line in paragraphs.iter_mut().flat_map(|p| &mut p.line_segs) {
+        line.column_start -= left;
+        if localize_y {
+            line.vertical_pos -= top;
+        }
+    }
+    Some(paragraphs)
+}
+
+/// 문단마다 한 줄인 용지 좌표 글상자는 저장 폭이 해당 줄의 옛 잉크
+/// 폭이다. 대체 글꼴이 더 넓으면 상자 오른쪽 경계까지 먼저 소비한다.
+/// 새 줄은 저장 줄 높이만큼만 다음 문단의 원점을 민다.
+pub(super) fn fit_paper_text(
+    paragraphs: &mut [crate::model::paragraph::Paragraph],
+    styles: &ResolvedStyleSet,
+    width: i32,
+    dpi: f64,
+) -> i32 {
+    use crate::renderer::layout::estimate_text_width_exact;
+    if paragraphs
+        .iter()
+        .any(|p| p.line_segs.len() != 1 || p.text.contains(['\r', '\n', '\t']))
+    {
+        return 0;
+    }
+    let mut shift = 0i32;
+    for p in paragraphs {
+        let seg = &mut p.line_segs[0];
+        seg.vertical_pos = seg.vertical_pos.saturating_add(shift);
+        if seg.text_start != 0
+            || seg.line_spacing != 0
+            || seg.baseline_distance != seg.text_height
+            || seg.text_height != seg.line_height
+            || seg.line_height <= 0
+            || seg.column_start < 0
+            || seg.column_start >= width
+            || !(p.text.contains("---") || p.text.contains('\u{a0}'))
+            || !styles
+                .para_styles
+                .get(p.para_shape_id as usize)
+                .is_some_and(|s| {
+                    s.alignment == crate::model::style::Alignment::Left && s.indent == 0.0
+                })
+        {
+            continue;
+        }
+        let available = width - seg.column_start;
+        let limit = hwpunit_to_px(available, dpi);
+        let comp = compose_paragraph_in_context(p, styles);
+        let [line] = comp.lines.as_slice() else {
+            continue;
+        };
+        if !line.runs.iter().any(|run| {
+            let style = run.text_style(styles);
+            style.metric_font_family.as_deref() == Some("Haansoft Batang")
+                && (run.text.contains("---") || run.text.contains('\u{a0}'))
+        }) {
+            continue;
+        }
+        // 대시 리더를 줄 나눔용 폭으로 압축하면 자연 폭이 넘친 사실을
+        // 잃는다. 글꼴의 단일 하이픈 전진으로 같은 문자의 반복을 잰다.
+        let mut advances = Vec::new();
+        for run in &line.runs {
+            let style = run.text_style(styles);
+            let hyphen = estimate_text_width_exact("-", &style);
+            let pos = crate::renderer::layout::compute_char_positions(&run.text, &style);
+            for (c, w) in run.text.chars().zip(pos.windows(2)) {
+                advances.push((c, if c == '-' { hyphen } else { w[1] - w[0] }));
+            }
+        }
+        if !advances.iter().map(|a| a.0).eq(p.text.chars()) {
+            continue;
+        }
+        let mut x = 0.0;
+        let overflow = advances.iter().position(|(_, w)| {
+            x += w;
+            x > limit
+        });
+        let seg = &mut p.line_segs[0];
+        let Some(mut at) = overflow else {
+            if x > hwpunit_to_px(seg.segment_width, dpi) {
+                seg.segment_width = available;
+            }
+            continue;
+        };
+        // 번호와 본문 사이의 묶음 빈칸은 영문 글꼴의 공백보다 넓을 수
+        // 있다. 이 빈칸 안에서 마지막 리더만 넘치면 줄 맞춤에 맡긴다.
+        // 빈칸이 없는 연속 대시는 이 여유를 사용할 수 없다.
+        if at + 1 == advances.len()
+            && p.text.ends_with("---")
+            && advances
+                .iter()
+                .any(|&(c, w)| c == '\u{a0}' && x - limit < w)
+        {
+            seg.segment_width = available;
+            continue;
+        }
+        // 온전한 대시 묶음이 다음 줄에 들어가면 묶음 앞에서 끊는다.
+        // 묶음 자체가 한 줄보다 길 때만 문자 경계에서 나눈다.
+        if advances[at].0 == '-' {
+            let start = advances[..at]
+                .iter()
+                .rposition(|(c, _)| *c != '-')
+                .map_or(0, |i| i + 1);
+            if start > 0 && advances[start..].iter().map(|a| a.1).sum::<f64>() <= limit {
+                at = start;
+            }
+        }
+        if at == 0 || advances[at..].iter().map(|a| a.1).sum::<f64>() > limit {
+            continue;
+        }
+        let Some(&offset) = p.char_offsets.get(at) else {
+            continue;
+        };
+        seg.segment_width = available;
+        let mut tail = seg.clone();
+        tail.text_start = offset;
+        tail.vertical_pos = seg.vertical_pos.saturating_add(seg.line_height);
+        shift = shift.saturating_add(seg.line_height);
+        p.line_segs.push(tail);
+    }
+    shift
+}
+
+/// 용지 좌표로 확인한 글상자의 렌더용 줄에만 적용한다. #10833 인쇄본에서
+/// 기준선이 줄 맨 아래인 한 줄 문단은 글꼴보다 큰 저장 상자에 맞춰 글자를
+/// 내리지 않는다. #5825의 하강부 복원은 유지하되 글자의 어센트를 사용한다.
+pub(super) fn restore_paper_baselines(
+    common: &crate::model::shape::CommonObjAttr,
+    drawing: &crate::model::shape::DrawingObjAttr,
+    composed: &mut [crate::renderer::composer::ComposedParagraph],
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) {
+    let Some(text_box) = drawing.text_box.as_ref() else {
+        return;
+    };
+    let attr = &drawing.shape_attr;
+    // 가로 여백과 회전·묶음은 localize_paper_lines에서 이미 제외했다.
+    if common.text_wrap != TextWrap::Through
+        || common.vert_align != VertAlign::Top
+        || common.height_criterion != SizeCriterion::Absolute
+        || text_box.vertical_align != VerticalAlign::Top
+        || text_box.margin_top != 0
+        || text_box.margin_bottom != 0
+        || text_box.paint_clip.is_some()
+        || attr.horz_flip
+        || attr.vert_flip
+        || attr.has_saved_affine_geometry()
+        || attr.original_width != attr.current_width
+        || attr.original_height != attr.current_height
+        || styles.word_compat_target
+    {
+        return;
+    }
+    for (para, layout) in text_box.paragraphs.iter().zip(composed) {
+        let [stored] = para.line_segs.as_slice() else {
+            continue;
+        };
+        if layout.lines.len() > 1 && !para.text.contains("---") && !para.text.contains('\u{a0}') {
+            continue;
+        }
+        for line in &mut layout.lines {
+            let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
+                continue;
+            };
+            if style.vertical_alignment != 0
+                || crate::renderer::composer::line_metrics_regenerated(para, 0)
+                || stored.baseline_distance != stored.text_height
+                || stored.text_height != stored.line_height
+                || line.baseline_distance != stored.baseline_distance
+                || line.line_height != stored.line_height
+                || para.text.trim().is_empty()
+            {
+                continue;
+            }
+            let font = crate::renderer::composed_line_max_font_size(line, para, styles);
+            if font > 0.0 {
+                let metrics = crate::renderer::composer::frame_metrics_for_line(
+                    font,
+                    font,
+                    style.line_spacing_type,
+                    style.line_spacing,
+                    dpi,
+                );
+                if metrics.text_height < stored.text_height {
+                    line.baseline_distance = metrics.baseline_distance;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::localize_paper_lines;
+    use crate::model::paragraph::{LineSeg, Paragraph};
+    use crate::model::shape::{CommonObjAttr, DrawingObjAttr, SizeCriterion, TextBox};
+
+    #[test]
+    fn paper_baselines_keep_normal_and_transformed_rows_unchanged() {
+        use crate::model::paragraph::CharShapeRef;
+        use crate::model::shape::TextWrap;
+        use crate::renderer::style_resolver::{ResolvedCharStyle, ResolvedStyleSet};
+
+        let common = CommonObjAttr {
+            text_wrap: TextWrap::Through,
+            ..Default::default()
+        };
+        let mut styles = ResolvedStyleSet::default();
+        styles.para_styles.push(Default::default());
+        styles.char_styles.push(ResolvedCharStyle {
+            font_family: "Arial".into(),
+            font_families: vec!["Arial".into(); 7],
+            font_size: 16.0,
+            ..Default::default()
+        });
+        let mut drawing = DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    char_count: 2,
+                    text: "가".into(),
+                    char_offsets: vec![0],
+                    char_shapes: vec![CharShapeRef {
+                        start_pos: 0,
+                        char_shape_id: 0,
+                    }],
+                    line_segs: vec![LineSeg {
+                        line_height: 1500,
+                        text_height: 1500,
+                        baseline_distance: 1500,
+                        segment_width: 3000,
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let baseline = |drawing: &DrawingObjAttr| {
+            let source = &drawing.text_box.as_ref().unwrap().paragraphs[0];
+            let mut layout = [super::compose_paragraph_in_context(source, &styles)];
+            super::restore_paper_baselines(&common, drawing, &mut layout, &styles, 96.0);
+            assert_eq!(layout[0].lines[0].line_height, 1500);
+            layout[0].lines[0].baseline_distance
+        };
+        // 16px는 96dpi에서 1200HU다. 원본 상자와 줄 높이는 유지한다.
+        assert_eq!(baseline(&drawing), 1020);
+        assert_eq!(
+            drawing.text_box.as_ref().unwrap().paragraphs[0].line_segs[0].baseline_distance,
+            1500
+        );
+        drawing.shape_attr.vert_flip = true;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.shape_attr.vert_flip = false;
+        drawing.shape_attr.raw_rendering.push(1);
+        drawing.shape_attr.render_sy = 2.0;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.shape_attr.render_sy = 1.0;
+        drawing.text_box.as_mut().unwrap().margin_top = 100;
+        assert_eq!(baseline(&drawing), 1500);
+        drawing.text_box.as_mut().unwrap().margin_top = 0;
+        drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs[0].baseline_distance = 1100;
+        assert_eq!(baseline(&drawing), 1100);
+    }
+
+    #[test]
+    fn paper_lines_keep_indent_without_rebasing_local_or_mixed_coordinates() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 4000,
+            width: 3000,
+            width_criterion: SizeCriterion::Absolute,
+            ..Default::default()
+        };
+        let line = |column_start, vertical_pos, segment_width| LineSeg {
+            column_start,
+            vertical_pos,
+            segment_width,
+            ..Default::default()
+        };
+        let mut drawing = DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![line(2000, 4000, 2000), line(2400, 4600, 1500)],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let local = localize_paper_lines(&common, &drawing, Some(4000)).unwrap();
+        assert_eq!(local[0].line_segs[0].column_start, 0);
+        assert_eq!(local[0].line_segs[1].column_start, 400);
+        assert_eq!(local[0].line_segs[1].vertical_pos, 4600);
+        assert!(localize_paper_lines(&common, &drawing, None).is_none());
+        let original = &mut drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs;
+        assert_eq!(original[0].column_start, 2000);
+        original[1].column_start = 400;
+        assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+        drawing.text_box.as_mut().unwrap().paragraphs[0].line_segs = vec![line(2000, 4000, 1000)];
+        assert!(localize_paper_lines(&common, &drawing, Some(4000)).is_none());
+    }
+
+    #[test]
+    fn anchored_paper_lines_allow_an_indented_segment_to_overhang() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 4000,
+            width: 3000,
+            height: 1000,
+            ..Default::default()
+        };
+        let drawing = |start, width| DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![
+                        LineSeg {
+                            column_start: 2000,
+                            vertical_pos: 4000,
+                            segment_width: 2000,
+                            ..Default::default()
+                        },
+                        LineSeg {
+                            column_start: start,
+                            vertical_pos: 4600,
+                            segment_width: width,
+                            ..Default::default()
+                        },
+                    ],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let source = drawing(2400, 2700);
+        let localized = localize_paper_lines(&common, &source, Some(4000)).unwrap();
+        let row = &localized[0].line_segs[1];
+        assert_eq!((row.column_start, row.segment_width), (400, 2700));
+        for invalid in [drawing(5000, 300), drawing(2400, 3001)] {
+            assert!(localize_paper_lines(&common, &invalid, Some(4000)).is_none());
+        }
+    }
+
+    #[test]
+    fn tall_paper_box_requires_evidence_on_both_axes_and_keeps_indent() {
+        let common = CommonObjAttr {
+            horizontal_offset: 2000,
+            vertical_offset: 1200,
+            width: 3000,
+            height: 2000,
+            ..Default::default()
+        };
+        let line = |column_start, vertical_pos| LineSeg {
+            column_start,
+            vertical_pos,
+            segment_width: 2000,
+            line_height: 300,
+            ..Default::default()
+        };
+        let drawing = |second| DrawingObjAttr {
+            text_box: Some(TextBox {
+                paragraphs: vec![Paragraph {
+                    line_segs: vec![line(2300, 1200), second],
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let source = drawing(line(2000, 2300));
+        let localized = localize_paper_lines(&common, &source, None).unwrap();
+        let rows = &localized[0].line_segs;
+        assert_eq!((rows[0].column_start, rows[0].vertical_pos), (300, 0));
+        assert_eq!((rows[1].column_start, rows[1].vertical_pos), (0, 1100));
+        let inline = CommonObjAttr {
+            treat_as_char: true,
+            ..common.clone()
+        };
+        assert!(localize_paper_lines(&inline, &source, None).is_none());
+        let saved = &source.text_box.as_ref().unwrap().paragraphs[0].line_segs;
+        assert_eq!((saved[0].column_start, saved[0].vertical_pos), (2300, 1200));
+        // 안 여백으로도 해석할 수 있거나 한 축만 용지 기준인 경우는 유지한다.
+        for second in [
+            line(2000, 1600),
+            line(0, 2300),
+            line(2000, 600),
+            line(2000, 3300),
+            line(2300, 2300),
+        ] {
+            assert!(localize_paper_lines(&common, &drawing(second), None).is_none());
+        }
+    }
+}

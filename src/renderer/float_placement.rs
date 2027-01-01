@@ -13689,6 +13689,20 @@ pub(crate) fn empty_table_host_uses_shared_formatted_box(
             }))
 }
 
+pub(crate) fn is_paper_anchored_table(table: &Table) -> bool {
+    !table.common.treat_as_char
+        && table.common.vert_rel_to == VertRelTo::Paper
+        && table.common.horz_rel_to == HorzRelTo::Paper
+}
+
+/// 두 축이 모두 용지 기준이고 나뉘지 않는 통과 표는 본문에 높이를 예약하지 않고
+/// 저장된 용지 좌표에 그린다. 조판과 렌더링이 같은 조건으로 이 경로를 선택한다.
+pub(crate) fn is_paper_through_overlay_table(table: &Table) -> bool {
+    is_paper_anchored_table(table)
+        && table.common.text_wrap == TextWrap::Through
+        && table.layout_page_break() == TablePageBreak::None
+}
+
 /// 쪽·종이 기준 표의 외곽 여백을 포함한 가시 원점과 흐름 하단.
 /// 예약과 paint가 같은 가장자리 정렬 결과를 소비한다.
 pub(crate) fn absolute_table_vertical_geometry(

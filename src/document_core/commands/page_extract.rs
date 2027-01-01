@@ -109,7 +109,9 @@ impl DocumentCore {
         self.loaded_unreferenced_bin_data = Default::default();
 
         if sections_changed {
-            self.rebuild_derived_state();
+            self.rebuild_after_section_change(
+                (0..before).filter(|i| keep.contains_key(i)).map(Some),
+            );
         } else {
             self.invalidate_page_tree_cache();
             self.paginate_if_needed();

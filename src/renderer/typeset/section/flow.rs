@@ -91,6 +91,66 @@ pub(super) fn trailing_blank_after_full_column_square_table(
     Some(hwpunit_to_px(frame.vertical.end, dpi) - column.y + growth)
 }
 
+/// 쪽 시작의 단 설정·책갈피 문단은 쪽과 단을 여는 데만 쓰일 수 있다.
+/// 저장 행과 고정 줄 간격이 모두 0이면 글자 모양의 대체 높이를 더하지 않는다.
+/// 단 나누기, 편집한 문단, 글이나 장식이 있는 문단은 본문 흐름에 남긴다.
+fn zero_height_page_marker(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::model::paragraph::ColumnBreakType;
+    use crate::model::style::{BorderLineType, HeadType, LineSpacingType};
+
+    if para.column_type != ColumnBreakType::Page
+        || para.page_break_synthesized
+        || !para.text.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || !para
+            .controls
+            .iter()
+            .any(|c| matches!(c, Control::ColumnDef(_)))
+        || !para.controls.iter().all(|c| {
+            matches!(
+                c,
+                Control::SectionDef(_) | Control::ColumnDef(_) | Control::Bookmark(_)
+            )
+        })
+    {
+        return false;
+    }
+    let [line] = para.line_segs.as_slice() else {
+        return false;
+    };
+    let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
+        return false;
+    };
+    !is_synthetic_line_seg(line)
+        && line.text_start == 0
+        && line.vertical_pos == 0
+        && line.column_start == 0
+        && line.segment_width == 0
+        && line.line_height == 0
+        && line.text_height == 0
+        && line.baseline_distance == 0
+        && line.line_spacing == 0
+        && style.line_spacing_type == LineSpacingType::Fixed
+        && style.line_spacing == 0.0
+        && style.spacing_before == 0.0
+        && style.spacing_after == 0.0
+        && style.head_type == HeadType::None
+        && (style.border_fill_id == 0
+            || styles
+                .border_styles
+                .get(style.border_fill_id as usize - 1)
+                .is_some_and(|border| {
+                    border
+                        .borders
+                        .iter()
+                        .all(|line| line.line_type == BorderLineType::None)
+                        && border.fill_color.is_none()
+                        && border.pattern.is_none()
+                        && border.gradient.is_none()
+                        && border.image_fill.is_none()
+                }))
+}
+
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn place_paragraph_flow_with_storage<S: crate::storage::Storage>(
@@ -108,6 +168,23 @@ impl TypesetEngine {
         issue2424_prof: &mut Issue2424TypesetProfile,
         storage: &S,
     ) -> Result<Option<notes::footnotes::boundary::NativeHwp5FootnoteBreak>, S::Error> {
+        if st.profile.hwpx_stored_layout()
+            && !st.profile.session_edited()
+            && st.col_count == 1
+            && st.current_items.is_empty()
+            && st.current_height == 0.0
+            && zero_height_page_marker(para, styles)
+        {
+            // 앞 단계의 쪽 나누기와 문단 주소는 유지하고 편집용 부호만 남긴다.
+            st.hide_empty_paragraph_with_storage(para_idx, storage)?;
+            st.append_item_with_storage(
+                PageItem::FullParagraph {
+                    para_index: para_idx,
+                },
+                storage,
+            )?;
+            return Ok(None);
+        }
         let issue2424_branch_started = issue2424_ts_enabled.then(std::time::Instant::now);
         let mut native_hwp5_footnote_break = None;
         if !has_table {
@@ -302,6 +379,33 @@ impl TypesetEngine {
                 formatted.spacing_before,
                 storage,
             )?;
+            // 높이 없는 쪽 부호 바로 뒤에 본문이 오면 본문도 단 상단에서 시작한다.
+            // 저장 첫 줄이 용지의 본문 위끝과 앞 간격을 합한 위치면 그 간격을
+            // 배치에도 전달한다. 중간에 단 나누기나 개체가 있으면 기존 흐름을 따른다.
+            if st.current_height == 0.0
+                && st.profile.hwpx_stored_layout()
+                && !st.profile.session_edited()
+                && matches!(st.current_items.as_slice(), [PageItem::FullParagraph { para_index }]
+                    if *para_index + 1 == para_idx && st.hidden_empty_paras.contains(para_index)
+                    && paragraphs[*para_index].column_type == crate::model::paragraph::ColumnBreakType::Page)
+                && formatted.spacing_before > 0.0
+                && !para.text.is_empty()
+                && para.controls.is_empty()
+                && !para.stored_text_partition_is_dirty()
+                && matches!(para.line_segs.first(), Some(line) if !is_synthetic_line_seg(line)
+                    && line.line_height > 0
+                    && (hwpunit_to_px(line.vertical_pos, self.dpi) - st.layout.body_area.y
+                        - formatted.spacing_before).abs() <= self.dpi / 7200.0)
+            {
+                let frame = crate::renderer::float_placement::StoredColumnTopSpacing {
+                    before: formatted.spacing_before,
+                    source_origin_hu: crate::renderer::px_to_hwpunit(
+                        st.layout.body_area.y,
+                        self.dpi,
+                    ),
+                };
+                st.record_stored_column_top_spacing_with_storage(para_idx, frame, storage)?;
+            }
             // 단 첫 줄이 완전한 자리차지 상자 뒤에 저장됐으면, 상자와 줄의
             // 닫힌 경계가 쪽 축 0을 인증한다. 그 줄의 양수 vpos를 쪽 원점으로
             // 빼면 뒤 본문이 올라가고 문단 내부의 다음 쪽 reset도 사라진다.
@@ -616,5 +720,50 @@ impl TypesetEngine {
         );
 
         Ok(native_hwp5_footnote_break)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    use crate::model::style::LineSpacingType;
+    use crate::renderer::style_resolver::ResolvedParaStyle;
+
+    #[test]
+    fn page_marker_requires_an_explicit_empty_stored_line_and_fixed_zero_spacing() {
+        let mut styles = ResolvedStyleSet::default();
+        styles.para_styles.push(ResolvedParaStyle {
+            line_spacing_type: LineSpacingType::Fixed,
+            line_spacing: 0.0,
+            ..Default::default()
+        });
+        let mut para = Paragraph {
+            column_type: ColumnBreakType::Page,
+            controls: vec![Control::ColumnDef(Default::default())],
+            line_segs: vec![LineSeg::default()],
+            ..Default::default()
+        };
+        assert!(zero_height_page_marker(&para, &styles));
+        para.column_type = ColumnBreakType::Column;
+        assert!(!zero_height_page_marker(&para, &styles));
+        para.column_type = ColumnBreakType::Page;
+        para.page_break_synthesized = true;
+        assert!(!zero_height_page_marker(&para, &styles));
+        para.page_break_synthesized = false;
+        styles.para_styles[0].line_spacing = 1.0;
+        assert!(!zero_height_page_marker(&para, &styles));
+        styles.para_styles[0].line_spacing = 0.0;
+        para.line_segs[0].tag = LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+        assert!(!zero_height_page_marker(&para, &styles));
+        para.line_segs[0].tag = 0;
+        para.line_segs[0].line_height = 1;
+        assert!(!zero_height_page_marker(&para, &styles));
+        para.line_segs[0].line_height = 0;
+        para.text.push('가');
+        assert!(!zero_height_page_marker(&para, &styles));
+        para.text.clear();
+        para.controls.clear();
+        assert!(!zero_height_page_marker(&para, &styles));
     }
 }

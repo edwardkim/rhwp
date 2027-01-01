@@ -340,11 +340,23 @@ impl DocumentCore {
     /// 각주 영역 폭이 바뀌면(단 각주 위치·단 수·단 간격·쪽 여백) 구역의 본문 각주 줄을 새 폭으로 나눈다.
     /// 영역 폭은 쪽 배정을 따르므로 새 조판으로 쪽을 나눈 뒤에 부른다.
     pub(crate) fn reflow_body_footnotes(&mut self, section_idx: usize) {
-        let notes: Vec<(usize, usize, usize)> = self.document.sections[section_idx]
-            .paragraphs
+        let count = self.document.sections[section_idx].paragraphs.len();
+        self.reflow_footnotes_of_paragraphs(section_idx, 0..count);
+    }
+
+    /// `reflow_body_footnotes`를 본문 문단 `range`에 달린 각주에만 적용한다.
+    pub(crate) fn reflow_footnotes_of_paragraphs(
+        &mut self,
+        section_idx: usize,
+        range: std::ops::Range<usize>,
+    ) {
+        let first = range.start;
+        let notes: Vec<(usize, usize, usize)> = self.document.sections[section_idx].paragraphs
+            [range]
             .iter()
             .enumerate()
-            .flat_map(|(para, paragraph)| {
+            .flat_map(|(index, paragraph)| {
+                let para = first + index;
                 paragraph.controls.iter().enumerate().filter_map(
                     move |(control, ctrl)| match ctrl {
                         Control::Footnote(note) => Some((para, control, note.paragraphs.len())),

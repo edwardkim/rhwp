@@ -2522,9 +2522,8 @@ impl LayoutEngine {
                     bin_data_content,
                     overflow_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 node.set_rectangle_control_kind(rect.control_kind());
@@ -2883,9 +2882,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -3114,9 +3112,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -3183,9 +3180,8 @@ impl LayoutEngine {
                     bin_data_content,
                     &empty_map,
                     &textbox_parent_path,
-                    shape.common().treat_as_char,
+                    shape.common(),
                     matrix_positioned,
-                    textbox_vpos_origin_hu(shape.common(), matrix_positioned),
                     edit_source,
                 );
                 parent.children.push(node);
@@ -4171,11 +4167,12 @@ impl LayoutEngine {
         bin_data_content: &[BinDataContent],
         overflow_map: &std::collections::HashMap<(usize, usize), Vec<Paragraph>>,
         parent_cell_path: &[CellPathEntry],
-        parent_treat_as_char: bool,
+        common: &CommonObjAttr,
         matrix_positioned: bool,
-        textbox_vpos_origin_hu: Option<i32>,
         edit_source: Option<(usize, usize, &CellContext)>,
     ) {
+        let parent_treat_as_char = common.treat_as_char;
+        let textbox_vpos_origin_hu = textbox_vpos_origin_hu(common, matrix_positioned);
         let text_box = match &drawing.text_box {
             Some(tb) => tb,
             None => return,
@@ -4592,8 +4589,34 @@ impl LayoutEngine {
         } else {
             None
         };
+        let mut paper_lines =
+            if reflowed_textbox_paragraphs.is_none() && !matrix_positioned && !parent_treat_as_char
+            {
+                overlay_textbox::localize_paper_lines(common, drawing, textbox_vpos_origin_hu)
+            } else {
+                None
+            };
+        let mut paper_extra = 0;
+        if let Some(rows) = paper_lines.as_mut() {
+            let profile = self.profile.get();
+            if profile.hwpx_container()
+                && profile.hwpx_stored_layout()
+                && !profile.session_edited()
+                && common.text_wrap == crate::model::shape::TextWrap::Through
+                && !common.size_protect
+                && text_box.paint_clip.is_none()
+                && text_box.vertical_align == crate::model::table::VerticalAlign::Top
+                && text_box.margin_top == 0
+                && text_box.margin_bottom == 0
+                && text_direction == 0
+            {
+                paper_extra =
+                    overlay_textbox::fit_paper_text(rows, styles, common.width as i32, self.dpi);
+            }
+        }
         let textbox_paragraphs = reflowed_textbox_paragraphs
             .as_deref()
+            .or(paper_lines.as_deref())
             .unwrap_or(&text_box.paragraphs);
 
         // [#5721] page-기준 vpos 재기저화(origin 빼기)는 저장 vpos 스트림 **전체**가
@@ -4750,6 +4773,19 @@ impl LayoutEngine {
             .iter()
             .map(compose_in_textbox)
             .collect();
+        if paper_lines.is_some()
+            && self.profile.get().hwpx_container()
+            && self.profile.get().hwpx_stored_layout()
+            && !self.profile.get().session_edited()
+        {
+            overlay_textbox::restore_paper_baselines(
+                common,
+                drawing,
+                &mut composed_paras,
+                styles,
+                self.dpi,
+            );
+        }
 
         // 글머리표는 글상자 안에서도 본문·표 칸과 같은 자리에 그린다.
         for (para, comp) in textbox_paragraphs.iter().zip(composed_paras.iter_mut()) {
@@ -6057,7 +6093,13 @@ impl LayoutEngine {
                     &mut textbox_node,
                     margin_bottom,
                 );
-                Self::settle_textbox_clip(&mut textbox_node, shape_node.bbox);
+                let mut clip = shape_node.bbox;
+                if paper_extra > 0 {
+                    let extra = hwpunit_to_px(paper_extra, self.dpi);
+                    textbox_node.bbox.height += extra;
+                    clip.height += extra;
+                }
+                Self::settle_textbox_clip(&mut textbox_node, clip);
             }
             shape_node.children.push(textbox_node);
         }
