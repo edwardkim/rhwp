@@ -83,6 +83,13 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
         if para.layout_cell_grid.is_some() {
             return Ok(None);
         }
+        // 고정 줄 간격 0 인 빈 문단이 가진 줄은 누락이 아니라 정해진 줄 높이다.
+        if para.text.is_empty()
+            && para.line_segs.len() == 1
+            && styles.declares_zero_height_lines(para.para_shape_id)
+        {
+            return Ok(None);
+        }
         // loader가 만든 합성 줄은 원본 저장 캐시가 아니다. 독립 개체가 없는
         // 본문·각주 참조와 프레임이 소유하는 TAC 표 host는 현재 슬롯/폭으로 다시 구성한다.
         // 옛 합성 줄을 수용하면 뒤의 폭 0 기준 문자가 차지한 줄이 사라진다.

@@ -1759,6 +1759,15 @@ pub(crate) fn stored_short_line_box(raw_lh: f64, max_fs: f64) -> bool {
     raw_lh > 0.0 && max_fs > 0.0 && (raw_lh - max_fs * 0.6).abs() <= 0.02
 }
 
+/// 고정 줄 간격 0 이 정한 줄의 높이는 글자 크기로 채우지 않는다.
+pub(crate) fn fixed_zero_line_keeps_height(
+    raw_lh: f64,
+    ls_type: LineSpacingType,
+    ls_val: f64,
+) -> bool {
+    ls_type == LineSpacingType::Fixed && ls_val <= 0.0 && raw_lh <= 0.01
+}
+
 /// LINE_SEG line_height가 줄의 최대 글자 크기보다 작으면
 /// ParaShape의 줄간격 설정으로 재계산한다.
 /// height_measurer와 layout 양쪽에서 동일 로직을 사용해야 한다.
@@ -1769,6 +1778,11 @@ pub fn corrected_line_height(
     ls_type: LineSpacingType,
     ls_val: f64,
 ) -> f64 {
+    // 고정 줄 간격 0 은 높이가 없는 줄을 지정한 값이다. 저장 줄 높이 0 도 누락이 아니라
+    // 그 결과이므로 글자 크기로 채우지 않는다.
+    if fixed_zero_line_keeps_height(raw_lh, ls_type, ls_val) {
+        return raw_lh;
+    }
     if max_fs > 0.0 && raw_lh < max_fs && !stored_short_line_box(raw_lh, max_fs) {
         match ls_type {
             LineSpacingType::Percent => max_fs * ls_val / 100.0,
@@ -1793,6 +1807,11 @@ pub fn corrected_line_metrics(
     ls_type: LineSpacingType,
     ls_val: f64,
 ) -> (f64, f64) {
+    // 고정 줄 간격 0 은 높이가 없는 줄을 지정한 값이다. 저장 줄 높이 0 도 누락이 아니라
+    // 그 결과이므로 글자 크기로 채우지 않는다.
+    if fixed_zero_line_keeps_height(raw_lh, ls_type, ls_val) {
+        return (raw_lh, raw_ls);
+    }
     if max_fs > 0.0 && raw_lh < max_fs && !stored_short_line_box(raw_lh, max_fs) {
         match ls_type {
             LineSpacingType::Percent => {
@@ -2204,6 +2223,11 @@ pub fn corrected_line_metrics_for_source(
     use_stored_text_height: bool,
     source_metrics_reflow_eligible: bool,
 ) -> (f64, f64) {
+    // 고정 줄 간격 0 은 높이가 없는 줄을 지정한 값이다. 저장 줄 높이 0 도 누락이 아니라
+    // 그 결과이므로 글자 크기로 채우지 않는다.
+    if fixed_zero_line_keeps_height(raw_lh, ls_type, ls_val) {
+        return (raw_lh, raw_ls);
+    }
     if source_line_metrics_need_reflow(
         raw_lh,
         raw_text_height,
@@ -2530,24 +2554,34 @@ pub(crate) fn control_is_body_flow_neutral_marker(
 pub(crate) fn empty_host_controls_are_flow_neutral(
     para: &crate::model::paragraph::Paragraph,
 ) -> bool {
-    use crate::model::{control::Control, shape::TextWrap};
+    use crate::model::{
+        control::Control,
+        shape::{TextWrap, VertRelTo},
+    };
     para.controls.iter().all(|control| {
         let common = match control {
             Control::Picture(picture) => &picture.common,
             Control::Shape(shape) => shape.common(),
             Control::Table(table) => {
                 return !table.common.treat_as_char
-                    && matches!(
-                        table.common.text_wrap,
-                        TextWrap::InFrontOfText | TextWrap::BehindText
-                    );
+                    && match table.common.text_wrap {
+                        TextWrap::InFrontOfText | TextWrap::BehindText => true,
+                        // 쪽·용지에 놓인 빈틈없이 표는 빈 호스트 줄을 밀지 않는다.
+                        TextWrap::Through => {
+                            matches!(table.common.vert_rel_to, VertRelTo::Paper | VertRelTo::Page)
+                        }
+                        _ => false,
+                    };
             }
             marker => return control_is_body_flow_neutral_marker(marker),
         };
         !common.treat_as_char
             && matches!(
                 common.text_wrap,
-                TextWrap::InFrontOfText | TextWrap::BehindText | TextWrap::Square
+                TextWrap::InFrontOfText
+                    | TextWrap::BehindText
+                    | TextWrap::Square
+                    | TextWrap::Through
             )
     })
 }

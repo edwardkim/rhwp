@@ -423,6 +423,29 @@ fn normalize_textbox_vpos_hu(vertical_pos: i32, origin_hu: Option<i32>) -> i32 {
     }
 }
 
+/// 글상자의 모든 저장 줄이 종이 좌표로 적혔으면 상자의 종이 가로 자리를 준다.
+/// 세로 자리가 상자의 종이 세로 자리 아래이고 가로 시작도 상자의 종이 왼쪽 오른편인 줄만 종이
+/// 좌표다. 한 줄이라도 상자 기준이면 섞어 읽지 않는다.
+fn textbox_paper_line_origin_x(
+    paragraphs: &[Paragraph],
+    origin_y_hu: Option<i32>,
+    box_x_hu: i32,
+) -> Option<i32> {
+    let origin_y = origin_y_hu.filter(|origin| *origin > 0)?;
+    if box_x_hu <= 0 {
+        return None;
+    }
+    // px 왕복에서 생기는 1HU 차이는 같은 자리다.
+    let mut lines = paragraphs
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .peekable();
+    lines.peek()?;
+    lines
+        .all(|line| line.vertical_pos >= origin_y && line.column_start + 1 >= box_x_hu)
+        .then_some(box_x_hu)
+}
+
 fn textbox_vpos_px(vertical_pos: i32, origin_hu: Option<i32>, dpi: f64) -> f64 {
     hwpunit_to_px(normalize_textbox_vpos_hu(vertical_pos, origin_hu), dpi)
 }
@@ -4176,6 +4199,28 @@ impl LayoutEngine {
         textbox_node.bbox.height = new_bottom - new_top;
     }
 
+    /// 글이 있는 문단에 저장 줄이 하나도 없어 줄을 모두 새로 나눈 글상자인가.
+    fn textbox_lines_are_rebuilt(paragraphs: &[Paragraph]) -> bool {
+        let mut texts = paragraphs
+            .iter()
+            .filter(|paragraph| !paragraph.text.trim().is_empty())
+            .peekable();
+        texts.peek().is_some() && texts.all(|paragraph| paragraph.line_segs.is_empty())
+    }
+
+    /// 저장 줄이 없는 글상자의 선언 높이는 새로 나눈 줄 수를 담지 못할 수 있다. 한글 2020 인쇄본은
+    /// 선언 높이를 넘은 줄도 그대로 그리므로 화면과 인쇄의 표시 영역을 마지막 줄까지 넓힌다.
+    fn show_rebuilt_textbox_lines(textbox_node: &mut RenderNode) {
+        let Some(bottom) = Self::max_descendant_bottom(textbox_node) else {
+            return;
+        };
+        let reach = |area: &mut BoundingBox| area.height = area.height.max(bottom - area.y);
+        reach(&mut textbox_node.bbox);
+        if let Some(clip) = textbox_node.print_clip_bbox.as_mut() {
+            reach(clip);
+        }
+    }
+
     /// 비인라인 글상자: 절대배치 자식 도형(하단 장식 등)이 박스 세로를 넘으면
     /// 한글은 박스를 내용 높이에 맞춰 늘린다(재현 문서 B 글상자 실측 —
     /// 원본 박스가 선언보다 34px 큼). 텍스트 줄 초과는 대상이 아니다(연결
@@ -4522,10 +4567,22 @@ impl LayoutEngine {
                 )
             })
             .flatten();
+        // 줄 자리를 종이 좌표로 저장한 글상자는 세로처럼 가로도 상자 기준으로 되돌린다. 그대로
+        // 두면 상자의 종이 가로 자리가 글에 한 번 더 더해져 글이 상자 밖으로 밀린다.
+        let paper_line_origin_x = textbox_paper_line_origin_x(
+            &text_box.paragraphs,
+            textbox_vpos_origin_hu,
+            crate::renderer::px_to_hwpunit(base_x, self.dpi),
+        );
         let compose_in_textbox = |para: &Paragraph| {
             let mut composed =
                 crate::renderer::composer::compose_paragraph_in_context(para, styles);
             if !para.line_segs.is_empty() {
+                if let Some(origin) = paper_line_origin_x {
+                    for line in &mut composed.lines {
+                        line.column_start = (line.column_start - origin).max(0);
+                    }
+                }
                 return composed;
             }
             // 빈 개요 머리의 본문 거리는 줄 채움과 paint가 함께 점유한다.
@@ -6204,6 +6261,12 @@ impl LayoutEngine {
                     print_bounds.height -= vert_offset;
                 }
                 Self::settle_textbox_clip(&mut textbox_node, print_bounds);
+            }
+            // 연결된 글상자로 넘기는 내용이 없을 때만 자기 줄을 모두 보인다.
+            if para_count == text_box.paragraphs.len()
+                && Self::textbox_lines_are_rebuilt(&text_box.paragraphs)
+            {
+                Self::show_rebuilt_textbox_lines(&mut textbox_node);
             }
             shape_node.children.push(textbox_node);
         }

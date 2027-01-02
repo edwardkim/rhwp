@@ -15,6 +15,16 @@ pub(super) struct ParagraphBoundary<'a> {
     pub reconsider_synthetic_break: bool,
     pub overlay_columndef_separator_break: bool,
 }
+/// 단 수가 같은 두 단 배치의 단 너비가 다른가.
+fn zone_column_widths_differ(next: &PageLayoutInfo, current: &PageLayoutInfo) -> bool {
+    next.column_areas.len() == current.column_areas.len()
+        && next
+            .column_areas
+            .iter()
+            .zip(&current.column_areas)
+            .any(|(a, b)| (a.width - b.width).abs() > 0.5)
+}
+
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare_paragraph_boundary<'a>(
@@ -88,6 +98,11 @@ impl TypesetEngine {
             .map(|cd| {
                 cd.column_count.max(1) != st.col_count
                     || cd.column_type != st.current_zone_column_type
+                    // 단 수가 같아도 단 너비가 다르면 지금 단을 이어 쓰지 않는 새 단 정의다.
+                    || zone_column_widths_differ(
+                        &PageLayoutInfo::from_page_def(page_def, cd, self.dpi),
+                        &st.layout,
+                    )
             })
             .unwrap_or(false);
 
@@ -312,6 +327,23 @@ impl TypesetEngine {
                     st.advance_column_or_new_page_with_storage(storage)?;
                 }
             }
+        }
+
+        // 단 정의로 닫히는 구역은 줄이 저장된 단 경계를 잃어도 단마다 고르게 나뉜다.
+        if para.column_type == ColumnBreakType::None
+            && usize::from(st.current_column) + 1 < usize::from(st.col_count)
+            && !st.current_items.is_empty()
+            && super::closed_zone::balanced_closed_zone(
+                paragraphs,
+                styles,
+                para_idx,
+                usize::from(st.col_count),
+                st.available_height(),
+                self.dpi,
+            )
+            .is_some_and(|zone| zone.column_openers.contains(&para_idx))
+        {
+            st.advance_column_or_new_page_with_storage(storage)?;
         }
 
         // 쪽 나누기

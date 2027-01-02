@@ -1,5 +1,5 @@
 //! 관계형·고정형. 문서 #546: 그림자 그림의 줄 상자, 적은 색 그림의 인쇄 압축, 나뉜 표 뒤 빈 문단, 쪽을 여는 표의 문단 줄, 어울림 표 오프셋을 검사한다. 순서·포함·개수는 관계형, 전체 쪽수와 인쇄본에서 잰 ±2px 좌표는 고정형이다.
-//! 주석 갱신 2027-01-01T02:40:53+09:00 (새 파일).
+//! 주석 갱신 2027-01-02T18:04:28+09:00 (191쪽의 빈 문단 줄 검사를 다음 글의 자리 검사로 바꿈). 직전 변경 ee009877b4 2027-01-01T07:06:26+09:00.
 //! 측정 2027-01-01, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
 //! digital-evidence-report.hwp: 전체 231쪽(한글 2020 인쇄본과 같음).
 //!   대상 쪽 Native / fresh WASM: 91쪽 98.02 / 98.08, 137쪽 100.00 / 100.00, 178쪽 100.00 / 100.00, 191쪽 100.00 / 100.00, 219쪽 100.00 / 100.00.
@@ -202,17 +202,21 @@ fn docs_546_empty_host_after_a_split_table_is_not_counted_twice() {
     assert!((second.y - 859.2).abs() <= 2.0, "{second:?}");
 }
 
-/// 새 쪽을 여는 표의 빈 문단은 표 바깥 상자 아래 저장 줄에 놓이고 다음 글이 그 뒤를 잇는다.
+/// 새 쪽을 여는 표의 빈 문단은 표 아래에 한 줄을 남기고, 다음 글이 그 줄 뒤를 잇는다.
 #[test]
 fn docs_546_empty_host_line_follows_the_table_that_opens_the_page() {
     let core = open(231);
     let tree = core.build_page_render_tree(190).expect("191");
     let table = table_box(&tree.root, 1482);
-    let host = pick(&tree.root, |node| match &node.node_type {
-        RenderNodeType::TextLine(line) if line.para_index == Some(1482) => Some(node.bbox),
+    let next = pick(&tree.root, |node| match &node.node_type {
+        RenderNodeType::TextLine(line) if line.para_index == Some(1483) => Some(node.bbox),
         _ => None,
     })[0];
-    assert!(host.y >= table.y + table.height, "{host:?} {table:?}");
+    // 빈 문단의 저장 줄 높이는 1100HU 이고, 그 줄은 보이는 글자가 없어 따로 그려지지 않을 수 있다.
+    assert!(
+        next.y >= table.y + table.height + 1100.0 / 75.0,
+        "{next:?} {table:?}"
+    );
     assert_printed_baselines(
         &tree.root,
         &[

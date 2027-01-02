@@ -8547,7 +8547,13 @@ impl LayoutEngine {
                         )
                     })
                     .is_some();
-                if col_content.zone_y_offset > 0.0 && (owns_narrative_boundary || owns_shared_gap) {
+                // 구역이 단 사이 간격을 0 으로 지정하면 쪽 수용 단계가 여백 없이 원점을 정한다.
+                let gapless = (self.profile.get().hwp5_container()
+                    || self.profile.get().hwpx_container())
+                    && self.section_column_spacing_hu.get() == Some(0);
+                if col_content.zone_y_offset > 0.0
+                    && (owns_narrative_boundary || owns_shared_gap || gapless)
+                {
                     // 소유한 경계는 쪽 수용 단계에서 확정한 단 원점을 그대로 사용한다.
                     current_zone_start_y = zone_layout.body_area.y + col_content.zone_y_offset;
                 } else if col_content.zone_y_offset > 0.0 {

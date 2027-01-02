@@ -383,6 +383,116 @@ fn resolve_master_page_hrefs<'a, 'b>(
     (hrefs, missing_refs)
 }
 
+/// 구역 파일 하나가 쪽을 나누며 시작하는 문단마다 `secPr`을 다시 두면 한컴은 그 문단부터 새 구역으로
+/// 읽어 용지와 여백을 각각 적용한다(한글 2020 인쇄본의 첫 줄이 쪽마다 그 쪽 `secPr`의 위 여백에서
+/// 시작한다). 모델의 구역은 용지를 하나만 가지므로 같은 자리에서 구역을 나눈다.
+fn split_at_inner_section_defs(mut section: Section) -> Vec<Section> {
+    use crate::model::control::Control;
+    use crate::model::paragraph::{ColumnBreakType, Paragraph};
+    fn own_def(paragraph: &Paragraph) -> Option<&crate::model::document::SectionDef> {
+        paragraph.controls.iter().find_map(|control| match control {
+            Control::SectionDef(definition) => Some(&**definition),
+            _ => None,
+        })
+    }
+    let starts: Vec<usize> = section
+        .paragraphs
+        .iter()
+        .enumerate()
+        .skip(1)
+        .filter(|(_, paragraph)| {
+            paragraph.column_type == ColumnBreakType::Page && own_def(paragraph).is_some()
+        })
+        .map(|(index, _)| index)
+        .collect();
+    let mut tails = Vec::with_capacity(starts.len() + 1);
+    for start in starts.into_iter().rev() {
+        let paragraphs = section.paragraphs.split_off(start);
+        let section_def = own_def(&paragraphs[0]).cloned().unwrap_or_default();
+        tails.push(Section {
+            section_def,
+            paragraphs,
+            ..Section::default()
+        });
+    }
+    if !tails.is_empty() {
+        if let Some(definition) = section.paragraphs.first().and_then(own_def) {
+            section.section_def = definition.clone();
+        }
+    }
+    tails.push(section);
+    tails.reverse();
+    tails
+}
+
+/// 본문 영역이 시작하는 자리(왼쪽, 위)의 용지 좌표.
+fn body_origin(section: &Section) -> (i32, i32) {
+    let page = &section.section_def.page_def;
+    let hwpunit = |value: u32| i32::try_from(value).unwrap_or(i32::MAX);
+    (
+        hwpunit(page.margin_left),
+        hwpunit(page.margin_top.saturating_add(page.margin_header)),
+    )
+}
+
+/// `lineseg`의 `horzpos`·`vertpos`는 본문 영역 기준이다. 용지 왼쪽 위를 기준으로 적은 구역 파일은
+/// 글자가 있는 모든 줄이 여백만큼 밀려 있다. 한글 2020 은 이런 줄을 쓰지 않고 문단 모양으로 다시
+/// 조판하므로(쪽 첫 빈 줄과 칸 안 줄바꿈이 적힌 값과 다르다) 저장 줄이 없는 문서처럼 비운다.
+/// 한 줄이라도 여백 안쪽에서 시작하면 본문 기준으로 본다.
+fn drop_page_origin_line_segs(sections: &mut [Section]) {
+    let mut shifted_lines = false;
+    for section in sections.iter() {
+        let (left, top) = body_origin(section);
+        for line in section
+            .paragraphs
+            .iter()
+            .filter(|paragraph| !paragraph.text.chars().all(char::is_whitespace))
+            .flat_map(|paragraph| &paragraph.line_segs)
+        {
+            if line.column_start < left || line.vertical_pos < top {
+                return;
+            }
+            shifted_lines |= left > 0 && top > 0;
+        }
+    }
+    if shifted_lines {
+        for section in sections {
+            drop_line_segs(&mut section.paragraphs);
+        }
+    }
+}
+
+/// 문단의 저장 줄을 표 칸과 글상자 안까지 비운다.
+fn drop_line_segs(paragraphs: &mut [crate::model::paragraph::Paragraph]) {
+    use crate::model::control::Control;
+    use crate::model::shape::ShapeObject;
+    fn in_shape(shape: &mut ShapeObject) {
+        if let Some(text_box) = shape
+            .drawing_mut()
+            .and_then(|drawing| drawing.text_box.as_mut())
+        {
+            drop_line_segs(&mut text_box.paragraphs);
+        }
+        if let ShapeObject::Group(group) = shape {
+            group.children.iter_mut().for_each(in_shape);
+        }
+    }
+    for paragraph in paragraphs {
+        paragraph.line_segs.clear();
+        for control in &mut paragraph.controls {
+            match control {
+                Control::Table(table) => {
+                    for cell in &mut table.cells {
+                        drop_line_segs(&mut cell.paragraphs);
+                    }
+                }
+                Control::Shape(shape) => in_shape(shape),
+                _ => {}
+            }
+        }
+    }
+}
+
 /// 한컴은 첫 구역 첫 문단에서 구역 정의와 단 정의 사이에 글자나 다른 컨트롤이
 /// 끼면 그 구역 정의를 버리고 새 문서 기본값으로 연다. 용지·여백·첫 쪽 감추기·시작 쪽 번호·바탕쪽이
 /// 모두 기본값이 되고, 한컴으로 다시 저장하면 바탕쪽 참조도 사라진다. 같은 차례라도 둘째 구역부터는
@@ -934,7 +1044,13 @@ fn parse_hwpx_package(
                         }
                     }
                 }
-                sections.push(section);
+                if section.section_def.master_pages.is_empty() {
+                    let mut parts = split_at_inner_section_defs(section);
+                    drop_page_origin_line_segs(&mut parts);
+                    sections.extend(parts);
+                } else {
+                    sections.push(section);
+                }
             }
             Err(e @ HwpxError::DrawingTextStructure(_)) => return Err(e),
             Err(e) => {

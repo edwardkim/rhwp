@@ -658,8 +658,12 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
             // [#10019] 다음 저장 줄이 전진을 입증한 한/글 저장 줄은 글자보다 작아도 합성 줄이 아니다.
             let attested_short_line = raw_lh < max_fs
                 && crate::renderer::stored_line_advance_attested(para, line_idx, line.line_height);
+            // 고정 줄 간격 0 이 정한 저장 줄은 누락된 줄이 아니다.
+            let declared_zero_line =
+                crate::renderer::fixed_zero_line_keeps_height(raw_lh, ls_type, ls_val);
             let recompute_lh = text_before_picture_line
                 || (max_fs > 0.0
+                    && !declared_zero_line
                     && ((raw_lh < max_fs && !attested_short_line)
                         || ctx.uniform_filler_ladder()
                         || computed_empty_host));

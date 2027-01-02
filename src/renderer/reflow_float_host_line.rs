@@ -55,6 +55,13 @@ pub(crate) fn neutral_anchor_metrics(
     {
         return None;
     }
+    // 고정 줄 간격 0 인 줄의 높이는 글꼴이 아니라 구역 안의 자리가 정한다.
+    if styles.declares_zero_height_lines(para.para_shape_id) {
+        if let [line] = para.line_segs.as_slice() {
+            let height = super::hwpunit_to_px(line.line_height, dpi);
+            return Some((height, 0.0, height));
+        }
+    }
     let shape = para
         .char_shape_id_at(0)
         .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))?;

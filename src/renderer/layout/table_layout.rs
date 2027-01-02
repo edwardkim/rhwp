@@ -9475,12 +9475,17 @@ impl LayoutEngine {
 
         if depth == 0
             && !table_treat_as_char
-            && matches!(
+            && (matches!(
                 table_text_wrap,
                 crate::model::shape::TextWrap::TopAndBottom
                     | crate::model::shape::TextWrap::BehindText
                     | crate::model::shape::TextWrap::InFrontOfText
-            )
+            ) || (table_text_wrap == crate::model::shape::TextWrap::Through
+                // 종이·쪽 기준으로 놓인 통과 표의 자리는 지금 흐름과 무관하다.
+                && matches!(
+                    table.common.vert_rel_to,
+                    crate::model::shape::VertRelTo::Paper | crate::model::shape::VertRelTo::Page
+                )))
         {
             // 자리차지(1) / 글뒤로(2) / 글앞으로(3): v_offset 기반 절대 위치
 

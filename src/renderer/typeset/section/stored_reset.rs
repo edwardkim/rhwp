@@ -488,7 +488,12 @@ impl TypesetEngine {
                         if is_distribute {
                             cv < prev_vpos_end && prev_vpos_end > 0
                         } else {
-                            cv < pv && pv > 5000
+                            // 종이 기준 개체의 자리를 그대로 적은 빈 줄은 글 흐름의 좌표가
+                            // 아니다. 개체마다 자리가 오르내려도 단이 끝난 것이 아니다.
+                            cv < pv
+                                && pv > 5000
+                                && !stored_line_is_paper_object_position(para)
+                                && !stored_line_is_paper_object_position(prev_para)
                         }
                     } else {
                         // 큰 개체 줄의 끝만으로 다음 vpos=0을 새 쪽으로 추정하지 않는다.
@@ -961,4 +966,32 @@ fn stored_segment_ladder_misses_content(
         }
     }
     rebuilt_line && text_line_below_body
+}
+
+/// 빈 문단의 저장 줄이 본문을 밀지 않는 종이 기준 개체의 가로·세로 자리와 같은지 본다.
+fn stored_line_is_paper_object_position(para: &Paragraph) -> bool {
+    use crate::model::shape::{HorzRelTo, TextWrap, VertRelTo};
+    use crate::renderer::float_placement::signed_hwpunit;
+    let [line] = para.line_segs.as_slice() else {
+        return false;
+    };
+    line.vertical_pos > 0
+        && !para_has_visible_text(para)
+        && para.controls.iter().any(|control| {
+            let common = match control {
+                Control::Shape(shape) => shape.common(),
+                Control::Picture(picture) => &picture.common,
+                Control::Table(table) => &table.common,
+                _ => return false,
+            };
+            !common.treat_as_char
+                && common.vert_rel_to == VertRelTo::Paper
+                && common.horz_rel_to == HorzRelTo::Paper
+                && matches!(
+                    common.text_wrap,
+                    TextWrap::InFrontOfText | TextWrap::BehindText | TextWrap::Through
+                )
+                && signed_hwpunit(common.vertical_offset) == line.vertical_pos
+                && signed_hwpunit(common.horizontal_offset) == line.column_start
+        })
 }

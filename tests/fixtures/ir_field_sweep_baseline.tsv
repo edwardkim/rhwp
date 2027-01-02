@@ -725,7 +725,7 @@ hwpx	issue2019_floating_form_74312.hwpx	sections[].paragraphs[].controls[].secti
 hwpx	issue2019_floating_form_74312.hwpx	sections[].paragraphs[].controls[].section_def.page_def.margin_top	1
 hwpx	issue2019_floating_form_74312.hwpx	sections[].paragraphs[].controls[].text_box.paragraphs[].raw_header_extra[]	958
 hwpx	issue2019_floating_form_74312.hwpx	sections[].paragraphs[].raw_header_extra[]	675
-hwpx	issue2019_floating_form_74312.hwpx	sections[].section_def.default_tab_spacing	1
+hwpx	issue2019_floating_form_74312.hwpx	sections[].section_def.default_tab_spacing	10
 hwpx	issue2019_floating_form_74312.hwpx	sections[].section_def.endnote_shape.suffix_char	1
 hwpx	issue2019_floating_form_74312.hwpx	sections[].section_def.footnote_shape.suffix_char	1
 hwpx	issue2439_page_local_float_exclusion.hwpx	sections[].paragraphs[].controls[].cells[].paragraphs[].raw_header_extra[]	92

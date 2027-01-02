@@ -1116,6 +1116,21 @@ impl DocumentCore {
                         .map(|line| line.vertical_pos.saturating_sub(before))
                 })
                 .collect();
+            // 바로 뒤 문단의 단 정의가 단 구역을 닫는가.
+            let closes_column_zone: Vec<bool> = (1..=section.paragraphs.len())
+                .map(|next| {
+                    section.paragraphs.get(next).is_some_and(|para| {
+                        use crate::model::paragraph::ColumnBreakType;
+                        matches!(
+                            para.column_type,
+                            ColumnBreakType::Column | ColumnBreakType::MultiColumn
+                        ) && para
+                            .controls
+                            .iter()
+                            .any(|control| matches!(control, Control::ColumnDef(_)))
+                    })
+                })
+                .collect();
             // 새로 나눈 개체 줄 가운데 다음 쪽 맨 위에서 다시 시작하는 줄: 문단 → 줄 번호.
             let mut object_row_restarts = std::collections::HashMap::new();
             let mut after_unstored_table = false;
@@ -1276,7 +1291,11 @@ impl DocumentCore {
                     || unlined_paper_shape_host
                     || unlined_object_rows
                     || stored_for_other_width
-                    || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
+                    || Self::needs_line_seg_reflow_in_scope(
+                        para,
+                        include_empty,
+                        section_sized || styles.declares_zero_height_lines(para.para_shape_id),
+                    )
                 {
                     if stored_for_other_width || unlined_object_rows {
                         // 줄 나눔·쪽 경계가 모두 옛 폭의 것이므로 저장 줄을 버린다.
@@ -1335,6 +1354,8 @@ impl DocumentCore {
                         dpi,
                     );
                 }
+
+                styles.settle_zero_height_line(para, closes_column_zone[pi]);
 
                 // HWPX: TAC 표가 있는 문단의 LINE_SEG lh 보정
                 // HWPX에서 linesegarray가 없으면 기본 lh=100이 생성되지만,

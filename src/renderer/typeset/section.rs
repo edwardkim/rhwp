@@ -11,6 +11,7 @@ use std::num::NonZeroUsize;
 use std::time::Duration;
 
 mod boundary;
+mod closed_zone;
 mod columns;
 mod controls;
 mod entry;

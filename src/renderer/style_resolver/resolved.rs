@@ -766,6 +766,57 @@ pub struct ResolvedStyleSet {
 }
 
 impl ResolvedStyleSet {
+    /// 고정 줄 간격 0 은 줄 높이를 0 으로 정한 문단 모양이다. 높이 0 인 저장 줄은 계산하지 않은
+    /// 값이 아니라 그 결과다.
+    pub(crate) fn declares_zero_height_lines(&self, para_shape_id: u16) -> bool {
+        self.para_styles
+            .get(para_shape_id as usize)
+            .is_some_and(|style| {
+                style.line_spacing_type == crate::model::style::LineSpacingType::Fixed
+                    && style.line_spacing <= 0.0
+            })
+    }
+
+    /// 고정 줄 간격 0 인 빈 문단의 줄 높이를 정한다.
+    ///
+    /// 이런 줄은 다음 줄을 밀지 않으므로 떠 있는 개체를 들든 들지 않든 높이가 0 이다. 다만 단 구역의
+    /// 높이는 마지막 줄의 글자 높이까지여서, 바로 뒤 문단의 단 정의가 구역을 닫으면 그 줄만 글자
+    /// 높이를 갖는다. 한글 2020 인쇄에서 같은 문단이 몇 개 이어져도 다음 구역은 한 줄의 글자
+    /// 높이만큼만 내려가고, 글이 뒤따르면 내려가지 않는다.
+    pub(crate) fn settle_zero_height_line(
+        &self,
+        para: &mut crate::model::paragraph::Paragraph,
+        closes_zone: bool,
+    ) {
+        use crate::model::control::Control;
+        if !self.declares_zero_height_lines(para.para_shape_id)
+            || !para.text.trim().is_empty()
+            || para.controls.iter().any(|control| match control {
+                Control::Shape(shape) => shape.common().treat_as_char,
+                Control::Picture(picture) => picture.common.treat_as_char,
+                Control::Table(table) => table.common.treat_as_char,
+                Control::Equation(_) => true,
+                _ => false,
+            })
+        {
+            return;
+        }
+        let height = if closes_zone {
+            crate::renderer::px_to_hwpunit(
+                crate::renderer::composer::paragraph_end_font_size_px(para, self),
+                crate::renderer::DEFAULT_DPI,
+            )
+        } else {
+            0
+        };
+        if let [line] = para.line_segs.as_mut_slice() {
+            line.line_height = height;
+            line.text_height = height;
+            line.baseline_distance = (f64::from(height) * 0.85).round() as i32;
+            line.line_spacing = 0;
+        }
+    }
+
     pub(crate) fn body_chars<'a>(&self, text: &'a str) -> impl Iterator<Item = char> + 'a {
         crate::model::provenance::body_chars(text, self.legacy_body_symbols)
     }
@@ -875,6 +926,15 @@ impl ResolvedStyleSet {
         self.kerning_measurement_context
             .as_ref()
             .and_then(|context| context.glyph_advance_em(slot, '\u{00A0}'))
+            .or_else(|| {
+                // SimSun 프로그램의 U+00A0 은 반각 공백과 달리 전각이다
+                // (SimSun 5.21 hmtx 256/256). 글꼴이 없는 환경에서도 그 선언 폭을 쓴다.
+                let face = style.font_family_for_lang(LATIN);
+                ["SimSun", "NSimSun", "宋体", "新宋体"]
+                    .iter()
+                    .any(|name| face.eq_ignore_ascii_case(name))
+                    .then_some(1.0)
+            })
             .or_else(|| declared(style.bold, '\u{00A0}'))
             .or_else(|| declared(false, ' '))
     }
