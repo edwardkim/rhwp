@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { extensionAssetFileName } from '../rhwp-shared/extension-wasm.mjs';
 import { resolve } from 'path';
 import { readFileSync } from 'fs';
 
@@ -19,6 +20,7 @@ export default defineConfig({
     // AI 도우미는 확장 배포본에 넣지 않는다 — 확장 CSP·키 보관 정책을 따로 정하기 전까지.
     // 정의하지 않으면 studio 의 `__RHWP_AI__` 참조가 시작 시 ReferenceError 가 된다.
     __RHWP_AI__: 'false',
+    __RHWP_EXTENSION_PDF__: 'true',
   },
   resolve: {
     alias: {
@@ -26,10 +28,14 @@ export default defineConfig({
       '@wasm': resolve(__dirname, '..', 'pkg'),
     },
   },
+  worker: {
+    rollupOptions: { output: { assetFileNames: extensionAssetFileName } },
+  },
   build: {
     outDir: resolve(__dirname, 'dist'),
     emptyDir: true,
     rollupOptions: {
+      output: { assetFileNames: extensionAssetFileName },
       input: {
         viewer: resolve(__dirname, '..', 'rhwp-studio', 'index.html'),
       },

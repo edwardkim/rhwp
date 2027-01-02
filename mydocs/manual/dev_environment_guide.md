@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/dev_environment_guide.md
-last_verified: 2026-10-20
+last_verified: 2027-01-03
 ---
 
 # 개발 환경 가이드
@@ -185,7 +185,10 @@ CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh was
   공유 출력 경로(`release/rhwp.wasm`)의 이전 구성 산출물을 fingerprint-fresh 로
   재사용할 수 있다. 구성 전환 직후에는 `touch src/lib.rs` 로 재링크를 강제하거나
   산출 `pkg/rhwp.js` 에서 `PdfImportRequest` 부재(분리 구성) 여부를 확인한다.
-- npm 검증·full 번들 작업으로 돌아갈 때는 features 없이 기존 명령을 그대로 쓴다.
+- npm 검증과 [브라우저 확장 빌드](chrome_edge_extension_build_deploy.md#확장용-wasm-준비)는
+  기본 기능을 포함한 합본을 사용한다. 분리 구성에서 돌아올 때는 저장소 루트에서
+  `sh scripts/wasm-pack-locked.sh --target web --release`를 실행한다. 확장 빌드는
+  `pkg/`의 PDF 가져오기 API를 실행하고 분리형 본체가 남아 있으면 중단한다.
 - `public/` 제공 경로는 `scripts/sync_studio_wasm.py` 가 `pkg-pdf/` 존재 시 함께
   동기화한다.
 

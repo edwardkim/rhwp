@@ -1,7 +1,8 @@
 # PDF 가져오기 Worker 세션 (#7911)
 
 기본 포함 `pdf-import` 제품 경로를 브라우저에서 실행하는 저장소 공용 모듈이다.
-`import-worker.js`는 루트 `pkg/rhwp.js`를 직접 사용한다. Studio는 이 Worker에서 PDF를
+웹 Studio의 `import-worker.js`는 분리 모듈을 먼저 읽고 필요하면 합본으로 복구한다.
+브라우저 확장용 빌드는 설치 파일의 합본 엔진을 바로 사용한다. Studio는 이 Worker에서 PDF를
 공통 IR로 가져오고 HWPX로 전달한 뒤, 같은 요청의 남은 decoded 예산으로 main thread의
 편집 문서를 재연다. 성공한 문서는 일반 편집·저장의 독립 수명을 갖는다. npm 배포 패키지의
 export와 전체 Worker 편집기는 별도 범위다.

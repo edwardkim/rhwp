@@ -16,6 +16,14 @@ const PDF_BASE64 = readFileSync(PDF_PATH).toString('base64');
 
 const browser = await launchBrowser();
 const page = await createPage(browser);
+// 다른 작업트리나 Vite의 캐시 키를 가정하지 않고 이 탭에서 실제로 읽은 모듈을 검사한다.
+const modules = new Map();
+page.on('response', response => {
+  const url = new URL(response.url());
+  for (const source of ['/pkg/rhwp.js', '/rhwp-shared/pdf/import-session.js']) {
+    if (url.pathname.endsWith(source) && response.ok()) modules.set(source, url.href);
+  }
+});
 const fallbackWarnings = [];
 page.on('console', m => {
   if (m.text().includes('[pdf-worker] split module unavailable')) fallbackWarnings.push(m.text());
@@ -74,10 +82,10 @@ try {
   // 4) 변환이 분리 모듈을 거쳤다 — 본편 번들에는 파서 표면이 없으므로(1·아래 확인)
   //    폴백이었다면 ③이 PDF_IMPORT_DISABLED 로 실패했고, 폴백 시도는 경고를 남긴다.
   //    (Worker 내부 fetch 는 페이지 performance 타임라인에 잡히지 않는다.)
-  const noDirect = await page.evaluate(async () => {
-    const mod = await import('/@fs/home/edward/mygithub/rhwp/pkg/rhwp.js');
+  const noDirect = await page.evaluate(async url => {
+    const mod = await import(url);
     return { hasRequest: 'PdfImportRequest' in mod, supports: mod.HwpDocument.supportsPdfImport() };
-  });
+  }, modules.get('/pkg/rhwp.js'));
   check('본편 번들 파서 표면 부재', noDirect.hasRequest === false && noDirect.supports === false,
     JSON.stringify(noDirect));
   check('폴백 경고 없음(분리 모듈 경유)', fallbackWarnings.length === 0,
@@ -85,8 +93,8 @@ try {
 
   // 5) 분리 모듈의 미리보기 미지원은 비치명 오류다 — 세션이 죽지 않고
   //    같은 세션의 후속 요청(export)이 계속 성립해야 한다(#11348 리뷰 보정).
-  const renderContract = await page.evaluate(async (pdfBase64) => {
-    const { PdfImportSession } = await import('/@fs/home/edward/mygithub/rhwp/rhwp-shared/pdf/import-session.js');
+  const renderContract = await page.evaluate(async (pdfBase64, url) => {
+    const { PdfImportSession } = await import(url);
     const session = new PdfImportSession();
     try {
       const bytes = Uint8Array.from(atob(pdfBase64), c => c.charCodeAt(0));
@@ -98,7 +106,7 @@ try {
       const exported = await session.exportDocument('hwpx', { timeoutMs: 60000 });
       return { renderError, exportAlive: exported?.byteLength > 0 };
     } finally { session.dispose(); }
-  }, PDF_BASE64);
+  }, PDF_BASE64, modules.get('/rhwp-shared/pdf/import-session.js'));
   check('미리보기 미지원은 비치명(PDF_RENDER_UNSUPPORTED)',
     renderContract.renderError?.code === 'PDF_RENDER_UNSUPPORTED',
     JSON.stringify(renderContract.renderError));
