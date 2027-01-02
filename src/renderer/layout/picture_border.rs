@@ -144,7 +144,10 @@ impl LayoutEngine {
         // 독립 Print의 그림 외곽선은 한 화면 픽셀까지 그림 안에 겹치고
         // 나머지 굵기는 바깥으로 자란다. 중앙 stroke로 그리면 굵은 선이
         // 그림 전체를 덮는다. source 그림·점유 프레임은 바꾸지 않는다.
-        let overlap = border_w.min(hwpunit_to_px(75, self.dpi));
+        let overlap = border_w.min(hwpunit_to_px(
+            crate::model::image::PICTURE_BORDER_OVERLAP_HU,
+            self.dpi,
+        ));
         let outset = border_w / 2.0 - overlap;
         let bbox = BoundingBox::new(
             bbox.x - outset,

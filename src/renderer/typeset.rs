@@ -5031,7 +5031,24 @@ impl TypesetEngine {
         lanes: &mut FloatLaneSet,
         paragraphs: &[Paragraph],
     ) -> bool {
-        if self.stored_cell_page_frames_require_split(table, styles) {
+        if self.stored_cell_page_frames_require_split(table, styles)
+            // 새 쪽 위에서 바깥 상자끼리 쌓이는 묶음은 블록 표 경로가 한 원점으로 놓는다.
+            || self
+                .stored_relocated_stack_start(st, paragraphs, para_idx, table)
+                .is_some()
+            // 저장 호스트 줄이 새 쪽 위에 놓인 표 바로 아래에서 시작하면, 표를 넘긴 뒤 그 줄을
+            // 표 아래에 두는 이어짐 경로가 같은 상자를 소유한다(문서 이슈 #546 191쪽).
+            || (!st.current_items.is_empty()
+                && st.col_count == 1
+                && !st.profile.session_edited()
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !self.render_normalization.table_text_reflowed(table)
+                && para_start_height + ft.effective_height > st.available_height() + 0.5
+                && crate::renderer::float_placement::stored_empty_host_frame::stored_page_opening_host_below_table(
+                    para, prev_para, table,
+                )
+                .is_some())
+        {
             return false;
         }
         // 앞 조각의 새 문자 줄로 현재 단의 흐름이 바뀌었으면 후속 표의

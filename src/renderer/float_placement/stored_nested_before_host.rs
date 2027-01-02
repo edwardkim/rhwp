@@ -240,6 +240,9 @@ fn table_before_closing_host_frame(
 
 /// 측정도 같은 저장 앞·뒤 줄과 표 바깥 상자로 호스트의 줄 소속을 확인한다.
 /// 셀 편집 여부는 셀을 소유한 호출자가, 저장 줄의 유효성은 이 함수가 확인한다.
+/// `table_height` 는 캡션과 그 간격까지 잰 상자다. 위쪽 캡션은 바깥 위 여백과 표 본체 사이를
+/// 차지하므로 저장 캡션 줄 높이를 떼어 글 있는 호스트와 같은 등식에 넣는다(문서 이슈 #890
+/// 106쪽: 앞 끝 23037 + 283 + 캡션 1850 + 표 4961 + 283 = 호스트 줄 30414).
 pub(crate) fn stored_table_before_host_frame(
     paragraphs: &[Paragraph],
     para_index: usize,
@@ -250,6 +253,18 @@ pub(crate) fn stored_table_before_host_frame(
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
+    let caption_extent = match table.caption.as_ref() {
+        Some(caption) if caption.direction == crate::model::shape::CaptionDirection::Top => {
+            hwpunit_to_px(
+                i32::try_from(super::stored_empty_host_frame::stored_vertical_caption_hu(
+                    table,
+                )?)
+                .ok()?,
+                dpi,
+            )
+        }
+        _ => 0.0,
+    };
     // 마지막 호스트도 같은 닫힌 상자의 소유자다. 측정의 블록 흐름과 실제
     // 배치가 서로 다른 프레임 수용 조건을 사용하지 않도록 여기서 선택한다.
     stored_table_between_host_frames(
@@ -258,8 +273,8 @@ pub(crate) fn stored_table_before_host_frame(
         table,
         control_index,
         origin,
-        table_height,
-        0.0,
+        table_height - caption_extent,
+        caption_extent,
         styles,
         dpi,
         false,
@@ -378,7 +393,7 @@ fn stored_table_between_host_frames(
         || !caption_extent.is_finite()
         || caption_extent < 0.0
         || table.caption.as_ref().is_some_and(|caption| {
-            !visible_host || caption.direction != crate::model::shape::CaptionDirection::Top
+            caption.direction != crate::model::shape::CaptionDirection::Top
         })
         || !is_para_topbottom_float(&table.common)
         || !table.common.flow_with_text

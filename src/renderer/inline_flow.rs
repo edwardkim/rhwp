@@ -362,6 +362,17 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
     let Some(style) = styles.para_styles.get(para.para_shape_id as usize) else {
         return Ok(None);
     };
+    // 글머리표·번호의 칸은 일반 줄 나눔과 같은 정의로 줄 머리에서 뺀다.
+    let marked = super::layout::list_marker_geometry(para, styles).map(|marker| {
+        let (lead, indent) = marker.breaker_box(style.indent);
+        let mut marked = style.clone();
+        marked.indent = indent;
+        (lead, marked)
+    });
+    let (marker_lead, style) = match &marked {
+        Some((lead, marked)) => (*lead, marked),
+        None => (0.0, style),
+    };
     let picture_rows = supports_picture_rows(para);
     let top = frame.paragraph_y + style.spacing_before;
     // 가시 글자가 없는 문단의 개체 순번은 문자 위치가 아니다. 각 개체의
@@ -640,7 +651,7 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
         }
     }
     let mut exclusions = storage.collect(preceding.iter().cloned())?;
-    let horizontal = frame.container.x..frame.container.x + frame.container.width;
+    let horizontal = frame.container.x + marker_lead..frame.container.x + frame.container.width;
     let mut result = InlineFlowPlan {
         stored_empty_host: false,
         stored_float_host: false,

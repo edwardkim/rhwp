@@ -2372,6 +2372,25 @@ impl<'a> TabFill<'a> {
             .unwrap_or_else(|| self.next_hwp(lw_hwp, first_line, origin_override))
     }
 
+    /// 줄 안 위치 `lw_hwp` 다음의 정지가 오른쪽 맞춤이면 그 정지의 줄 안 위치(HWPUNIT).
+    fn right_stop_hwp(
+        &self,
+        lw_hwp: i32,
+        first_line: bool,
+        origin_override: Option<f64>,
+    ) -> Option<i32> {
+        let origin = origin_override.unwrap_or(self.line_origin_px[usize::from(!first_line)]);
+        let (position, tab_type, _) = crate::renderer::layout::find_next_tab_stop(
+            origin + lw_hwp as f64 / 75.0,
+            self.stops,
+            self.default_width(),
+            self.auto_tab_right,
+            self.available_width_px,
+            origin,
+        );
+        (tab_type == 1).then(|| to_hwp(position - origin))
+    }
+
     /// 줄 안 위치 `lw_hwp` 다음의 명시적 왼쪽·가운데·소수점 정지가 줄 오른쪽 끝(`line_width_hwp`)
     /// 밖에 있는가. 정지 좌표는 단 시작 기준이고 줄 오른쪽 끝은 줄 상자 시작 + 줄 폭이다.
     fn explicit_stop_beyond_line(
@@ -2392,6 +2411,18 @@ impl<'a> TabFill<'a> {
             .find(|stop| stop.position > x + 0.5)
             .is_some_and(|stop| stop.tab_type != 1 && stop.position > right_edge + 0.5)
     }
+}
+
+/// 탭 뒤의 글이 다음 탭이나 강제 줄 바꿈 전까지 차지하는 폭(px).
+fn segment_width_px(tokens: &[BreakToken]) -> f64 {
+    tokens
+        .iter()
+        .map_while(|token| match token {
+            BreakToken::Text { width, .. } | BreakToken::Space { width, .. } => Some(*width),
+            BreakToken::DiscretionaryHyphen { .. } => Some(0.0),
+            BreakToken::Tab { .. } | BreakToken::LineBreak { .. } => None,
+        })
+        .sum()
 }
 
 /// 내어쓰기 자동 탭의 문단 기준 도착점.
@@ -2665,12 +2696,22 @@ fn fill_one_interval(
                             0.0
                         }
                 });
-                let next_tab_hwp = tabs.advance_hwp(
-                    cursor.lw,
-                    cursor.is_first_line,
-                    origin_override,
-                    *auto_left_target,
-                );
+                // 오른쪽 맞춤 탭은 뒤따르는 글이 정지에서 끝나도록 그 글의 폭만큼 앞에서 멈춘다.
+                // 그리기(`text_measurement`)와 같은 규칙이다. 기본 탭 눈금으로 세면 글과 쪽 번호가
+                // 한 줄에 드는 차례 줄이 두 줄로 나뉜다.
+                let next_tab_hwp = auto_left_target
+                    .is_none()
+                    .then(|| tabs.right_stop_hwp(cursor.lw, cursor.is_first_line, origin_override))
+                    .flatten()
+                    .map(|stop| (stop - to_hwp(segment_width_px(&tokens[ti + 1..]))).max(cursor.lw))
+                    .unwrap_or_else(|| {
+                        tabs.advance_hwp(
+                            cursor.lw,
+                            cursor.is_first_line,
+                            origin_override,
+                            *auto_left_target,
+                        )
+                    });
                 if *max_font_size > cursor.line_max_fs {
                     cursor.line_max_fs = *max_font_size;
                 }
@@ -2856,6 +2897,31 @@ fn fill_one_interval(
                             }
                         }
                     }
+                    // 줄 끝에 건 공백 바로 뒤의 강제 줄 바꿈은 이 줄을 닫는다. 새 줄에서 읽으면
+                    // 글자 없는 빈 줄이 하나 더 생긴다.
+                    if let Some(BreakToken::LineBreak { idx: break_idx }) =
+                        absorbed.then(|| tokens.get(ti + 1 + hung_extra)).flatten()
+                    {
+                        let line = LineBreakResult {
+                            start_idx: cursor.line_start_idx,
+                            end_idx: *break_idx + 1,
+                            max_font_size: cursor.line_max_fs,
+                            has_line_break: true,
+                        };
+                        cursor.line_start_idx = *break_idx + 1;
+                        cursor.lw = 0;
+                        cursor.line_condense_budget = 0;
+                        cursor.line_max_fs = 0.0;
+                        cursor.is_first_line = false;
+                        cursor.last_break_token_idx = None;
+                        cursor.word_gap_natural_hwp = None;
+                        cursor.token_index += 2 + hung_extra;
+                        cursor.emitted_any = true;
+                        return Some(FilledInterval {
+                            line,
+                            termination: FillTermination::ForcedBreak,
+                        });
+                    }
                     // [#7418] 줄 끝에 건 공백이 문단의 마지막 글자면 문단이 여기서 끝난다 —
                     // 종전에는 글자 없는 빈 행을 하나 더 게시했다. 한/글은 넘친 공백 **하나**만
                     // 줄 끝에 걸고 그 뒤 공백은 새 줄로 넘긴다(42자+공백 2 → 1줄, 공백 3 → 2줄;
@@ -2967,7 +3033,14 @@ fn fill_one_interval(
                         } else {
                             candidate_base
                         };
-                        if candidate_width > current_width && ci > cursor.line_start_idx {
+                        // 낱말 안에서 끊을 때도 줄 끝 글자의 뒤 자간은 빼고 잰다. 작성된 줄 끝에
+                        // 놓이는 마지막 글자는 본 판정과 같이 전진폭으로 잰다.
+                        let fit_width = if ci + 1 == *end_idx && at_written_line_end(tokens, ti) {
+                            candidate_width
+                        } else {
+                            FitWidthHwp::trimmed(candidate_width, letter_spacing_px, ci + 1).0
+                        };
+                        if fit_width > current_width && ci > cursor.line_start_idx {
                             let result = LineBreakResult {
                                 start_idx: cursor.line_start_idx,
                                 end_idx: ci,
@@ -3024,13 +3097,7 @@ fn fill_one_interval(
                 // 문단 끝 공백은 마지막 가시 글자의 압축 자간 계약을 바꾸지 않는다.
                 // 공백의 실제 이월·보존은 Space 분기가 결정한다. 개체가 차지한 공백과
                 // 탭은 건너뛰지 않아 뒤의 실제 배치 소유를 잃지 않는다.
-                let at_written_line_end = tokens[ti + 1..]
-                    .iter()
-                    .find(|token| {
-                        !matches!(token, BreakToken::Space { inline_width, .. } if *inline_width == 0.0)
-                    })
-                    .is_none_or(|token| matches!(token, BreakToken::LineBreak { .. }));
-                let terminal_tracking = at_written_line_end
+                let terminal_tracking = at_written_line_end(tokens, ti)
                     && fit_test_letter_spacing_trim_hwp(letter_spacing_px, *end_idx) < 0;
                 let w_hwp_fit = if terminal_tracking
                     && !cursor.fit_terminal_ink
@@ -3661,6 +3728,16 @@ fn forbidden_tail_before_oversized_run(
     }
     let head = tail - 1;
     Some(if head > line_start_idx { head } else { tail })
+}
+
+/// `index` 토큰 뒤에 공백만 남고 작성된 줄바꿈이나 문단 끝이 오는가.
+fn at_written_line_end(tokens: &[BreakToken], index: usize) -> bool {
+    tokens[index + 1..]
+        .iter()
+        .find(|token| {
+            !matches!(token, BreakToken::Space { inline_width, .. } if *inline_width == 0.0)
+        })
+        .is_none_or(|token| matches!(token, BreakToken::LineBreak { .. }))
 }
 
 /// `boundary` 를 끝내지 않은 첫 토큰의 위치.

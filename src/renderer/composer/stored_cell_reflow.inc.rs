@@ -1437,9 +1437,11 @@ pub(crate) fn shrunk_cell_horizontal_padding(
         }
         // 필요한 높이는 정수 HU다. 셀 상자에서 양쪽 여백을 뺀 값은 다시 HU로
         // 비교하되, 여러 번의 축 변환과 뺄셈에서 생긴 부동소수점 오차만 허용한다.
+        // 칸 높이는 쪽 좌표에 더한 행 위치의 차이라, 오차는 칸이 아니라 쪽 좌표의 크기를 따른다.
+        const PAGE_COORDINATE_HU: f64 = 100_000.0;
         let inner_height_hu = inner_height_px * crate::renderer::HWPUNIT_PER_INCH / dpi;
         let required_hu = wrapped_height_hu as f64;
-        let roundoff = f64::EPSILON * 4.0 * required_hu.abs().max(inner_height_hu.abs());
+        let roundoff = f64::EPSILON * 4.0 * required_hu.abs().max(PAGE_COORDINATE_HU);
         if required_hu - inner_height_hu <= roundoff && !stored_fits_fewer_lines {
             return (pad_left, pad_right);
         }

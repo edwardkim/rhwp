@@ -6,7 +6,7 @@ use crate::renderer::typeset::{
 };
 
 use super::super::TableContinuationCursor;
-use super::stored_frame_budget::stored_successor_last_fragment_row;
+use super::stored_frame_budget::{stored_successor_fragment_closing_row, FragmentRooms};
 use super::{FragmentBudget, FragmentInput, FragmentProfile};
 
 // 스캔이 실제 수용한 행 상자에는 내용 컷 밖의 여백·빈 띠도 포함된다.
@@ -326,15 +326,37 @@ impl TypesetEngine {
             // 표가 저장 조각 경계를 지나가 흐름이 밀렸으면 이 조각의 끝이 아니다(한/글 2020:
             // 국제공동연구 가이드라인 13쪽 5×2 표 — 저장 원점은 행 4 부터를 가리키지만 행 4 를
             // 다섯 줄 뒤에서 나눈다).
-            source_last_fragment_row: (is_continuation
+            source_fragment_closing_row: (is_continuation
                 && !input.row_cursor_is_nested
                 && !st.flow_shifted_from_stored_pages.get())
             .then(|| {
-                stored_successor_last_fragment_row(
+                let inset = crate::renderer::hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                );
+                let unreserved_outer_bottom = (crate::renderer::hwpunit_to_px(
+                    i32::from(table.outer_margin_bottom),
+                    self.dpi,
+                ) - budget.fragment_outer_bottom_overhead)
+                    .max(0.0);
+                let margins = crate::renderer::hwpunit_to_px(
+                    i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
+                    self.dpi,
+                );
+                stored_successor_fragment_closing_row(
                     input.source.paragraphs_all,
                     para_idx,
                     table,
                     &input.prepared.cut_row_heights,
+                    cursor_row,
+                    FragmentRooms {
+                        closing: avail_for_rows - unreserved_outer_bottom - inset,
+                        page_closing: st.base_available_height()
+                            - header_overhead
+                            - margins
+                            - inset,
+                        inset,
+                    },
                     cs,
                     header_overhead,
                     self.dpi,

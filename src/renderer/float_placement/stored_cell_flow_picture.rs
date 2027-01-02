@@ -12,12 +12,38 @@ pub(crate) struct StoredCellFlowPictureFrame {
     pub bottom_hu: i32,
     /// 다음 문단의 첫 저장 줄이 이 그림 바닥에서 시작한다(뒤 문단이 띠를 닫는다).
     pub closed_by_next_line: bool,
-    leading_top_caption: bool,
+    pub leading_top_caption: bool,
 }
 
 pub(crate) struct StoredCellFlowPictureExtent {
     pub content_end_hu: i32,
     pub leading_top_caption: bool,
+}
+
+/// 캡션 문단의 저장 줄 사다리가 온전할 때 캡션 글의 높이. 자동 번호 말고 다른 개체를
+/// 가진 캡션은 줄만으로 높이를 알 수 없다.
+pub(super) fn stored_caption_height_hu(para: &Paragraph) -> Option<i32> {
+    if para.stored_text_partition_is_dirty()
+        || para
+            .controls
+            .iter()
+            .any(|control| !matches!(control, Control::AutoNumber(_)))
+        || para.line_segs.first()?.vertical_pos != 0
+        || para
+            .line_segs
+            .iter()
+            .any(|s| s.line_height <= 0 || s.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || para.line_segs.windows(2).any(|pair| {
+            pair[0]
+                .vertical_pos
+                .checked_add(pair[0].line_height)
+                .is_none_or(|end| pair[1].vertical_pos < end)
+        })
+    {
+        return None;
+    }
+    let last = para.line_segs.last()?;
+    last.vertical_pos.checked_add(last.line_height)
 }
 
 /// 앞 내용 또는 다음 저장 글줄이 닫는 실제 셀 그림은 같은 흐름 원점을 쓴다.
@@ -64,17 +90,15 @@ pub(crate) fn stored_cell_flow_picture_frame(
         let [caption_para] = caption.paragraphs.as_slice() else {
             return None;
         };
-        let [caption_line] = caption_para.line_segs.as_slice() else {
-            return None;
-        };
+        // 여러 줄 캡션의 높이는 줄 전진의 합이 아니라 마지막 저장 줄의 끝이다.
+        let caption_height = stored_caption_height_hu(caption_para)?;
+        // 셀에 그림 하나뿐이고 폭 없는 빈 호스트 줄이 캡션 띠 안에 들면, 셀의 내용은
+        // 캡션·간격·그림 묶음 하나다. 뒤 줄이 없어도 그 묶음의 끝이 내용의 끝이다.
+        let closed_by_itself =
+            paragraphs.len() == 1 && para.text.trim().is_empty() && host.vertical_pos == 0;
         if index != 0
             || caption.direction != CaptionDirection::Top
-            || caption_para.text.trim().is_empty()
-            || !caption_para.controls.is_empty()
-            || caption_para.stored_text_partition_is_dirty()
-            || caption_line.vertical_pos != 0
-            || caption_line.line_height <= 0
-            || caption_line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || (caption_para.text.trim().is_empty() && !closed_by_itself)
             || para.controls.len() != 1
             || host.line_height <= 0
             || common.allow_overlap
@@ -89,8 +113,7 @@ pub(crate) fn stored_cell_flow_picture_frame(
             return None;
         }
         let top_hu = super::topbottom_flow_vertical_offset_hu(common);
-        let picture_top_hu = caption_line
-            .line_height
+        let picture_top_hu = caption_height
             .checked_add(i32::from(caption.spacing))?
             .checked_add(top_hu)?;
         let bottom_hu = picture_top_hu.checked_add(height_hu)?;
@@ -107,7 +130,8 @@ pub(crate) fn stored_cell_flow_picture_frame(
                 .get(1)
                 .is_some_and(|next| next.line_segs[0].vertical_pos == bottom_hu)
             && paragraphs[1..].iter().any(|p| !p.text.trim().is_empty());
-        if height_hu <= 0 || !(closed_by_host || closed_by_successor) {
+        let closed_by_itself = closed_by_itself && host.line_height <= picture_top_hu;
+        if height_hu <= 0 || !(closed_by_host || closed_by_successor || closed_by_itself) {
             return None;
         }
         return Some(StoredCellFlowPictureFrame {

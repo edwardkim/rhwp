@@ -885,6 +885,168 @@ fn from_ladder(
     })
 }
 
+/// 줄만 앞 쪽에 남기고 표만 다음 쪽 위로 넘어간 연속 자리차지 표 묶음의 `(첫 문단, 끝 문단 다음)`.
+///
+/// 호스트마다 보이는 글자가 없고 저장 줄이 한 줄 전진으로 이어지면 그 줄들은 앞 쪽의 사다리다.
+/// 뒤 문단이 새 쪽에서 `표 바깥 상자(캡션 포함)의 합` 에 다시 시작하면 표들은 세로 오프셋 없이
+/// 새 쪽 맨 위부터 쌓인다(문서 이슈 #890 111쪽: 호스트 줄 62437·64417, 상자 16117 + 19317 =
+/// 다음 문단 35434. 둘째 표의 오프셋 1500 은 어느 자리에도 없다).
+///
+/// 한 호스트가 표를 여럿 가지면 제어 순서대로 쌓인다. 앞 형제가 있는 표의 오프셋은 음수일 수 있고,
+/// 역시 새 쪽 자리에는 쓰이지 않는다(문서 이슈 #594 129쪽: 호스트 줄 38503·40103, 상자
+/// 13501 + 12154 + 12004 = 다음 문단 37659. 셋째 표의 오프셋은 -36353 이다).
+pub(crate) fn stored_relocated_table_stack(
+    paragraphs: &[Paragraph],
+    index: usize,
+) -> Option<(usize, usize)> {
+    let member = |para: &Paragraph| -> Option<(i64, i64, i64)> {
+        let [line] = para.line_segs.as_slice() else {
+            return None;
+        };
+        if para.controls.is_empty()
+            || !para.text.chars().all(char::is_whitespace)
+            || line.line_height <= 0
+            || line.line_spacing < 0
+        {
+            return None;
+        }
+        let top = i64::from(stored_line(para)?);
+        let mut outer = 0;
+        for (order, control) in para.controls.iter().enumerate() {
+            let Control::Table(table) = control else {
+                return None;
+            };
+            if !is_para_topbottom_float(&table.common)
+                || !table.common.flow_with_text
+                || table.common.allow_overlap
+                || table.common.vert_align != VertAlign::Top
+                || (order == 0 && signed_hwpunit(table.common.vertical_offset) < 0)
+                || table.common.height == 0
+                || table.common.height > i32::MAX as u32
+                || table.outer_margin_top < 0
+                || table.outer_margin_bottom < 0
+            {
+                return None;
+            }
+            outer += i64::from(table.outer_margin_top)
+                + stored_vertical_caption_hu(table)?
+                + i64::from(table.common.height)
+                + i64::from(table.outer_margin_bottom);
+        }
+        Some((
+            top,
+            top + i64::from(line.line_height) + i64::from(line.line_spacing),
+            outer,
+        ))
+    };
+    let mut current = member(paragraphs.get(index)?)?;
+    let mut stack = current.2;
+    let mut start = index;
+    let mut following = current.0;
+    while let Some(previous) = start
+        .checked_sub(1)
+        .and_then(|before| member(&paragraphs[before]))
+        .filter(|previous| previous.1 == following)
+    {
+        start -= 1;
+        following = previous.0;
+        stack += previous.2;
+    }
+    let mut end = index + 1;
+    while let Some(next) = paragraphs
+        .get(end)
+        .and_then(&member)
+        .filter(|next| next.0 == current.1)
+    {
+        end += 1;
+        stack += next.2;
+        current = next;
+    }
+    let successor = paragraphs.get(end)?;
+    let restart = i64::from(stored_line(successor)?);
+    let tables: usize = paragraphs[start..end]
+        .iter()
+        .map(|p| p.controls.len())
+        .sum();
+    (tables > 1
+        && successor.controls.is_empty()
+        && successor.column_type == ColumnBreakType::None
+        && restart < current.0
+        && restart == stack)
+        .then_some((start, end))
+}
+
+/// 쪽을 닫는 빈 호스트의 문단 기준 어울림 표가 문단 윗변에서 내려가는 저장 세로 오프셋.
+/// 뒤 문단이 새 쪽에서 시작해 표 옆 차선도 표 아래 흐름도 없으므로 오프셋은 표 원점만 옮긴다
+/// (문서 이슈 #546 219쪽: 호스트 줄 10200 + 오프셋 1196 + 캡션 1850 = 표 윗변).
+pub(crate) fn stored_page_closing_square_offset_hu(
+    host: &Paragraph,
+    next: Option<&Paragraph>,
+    table: &Table,
+) -> Option<i32> {
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    let next = next?;
+    (offset > 0
+        && host.text.is_empty()
+        && matches!(host.controls.as_slice(), [Control::Table(_)])
+        && host.line_segs.len() == 1
+        && !table.common.treat_as_char
+        && table.common.text_wrap == TextWrap::Square
+        && table.common.vert_rel_to == VertRelTo::Para
+        && table.common.vert_align == VertAlign::Top
+        && stored_line(host)? > 0
+        && stored_line(next)? < stored_line(host)?)
+    .then_some(offset)
+}
+
+/// 새 쪽을 여는 표 호스트 문단의 저장 첫 줄이 쪽 위에 놓인 표 바깥 상자 바로 아래인가.
+/// 앞 문단보다 vpos 가 되감겨(쪽 경계) 있고, 첫 줄 vpos 가 표의 「바깥 위 + 캡션 + 높이 + 바깥
+/// 아래」와 정확히 같으면 앞 쪽 앵커가 오프셋을 이미 썼으므로 0 을, 거기에 문단 기준 오프셋을
+/// 더한 값과 같으면 새 쪽에서 살아 있는 그 오프셋(HWPUNIT)을 돌려준다. 문단 기준 오프셋이 음수가
+/// 아닌 자리차지 표 하나만 가진 저장 문단에 한한다.
+pub(crate) fn stored_page_opening_host_below_table(
+    para: &Paragraph,
+    previous: Option<&Paragraph>,
+    table: &Table,
+) -> Option<i32> {
+    let stored = |p: &Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.line_segs.is_empty()
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    let previous = previous?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if !stored(para)
+        || !stored(previous)
+        || para.controls.len() != 1
+        || table.common.treat_as_char
+        || !is_para_topbottom_float(&table.common)
+        || offset < 0
+        || !para
+            .line_segs
+            .windows(2)
+            .all(|w| w[1].vertical_pos > w[0].vertical_pos)
+    {
+        return None;
+    }
+    let first = i64::from(para.line_segs[0].vertical_pos);
+    let previous_last = i64::from(previous.line_segs.last().map_or(0, |seg| seg.vertical_pos));
+    let outer_box = i64::from(table.outer_margin_top)
+        + stored_vertical_caption_hu(table)?
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    if first >= previous_last {
+        None
+    } else if first == outer_box {
+        Some(0)
+    } else {
+        (first == outer_box + i64::from(offset)).then_some(offset)
+    }
+}
+
 impl ParagraphFloatPlacement {
     /// 글자 없는 기준 줄과 그 뒤 문단이 세로 오프셋이 만든 표 위 틈에 놓이고, 틈 다음 문단(`after_gap`)의
     /// 저장 줄이 기준 줄에서 잰 표 바깥 상자(캡션 포함)의 아래끝이다. 그 두 줄은 표 아래에서 다시

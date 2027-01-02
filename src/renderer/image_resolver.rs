@@ -28,6 +28,7 @@ pub(crate) use print_tone::print_bitmap_payload;
 mod print_bitmap_window;
 pub(crate) use print_bitmap_window::payload as print_resampled_bitmap_window;
 mod print_codec;
+mod print_corner_smooth;
 mod print_fill_jpeg;
 mod print_picture_resample;
 mod print_prefilter;
@@ -147,8 +148,10 @@ const MAX_MEMO_ENTRIES: usize = 64;
 #[derive(Clone, Copy, Hash)]
 enum Conversion {
     PictureShadow {
+        /// 안쪽 그림자가 밀린 거리(작업 픽셀).
+        inside: Option<[i32; 2]>,
         radius: u64,
-        dimensions: [u32; 3],
+        dimensions: [u32; 4],
         crop: [u64; 4],
         rgb: [u8; 3],
         opacity: u64,

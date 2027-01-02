@@ -323,6 +323,37 @@ pub(crate) fn stored_square_picture_wrap_anchor_for_para(
     })
 }
 
+/// 어울림 개체를 매단 문단의 빈 줄이 안내 줄이 아니라 자기 자리를 가진 줄인가.
+///
+/// 개체 옆 빈 안내 줄은 좁은 차선에 있거나 다음 줄과 자리를 나눈다. 단 폭 전체를 쓰고 같은
+/// 문단의 다음 저장 줄이 정확히 이 줄의 높이와 줄 간격만큼 아래에서 시작하면, 한글이 그 줄만큼
+/// 흐름을 내린 것이다. 조판과 배치가 같은 답을 쓴다.
+pub(crate) fn stored_empty_line_occupies_full_row(
+    para: &Paragraph,
+    line_idx: usize,
+    column_width_px: f64,
+    dpi: f64,
+) -> bool {
+    let (Some(line), Some(next)) = (
+        para.line_segs.get(line_idx),
+        para.line_segs.get(line_idx + 1),
+    ) else {
+        return false;
+    };
+    !para.stored_text_partition_is_dirty()
+        && [line, next]
+            .iter()
+            .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+        && line.line_height > 0
+        && line.column_start == 0
+        && hwpunit_to_px(line.segment_width, dpi) + 1.0 >= column_width_px
+        && line
+            .line_height
+            .checked_add(line.line_spacing)
+            .and_then(|step| line.vertical_pos.checked_add(step))
+            == Some(next.vertical_pos)
+}
+
 /// 저장 `Square` 그림이 셀의 저장 텍스트 줄과 실제로 인접한 경우.
 ///
 /// anchor 높이가 별도 flow unit으로 다시 더해지면 `LINE_SEG` 사다리와 중복되므로,
