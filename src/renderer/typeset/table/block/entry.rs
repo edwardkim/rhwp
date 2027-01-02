@@ -3377,6 +3377,10 @@ impl TypesetEngine {
         } else {
             available
         };
+        let resolved_host_placement = st
+            .carried_table_placement(para_idx, para, table, ft.effective_height, self.dpi)
+            .filter(|placement| legacy_whole_fits && placement.occupied_bottom <= available)
+            .or(resolved_host_placement);
         // 저장 호스트가 표 뒤에 있는 상자는 현재 pen에서 같은 상대 프레임을 쓴다.
         // 앞 문단·표 외곽·호스트 줄·다음 줄이 모두 닫히고 통째 수용될 때만 발행한다.
         let resolved_host_placement = resolved_host_placement.or_else(|| {

@@ -1688,7 +1688,16 @@ impl TypesetEngine {
                         input.source.paragraph,
                         ctrl_idx,
                     );
-                if tail_opens_page || sibling_carried_table {
+                let edited_carried_table = st.carried_table_placement(
+                    para_idx,
+                    input.source.paragraph,
+                    table,
+                    partial_height,
+                    self.dpi,
+                );
+                if let Some(placement) = edited_carried_table {
+                    st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
+                } else if tail_opens_page || sibling_carried_table {
                     // 호스트 줄을 앞 쪽에 두고 넘긴 표는 그 쪽 앵커에서 문단 거리를 이미 썼다.
                     // 새 쪽에서는 본문 위 + 바깥 위 여백에서 연다. 저장 사다리가 이를 적는다:
                     // 되감긴 줄 vpos = 바깥 위 + 높이 + 바깥 아래(00255 4쪽 30624 = 283 + 30058
@@ -1743,7 +1752,9 @@ impl TypesetEngine {
                     + terminal_outer_bottom_overhead
                     + host_spacing_after_only
                     + terminal_host_spacing;
-                match whole_successor_flow_end {
+                match whole_successor_flow_end
+                    .or(edited_carried_table.map(|placement| placement.occupied_bottom))
+                {
                     Some(end) => st.align_flow_to(end),
                     None => st.advance_flow_by(
                         caption_extra

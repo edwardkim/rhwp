@@ -359,6 +359,7 @@ impl TypesetEngine {
         let first_item_stored_top = super::super::paragraph::initialize_first_paragraph_origin(
             st, para_idx, paragraphs, styles, self.dpi,
         );
+        st.start_below_carried_table(para_idx, paragraphs, styles, self.dpi);
         if let Some(origin) = st.moved_origin_below_carried_frames(paragraphs, styles, self.dpi) {
             st.record_vpos_page_origin(Some(origin));
         }
