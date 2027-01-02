@@ -14,7 +14,9 @@ last_verified: 2026-10-20
 
 - Rust stable toolchain과 Cargo
 - `wasm-pack`
-- Node.js와 npm
+- Node.js와 npm. Studio 단위 테스트에는 [CI의 `frontend-unit-gates`](../../.github/workflows/ci.yml)와
+  같은 Node.js 주 버전을 사용한다. `npm test`의 자식 프로세스에서
+  `bad option: --experimental-transform-types`가 나오면 `node -v`와 CI의 `node-version`을 대조한다.
 - Python 3.12(PDF/SVG 기준 비교를 수행할 때)
 - Git
 - 선택 도구: `actionlint`, Poppler(`pdfinfo`, `pdftoppm`), `rsvg-convert`
@@ -130,15 +132,26 @@ Windows PowerShell에서는 같은 명령을 실행하는 동안만 `$env:CARGO_
 
 ### Studio production 확인 환경 (#11365)
 
-개발 환경에서 **production 빌드의 Studio** 를 확인하는 표준 경로다.
-포트 규약: **7700 = dev 서버(HMR·기능 테스트)**, **7701 = production 확인**.
-dev 서버는 비번들이라 성능·실배포 거동(SW·precache·lazy chunk) 확인에
-부적합하다(실측: dev 59점 vs production 95점, 2027-01-02 Desktop Lighthouse).
-Lighthouse 측정은 항상 7701 에서 한다.
+[Studio 기능 검사와 CDP 연결](e2e-cdp.md)은 개발 서버(기본 **7700**)에서 진행한다.
+Lighthouse 측정과 서비스 워커·사전 캐시·지연 로드 확인에는 배포 빌드(**7701**)를 사용한다.
+두 환경은 번들링 방식이 다르다. 2027-01-02 Desktop Lighthouse 측정에서 개발 서버는
+59점, 배포 빌드는 95점이었다.
+
+WSL2에서 Lighthouse를 실행하면 Windows의 임시 경로가 역슬래시를 포함한 폴더 이름으로
+작업 트리에 남을 수 있다. 저장소 루트에서 아래 명령으로 일반 경로와 Windows 경로가
+모두 [Git 제외 규칙](../../.gitignore)에 해당하는지 확인한다. 예시 폴더를 만들 필요는 없다.
 
 ```bash
-# 저장소 루트에서 — Rust 변경이 있을 때만 wasm 재빌드 후 dist 갱신·서빙
-CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   python3 scripts/studio_prod_refresh.py --serve
+git check-ignore -v -- 'lighthouse.example/Default/Preferences' 'C:\Temp\lighthouse.example/Default/Preferences'
+```
+
+두 경로 모두 출력되는지 확인한다. 이미 스테이징한 파일에는 제외 규칙이 소급 적용되지 않으므로
+`git diff --cached --name-only`도 확인한다.
+
+배포 빌드를 갱신하고 확인 서버를 시작하려면 저장소 루트에서 다음 명령을 실행한다.
+
+```bash
+CARGO_TARGET_DIR="${rhwp_review_target_dir:?}" python3 scripts/studio_prod_refresh.py --serve
 ```
 
 - Linux·Windows(PowerShell)·macOS 공통이다. wasm 빌드는 내부에서 OS 에 맞는
