@@ -22,3 +22,12 @@ turbobit의 원 head `2c27d31a775916c7c8e6650dce1a12e0be726f37`을 기준판 `13
 보정과 정렬을 마친 코드 `808d763a921236bc318e990fb49f2dc486238fae`에서 전체 회귀를 통과했다. [회귀 검사](../../../tests/cases/issue_11208_text_stays_when_picture_is_carried.rs) 6건은 정렬 전 `c39541aa60`에서도 집중 실행해 통과했다. [주 문서 5쪽의 전쪽 결과](../assets/edit-flow-11228/scores.tsv)는 Native / fresh WASM 최저 98.30 / 98.38%다. Native 1쪽은 제출값 98.31%에서 98.30%로 0.01%p 낮았다. [동일 환경의 원 커밋 재측정](../assets/edit-flow-11228/original.tsv)에서 주 문서의 모든 쪽이 통합 후보와 RGB까지 같았다. 제출 전후 이미지와 로컬 전후 이미지가 각각 같고 두 환경 사이의 차이는 [가운뎃점 네 곳](../assets/edit-flow-11228/pixels.png)의 67픽셀이다. [한글 인쇄본과 중첩](../assets/edit-flow-11228/overlay.png)해 글줄과 그림의 이동이 없음을 확인했다.
 
 8건의 통합 반영을 권고한다. 원격 CI와 병합 결과는 통합 PR에서 확인한다.
+
+## Merge 후 contributor PR comment 계획
+
+[통합 PR #11355](https://github.com/edwardkim/rhwp/pull/11355)의 [검토와 CI](pr_11355_review.md)에 연결한다. 병합 SHA로 고정한 아래 이미지와 [쪽별 지표](../assets/edit-flow-11228/panels/compare.tsv)를 게시한다. 각 행은 왼쪽 Native, 오른쪽 fresh WASM이며 두 경로 모두 출력·한글 인쇄본 비교와 겹침을 담았다.
+
+- [text-above-carried-picture 1-4쪽](../assets/edit-flow-11228/panels/text-above-carried-picture-1-4.png)
+- [text-above-carried-picture 5쪽](../assets/edit-flow-11228/panels/text-above-carried-picture-5.png)
+
+그림에 포함한 5쪽에서 raw 90% 미만 재검토 후보는 0건이다. 최저 pixel match는 89.91 / 93.21%, visual_accuracy_proxy_percent는 14.03 / 27.89%다. 수치는 Native / WASM 순서이며 글자 가장자리와 색상에 민감한 보조값이다. 위에서 확인한 줄·개체의 소속과 저장 결과를 함께 전달한다.

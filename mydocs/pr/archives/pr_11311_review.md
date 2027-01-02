@@ -28,3 +28,11 @@ turbobit의 원 head `7d2f192d8939db6019abd453a4e5b4d079a89051`을 기준판 `13
 보정과 정렬을 마친 코드 `808d763a921236bc318e990fb49f2dc486238fae`에서 전체 회귀를 통과했다. [회귀 검사](../../../tests/cases/issue_11264_float_host_spacing.rs) 6건은 정렬 전 `c39541aa60`에서도 집중 실행해 통과했다. [주 문서 3쪽의 전쪽 결과](../assets/edit-flow-11228/scores.tsv)는 Native / fresh WASM 최저 98.10 / 98.94%다. 제출 대비 Native 1쪽은 99.22%에서 99.29%로 높아졌고 2~3쪽은 같다. WASM 3쪽은 각각 0.22·0.64·0.88%p 높아졌다.
 
 8건의 통합 반영을 권고한다. 원격 CI와 병합 결과는 통합 PR에서 확인한다.
+
+## Merge 후 contributor PR comment 계획
+
+[통합 PR #11355](https://github.com/edwardkim/rhwp/pull/11355)의 [검토와 CI](pr_11355_review.md)에 연결한다. 병합 SHA로 고정한 아래 이미지와 [쪽별 지표](../assets/edit-flow-11228/panels/compare.tsv)를 게시한다. 각 행은 왼쪽 Native, 오른쪽 fresh WASM이며 두 경로 모두 출력·한글 인쇄본 비교와 겹침을 담았다.
+
+- [float-host-spacing 1-3쪽](../assets/edit-flow-11228/panels/float-host-spacing-1-3.png)
+
+그림에 포함한 3쪽에서 raw 90% 미만 재검토 후보는 0건이다. 최저 pixel match는 92.74 / 92.33%, visual_accuracy_proxy_percent는 32.79 / 24.58%다. 수치는 Native / WASM 순서이며 글자 가장자리와 색상에 민감한 보조값이다. 위에서 확인한 줄·개체의 소속과 저장 결과를 함께 전달한다.
