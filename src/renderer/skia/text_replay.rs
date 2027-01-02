@@ -4,7 +4,8 @@ use crate::model::style::UnderlineType;
 use crate::paint::LayerOutputOptions;
 use crate::renderer::composer::{
     char_overlap_display_text, char_overlap_size_ratio, decode_pua_overlap_number,
-    expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
+    expand_pua_render_text_in_style, pua_overlap_number_border, styled_render_text,
+    CharOverlapInfo,
 };
 use crate::renderer::layout::borrowed_clusters;
 use crate::renderer::render_tree::BoundingBox;
@@ -426,8 +427,8 @@ impl SkiaTextReplay<'_> {
                 }
 
                 let metric_source = text;
-                let text = expand_pua_render_text_in_style(text, style);
-                let text = text.as_str();
+                let text = styled_render_text(text, style);
+                let text = text.as_ref();
                 let tone_marks = if self.pdf_fonts.is_some() {
                     // A filename field can generate its own tone marks.
                     // Its source marker has no displayed characters.

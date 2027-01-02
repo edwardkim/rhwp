@@ -1863,13 +1863,33 @@ impl DocumentCore {
             return legacy(hit);
         }
 
-        // 문자 위치를 미리 계산한 TextRun 정보
-        struct RunInfo {
+        // 줄을 고른 뒤 필요한 위치만 구한다. 한 번의 클릭 판정 안에서만
+        // 계산값을 재사용하고 트리에 저장된 좌표는 복사하지 않는다.
+        enum HitPositions<'tree> {
+            Overlap([f64; 2]),
+            Text(
+                &'tree TextRunNode,
+                std::cell::OnceCell<std::borrow::Cow<'tree, [f64]>>,
+            ),
+        }
+
+        impl HitPositions<'_> {
+            fn as_slice(&self) -> &[f64] {
+                match self {
+                    Self::Overlap(pair) => pair,
+                    Self::Text(run, positions) => positions
+                        .get_or_init(|| run.replay_positions_for(&run.text))
+                        .as_ref(),
+                }
+            }
+        }
+
+        struct RunInfo<'tree> {
             section_index: usize,
             paragraph_index: usize,
             char_start: usize,
             char_count: usize,
-            char_positions: Vec<f64>,
+            char_positions: HitPositions<'tree>,
             bbox_x: f64,
             bbox_y: f64,
             bbox_w: f64,
@@ -2007,9 +2027,9 @@ impl DocumentCore {
             }
         }
 
-        fn collect_runs(
-            node: &RenderNode,
-            runs: &mut Vec<RunInfo>,
+        fn collect_runs<'tree>(
+            node: &'tree RenderNode,
+            runs: &mut Vec<RunInfo<'tree>>,
             guide_runs: &mut Vec<GuideRunInfo>,
             cell_bboxes: &mut Vec<CellBboxInfo>,
             textbox_bboxes: &mut Vec<TextBoxBboxInfo>,
@@ -2154,9 +2174,9 @@ impl DocumentCore {
                     } else if let Some(cs) = text_run.char_start {
                         let ecc = effective_char_count(text_run);
                         let positions = if text_run.char_overlap.is_some() && ecc == 1 {
-                            vec![0.0, node.bbox.width]
+                            HitPositions::Overlap([0.0, node.bbox.width])
                         } else {
-                            text_run.replay_positions_for(&text_run.text).into_owned()
+                            HitPositions::Text(text_run, std::cell::OnceCell::new())
                         };
                         let (caret_y, caret_h) = run_caret_metrics(text_run, &node.bbox);
                         runs.push(RunInfo {
@@ -2230,7 +2250,7 @@ impl DocumentCore {
                     bbox_w: r.bbox_w,
                     char_start: r.char_start,
                     char_count: r.char_count,
-                    char_positions: &r.char_positions,
+                    char_positions: r.char_positions.as_slice(),
                 })
                 .collect();
             super::cursor_rect::resolve_x_on_line(&views, x)
@@ -2240,11 +2260,11 @@ impl DocumentCore {
         ///   1순위: 클릭 y 가 글리프 bbox 안에 드는 run 의 줄
         ///   2순위: (행간 여백 클릭) 클릭 y 에 세로로 가장 가까운 run 의 줄
         /// 줄 식별은 run 의 bbox_y(줄 윗변)로 한다. 같은 줄의 run 은 bbox_y 가 같다.
-        fn nearest_line_hit<'a>(
-            candidates: &[&'a RunInfo],
+        fn nearest_line_hit<'a, 'tree>(
+            candidates: &[&'a RunInfo<'tree>],
             x: f64,
             y: f64,
-        ) -> Option<(&'a RunInfo, usize)> {
+        ) -> Option<(&'a RunInfo<'tree>, usize)> {
             let line_y = candidates
                 .iter()
                 .filter(|r| y >= r.bbox_y && y <= r.bbox_y + r.bbox_h)
@@ -2276,13 +2296,13 @@ impl DocumentCore {
                 run.bbox_x
             } else {
                 let local_idx = offset - run.char_start;
-                if local_idx < run.char_positions.len() {
-                    run.bbox_x + run.char_positions[local_idx]
-                } else if !run.char_positions.is_empty() {
-                    run.bbox_x + run.char_positions.last().copied().unwrap_or(0.0)
-                } else {
-                    run.bbox_x
-                }
+                let positions = run.char_positions.as_slice();
+                run.bbox_x
+                    + positions
+                        .get(local_idx)
+                        .or_else(|| positions.last())
+                        .copied()
+                        .unwrap_or(0.0)
             };
             PageHit::Text {
                 section: run.section_index,
@@ -2948,7 +2968,7 @@ impl DocumentCore {
                 && y <= run.bbox_y + run.bbox_h
             {
                 let local_x = x - run.bbox_x;
-                let char_offset = find_char_at_x(&run.char_positions, local_x);
+                let char_offset = find_char_at_x(run.char_positions.as_slice(), local_x);
                 if run.cell_context.is_some() {
                     let area = (run.bbox_w.max(0.0) * run.bbox_h.max(0.0) * 1000.0) as i64;
                     if hit_cell_area.map_or(true, |best_area| area < best_area) {

@@ -317,3 +317,23 @@ fn invalid_geometry_requests_fail_before_layout_queries() {
         .native_move_vertical(&body(0, 0), NativeVerticalDirection::Up, Some(-1.0))
         .is_err());
 }
+
+/// #11359 편집 전후 같은 본문 글자를 반복해서 가리키면 새 문자 위치를 따른다.
+#[test]
+fn repeated_hits_recompute_scalar_offsets_after_editing() {
+    let mut core = blank();
+    core.insert_text_native(0, 0, 0, "가나다라마바사").unwrap();
+    for prefix in ["", "새글"] {
+        if !prefix.is_empty() {
+            core.insert_text_native(0, 0, 0, prefix).unwrap();
+        }
+        let expected = 4 + prefix.chars().count() as u32;
+        let caret = core.native_caret_rect(&body(0, expected)).unwrap();
+        for _ in 0..3 {
+            let hit = core
+                .native_hit_test(caret.page, caret.x + 0.01, caret.y + caret.height / 2.0)
+                .unwrap();
+            assert_eq!(hit.position, body(0, expected));
+        }
+    }
+}

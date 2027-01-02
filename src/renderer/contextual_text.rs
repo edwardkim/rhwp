@@ -54,22 +54,26 @@ fn continues_stacked_syllable(previous: &str, current: &str) -> bool {
     }
 }
 
-pub(crate) fn coalesce(clusters: Vec<(usize, String)>) -> Vec<(usize, String)> {
-    let mut result: Vec<(usize, String)> = Vec::with_capacity(clusters.len());
+pub(crate) fn coalesce(source: &str) -> Vec<(usize, &str)> {
+    let mut result: Vec<(usize, &str)> = Vec::with_capacity(source.chars().count());
+    // 묶음은 원문을 빠짐없이 순서대로 덮는다. 출력 인덱스는 문자 단위로 유지한다.
     let mut previous = None;
-    for (index, text) in clusters {
-        let current = script(&text);
+    let mut end_byte = 0;
+    for (index, text) in super::layout::borrowed_clusters(source) {
+        let current = script(text);
         // 이모지 ZWJ 시퀀스와 서로 다른 문자 체계는 합치지 않는다.
         // 공백·기호·비문맥 글자는 기존의 저장 원점을 그대로 유지한다.
-        let joiner = matches!(text.as_str(), "\u{200c}" | "\u{200d}");
+        let joiner = matches!(text, "\u{200c}" | "\u{200d}");
         let continues_stack = result
             .last()
-            .is_some_and(|(_, run)| continues_stacked_syllable(run, &text));
+            .is_some_and(|(_, run)| continues_stacked_syllable(run, text));
         if continues_stack || (previous.is_some() && (current == previous || joiner)) {
-            result.last_mut().unwrap().1.push_str(&text);
+            let (_, run) = result.last_mut().unwrap();
+            *run = &source[end_byte - run.len()..end_byte + text.len()];
         } else {
             result.push((index, text));
         }
+        end_byte += text.len();
         if !joiner {
             previous = current;
         }

@@ -5,7 +5,7 @@
 
 use super::composer::{
     char_overlap_display_text, char_overlap_size_ratio, decode_pua_overlap_number,
-    expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
+    pua_overlap_number_border, svg_canvas_text, CharOverlapInfo,
 };
 pub(crate) use super::image_resolver::{
     bmp_bytes_to_png_bytes, convert_wmf_to_svg, detect_image_mime_type, pcx_bytes_to_png_bytes,
@@ -13,7 +13,6 @@ pub(crate) use super::image_resolver::{
     real_picture_watermark_fill_bytes_to_hancom_tone_png_bytes, tiff_bytes_to_png_bytes,
     watermark_jpeg_bytes_to_hancom_baked_png_bytes,
 };
-use super::pua_oldhangul::map_pua_old_hangul;
 use super::render_tree::{
     BoundingBox, FormObjectNode, ImageNode, PageBackgroundImage, PageRenderTree, PathNode,
     RenderNode, RenderNodeType, ShapeTransform, LEGACY_IMAGE_WATERMARK_OPACITY,
@@ -127,23 +126,7 @@ fn implicit_symbol_svg(
     }
 }
 
-/// Hanyang-PUA 옛한글 코드포인트를 KS X 1026-1:2007 자모 시퀀스로 확장.
-/// PUA 가 없으면 원본 문자열 그대로 반환 (allocation 없음).
-fn expand_pua_old_hangul(text: &str) -> String {
-    if !text.chars().any(|ch| map_pua_old_hangul(ch).is_some()) {
-        return text.to_string();
-    }
-    let mut out = String::with_capacity(text.len() * 2);
-    for ch in text.chars() {
-        if let Some(jamos) = map_pua_old_hangul(ch) {
-            out.extend(jamos.iter().copied());
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-use super::layout::{is_halfwidth_cjk_quote, split_into_clusters};
+use super::layout::{borrowed_clusters, is_halfwidth_cjk_quote};
 use crate::model::style::{HatchStyle, ImageFillMode, UnderlineType};
 use base64::Engine;
 
@@ -3761,22 +3744,11 @@ impl Renderer for SvgRenderer {
         style: &TextStyle,
         layout_positions: Option<&[f64]>,
     ) {
-        // [Task #1067] inline 컨트롤 placeholder (U+FFFC OBJECT REPLACEMENT CHARACTER) 를
-        // 보이지 않게 처리. HWP/HWPX 의 inline 도형/표/그림 등 treat_as_char 컨트롤이
-        // paragraph text 자체에 U+FFFC 로 표현됨 — 도형 path 는 별도 emit 되므로 본
-        // placeholder character 는 시각적으로 invisible 해야 한다. 한컴 정답지 정합.
-        let metric_source: String = text.chars().filter(|&c| c != '\u{FFFC}').collect();
-        let text = metric_source.as_str();
-        if text.is_empty() {
+        let (metric_source, display) = svg_canvas_text(text, style);
+        if metric_source.is_empty() {
             return;
         }
-        // [Task #509] 한컴은 폰트 지정과 상관없이 PUA 를 자체 처리. 지정 폰트에 글리프
-        // 부재 시 한컴 내부 매핑이 발행. rhwp 도 동일 동작 모방 — 일반 텍스트도 PUA
-        // 변환 적용 (PR #251 정합). 매핑 표는 한컴 PDF 정답지 기준.
-        let text = &expand_pua_render_text_in_style(&text, style);
-        // [Task #528] Hanyang-PUA 옛한글 → KS X 1026-1:2007 자모 시퀀스.
-        // 한/글 2010 이전 옛한글 PUA 인코딩을 표준 자모로 변환 (KTUG 매핑).
-        let text = &expand_pua_old_hangul(text);
+        let text = display.as_ref();
         if self.font_embed_mode != FontEmbedMode::None && style.italic {
             for family in style
                 .font_family
@@ -3945,9 +3917,9 @@ impl Renderer for SvgRenderer {
                 + ink_dx
         };
         let clusters = if visual_positions.is_some() {
-            super::contextual_text::coalesce(split_into_clusters(text))
+            super::contextual_text::coalesce(text)
         } else {
-            split_into_clusters(text)
+            borrowed_clusters(text).collect()
         };
 
         // 형광펜 배경 (CharShape.shade_color 기반 — web_canvas.rs와 동일 로직)
@@ -4016,7 +3988,7 @@ impl Renderer for SvgRenderer {
                     let painted = visual_positions
                         .as_ref()
                         .map(|p| p.mirrored(cluster_str, *char_idx))
-                        .unwrap_or(std::borrow::Cow::Borrowed(cluster_str.as_str()));
+                        .unwrap_or(std::borrow::Cow::Borrowed(*cluster_str));
                     let cluster_str = painted.as_ref();
                     // 공백의 저장 전진폭·장식은 유지하되 글꼴의 잘못된 NBSP 윤곽선은 그리지 않는다.
                     if super::text_glyph_visibility::is_nonprinting_cluster(cluster_str) {
@@ -4105,7 +4077,7 @@ impl Renderer for SvgRenderer {
                 let painted = visual_positions
                     .as_ref()
                     .map(|p| p.mirrored(cluster_str, *char_idx))
-                    .unwrap_or(std::borrow::Cow::Borrowed(cluster_str.as_str()));
+                    .unwrap_or(std::borrow::Cow::Borrowed(*cluster_str));
                 let cluster_str = painted.as_ref();
                 // 공백의 저장 전진폭·장식은 유지하되 글꼴의 잘못된 NBSP 윤곽선은 그리지 않는다.
                 if super::text_glyph_visibility::is_nonprinting_cluster(cluster_str) {
