@@ -1960,8 +1960,21 @@ impl TypesetEngine {
                     table.common.text_wrap,
                     crate::model::shape::TextWrap::TopAndBottom
                 ) || declared_overflow_rest >= MIN_TOP_KEEP_PX;
+                // 행이 하나뿐인 표의 저장 개체 높이가 남은 자리에 들면 표는 나뉘지 않고 그 높이에서
+                // 닫힌다(문서 이슈 #788 2쪽: 칸 선언 45824HU, 개체 45541HU, 남은 자리 45542HU).
+                let whole_object_closes_here = row_count == 1
+                    && !is_continuation
+                    && !st.profile.session_edited()
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout())
+                    && !self.render_normalization.table_text_reflowed(table)
+                    && res.fully_consumed
+                    && table.common.height > 0
+                    && crate::renderer::hwpunit_to_px(table.common.height as i32, self.dpi)
+                        <= avail_for_rows - consumed - cs_before;
                 if mt.allows_row_break_split()
                     && page_rest_admits_content_row
+                    && !whole_object_closes_here
                     // 표가 시작하는 쪽의 첫 행도 같다. 행이 하나뿐인 표는 이 행이 마지막 행이다.
                     && (r > cursor_row || !is_continuation)
                     && !rowspan_touched[r]
