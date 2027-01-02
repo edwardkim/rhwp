@@ -202,16 +202,50 @@ impl RowBlockQuery<'_> {
                     self.styles,
                 )
                 .unwrap_or_else(|| {
-                    self.layout_engine.row_block_cut_row_content_height(
-                        self.table,
-                        block.b_start,
-                        block.b_end,
-                        row,
-                        start,
-                        end,
-                        self.styles,
-                    )
+                    self.layout_engine
+                        .row_block_cut_row_content_height(
+                            self.table,
+                            block.b_start,
+                            block.b_end,
+                            row,
+                            start,
+                            end,
+                            self.styles,
+                        )
+                        .max(self.unopened_row_box(block, row, start, end))
                 })
+        }
+    }
+
+    /// 앞 조각이 아직 열지 않은 행은 이 조각에서 측정한 행 상자를 온전히 갖는다. 걸침 칸이
+    /// 넘긴 몫은 종료 행의 측정 높이에만 들어 있어 칸 내용으로 다시 재면 사라진다.
+    fn unopened_row_box(
+        &self,
+        block: &RowBlockCandidate,
+        row: usize,
+        start: &[usize],
+        end: &[usize],
+    ) -> f64 {
+        if start.is_empty() || !end.is_empty() || row == block.b_start {
+            return 0.0;
+        }
+        let mut cells = crate::renderer::layout::LayoutEngine::row_block_cells(
+            self.table,
+            block.b_start,
+            block.b_end,
+        );
+        cells.sort_by_key(|cell| (cell.row, cell.col));
+        let mut opening = cells
+            .iter()
+            .enumerate()
+            .filter(|(_, cell)| usize::from(cell.row) == row && cell.row_span == 1)
+            .peekable();
+        let unopened = opening.peek().is_some()
+            && opening.all(|(index, _)| start.get(index).copied().unwrap_or(0) == 0);
+        if unopened {
+            self.mt.row_heights[row]
+        } else {
+            0.0
         }
     }
 
