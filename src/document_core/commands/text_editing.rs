@@ -3034,6 +3034,14 @@ impl DocumentCore {
             &self.styles,
             self.dpi,
         );
+        // 글 없는 문단에서 어울림 표와 글자처럼 취급한 표가 만나는 줄은 어울림 표 아래로 내려간다. 저장된 줄 자리는
+        // 이 사실을 담지 못하므로, rhwp가 만든 줄로 표시해 줄과 뒤 글의 자리를 새로 정하게 한다.
+        let para = &mut self.document.sections[section_idx].paragraphs[para_idx];
+        if crate::renderer::inline_flow::is_blank_square_table_row(para) {
+            for line in &mut para.line_segs {
+                line.tag |= crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+            }
+        }
         // 원고지 구역: 칸 수로 줄을 다시 나누고, 문단 세로 위치를 셈하는 줄 간격을 격자에 맞춘다.
         let document = &mut self.document;
         crate::renderer::cell_grid::fit_body_paragraph(

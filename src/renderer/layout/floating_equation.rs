@@ -11,6 +11,42 @@ use crate::renderer::render_tree::{
 use super::LayoutEngine;
 
 impl LayoutEngine {
+    /// 공통 줄 계획이 정한 자리(내용 왼쪽, 위, 높이)에 글자처럼 취급한 수식을 그린다.
+    pub(super) fn inline_equation_node(
+        &self,
+        tree: &mut PageLayoutContext,
+        eq: &Equation,
+        section_index: usize,
+        para_index: usize,
+        control_index: usize,
+        (x, y, height): (f64, f64, f64),
+    ) -> RenderNode {
+        let equation::PaintParts {
+            layout_box,
+            color_str,
+            svg_content,
+        } = equation::paint_parts(eq, self.dpi);
+        let width = inline_box::horizontal_metrics(eq).content_width_hwp;
+        RenderNode::new(
+            tree.next_id(),
+            RenderNodeType::Equation(EquationNode {
+                svg_content,
+                layout_box,
+                color_str,
+                color: eq.color,
+                script: eq.script.clone(),
+                font_size: hwpunit_to_px(eq.font_size as i32, self.dpi),
+                section_index: Some(section_index),
+                para_index: Some(para_index),
+                control_index: Some(control_index),
+                cell_index: None,
+                cell_para_index: None,
+                note_ref: None,
+            }),
+            BoundingBox::new(x, y, hwpunit_to_px(width, self.dpi), height),
+        )
+    }
+
     /// 실제 개체의 기준 영역·정렬·부호 있는 오프셋을 공통 배치 계약으로 해소한다.
     /// 선언 프레임은 정렬에, 논리 내용 상자는 수식 표시와 기준선에 사용한다.
     /// 이미 줄에 등록된 인라인 수식의 소유는 호출자가 유지한다.

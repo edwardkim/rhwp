@@ -72,6 +72,7 @@ impl TypesetState {
                 unstored_square_boxes: Vec::new(),
                 side_wrap_exclusions: std::collections::BTreeMap::new(),
                 unwitnessed_side_wraps: std::collections::BTreeSet::new(),
+                row_sharing_square_tables: std::collections::BTreeSet::new(),
                 inline_placements: std::collections::HashMap::new(),
                 inline_flow_plans: std::collections::HashMap::new(),
                 paragraph_origins: Default::default(),
@@ -893,6 +894,9 @@ impl TypesetState {
                 self.data
                     .unwitnessed_side_wraps
                     .insert((para_index, control_index));
+                self.data
+                    .row_sharing_square_tables
+                    .insert((para_index, control_index));
             }
             self.data
                 .side_wrap_exclusions
@@ -1558,6 +1562,7 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn reset_for_new_page(&mut self) {
         self.data.side_wrap_exclusions.clear();
         self.data.unwitnessed_side_wraps.clear();
+        self.data.row_sharing_square_tables.clear();
         self.data.current_column = 0;
         self.data.current_height = 0.0;
         self.data.current_start_height = 0.0;

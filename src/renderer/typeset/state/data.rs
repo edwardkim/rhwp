@@ -182,6 +182,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// 없으므로 뒤 문단의 저장 줄은 이 개체를 증언하지 않는다.
     pub(in crate::renderer::typeset) unwitnessed_side_wraps:
         std::collections::BTreeSet<(usize, usize)>,
+    /// 편집으로 글자처럼 취급한 개체와 한 줄에 놓여, 저장된 줄에 흔적이 없는 어울림 표.
+    /// 뒤 문단의 표는 줄이 저장돼 있어도 이 표를 피해 놓는다.
+    pub(in crate::renderer::typeset) row_sharing_square_tables:
+        std::collections::BTreeSet<(usize, usize)>,
     pub(in crate::renderer::typeset) inline_placements: std::collections::HashMap<
         (usize, usize),
         crate::renderer::float_placement::InlineBoxPlacement,

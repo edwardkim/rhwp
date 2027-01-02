@@ -4031,10 +4031,37 @@ impl LayoutEngine {
                     ..
                 } = &item.content
                 {
+                    let object = &para.controls[*control];
+                    if matches!(object, Control::Equation(_) | Control::Shape(_)) {
+                        let x = col_area.x + item.x + margin_left;
+                        let y = col_area.y + item.y + margin_top;
+                        if let Control::Equation(equation) = object {
+                            line.children.push(self.inline_equation_node(
+                                tree,
+                                equation,
+                                section_index,
+                                para_index,
+                                *control,
+                                (x, y, item.height),
+                            ));
+                        }
+                        // 도형은 여기서 등록한 자리에 기존 도형 출력이 그린다.
+                        tree.set_inline_shape_position(
+                            section_index,
+                            para_index,
+                            *control,
+                            None,
+                            x,
+                            y,
+                        );
+                        continue;
+                    }
                     let Control::Picture(picture) = &para.controls[*control] else {
                         continue;
                     };
                     let (width, height) = self.resolve_inline_picture_size(picture, col_area);
+                    let (caption_left, caption_top) =
+                        self.leading_caption_extent(&picture.caption, styles);
                     let data_id = picture.image_attr.bin_data_id;
                     let image = make_picture_image_node(
                         tree,
@@ -4048,8 +4075,8 @@ impl LayoutEngine {
                         data_id,
                         find_bin_data_bytes(bin_data_content, data_id),
                         BoundingBox::new(
-                            col_area.x + item.x + margin_left,
-                            col_area.y + item.y + margin_top,
+                            col_area.x + item.x + margin_left + caption_left,
+                            col_area.y + item.y + margin_top + caption_top,
                             width,
                             height,
                         ),
@@ -4203,7 +4230,30 @@ impl LayoutEngine {
             let y = col_area.y + item.y;
             match &item.content {
                 InlineFlowContent::Text { .. } => {}
-                InlineFlowContent::Picture { .. } | InlineFlowContent::FloatingShape { .. } => {}
+                InlineFlowContent::FloatingShape { .. } => {}
+                InlineFlowContent::Picture {
+                    control,
+                    margin_left,
+                    margin_top,
+                    ..
+                } => {
+                    // 줄 상자는 이미 캡션을 품는다. 캡션 줄은 그림이 든 줄의 형제로 그린다.
+                    let Control::Picture(picture) = &para.controls[*control] else {
+                        continue;
+                    };
+                    let size = self.resolve_inline_picture_size(picture, col_area);
+                    self.layout_body_inline_picture_caption(
+                        tree,
+                        col_node,
+                        picture,
+                        styles,
+                        col_area,
+                        (x + margin_left, y + margin_top),
+                        size,
+                        bin_data_content,
+                        (section_index, para_index, *control),
+                    );
+                }
                 InlineFlowContent::FloatingTable {
                     control,
                     resolved_position,

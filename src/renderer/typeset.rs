@@ -6623,7 +6623,9 @@ impl TypesetEngine {
                 st.record_square_host_flow(para_idx, plan);
             }
         } else if let Some((table_top, below)) = empty_square_host_geometry {
-            st.advance_flow_by(pre_height + table_top + table_total_height + below);
+            // `table_top`에 든 바깥 위 여백은 표 전체 높이의 앞 간격에도 들어 있다. 한 번만 센다.
+            let outer_top = hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+            st.advance_flow_by(pre_height + table_top - outer_top + table_total_height + below);
         } else if page_anchored_square {
             // [#7548] 쪽·종이 기준 어울림 표는 앵커 흐름 밖(절대 위치)에 놓인다 — 흐름에는
             // host 본문만 전진하고 표 높이를 예약하지 않는다(layout 의 절대 배치와 짝).

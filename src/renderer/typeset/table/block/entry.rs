@@ -33,8 +33,13 @@ impl TypesetEngine {
             || !matches!(table.common.text_wrap, TextWrap::TopAndBottom)
             || !matches!(table.common.vert_rel_to, VertRelTo::Para)
             || (st.side_wrap_exclusions.is_empty() && st.unstored_square_boxes.is_empty())
-            || !crate::renderer::para_has_no_stored_line_segs(para)
         {
+            return None;
+        }
+        // 저장된 줄이 있는 문단은 저장 자리가 어울림 상자를 이미 피했다. 다만 편집으로 글자처럼 취급한 표와
+        // 한 줄에 놓인 어울림 표는 저장된 줄에 흔적이 없으므로, 줄이 저장돼 있어도 여기서 피한다.
+        let stored_lines = !crate::renderer::para_has_no_stored_line_segs(para);
+        if stored_lines && st.row_sharing_square_tables.is_empty() {
             return None;
         }
         let dpi = self.dpi;
@@ -74,8 +79,10 @@ impl TypesetEngine {
             (column.x, column.x + column.width)
         };
         let mut pushed_outer_top = natural_outer_top;
-        for (&(owner, _), exclusion) in st.side_wrap_exclusions.iter() {
-            if owner >= para_idx {
+        for (&(owner, control), exclusion) in st.side_wrap_exclusions.iter() {
+            if owner >= para_idx
+                || (stored_lines && !st.row_sharing_square_tables.contains(&(owner, control)))
+            {
                 continue;
             }
             let ex_x0 = hwpunit_to_px(exclusion.horizontal.start, dpi);
@@ -90,7 +97,11 @@ impl TypesetEngine {
             }
         }
         for &(page, col, owner, bx0, bx1, btop, bbottom) in st.unstored_square_boxes.iter() {
-            if page != st.pages.len() || col != st.current_column || owner >= para_idx {
+            if stored_lines
+                || page != st.pages.len()
+                || col != st.current_column
+                || owner >= para_idx
+            {
                 continue;
             }
             let overlaps_x = bx0 < x1 - 0.5 && x0 < bx1 - 0.5;
@@ -3359,6 +3370,8 @@ impl TypesetEngine {
         // 확정된 닫힌 저장 프레임은 본문 예산으로 검사한다. 일반 저장 줄의
         // 종이 아래 여백 허용을 여기까지 전달하면 분할할 두 행을 통째 수용한다.
         let whole_frame_budget = if closed_source_frame_placement.is_none()
+            // 앞 문단의 어울림 상자에 밀린 표는 저장된 자리에 있지 않으므로 본문 높이만 쓴다.
+            && square_side_push.is_none()
             && source_text_origin.is_some()
             // A text origin does not certify that common.height describes the
             // whole table. It may describe an opening fragment. Only a saved
