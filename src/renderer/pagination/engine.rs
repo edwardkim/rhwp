@@ -9,10 +9,10 @@ use crate::model::paragraph::{ColumnBreakType, LineSeg, Paragraph};
 use crate::model::shape::CaptionDirection;
 use crate::renderer::height_measurer::{HeightMeasurer, MeasuredSection};
 use crate::renderer::page_layout::PageLayoutInfo;
-
-fn para_has_visible_text(para: &Paragraph) -> bool {
-    para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
-}
+use crate::renderer::paragraph_queries::{
+    is_synthetic_line_seg, para_has_floating_object, para_has_visible_text,
+    positive_vpos_end_before_negative_wrap,
+};
 
 fn para_is_layout_empty(para: &Paragraph) -> bool {
     !para_has_visible_text(para) && para.controls.is_empty()
@@ -113,23 +113,6 @@ pub(super) fn missing_lineseg_trailing_line_break(
     )
 }
 
-fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
-    ls.tag & 0x80000000 != 0
-}
-
-/// 어울림(비 treat_as_char) 개체를 문단이 품고 있는가.
-///
-/// 어울림 개체 옆으로 흐르는 줄은 앞 문단과 같은 세로 위치를 정당하게 다시 쓸 수
-/// 있으므로, 저장된 vpos 충돌을 쪽 경계로 읽으면 안 되는 예외다.
-fn has_floating_object(para: &Paragraph) -> bool {
-    para.controls.iter().any(|c| {
-        matches!(
-            c,
-            Control::Shape(_) | Control::Table(_) | Control::Picture(_) | Control::Equation(_)
-        ) && !c.is_treat_as_char_object()
-    })
-}
-
 /// 저장된 LINE_SEG 세로 위치 충돌로 인코딩된 쪽 경계인가.
 ///
 /// HWP5 는 줄마다 "단 안에서의 세로 위치"(`vertical_pos`)를 그대로 저장한다.
@@ -141,7 +124,7 @@ fn has_floating_object(para: &Paragraph) -> bool {
 /// 오탐을 막기 위해 두 문단이 같은 단 기하(`column_start`/`segment_width`)를 쓰고,
 /// 어울림 개체가 없으며, 양쪽 LINE_SEG 가 합성본이 아닌 경우로만 좁힌다.
 fn stored_vpos_top_collision(prev: &Paragraph, curr: &Paragraph) -> bool {
-    if has_floating_object(prev) || has_floating_object(curr) {
+    if para_has_floating_object(prev) || para_has_floating_object(curr) {
         return false;
     }
     // 앞 문단이 실제로 무언가를 담고 단 맨 위를 차지했어야 한다. 내용도 컨트롤도 없는
@@ -182,23 +165,6 @@ fn stored_vpos_top_collision(prev: &Paragraph, curr: &Paragraph) -> bool {
         && curr_first.vertical_pos == 0
         && prev_last.column_start == curr_first.column_start
         && prev_last.segment_width == curr_first.segment_width
-}
-
-fn positive_vpos_end_before_negative_wrap(para: &Paragraph) -> Option<i32> {
-    let last_real = para
-        .line_segs
-        .iter()
-        .rev()
-        .find(|ls| !is_synthetic_line_seg(ls))?;
-    if last_real.vertical_pos >= 0 {
-        return None;
-    }
-
-    para.line_segs
-        .iter()
-        .filter(|ls| !is_synthetic_line_seg(ls) && ls.vertical_pos > 0)
-        .map(|ls| ls.vertical_pos.saturating_add(ls.line_height))
-        .max()
 }
 
 fn single_line_text_box_bottom_px(para: &Paragraph, page_vpos_base: i32, dpi: f64) -> Option<f64> {
