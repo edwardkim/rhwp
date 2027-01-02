@@ -123,20 +123,25 @@ fn closed_table_line(
         .then_some(line)
 }
 
-/// 쪽을 연 문단의 첫 글줄이 저장 사다리에서 쪽 맨 위의 자기 그림 바로 아래에 있고, 쪽 원점이 아직 그
-/// 글줄의 자리로 잡혀 있는가. 그대로 두면 뒤 문단의 저장 자리가 그림 높이만큼 위로 읽힌다.
-fn opened_below_own_picture(st: &TypesetState, paragraphs: &[Paragraph]) -> bool {
-    let Some(crate::renderer::typeset::PageItem::FullParagraph { para_index }) =
-        st.current_items.first()
-    else {
-        return false;
+/// 쪽을 연 문단의 첫 글줄이 저장 사다리에서 쪽 맨 위의 자기 그림이나 표 바로 아래에 있고, 쪽 원점이
+/// 아직 그 글줄의 자리로 잡혀 있는가. 그대로 두면 뒤 문단의 저장 자리가 개체 높이만큼 위로 읽힌다.
+fn opened_below_own_float(st: &TypesetState, paragraphs: &[Paragraph]) -> bool {
+    use crate::renderer::typeset::PageItem;
+    let (para_index, table) = match st.current_items.first() {
+        Some(PageItem::FullParagraph { para_index }) => (para_index, false),
+        Some(PageItem::Table { para_index, .. }) => (para_index, true),
+        _ => return false,
     };
     !st.profile.session_edited()
         && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
         && st.current_start_height == 0.0
         && paragraphs.get(*para_index).is_some_and(|para| {
             st.vpos_page_base == para.line_segs.first().map(|line| line.vertical_pos)
-                && crate::renderer::layout::stored_own_band_first_line_origin_hu(para) == Some(0)
+                && if table {
+                    crate::renderer::layout::stored_own_table_box_opens_page(para)
+                } else {
+                    crate::renderer::layout::stored_own_band_first_line_origin_hu(para) == Some(0)
+                }
         })
 }
 
@@ -363,8 +368,8 @@ impl TypesetEngine {
             st.record_vpos_page_origin(Some(origin));
         }
         st.drop_spacing_below_carried_picture(paragraphs, styles, self.dpi);
-        // 자기 그림 아래의 글줄로 쪽을 연 문단은 그 줄이 아니라 그림의 위끝이 쪽 원점이다.
-        if opened_below_own_picture(st, paragraphs) {
+        // 자기 그림이나 표 아래의 글줄로 쪽을 연 문단은 그 줄이 아니라 개체의 위끝이 쪽 원점이다.
+        if opened_below_own_float(st, paragraphs) {
             st.record_vpos_page_origin(Some(0));
         }
         // [#7824] 합성 줄(`TAG_IMPLEMENTATION_PROPERTY`)만 가진 문단이 흐름에 들어오면 이 쪽의
@@ -412,7 +417,7 @@ impl TypesetEngine {
         }
         // 재조판된 저장 문단이 행을 줄였으면 후속 저장 사다리의 절대 vpos는
         // 옛 행 수를 담고 있다. 동일 쪽에서 회수한 높이를 뺀 뒤 흐름 뒤로만 스냅한다.
-        if st.profile.hwpx_stored_layout()
+        if (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
             && st.vpos_compacted_stored_delta > 0.0
             && y > st.current_height
         {

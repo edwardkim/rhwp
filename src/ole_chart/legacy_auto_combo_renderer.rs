@@ -1,14 +1,16 @@
-//! 자동 눈금으로 저장한 구형 막대·꺾은선 혼합 차트(2축)의 배치와 그리기.
+//! 구형 막대·꺾은선 혼합 차트(2축)의 배치와 그리기.
 //!
-//! 수동 눈금 차트는 `legacy_combo_renderer` 가 그대로 맡는다. 이 경로는 저장 축 범위가 없을 때만
-//! 쓰며, 눈금은 자료에서 다시 계산하고 축·제목·레이블 위치는 저장 Section 과 글 상자 캐시에서
-//! 얻는다. 길이 단위는 twip 이고 마지막에 `dpi / 1440` 로 환산한다.
+//! 수동 눈금은 저장 축 범위를 쓰고, 자동 눈금은 자료에서 다시 계산한다. 축·제목·레이블 위치는
+//! 저장 Section 과 글 상자 캐시에서 얻는다. 이 경로가 맡지 못하는 수동 눈금 차트만
+//! `legacy_combo_renderer` 로 간다. 길이 단위는 twip 이고 마지막에 `dpi / 1440` 로 환산한다.
 
 use std::fmt::Write;
 
 use super::legacy_column_layout::inset;
+use super::legacy_line_renderer::attributes;
 use super::legacy_presentation::{Axis, Font, Presentation, Text};
-use super::svg_renderer::{escape_xml_text, font_attributes, format_axis_value};
+use super::legacy_text_metrics::measure;
+use super::svg_renderer::{escape_xml_text, format_axis_value};
 use super::OleChart;
 use crate::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
 use crate::renderer::TextStyle;
@@ -25,6 +27,13 @@ const LEGEND_SWATCH_CENTER_TWIP: f64 = 165.0;
 const MARKER_TWIP: f64 = 80.0;
 /// 축 선의 최소 두께.
 const AXIS_PEN_TWIP: f64 = 20.0;
+/// 한 칸보다 넓은 범주 레이블은 칸 오른쪽 끝에서 이만큼 안쪽에 오른쪽을 맞춘다.
+///
+/// 근거: 소비자물가동향 2012년 6월 3쪽(한/글 2024 Print) — 칸 4.645px 에 폭 36.4~37.2px 인 레이블
+/// 여덟 개의 오른쪽 끝이 모두 칸 오른쪽 끝에서 1.7px 안쪽이다.
+const WIDE_LABEL_INSET_TWIP: f64 = 26.0;
+/// 사용자가 끌어 놓은 구역. 저장 사각형이 곧 위치다.
+const LOCATION_CUSTOM: u16 = 8;
 
 fn color(value: u32) -> String {
     format!(
@@ -114,8 +123,23 @@ fn wrap_label(value: &str, font: &Font, slot: f64) -> Vec<String> {
     lines
 }
 
-fn rect_center(text: &Text, axis: usize) -> f64 {
-    f64::from(text.metrics.paint_rect[axis] + text.metrics.paint_rect[axis + 2]) / 2.0
+/// 저장 상자의 축 쪽 끝을 두고 글자 크기만 다시 잰 배율로 옮긴 가운데.
+fn label_center(text: &Text, scale: f64) -> f64 {
+    let [left, right] = [0, 2].map(|edge| f64::from(text.metrics.paint_rect[edge]));
+    if left < 0.0 {
+        right - (right - left) * scale / 2.0
+    } else {
+        left + (right - left) * scale / 2.0
+    }
+}
+
+/// 그린 적이 없는 축 제목은 상자가 원점에 남아 있다. 숨긴 제목이므로 자리를 두지 않는다.
+fn placed_title(title: Option<&Text>) -> Option<&Text> {
+    title.filter(|title| {
+        title.metrics.cache_valid
+            && !title.value.is_empty()
+            && title.metrics.paint_rect[..2] != [0, 0]
+    })
 }
 
 pub(super) fn render(
@@ -126,7 +150,6 @@ pub(super) fn render(
 ) -> Option<String> {
     let [x, y, width, height] = bounds;
     if p.chart_type != 9
-        || !p.automatic_axes
         || ![x, y, width, height, dpi].iter().all(|v| v.is_finite())
         || width <= 0.0
         || height <= 0.0
@@ -152,8 +175,15 @@ pub(super) fn render(
     let category = p.labels[0].as_ref()?;
     let primary_label = p.labels[1].as_ref()?;
     let secondary_label = p.labels[2].as_ref()?;
-    let label_height = f64::from(category.metrics.extent[1]);
-    let value_height = f64::from(primary_label.metrics.extent[1]);
+    // 저장 상자는 저장할 때의 화면 글꼴로 잰 크기다. 수동 눈금 차트는 인쇄 글꼴로 다시 잰 배율로
+    // 옮긴다(위 3쪽: 저장 `110` 폭 294twip, 인쇄 330twip). 여백은 글꼴과 무관하다.
+    let scale = if p.automatic_axes {
+        1.0
+    } else {
+        measure(primary_label, &primary_label.font, dpi)?.cache_unit / unit
+    };
+    let label_height = f64::from(category.metrics.extent[1]) * scale;
+    let value_height = f64::from(primary_label.metrics.extent[1]) * scale;
     if label_height <= 0.0 || value_height <= 0.0 {
         return None;
     }
@@ -170,7 +200,11 @@ pub(super) fn render(
                 .any(|style| style.secondary == secondary && style.selectors[9] == 1),
         )
     };
-    let axes = [axis_for(false)?, axis_for(true)?];
+    let axes = if p.automatic_axes {
+        [axis_for(false)?, axis_for(true)?]
+    } else {
+        p.axes
+    };
 
     let margin = inset(&p.plot_section);
     let section = [
@@ -180,13 +214,12 @@ pub(super) fn render(
         h - p.plot_section.rect[1] * ky,
     ];
     // 축 바깥 점유는 축 제목이 있으면 제목 상자, 없으면 눈금 레이블 상자의 바깥 변이다.
-    let outer = |title: Option<&Text>, label: &Text, edge: usize| {
-        let value = title
-            .filter(|title| title.metrics.cache_valid && !title.value.is_empty())
-            .map_or(label.metrics.paint_rect[edge], |title| {
-                title.metrics.paint_rect[edge]
-            });
-        f64::from(value).abs()
+    let outer = |title: Option<&Text>, label: &Text, edge: usize| match placed_title(title) {
+        Some(title) => f64::from(title.metrics.paint_rect[edge]).abs(),
+        None => {
+            let [near, far] = [2 - edge, edge].map(|at| f64::from(label.metrics.paint_rect[at]));
+            near.abs() + (far - near).abs() * scale
+        }
     };
     let left = section[0] + margin + outer(p.axis_titles[1].as_ref(), primary_label, 0);
     let right = section[2] - margin - outer(p.axis_titles[2].as_ref(), secondary_label, 2);
@@ -196,7 +229,13 @@ pub(super) fn render(
     let reserved_lines = chart
         .categories
         .iter()
-        .map(|label| wrap_label(label, &category.font, cached_slot).len())
+        .map(|label| {
+            let lines = wrap_label(label, &category.font, cached_slot);
+            // 나눌 공백이 없어 칸을 넘는 레이블은 한 줄로 그려도 두 줄 높이를 예약한다.
+            let overflows =
+                lines.len() == 1 && text_width_twip(&lines[0], &category.font) > cached_slot;
+            lines.len() + usize::from(overflows)
+        })
         .max()
         .unwrap_or(1);
     let label_top = -f64::from(category.metrics.paint_rect[3]);
@@ -245,14 +284,23 @@ pub(super) fn render(
         } else {
             String::new()
         };
+        // 그림자가 없는 틀은 선이 차트 밖으로 잘리지 않게 안쪽에 그린다.
+        let frame_inset = if shadow > 0.0 || !backdrop.frame_enabled {
+            0.0
+        } else {
+            super::svg_renderer::chart_frame_device_stroke_width(backdrop.frame_width, dpi)
+                .max(dpi / crate::renderer::DEFAULT_DPI)
+                / unit
+                / 2.0
+        };
         let _ = write!(
             svg,
-            "<rect x=\"0\" y=\"0\" width=\"{}\" height=\"{}\" fill=\"{fill}\"{stroke}/>",
-            w - shadow,
-            h - shadow
+            "<rect x=\"{frame_inset}\" y=\"{frame_inset}\" width=\"{}\" height=\"{}\" fill=\"{fill}\"{stroke}/>",
+            w - shadow - 2.0 * frame_inset,
+            h - shadow - 2.0 * frame_inset
         );
     }
-    let font = |font: &Font| font_attributes(Some(font), 1440.0, "");
+    let font = |font: &Font| attributes(font, 1440.0).unwrap_or_default();
     // 범례.
     if let (Some(legend_font), Some(section)) = (p.legend_font.as_ref(), p.legend_section.as_ref())
     {
@@ -269,6 +317,7 @@ pub(super) fn render(
                 .filter_map(|series| series.legend.as_ref())
                 .map(|text| f64::from(text.metrics.extent[0]))
                 .collect();
+            let widest = widths.iter().copied().fold(0.0, f64::max);
             let total = widths.iter().sum::<f64>()
                 + (swatch + LEGEND_TEXT_GAP_TWIP) * widths.len() as f64
                 + LEGEND_ITEM_GAP_TWIP * (widths.len() - 1) as f64;
@@ -277,9 +326,24 @@ pub(super) fn render(
             let section_top = p.extent[3] - p.extent[1] - section.rect[3];
             let mut cursor = (w - shadow) / 2.0 - total / 2.0 - frame;
             let text_y = section_top + LEGEND_TEXT_CENTER_TWIP;
-            let swatch_y = section_top + LEGEND_SWATCH_CENTER_TWIP;
+            // 끌어 놓은 범례는 저장 구역을 항목 수만큼 나눈 칸의 가운데에 항목을 놓는다.
+            let cells = (section.location == LOCATION_CUSTOM).then(|| {
+                let margin = inset(section);
+                let step =
+                    ((section.rect[2] - section.rect[0]) * kx - 2.0 * margin) / widths.len() as f64;
+                let origin = section.rect[0] * kx + margin;
+                (origin + (step - swatch * 1.5 - widest) / 2.0, step)
+            });
+            let swatch_y = if cells.is_some() {
+                section_top + (section.rect[3] - section.rect[1]) / 2.0
+            } else {
+                section_top + LEGEND_SWATCH_CENTER_TWIP
+            };
             let attrs = font(legend_font);
-            for (style, text_width) in p.series.iter().zip(&widths) {
+            for (index, (style, text_width)) in p.series.iter().zip(&widths).enumerate() {
+                if let Some((origin, step)) = cells {
+                    cursor = origin + step * index as f64;
+                }
                 if style.selectors[9] == 1 {
                     let _ = write!(
                         svg,
@@ -290,14 +354,20 @@ pub(super) fn render(
                 } else {
                     let _ = write!(
                         svg,
-                        "<path d=\"M{cursor} {swatch_y}H{}\" stroke=\"{}\" stroke-width=\"{}\"/><rect x=\"{}\" y=\"{}\" width=\"{MARKER_TWIP}\" height=\"{MARKER_TWIP}\" fill=\"{}\"/>",
+                        "<path d=\"M{cursor} {swatch_y}H{}\" stroke=\"{}\" stroke-width=\"{}\"/>",
                         cursor + swatch,
                         color(style.color),
-                        style.width,
-                        cursor + swatch / 2.0 - MARKER_TWIP / 2.0,
-                        swatch_y - MARKER_TWIP / 2.0,
-                        color(style.color)
+                        style.width
                     );
+                    if style.marker.visible {
+                        let _ = write!(
+                            svg,
+                            "<rect x=\"{}\" y=\"{}\" width=\"{MARKER_TWIP}\" height=\"{MARKER_TWIP}\" fill=\"{}\"/>",
+                            cursor + swatch / 2.0 - MARKER_TWIP / 2.0,
+                            swatch_y - MARKER_TWIP / 2.0,
+                            color(style.color)
+                        );
+                    }
                 }
                 let label = style.legend.as_ref()?;
                 let _ = write!(
@@ -343,23 +413,35 @@ pub(super) fn render(
             let _ = write!(
                 svg,
                 "<text x=\"{}\" y=\"{ty}\" {attrs} text-anchor=\"middle\" dominant-baseline=\"central\">{}</text>",
-                axis_x + rect_center(label, 0),
+                axis_x + label_center(label, scale),
                 format_axis_value(value)
             );
         }
     }
+    // 수동 범주 눈금의 세로 눈금선.
+    let category_grid = p.axis_styles[0].major_grid;
+    if let Some([_, step]) = p.axis_styles[0].category_steps {
+        if category_grid.enabled && step > 0 {
+            for index in (0..=chart.categories.len()).step_by(usize::from(step)) {
+                let _ = write!(
+                    svg,
+                    "<path d=\"M{} {top}V{bottom}\" stroke=\"{}\" stroke-width=\"{}\"/>",
+                    left + index as f64 * slot,
+                    color(category_grid.color),
+                    category_grid.width.max(hairline)
+                );
+            }
+        }
+    }
     // 축 제목.
     for (index, axis_x) in [(1usize, left), (2usize, right)] {
-        let Some(title) = p.axis_titles[index]
-            .as_ref()
-            .filter(|title| title.metrics.cache_valid && !title.value.is_empty())
-        else {
+        let Some(title) = placed_title(p.axis_titles[index].as_ref()) else {
             continue;
         };
         let (tx, anchor) = match title.metrics.horizontal {
             0 => (f64::from(title.metrics.paint_rect[0]), "start"),
             1 => (f64::from(title.metrics.paint_rect[2]), "end"),
-            _ => (rect_center(title, 0), "middle"),
+            _ => (label_center(title, 1.0), "middle"),
         };
         let _ = write!(
             svg,
@@ -373,15 +455,29 @@ pub(super) fn render(
     // 범주 레이블.
     if p.axis_styles[0].labels_visible {
         let attrs = font(&category.font);
-        for (index, label) in chart.categories.iter().enumerate() {
+        let step = p.axis_styles[0]
+            .category_steps
+            .map_or(1, |[step, _]| usize::from(step.max(1)));
+        for (index, label) in chart.categories.iter().enumerate().step_by(step) {
+            if label.trim().is_empty() {
+                continue;
+            }
             let center = left + (index as f64 + 0.5) * slot;
+            // 저장 상자가 오른쪽 맞춤이고 칸보다 넓은 레이블은 칸 오른쪽 끝에 맞춘다.
+            let (label_x, anchor) = if category.metrics.horizontal == 1
+                && text_width_twip(label.trim(), &category.font) > slot
+            {
+                (center + slot / 2.0 - WIDE_LABEL_INSET_TWIP, "end")
+            } else {
+                (center, "middle")
+            };
             for (line, value) in wrap_label(label.trim(), &category.font, slot)
                 .iter()
                 .enumerate()
             {
                 let _ = write!(
                     svg,
-                    "<text x=\"{center}\" y=\"{}\" {attrs} text-anchor=\"middle\" dominant-baseline=\"central\">{}</text>",
+                    "<text x=\"{label_x}\" y=\"{}\" {attrs} text-anchor=\"{anchor}\" dominant-baseline=\"central\">{}</text>",
                     bottom + label_top + label_height * (line as f64 + 0.5),
                     escape_xml_text(value)
                 );
@@ -424,6 +520,17 @@ pub(super) fn render(
         left - tick,
         right + tick
     );
+    let end_tick = match p.axis_styles[0].tick_style {
+        0 => 0.0,
+        _ => p.axis_styles[0].tick_length / 2.0,
+    };
+    if end_tick > 0.0 {
+        let (from, to) = (bottom - end_tick, bottom + end_tick);
+        let _ = write!(
+            svg,
+            "<path d=\"M{left} {from}V{to}M{right} {from}V{to}\" stroke=\"black\" stroke-width=\"{pen}\"/>"
+        );
+    }
     // 꺾은선과 표식.
     for (series, style) in chart.series.iter().zip(&p.series) {
         if style.selectors[9] != 6 {
@@ -441,13 +548,15 @@ pub(super) fn render(
             let vx = left + (index as f64 + 0.5) * slot;
             let vy = position(value, axis);
             let _ = write!(path, "{}{vx} {vy}", if connected { 'L' } else { 'M' });
-            let _ = write!(
-                markers,
-                "<rect x=\"{}\" y=\"{}\" width=\"{MARKER_TWIP}\" height=\"{MARKER_TWIP}\" fill=\"{}\"/>",
-                vx - MARKER_TWIP / 2.0,
-                vy - MARKER_TWIP / 2.0,
-                color(style.color)
-            );
+            if style.marker.visible {
+                let _ = write!(
+                    markers,
+                    "<rect x=\"{}\" y=\"{}\" width=\"{MARKER_TWIP}\" height=\"{MARKER_TWIP}\" fill=\"{}\"/>",
+                    vx - MARKER_TWIP / 2.0,
+                    vy - MARKER_TWIP / 2.0,
+                    color(style.color)
+                );
+            }
             connected = true;
         }
         let _ = write!(

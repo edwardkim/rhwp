@@ -34,6 +34,56 @@ pub(crate) fn saved_presentation_matches_chart_data(contents: &[u8], chart: &Oox
             })
 }
 
+/// 저장 발표본이 지금 인쇄되는 기본 차트 테마의 색으로 그려졌는지 확인한다.
+///
+/// 한컴은 인쇄할 때 차트를 현재 테마로 다시 그린다. 저장본을 만든 제품의 기본 테마가 인쇄 제품과
+/// 같으면 저장 비트맵이 곧 인쇄 결과지만, 옛 제품이 그린 비트맵은 색이 다르다. 문서 #771 40쪽은
+/// 파랑·빨강·노랑·초록 막대로 저장돼 있고 한컴 2020 Print는 기본 테마의 파랑·주황·회색·노랑으로 그린다.
+/// 기본 테마에서 풀린 계열 색이 비트맵에 하나라도 없으면 저장본을 인쇄 자원으로 쓰지 않는다.
+/// 기본 테마가 아닌 색은 rhwp가 확정하지 못하므로 비교하지 않는다.
+pub(crate) fn saved_presentation_uses_default_theme(
+    chart: &OoxmlChart,
+    preview_emf: &[u8],
+    width: f64,
+    height: f64,
+) -> bool {
+    const CHANNEL_TOLERANCE: u8 = 16;
+    let theme: Vec<u32> = (0..6)
+        .map(|index| crate::ooxml_chart::renderer::palette(index) & 0x00FF_FFFF)
+        .collect();
+    let mut wanted: Vec<u32> = chart
+        .series
+        .iter()
+        .filter(|series| series.values.iter().any(|value| *value != 0.0))
+        .filter_map(|series| series.color)
+        .filter(|color| theme.contains(color))
+        .collect();
+    if chart.color_index != Some(-1) || wanted.is_empty() {
+        return true;
+    }
+    let Ok(svg) = crate::emf::convert_to_svg(preview_emf, (0.0, 0.0, width as f32, height as f32))
+    else {
+        return true;
+    };
+    let Some(image) = preview_image(&svg) else {
+        return true;
+    };
+    for pixel in image.to_rgb8().pixels() {
+        wanted.retain(|color| {
+            let rgb = [(color >> 16) as u8, (color >> 8) as u8, *color as u8];
+            pixel
+                .0
+                .iter()
+                .zip(rgb)
+                .any(|(a, b)| a.abs_diff(b) > CHANNEL_TOLERANCE)
+        });
+        if wanted.is_empty() {
+            return true;
+        }
+    }
+    false
+}
+
 /// 범례의 글자 모양을 편집해도 같은 차트가 사용하는 문서 팔레트는 유지한다.
 /// 주 복사본과 OLE 복사본의 나머지 내용은 이름공간을 포함해서 일치해야 한다.
 pub(crate) fn preview_palette_matches_chart(primary: &[u8], fallback: &[u8]) -> bool {

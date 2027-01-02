@@ -1,0 +1,26 @@
+{
+ "id": "hwp2020-print-1104-organic",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY신명조": "HYSinMyeongJo-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "바탕": "Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HCR Batang",
+  "HYHeadLine-Medium",
+  "HYSinMyeongJo-Medium",
+  "휴먼명조"
+ ]
+}

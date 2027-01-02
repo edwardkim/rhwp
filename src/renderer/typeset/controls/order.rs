@@ -746,6 +746,20 @@ pub(in crate::renderer::typeset) fn for_paragraph_with_storage<S: crate::storage
             {
                 t.common.vertical_offset as i32
             }
+            // 글자처럼 취급한 표의 줄 아래에서 시작하는 문단 기준 어울림 표도 그 줄 뒤에 놓는다
+            // (문서 #812 8쪽: 오프셋 5618 ≥ 제목 표 줄 5198).
+            Control::Table(t)
+                if !host_has_real_text
+                    && !has_mid_para_vpos_reset
+                    && !t.common.treat_as_char
+                    && t.common.text_wrap == crate::model::shape::TextWrap::Square
+                    && t.common.vert_rel_to == crate::model::shape::VertRelTo::Para
+                    && t.common.vert_align == crate::model::shape::VertAlign::Top
+                    && tac_host_line_height_hu > 0
+                    && signed_hwpunit(t.common.vertical_offset) >= tac_host_line_height_hu =>
+            {
+                signed_hwpunit(t.common.vertical_offset)
+            }
             _ => 0,
         }
     };

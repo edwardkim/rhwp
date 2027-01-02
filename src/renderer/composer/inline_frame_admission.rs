@@ -170,6 +170,18 @@ pub(crate) fn reflow_overfull_terminal_inline_table(
     true
 }
 
+/// 한/글이 여는 순간 다른 부호로 바꾸는 옛 기호가 본문에 있는가.
+///
+/// 5.0.1.6 전 문서의 0xA000 대 기호는 한 단위에서 두 단위짜리 평면 15 문자로 바뀐다. 글자
+/// 단위가 늘어난 문단의 저장 줄 시작은 더는 그 글을 가리키지 않아, 한/글은 줄을 다시 나눈다
+/// (문서 이슈 #655 22·23쪽: 네모 숫자로 시작하는 아홉 문단만 저장 줄과 다른 곳에서 넘어간다).
+pub(crate) fn converts_legacy_body_symbol(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    styles.legacy_body_symbols
+        && crate::model::provenance::body_chars(&para.text, true)
+            .zip(para.text.chars())
+            .any(|(converted, source)| converted != source)
+}
+
 /// 표나 도형이 글자처럼 놓인 양쪽 정렬 문단에서 줄에 들어가는 글자를 개체의 바깥 폭까지 포함해 다시 확인한다.
 /// 같은 본문 폭에서 줄 수와 표 소속이 유지될 때만 가로 경계를 교체한다.
 pub(crate) fn refresh_inline_table_row_boundaries(
@@ -213,7 +225,7 @@ pub(crate) fn refresh_inline_table_row_boundaries_with_storage<S: crate::storage
             .para_styles
             .get(para.para_shape_id as usize)
             .is_some_and(|style| style.alignment == Alignment::Justify)
-        || para.controls.is_empty()
+        || (para.controls.is_empty() && !converts_legacy_body_symbol(para, styles))
         || !para.controls.iter().all(|control| match control {
             Control::Table(table) => table.common.treat_as_char && table.caption.is_none(),
             // 글머리 상자로 쓴 도형도 표와 같은 한 칸의 폭만 차지한다

@@ -53,6 +53,8 @@ pub(super) fn operator_metrics(text: &str, fs: f64, dpi: f64) -> Option<(f64, f6
         "≡" => (1024, 0.21),
         "." => (283, 0.0),
         "≤" | "≥" => (1024, 0.21),
+        // 문서 #523 94쪽의 독립 Print: `α SUCC 0` 의 ≻ 도 HYhwpEQ U+227B 의 1em 과 관계 기호 여백이다.
+        "≺" | "≻" => (1024, 0.21),
         "≠" => (1024, 0.15),
         "×" => (831, 0.14),
         // 독립 한컴 2020 Print: 점열은 양옆 0.21em, 작은 합집합/교집합은
@@ -162,7 +164,10 @@ pub(super) fn layout(text: &str, fs: f64, dpi: f64) -> Option<LayoutBox> {
             }),
         });
     }
-    if matches!(text, "±" | "∓" | "∗" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪") {
+    if matches!(
+        text,
+        "±" | "∓" | "∗" | "∙" | "⋅" | "∘" | "⋯" | "∩" | "∪" | "≺" | "≻"
+    ) {
         let (width, _) = operator_metrics(text, fs, dpi)?;
         return Some(LayoutBox {
             font_size: fs,

@@ -246,7 +246,12 @@ fn follows_shortened_rows(paragraphs: &[Paragraph], index: usize) -> bool {
             *inside = para.column_type == crate::model::paragraph::ColumnBreakType::None;
             current.then_some(para)
         })
-        .any(|para| lifted_origin_hu(para) > 0)
+        .any(|para| {
+            // 그리지 않는 번호의 거리를 비우지 않고 다시 채운 문단은 저장 줄을 그대로 두고 줄 구성만
+            // 줄어든다(문서 #652 21쪽 문단 301: 다섯 줄 → 네 줄, 뒤 쪽들이 한 줄씩 당겨진다).
+            lifted_origin_hu(para) > 0
+                || (para.line_segs.len() > 1 && crate::renderer::composer::has_empty_number(para))
+        })
 }
 
 /// 앞줄이 줄어 저장 원점보다 위로 옮긴 거리(HWPUNIT). 옮기지 않았으면 0.
@@ -896,6 +901,9 @@ pub(in crate::renderer::typeset) fn page_counts_lines_left_earlier(
     para_idx: usize,
 ) -> bool {
     use crate::renderer::pagination::PageItem;
+    if st.flow_shifted_from_stored_pages.get() {
+        return true;
+    }
     if !paragraphs.get(para_idx).is_some_and(|para| {
         para.line_segs
             .windows(2)

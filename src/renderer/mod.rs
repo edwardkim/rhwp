@@ -374,6 +374,9 @@ pub struct TextStyle {
     /// 리터럴 공백에 선택한 실제 슬롯 프로그램의 전진폭(em).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub literal_figure_space_em: Option<f64>,
+    /// 글자로 저장된 U+00A0 의 전진폭 — 영문 슬롯 프로그램의 글리프 폭(em)이다.
+    /// 제어문자 30 은 `None` 이며 반각 공백 규칙을 따른다.
+    pub literal_nb_space_em: Option<f64>,
     /// 혼자 남은 하위 서로게이트에서 온 `□`. 한/글처럼 글리프만 그리고 전진하지 않는다.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unpaired_low_surrogate: bool,
@@ -699,7 +702,7 @@ pub struct TextStyle {
     #[serde(skip_serializing)]
     pub ascii_punct_latin: Option<Box<LatinSlotMetrics>>,
 }
-crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hanyang_fallback_ink, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, hangul_declares_batang_substitute, early_batang_bullet, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, batang_substitute, ascii_punct_latin});
+crate::storage::clone_fields!(TextStyle, {hft_symbol_program, literal_soft_hyphen, text_paint, continuous_shadow, inherited_half_space_em, script_metrics, shadow_offset_percent, space_compression, literal_figure_space, literal_figure_space_em, literal_nb_space_em, unpaired_low_surrogate, native_pua_metrics, native_otf_metrics, bidi_layout, emphasis_skip_first_cluster, top_underline_font_size, top_underline_phase, underline_line_descent, supplemental_metrics, isolated_jamo_font, font_family, font_size, fixed_glyph_advances, source_font_is_hft, source_font_is_ttf, source_latin_slot_differs, fallback_heavy_face, selected_primary_font_program, source_verified_hft_bold_tracking, source_hwp3_hft_bold, hanyang_fallback_ink, hangul2024_layout, modern_hft_triangle_advance, legacy_hft_symbol_point, preserve_hwp2007_hft_round_marker, h2gtrm_faux_bold_tracking, replay_hangul_bold, resolved_font_size, print_ink_font_size, font_position, hft_print_frame, print_text_device_frame, source_dc_frame, preserve_glyph_ink, natural_program_metrics, latin_decimal_halfwidth, color, bold, italic, underline, strikethrough, kerning, letter_spacing, ratio, default_tab_width, tab_stops, auto_tab_right, auto_left_tab_position, available_width, line_x_offset, text_start_offset, right_tab_block_width_override, tab_leaders, inline_tabs, extra_word_spacing, unjustified_leading_spaces, extra_char_spacing, cell_advance_scale, extra_dash_advance, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, underline_color, strike_color, shade_color, font_metric_trusted, glyph_fallback_advance_explicit, latin_slot_gulim_supply, hangul_declares_batang_substitute, early_batang_bullet, metric_font_family, original_glyph_metric_family, font_space_em, layout_half_space, layout_half_space_em, regenerated_font_metrics, hft_hangul_face, hft_font_face, hft_fullwidth_dot, batang_substitute, ascii_punct_latin});
 
 /// [#7418] 영문 슬롯의 기본 메트릭 — [`TextStyle::ascii_punct_latin`] 참조.
 #[derive(Debug, Clone, PartialEq)]
@@ -1040,6 +1043,7 @@ impl Default for TextStyle {
             regenerated_font_metrics: false,
             literal_figure_space: false,
             literal_figure_space_em: None,
+            literal_nb_space_em: None,
             unpaired_low_surrogate: false,
             hft_hangul_face: false,
             hft_font_face: false,
@@ -2304,10 +2308,12 @@ pub(crate) fn zero_width_line_hosts_topbottom_table(
 /// 셀 안의 단일 단 정의는 글자·개체를 그리거나 세로 흐름을 전진하지 않는다.
 /// 원본 셀의 단 정의와 필드/링크 표식은 본문 글줄에 별도 상자를 추가하지 않는다.
 /// 필드 결과는 문단 텍스트가 소유하며, 원본 제어 주소는 그대로 보존한다.
+/// 새 번호는 카운터만 바꾸고 줄에 자리를 차지하지 않는다(문서 #685 87쪽: 칸 글에 낀 쪽 새 번호).
 /// 여러 단 정의와 실제 개체 컨트롤은 일반 텍스트 글줄로 재분류하지 않는다.
 pub(crate) fn cell_control_is_text_metadata(control: &crate::model::control::Control) -> bool {
     match control {
         crate::model::control::Control::ColumnDef(columns) => columns.column_count == 1,
+        crate::model::control::Control::NewNumber(_) => true,
         crate::model::control::Control::Field(_) | crate::model::control::Control::Hyperlink(_) => {
             composer::control_is_width_neutral_marker(control)
         }
@@ -5662,6 +5668,10 @@ pub(crate) fn spacing_before_absorbed_by_previous_band_px(
 /// 시작한다고 저장 사다리가 증언하는가. 그때 다음 문단은 `문단 위끝 + 오프셋 + 띠` 에서 시작하고
 /// 줄 끝과 띠 사이의 빈자리도 흐름이 소비한다(문서 이슈 #831 116쪽 문단 906: 줄 25279, 앞 간격
 /// 200, 오프셋 1846, 그림 12835 → 다음 줄 39760 = 25079 + 1846 + 12835).
+///
+/// 돌려주는 값은 띠가 삼킨 다음 문단의 앞 간격(px)이다. 다음 저장 줄이 앞 간격 없이 띠 아래끝에
+/// 붙어 있으면 다음 문단 위끝은 띠 아래끝보다 앞 간격만큼 위다(문서 이슈 #714 52쪽 문단 1016:
+/// 줄 28864, 오프셋 1625, 그림 17233 → 앞 간격 200 인 다음 줄 47722 = 28864 + 1625 + 17233).
 pub(crate) fn stored_text_host_line_above_topbottom_float(
     para: &crate::model::paragraph::Paragraph,
     next: Option<&crate::model::paragraph::Paragraph>,
@@ -5669,18 +5679,29 @@ pub(crate) fn stored_text_host_line_above_topbottom_float(
     spacing_before_px: f64,
     next_spacing_before_px: f64,
     dpi: f64,
-) -> bool {
+) -> Option<f64> {
     use crate::model::paragraph::LineSeg;
     use crate::model::shape::{TextWrap, VertRelTo};
 
     let (Some(first), Some(last)) = (para.line_segs.first(), para.line_segs.last()) else {
-        return false;
+        return None;
     };
-    let Some(next_line) = next.and_then(|next| next.line_segs.first()) else {
-        return false;
-    };
+    let next_line = next.and_then(|next| next.line_segs.first())?;
     if common.treat_as_char
-        || para.controls.len() != 1
+        // 구역 첫 문단의 구역·단 정의는 글줄 상자가 없다(문서 이슈 #584 19쪽: 제목 줄 1000, 오프셋
+        // 2592, 그림 34400 → 앞 간격 800 인 다음 줄 36992).
+        || para
+            .controls
+            .iter()
+            .filter(|control| {
+                !matches!(
+                    control,
+                    crate::model::control::Control::SectionDef(_)
+                        | crate::model::control::Control::ColumnDef(_)
+                )
+            })
+            .count()
+            != 1
         || !matches!(common.text_wrap, TextWrap::TopAndBottom)
         || !matches!(common.vert_rel_to, VertRelTo::Para)
         || !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
@@ -5690,7 +5711,7 @@ pub(crate) fn stored_text_host_line_above_topbottom_float(
             .chain([next_line])
             .any(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
     {
-        return false;
+        return None;
     }
     let top = first
         .vertical_pos
@@ -5701,12 +5722,16 @@ pub(crate) fn stored_text_host_line_above_topbottom_float(
     let band_bottom = band_top
         .saturating_add(common.height as i32)
         .saturating_add(i32::from(common.margin.bottom));
-    last.vertical_pos.saturating_add(last.line_height) <= band_top
-        && (next_line.vertical_pos
-            - band_bottom
-            - px_to_hwpunit(next_spacing_before_px.max(0.0), dpi))
-        .abs()
-            <= 2
+    if last.vertical_pos.saturating_add(last.line_height) > band_top {
+        return None;
+    }
+    let next_before_px = next_spacing_before_px.max(0.0);
+    let gap = next_line.vertical_pos - band_bottom;
+    if (gap - px_to_hwpunit(next_before_px, dpi)).abs() <= 2 {
+        Some(0.0)
+    } else {
+        (gap.abs() <= 2).then_some(next_before_px)
+    }
 }
 
 /// 앞 문단이 저장 사다리에서 차지한 끝 — 마지막 줄 아래끝과, 앞 문단 자신의 문단 기준

@@ -59,6 +59,11 @@ pub(in crate::renderer::typeset) fn place(
     let host_line_tail = ft.host_spacing.host_line_tail;
     ft.host_spacing.after -= host_line_tail;
     ft.host_spacing.after_for_fit -= host_line_tail;
+    let host_line_tail = if deferred.host_line_placed {
+        0.0
+    } else {
+        host_line_tail
+    };
     let mt = measured_tables.iter().find(|mt| {
         mt.para_index == deferred.para_index && mt.control_index == deferred.control_index
     });

@@ -598,10 +598,7 @@ pub(crate) fn render_spaced_cell_borders(
             borders[2].line_type = BorderLineType::None;
         }
         if let Some(line) = super::table_break_border::separate_break_line(table, styles) {
-            let covers = |row: usize| {
-                usize::from(cell.row) <= row
-                    && row < usize::from(cell.row) + usize::from(cell.row_span)
-            };
+            let covers = |rows: super::table_break_border::BreakRows| rows.cuts(cell);
             if automatic_break_edges.top_row.is_some_and(covers) {
                 borders[2] = line;
             }

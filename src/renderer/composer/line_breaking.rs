@@ -219,6 +219,8 @@ pub(crate) fn is_line_start_forbidden(ch: char) -> bool {
             // `·`(U+00B7)는 이미 있는데 이것만 빠져 있어 줄 머리로 내려갔다.
             | '\u{2027}'
             | '\u{2015}'
+            // ・ KATAKANA MIDDLE DOT — 한컴 저장 조판 1,000여 문서 실측: 줄머리 0건 · 줄끝 7건.
+            | '\u{30FB}'
             | '\u{30FC}'
             | '\u{300B}'
             | '\u{300D}'
@@ -355,7 +357,15 @@ fn symbol_boundary_break(
 /// 독립 Print에서 낱말 유지 문단도 한점 리더·분철점 뒤에서 나뉜다.
 /// 같은 폭의 U+00B7·ASCII 마침표는 라틴 낱말을 유지한다. 글꼴 슬롯과
 /// 줄 경계는 별도 계약이며, 이미 분리한 기호 토큰의 끝을 공통 소비한다.
-pub(crate) fn can_break_after_text_token(token: &[char], korean_break_unit: u8) -> bool {
+///
+/// 어절 단위 문단에서 CJK 호환 단위는 공백 없이 붙은 뒤 글자와 한 어절이다. 문서 #771 154쪽의
+/// 한컴 2020 Print는 `거리는 1만|1,600㎞이지만`, `중 일부|구간(72㎞)을`로 나누어 단위 뒤에서
+/// 끊지 않는다. 한컴 저장 줄에서도 어절 단위 문단이 단위 뒤에서 끊긴 곳은 없다.
+pub(crate) fn can_break_after_text_token(
+    token: &[char],
+    next: Option<char>,
+    korean_break_unit: u8,
+) -> bool {
     let Some((&ch, tail)) = token.split_first() else {
         return false;
     };
@@ -370,7 +380,12 @@ pub(crate) fn can_break_after_text_token(token: &[char], korean_break_unit: u8) 
         // Unicode Line_Break의 3300..33FF는 모두 ID다. 독립 한컴 Print의
         // `0.5㎥|/kg`에서 단위 뒤 후보를 잃고 앞 공백까지 되감지 않는다.
         // 원문 슬롯·전진폭과 후행 문자의 기존 금칙 판정은 바꾸지 않는다.
-        is_cjk_ideograph(ch) || matches!(ch, '\u{3300}'..='\u{33FF}' | '\u{2024}' | '\u{2027}')
+        let unit_inside_word = korean_break_unit == 0
+            && matches!(ch, '\u{3300}'..='\u{33FF}')
+            && next.is_some_and(|next| !next.is_whitespace());
+        !unit_inside_word
+            && (is_cjk_ideograph(ch)
+                || matches!(ch, '\u{3300}'..='\u{33FF}' | '\u{2024}' | '\u{2027}'))
     }
 }
 
@@ -964,10 +979,15 @@ fn try_tokenize_paragraph_with_regenerated_space_metric<
                 // 우리 재조판 291줄 중 6건(", 생산성 정체를…" · "·경쟁하면서…").
                 // 저장된 사다리가 있는 문서는 그 값을 쓰므로 영향이 없고, 편집·붙여넣기처럼
                 // 다시 조판하는 경우에만 달라진다.
+                //
+                // 곧은 큰따옴표(U+0022)는 여는 모양과 닫는 모양이 같아 한/글이 줄머리에도 둔다.
+                // 한글 2020 인쇄본 다섯 문서의 일곱 줄이 앞 글자에서 끊고 `"` 로 시작한다
+                // (문서 #652 59쪽 `총칭하여 "업력|"이라 한다`).
                 let start = i;
                 i = cluster_end;
                 while i < text_len
                     && is_line_start_forbidden(text_chars[i])
+                    && text_chars[i] != '"'
                     && text_chars[i] != '\n'
                     && text_chars[i] != '\t'
                 {
@@ -3067,6 +3087,7 @@ fn fill_one_interval(
                 if token_fits
                     && can_break_after_text_token(
                         &text_chars[*start_idx..*end_idx],
+                        text_chars.get(*end_idx).copied(),
                         korean_break_unit,
                     )
                 {
@@ -3429,6 +3450,7 @@ fn fill_lines_before_cursor(
                 if token_fits
                     && can_break_after_text_token(
                         &text_chars[*start_idx..*end_idx],
+                        text_chars.get(*end_idx).copied(),
                         korean_break_unit,
                     )
                 {

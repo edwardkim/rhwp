@@ -165,6 +165,12 @@ mod symbol_slot_chars;
 #[path = "font_metric_seoul_hangang_08.rs"]
 mod seoul_hangang_08;
 
+#[path = "font_metric_seoul_namsan_08.rs"]
+mod seoul_namsan_08;
+
+#[path = "font_metric_yoon_gothic_320.rs"]
+mod yoon_gothic_320;
+
 #[path = "font_metric_nimbus_roman.rs"]
 mod nimbus_roman;
 
@@ -242,6 +248,9 @@ impl FontMetric {
         if let Some(width) = hangul_jamo::width(self, ch) {
             return Some(width);
         }
+        if let Some(width) = equation_program_advance(self, ch) {
+            return Some(width);
+        }
         // 한글 음절 (U+AC00~U+D7A3)
         if code >= 0xAC00 && code <= 0xD7A3 {
             if let Some(h) = self.hangul {
@@ -290,6 +299,34 @@ impl FontMetric {
 }
 
 include!("font_metrics_technical_symbols.rs");
+
+/// 본문 글꼴로 지정한 HYHWPEQ.TTF 1.13(a3a3cd99…7807, 1024em)의 ASCII 글자와 가운뎃점 hmtx.
+/// 빈칸은 한컴 Print가 글자 슬롯의 반각으로 전진하므로 싣지 않는다.
+fn equation_program_advance(metric: &FontMetric, ch: char) -> Option<u16> {
+    #[rustfmt::skip]
+    const ASCII: [u16; 94] = [
+        426, 426, 853, 640, 938, 853, 256, 512, 512, 512, 853, 298, 853, 298, 341, 597,
+        597, 597, 597, 597, 597, 597, 597, 597, 597, 341, 341, 853, 853, 853, 512, 1024,
+        768, 682, 682, 725, 682, 640, 725, 768, 384, 469, 768, 640, 938, 768, 725, 640,
+        725, 682, 640, 768, 768, 725, 981, 682, 682, 640, 512, 341, 512, 1024, 512, 597,
+        512, 554, 512, 554, 554, 384, 554, 554, 298, 298, 554, 298, 853, 554, 554, 554,
+        554, 426, 512, 384, 554, 554, 810, 597, 597, 469, 597, 597, 597, 810,
+    ];
+    if (metric.name, metric.em_size, metric.bold, metric.italic) != ("HyhwpEQ", 1024, false, false)
+    {
+        return None;
+    }
+    match ch {
+        '!'..='~' => Some(ASCII[ch as usize - 0x21]),
+        '·' => Some(341),
+        _ => None,
+    }
+}
+
+/// HYHWPEQ.TTF의 cmap에 없어 한컴 Print가 한컴바탕으로 그린 글자(문서 #653 111쪽).
+fn equation_program_missing_glyph(ch: char) -> bool {
+    matches!(ch, '가'..='힣' | '‘' | '’' | '“' | '”')
+}
 
 /// 인쇄본의 ToUnicode와 CIDFont /W에 함께 있는 한컴 윤고딕 글리프.
 /// 다른 한자와 기호에 한글 음절의 폭을 확장하지 않는다.
@@ -366,6 +403,10 @@ pub(crate) fn verified_metric_has_glyph(metric: &FontMetric, ch: char) -> Option
         return Some(metric.get_width(ch).is_some());
     }
     verified_program_has_glyph(metric, ch)
+        .or_else(|| equation_program_advance(metric, ch).map(|_| true))
+        .or_else(|| {
+            (metric.name == "HyhwpEQ" && equation_program_missing_glyph(ch)).then_some(false)
+        })
         .or_else(|| ygodic_print_advance(metric, ch).map(|_| true))
         .or_else(|| verified_ring_operator(metric, ch).map(|width| width != 0))
         .or_else(|| math_symbols::has_glyph(metric, ch))
@@ -419,12 +460,14 @@ pub(crate) fn verified_program_glyph_fallback_families(face: &str) -> &'static [
             | "HYSinMyeongJo-Medium"
             | "HYHeadLine-Medium"
             | "MBatang"
-            | "BatangChe",
+            | "BatangChe"
+            | "HyhwpEQ",
         ) => &["Haansoft Batang"],
         // Gulim U+2024의 측정도 아래 verified_missing_glyph_supplier가
         // HDOTUM에 맡긴다. 같은 공급자를 실제 paint 후보에도 전달한다.
         // [#8619] Dotum 도 같은 gulim.ttc 의 U+2024 결측이며 독립 Print 는 HDOTUM 으로 그린다.
-        Some("Gulim" | "Dotum") => &["Haansoft Dotum"],
+        // 문서 #268 7쪽의 새굴림도 이 글자만 HDOTUM 으로 그린다.
+        Some("Gulim" | "New Gulim" | "Dotum") => &["Haansoft Dotum"],
         Some("Malgun Gothic") => &["HCR Dotum"],
         _ => &[],
     }
@@ -470,6 +513,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("MBatang", 1000, false, false, ch) if mbatang_print_missing_glyph(ch) => {
             Some("Haansoft Batang")
         }
+        ("HyhwpEQ", 1024, false, false, ch) if equation_program_missing_glyph(ch) => {
+            Some("Haansoft Batang")
+        }
         // batang.TTC(84b0ba79…1d89)의 BatangChe face에는 두 점이 없다.
         // 농업직업교육 보고서 248쪽의 U+2024와 labor-survey-2022h1 15쪽의
         // U+2027은 독립 한컴 Print에서 모두 한컴바탕의 자연 전진을 사용한다.
@@ -481,6 +527,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 나눔고딕 Regular에는 U+2027이 없다. 심결제도 연구보고서 107쪽
         // 한/글 2024 Print의 세 점은 HBATANG의 178/1024em으로 전진한다.
         ("NanumGothic", 1000, false, false, '\u{2027}') => Some("Haansoft Batang"),
+        // 나눔고딕 Regular·Bold 에는 U+2024 도 없다. 문서 #812 36쪽 한컴 2020 Print 의 `민간․국책`은
+        // 두 굵기 모두 이 글자만 HBATANG 글리프로 찍고 178/1024em 전진한다.
+        ("NanumGothic", 1000, _, false, '\u{2024}') => Some("Haansoft Batang"),
         // 광주 재개발 서식 4·7쪽의 한컴 2020 Print: 나눔명조 Regular에 없는
         // U+2024만 HBATANG의 178/1024em으로 전진한다. 원본 cmap과 다음 글자 원점을 확인했다.
         ("NanumMyeongjo", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
@@ -503,6 +552,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         {
             Some("Haansoft Batang")
         }
+        // 성북구 재활용 계획 155·156쪽의 독립 한컴 2020 Print 는 휴먼명조에 없는 `ʹ` 를 한컴바탕으로
+        // 그린다.
+        ("HumanMyeongJo", 1024, false, false, '\u{02B9}') => Some("Haansoft Batang"),
         // arial.ttf b2374214…abfd의 cmap에는 두 점이 없다. 명시적 Arial
         // 대조군의 독립 한컴2020 Print는 두 문자 모두 HBATANG으로 출력한다.
         // Arial의 다른 문자나 다른 weight/style의 공급자는 변경하지 않는다.
@@ -542,6 +594,9 @@ pub(crate) fn verified_missing_glyph_supplier(
         ("HYGothic-Extra", 1024, false, false, '\u{2027}') => Some("Haansoft Batang"),
         // 법원 서식 Print의 Haansoft Dotum CID 3과 HDOTUM hmtx의 대응.
         ("Gulim", 1024, false, false, '\u{2024}' | '\u{2027}') => Some("Haansoft Dotum"),
+        // 문서 #268 7쪽의 한컴 2020 Print: 새굴림 사이의 `․`만 Haansoft Dotum 으로 그리고
+        // 13pt 의 97% 인쇄에서 2.72px(178/1024em) 전진한다.
+        ("New Gulim", 1024, false, false, '\u{2024}') => Some("Haansoft Dotum"),
         // [#8619] gulim.ttc(SHA 05a38ff2…ee12)의 Dotum cmap에도 U+2024가 없다.
         // 평가결과서(docs#648)의 독립 한컴2022 Print는 돋움 사이의 `․`만 Haansoft
         // Dotum CID 글꼴의 0.173em으로 출력한다. U+2027과 다른 weight/style은 바꾸지 않는다.
@@ -572,6 +627,11 @@ pub(crate) fn verified_missing_glyph_supplier(
         // 음영/양각의 세 replay 모두 HBATANG을 사용하며 자연 전진은 기존
         // 공급 프로그램의 hmtx를 소비한다. 다른 문자·weight는 추정하지 않는다.
         ("HYHeadLine-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
+        // 같은 프로그램과 HY울릉도의 글머리 U+2981 결측도 HBATANG 이 공급한다(문서 #783
+        // 23·33쪽 독립 한컴 2020 Print, 1024/1024em).
+        ("HYHeadLine-Medium" | "HYwulM" | "HYwulB", 1024, false, false, '\u{2981}') => {
+            Some("Haansoft Batang")
+        }
         // H2GTRM.TTF 의 cmap 에도 U+2024 가 없다. 39191(docs#378) 18쪽의 독립 한컴 Print 는
         // HY중고딕 본문 사이의 `․`만 Haansoft Batang 으로 그린다.
         ("HYGothic-Medium", 1024, false, false, '\u{2024}') => Some("Haansoft Batang"),
@@ -1072,6 +1132,8 @@ impl FontMetrics {
             .chain(legacy_faces::sinmyeong::METRICS.iter())
             .chain(hci_poppy::METRICS.iter())
             .chain(seoul_hangang_08::METRICS.iter())
+            .chain(seoul_namsan_08::METRICS.iter())
+            .chain(yoon_gothic_320::METRICS.iter())
             .chain(hci_tulip::METRICS.iter())
             .chain(nimbus_roman::METRICS.iter())
             .chain(gyeonggi::METRICS.iter())

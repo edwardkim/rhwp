@@ -15,6 +15,21 @@ pub fn render_ole_chart_svg_fragment(
     render_fragment(chart, None, [x, y, width, height], bin_data_id, 96.0)
 }
 
+pub(super) fn render_legacy_top_legend_fragment(
+    chart: &OleChart,
+    presentation: &Presentation,
+    bounds: [f64; 4],
+    bin_data_id: u32,
+    dpi: f64,
+) -> Option<String> {
+    super::legacy_top_legend::render(chart, presentation, bounds[2], bounds[3], dpi)
+        .map(|body| legacy_group(&body, bounds, bin_data_id))
+}
+
+fn legacy_group(body: &str, bounds: [f64; 4], bin_data_id: u32) -> String {
+    format!("<g class=\"hwp-ole-chart hwp-ole-chart-rust-svg\" data-rhwp-ole-chart-renderer=\"rust-svg\" data-rhwp-ole-chart-schema=\"{}\" data-rhwp-ole-chart-version=\"{}\" data-rhwp-bin-data-id=\"{}\" transform=\"translate({:.2} {:.2})\">{body}</g>", OLE_CHART_IR_SCHEMA, OLE_CHART_IR_VERSION, bin_data_id, bounds[0], bounds[1])
+}
+
 pub(super) fn render_legacy_column_fragment(
     chart: &OleChart,
     presentation: &Presentation,
@@ -28,7 +43,7 @@ pub(super) fn render_legacy_column_fragment(
         super::legacy_column_renderer::render(chart, presentation, bounds[2], bounds[3], dpi)
     };
     if let Some(body) = rendered {
-        return format!("<g class=\"hwp-ole-chart hwp-ole-chart-rust-svg\" data-rhwp-ole-chart-renderer=\"rust-svg\" data-rhwp-ole-chart-schema=\"{}\" data-rhwp-ole-chart-version=\"{}\" data-rhwp-bin-data-id=\"{}\" transform=\"translate({:.2} {:.2})\">{body}</g>", OLE_CHART_IR_SCHEMA, OLE_CHART_IR_VERSION, bin_data_id, bounds[0], bounds[1]);
+        return legacy_group(&body, bounds, bin_data_id);
     }
     render_fragment(
         chart,

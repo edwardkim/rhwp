@@ -53,21 +53,27 @@ pub(super) fn apply(source: &str, mut edits: Vec<Edit>) -> Option<String> {
         return None;
     }
     edits.sort_by(|a, b| b.0.start.cmp(&a.0.start).then(b.0.end.cmp(&a.0.end)));
-    let mut previous = source.len();
-    let mut output = source.to_owned();
-    for (range, replacement) in edits {
+    // 도면 하나에 고칠 자리가 수만 곳일 수 있어 앞에서부터 한 번에 이어 쓴다.
+    let mut output = String::with_capacity(source.len());
+    let mut previous = 0;
+    for (range, replacement) in edits.into_iter().rev() {
         if range.start > range.end
-            || range.end > previous
+            || range.start < previous
             || !source.is_char_boundary(range.start)
             || !source.is_char_boundary(range.end)
         {
             return None;
         }
-        previous = range.start;
-        output.replace_range(range, &replacement);
+        output.push_str(&source[previous..range.start]);
+        output.push_str(&replacement);
+        previous = range.end;
         if output.len() > MAX_SVG_BYTES {
             return None;
         }
+    }
+    output.push_str(source.get(previous..)?);
+    if output.len() > MAX_SVG_BYTES {
+        return None;
     }
     Some(output)
 }

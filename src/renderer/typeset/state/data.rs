@@ -225,6 +225,10 @@ pub(in crate::renderer::typeset) struct StateView {
     /// 단일 컬럼·caption 보유 picture 형상으로 한정한다.
     pub(in crate::renderer::typeset) deferred_next_page_square_pictures:
         Vec<DeferredSquarePictureControl>,
+    /// 본문 아래 끝을 넘어 다음 쪽 맨 위로 가는 어울림 그림의 저장 글 띠. 쪽을 열 때
+    /// 띠에 든 문단을 그림 옆 배치에 묶는다.
+    pub(in crate::renderer::typeset) deferred_next_page_wrap_bands:
+        Vec<(Vec<usize>, crate::renderer::pagination::WrapAnchorRef)>,
     /// 이어지는 쪽에서 저장 reset 으로 끝낸 문단 조각 (문단, 시작 줄). 그 조각 안 표시의
     /// 본문 각주는 조각 경계 판정이 이미 계상했으므로 표시가 놓인 쪽에 둔다.
     pub(in crate::renderer::typeset) stored_reset_note_fragments: Vec<(usize, usize)>,

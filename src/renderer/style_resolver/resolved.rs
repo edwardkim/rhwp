@@ -105,6 +105,8 @@ pub struct ResolvedCharStyle {
     /// 한/글은 이 속성이 켜지면 공백을 영문 슬롯 글꼴의 제 공백폭으로 전진시킨다.
     /// 근거와 문서 내 대조군은 [`crate::renderer::TextStyle::font_space_em`] 에 있다.
     pub font_space_em: Option<f64>,
+    /// 영문 슬롯 face 가 글꼴 분류 정보를 담고 있는가.
+    pub latin_face_classified: bool,
     /// 글꼴 크기 (px)
     pub font_size: f64,
     /// 언어별 상대 크기를 적용한 글리프 크기(px). 기본 줄 크기와 구분한다.
@@ -202,6 +204,7 @@ impl Default for ResolvedCharStyle {
             font_families_metric_face: Vec::new(),
             font_families_original_glyph_metric_face: Vec::new(),
             font_space_em: None,
+            latin_face_classified: false,
             font_size: 12.0,
             font_sizes: Vec::new(),
             font_positions: Vec::new(),
@@ -848,6 +851,34 @@ impl ResolvedStyleSet {
                     .is_none())
     }
 
+    /// 글자로 저장된 U+00A0 의 전진폭(em). 어느 언어 런에 있든 영문 슬롯이 정한다.
+    /// 글꼴 분류가 없는 face 는 한컴이 다른 프로그램으로 대신하므로 확인하지 않는다.
+    pub(crate) fn literal_nb_space_em(&self, char_style_id: u32) -> Option<f64> {
+        const LATIN: usize = 1;
+        let style = self.char_styles.get(char_style_id as usize)?;
+        if !style.latin_face_classified {
+            return None;
+        }
+        let slot = crate::renderer::kerning::ExactFontSlot::new(char_style_id, LATIN);
+        let declared = |bold, ch| {
+            super::declared_glyph_advance_em(
+                style.font_family_for_lang(LATIN),
+                bold,
+                style.italic,
+                ch,
+            )
+        };
+        // 생성 메트릭 표는 함초롬바탕·함초롬돋움의 U+00A0 를 0 으로 비워 두었다. 그 프로그램의
+        // U+00A0 은 보통체 공백과 폭이 같다(HCRDotum.ttf·HANBatangB.ttf hmtx 모두 300/1000).
+        // 굵은 함초롬바탕 표의 공백은 320 이지만 한/글 2020 은 굵은 U+00A0 도 0.3em 으로 인쇄한다
+        // (문서 #519 1쪽 "합 천 군", 13.5pt 굵은 글자).
+        self.kerning_measurement_context
+            .as_ref()
+            .and_then(|context| context.glyph_advance_em(slot, '\u{00A0}'))
+            .or_else(|| declared(style.bold, '\u{00A0}'))
+            .or_else(|| declared(false, ' '))
+    }
+
     pub(crate) fn literal_figure_space_em(
         &self,
         char_style_id: u32,
@@ -905,7 +936,7 @@ impl Drop for SectionTabScope {
     }
 }
 
-crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, hangul_declares_batang_substitute, early_batang_bullet, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_hft_symbol_program, font_families_source_hft_substitute, batang_substitutes, font_families_source_ttf, fallback_heavy_faces, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, hanyang_fallback_ink, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, legacy_bold_candidate, replay_hangul_bold, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color, size_out_of_range});
+crate::storage::clone_fields!(ResolvedCharStyle, {text_paint, font_family, font_families, hangul_declares_batang_substitute, early_batang_bullet, font_families_metric_trusted, font_families_glyph_fallback_advance_explicit, font_families_hft_hangul, font_families_source_hft, font_families_hft_symbol_program, font_families_source_hft_substitute, batang_substitutes, font_families_source_ttf, fallback_heavy_faces, font_families_primary_program, font_families_verified_hft_bold_tracking, font_families_hft_print_frame, font_families_print_text_device_frame, font_families_source_dc_frame, hanyang_fallback_ink, font_families_preserve_glyph_ink, font_families_natural_program_metrics, selected_natural_hangul_truetype, legacy_bold_candidate, replay_hangul_bold, latin_decimal_halfwidth, font_families_hft_fullwidth_dot, ascii_punct_latin_slot, explicit_latin_slot, font_families_metric_face, font_families_original_glyph_metric_face, font_space_em, latin_face_classified, font_size, font_sizes, font_positions, bold, italic, text_color, underline, underline_color, strike_color, strikethrough, letter_spacing, letter_spacings, ratio, ratios, border_fill_id, outline_type, shadow_type, shadow_color, shadow_offset_x, shadow_offset_y, emboss, engrave, superscript, subscript, emphasis_dot, underline_shape, strike_shape, kerning, shade_color, size_out_of_range});
 
 crate::storage::clone_fields!(ResolvedParaStyle, {alignment, vertical_alignment, line_spacing, line_spacing_type, margin_left, margin_right, indent, spacing_before, spacing_after, head_type, para_level, numbering_id, checked_bullet, border_fill_id, border_spacing, border_connect, border_ignore_margin, default_tab_width, tab_stops, auto_tab_left, auto_tab_right, condense_min_space, english_break_unit, korean_break_unit, widow_orphan, keep_with_next, keep_lines, page_break_before, line_wrap_squeeze, auto_space_kr_en, auto_space_kr_num});
 

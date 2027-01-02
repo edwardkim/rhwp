@@ -66,6 +66,7 @@ pub struct LayerBuilder {
     group_shadows: Option<Vec<LayerNode>>,
     print_crop_marks: bool,
     pdf_pictures: bool,
+    print_zoom: Option<(f64, f64)>,
     prior_print_alpha_order: u8,
     print_alpha_order: u8,
 }
@@ -96,6 +97,7 @@ impl LayerBuilder {
             group_shadows: None,
             print_crop_marks: false,
             pdf_pictures: false,
+            print_zoom: None,
             prior_print_alpha_order: 0,
             print_alpha_order: 0,
         }
@@ -194,6 +196,12 @@ impl LayerBuilder {
     pub(crate) fn with_hangul2024_print(mut self, enabled: bool) -> Self {
         self.hangul2024_print = enabled;
         self.print_2024_raster = Some(enabled);
+        self
+    }
+
+    /// 문서에 저장된 인쇄 배율. 인쇄 프로필에서만 쪽 원점을 기준으로 적용한다.
+    pub(crate) fn with_print_zoom(mut self, zoom: Option<(f64, f64)>) -> Self {
+        self.print_zoom = zoom.filter(|_| self.profile == RenderProfile::Print);
         self
     }
 
@@ -366,6 +374,42 @@ impl LayerBuilder {
             self.prior_print_solid_fill,
             self.hangul2024_print,
         );
+        if let Some((zoom_x, zoom_y)) = self.print_zoom {
+            // 한/글은 종이 크기를 그대로 두고 쪽 원점에서 내용 전체를 배율만큼 줄이거나 늘린다.
+            // 괘선 굵기와 글자도 함께 바뀌므로 완성된 쪽 내용을 한 변환 묶음에 담는다.
+            if let LayerNodeKind::Group { children, .. } = &mut layer_tree.root.kind {
+                let content = LayerNode::group(
+                    tree.root.bbox,
+                    None,
+                    std::mem::take(children),
+                    CacheHint::None,
+                    GroupKind::Group(crate::renderer::render_tree::GroupNode {
+                        paint_transform: Some([zoom_x, 0.0, 0.0, zoom_y, 0.0, 0.0]),
+                        section_index: None,
+                        para_index: None,
+                        control_index: None,
+                        cell_context: None,
+                    }),
+                );
+                // 배율과 관계없이 종이 전체는 흰 바탕이다.
+                let paper = BoundingBox::new(0.0, 0.0, page_width, page_height);
+                children.push(LayerNode::leaf(
+                    paper,
+                    None,
+                    vec![PaintOp::page_background(
+                        paper,
+                        crate::renderer::render_tree::PageBackgroundNode {
+                            background_color: Some(0x00FF_FFFF),
+                            border_color: None,
+                            border_width: 0.0,
+                            gradient: None,
+                            image: None,
+                        },
+                    )],
+                ));
+                children.push(content);
+            }
+        }
         crate::diagnostics::perf_counters::record_layer_tree_build();
         layer_tree
     }
@@ -912,6 +956,18 @@ impl LayerBuilder {
                             &mut image, &payload,
                         );
                         vec![PaintOp::image(draw, image, Some(payload))]
+                    } else if let Some((draw, payload)) = print_frame.and_then(|_| {
+                        crate::renderer::image_resolver::print_metafile_band_tail(
+                            &image,
+                            frame,
+                            self.layout_dpi,
+                        )
+                    }) {
+                        let mut image = image.with_data(None);
+                        crate::renderer::image_resolver::normalize_resolved_image_window(
+                            &mut image, &payload,
+                        );
+                        vec![PaintOp::image(draw, image, Some(payload))]
                     } else if let Some(bands) = print_frame.and_then(|device_frame| {
                         crate::renderer::image_resolver::print_jpeg_bands(
                             &image,
@@ -1071,6 +1127,13 @@ impl LayerBuilder {
                                     self.image_page_size,
                                     self.image_reference_origin,
                                     self.layout_dpi,
+                                    payload,
+                                );
+                                super::metafile_print::place_vector_replay(
+                                    &image,
+                                    node.bbox,
+                                    self.layout_dpi,
+                                    self.metafile_catalogue.as_deref(),
                                     payload,
                                 );
                                 super::metafile_print::place_monochrome_tiles(

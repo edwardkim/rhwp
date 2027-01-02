@@ -149,6 +149,24 @@ fn parse_webp_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> {
     })
 }
 
+/// BMP의 가로·세로 화소 수. 옛 OS/2 머리(12바이트)는 두 값을 16비트로 적고 그 뒤에 평면·비트 수가
+/// 바로 붙는다. 이를 32비트로 읽으면 원본 창이 그림 밖으로 나가 웹 화면에서 그림이 사라진다.
+pub(crate) fn bmp_pixel_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    if !bytes.starts_with(b"BM") || bytes.len() < 26 {
+        return None;
+    }
+    if read_le_u32(bytes, 14)? == 12 {
+        return Some((
+            u32::from(read_le_u16(bytes, 18)?),
+            u32::from(read_le_u16(bytes, 20)?),
+        ));
+    }
+    Some((
+        read_le_u32(bytes, 18)?,
+        read_le_i32(bytes, 22)?.unsigned_abs(),
+    ))
+}
+
 fn parse_bmp_header(bytes: &[u8]) -> Option<CanvasKitEncodedImageHeader> {
     if bytes.len() < 54 || &bytes[..2] != b"BM" {
         return None;

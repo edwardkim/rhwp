@@ -56,7 +56,7 @@ pub(super) fn image_payload(
     let crop = image.crop.map(|crop| {
         crate::renderer::svg::compute_image_crop_src(
             crop,
-            image.original_size_hu,
+            crate::renderer::image_resolver::image_crop_reference(image),
             natural_w,
             natural_h,
         )

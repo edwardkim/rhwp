@@ -106,6 +106,83 @@ fn stored_line(para: &Paragraph) -> Option<i32> {
         .then_some(line.vertical_pos)
 }
 
+/// 글 없이 오프셋 없는 자리차지 표 하나와 줄 하나만 가진 문단의 그 표.
+fn lone_empty_host_table(para: &Paragraph) -> Option<&Table> {
+    match para.controls.as_slice() {
+        [Control::Table(table)]
+            if para.text.is_empty()
+                && para.line_segs.len() == 1
+                && is_para_topbottom_float(&table.common) =>
+        {
+            Some(table)
+        }
+        _ => None,
+    }
+}
+
+/// 바깥 여백과 위아래 캡션까지 담은 저장 표 상자의 높이.
+fn stored_outer_box_hu(table: &Table) -> Option<i64> {
+    Some(
+        i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom)
+            + stored_vertical_caption_hu(table)?,
+    )
+}
+
+/// 쪽 맨 위에서 시작한 빈 앵커 표의 기준 줄이 표 상자 바로 아래에 저장되고 뒤 글 문단이 그 줄
+/// 뒤에서 시작하면 그 줄 전진량. 뒤 문단의 앞 간격은 사다리에 더 남는다(문서 #744 84쪽, 한/글 2020
+/// Print: 기준 줄 40852 = 캡션 1750 + 표 39102, 뒤 문단 44262 = 40852 + 1050 + 860 + 앞 간격 1500). 표의 세로 오프셋은 상자 위에 더 놓인다
+/// (96쪽: 31733 = 오프셋 150 + 캡션 3370 + 표 28213).
+pub(super) fn page_top_table_host_line_advance_hu(
+    host: &Paragraph,
+    next: &Paragraph,
+) -> Option<i32> {
+    let table = lone_empty_host_table(host)
+        .filter(|table| signed_hwpunit(table.common.vertical_offset) >= 0)?;
+    let line = host.line_segs.first()?;
+    let advance = line.line_height.checked_add(line.line_spacing)?;
+    let own = i64::from(stored_line(host)?);
+    (advance > 0
+        && next.controls.is_empty()
+        && !next.text.trim().is_empty()
+        && next.column_type == ColumnBreakType::None
+        && (own
+            - i64::from(signed_hwpunit(table.common.vertical_offset))
+            - stored_outer_box_hu(table)?)
+        .abs()
+            <= 1
+        && i64::from(stored_line(next)?) >= own + i64::from(advance))
+    .then_some(advance)
+}
+
+/// 빈 앵커 표 아래의 기준 줄이 다음 빈 앵커 표 위에 통째로 남은 저장 형상이면 그 줄 전진량.
+///
+/// 기준 줄은 제 표의 상자 바로 아래에 저장된다. 다음 표의 기준 줄까지의 차가 `이 줄 + 다음 표의
+/// 바깥 상자(캡션 포함)`와 같으면 이 줄은 두 표 사이에 있다(문서 #744 91쪽, 한/글 2020 Print:
+/// 39312 = 19525 + 줄 1050 + 줄간격 524 + 캡션 3370 + 표 14843).
+pub(super) fn stacked_table_host_line_advance_hu(
+    host: &Paragraph,
+    next: &Paragraph,
+) -> Option<i32> {
+    let unshifted =
+        |para| lone_empty_host_table(para).filter(|table| table.common.vertical_offset == 0);
+    let (own, following) = (unshifted(host)?, unshifted(next)?);
+    let (own_line, next_line) = (stored_line(host)?, stored_line(next)?);
+    let line = host.line_segs.first()?;
+    let advance = line.line_height.checked_add(line.line_spacing)?;
+    (next.column_type == ColumnBreakType::None
+        && advance > 0
+        && i64::from(own_line) >= stored_outer_box_hu(own)? - 1
+        && (i64::from(next_line)
+            - i64::from(own_line)
+            - i64::from(advance)
+            - stored_outer_box_hu(following)?)
+        .abs()
+            <= 1)
+        .then_some(advance)
+}
+
 /// 본문이 없는 단일 표 호스트에서 다음 저장 줄이 오프셋 없는 바깥 상자를 닫는다.
 /// 음수 오프셋이 위 여백 안에 있고 같은 단의 저장 줄이 전진한 경우에만
 /// 바깥 상자의 위 여백을 표 본체의 시작으로 사용한다. 상자는 문단 윗변(저장 줄 − 앞 간격)에서
@@ -809,6 +886,63 @@ fn from_ladder(
 }
 
 impl ParagraphFloatPlacement {
+    /// 글자 없는 기준 줄과 그 뒤 문단이 세로 오프셋이 만든 표 위 틈에 놓이고, 틈 다음 문단(`after_gap`)의
+    /// 저장 줄이 기준 줄에서 잰 표 바깥 상자(캡션 포함)의 아래끝이다. 그 두 줄은 표 아래에서 다시
+    /// 세지 않는다(문서 #730 59쪽: 7920 + 3990 + 캡션 1950 + 21206 = 35066).
+    pub(crate) fn from_gap_host(
+        host: &Paragraph,
+        after_gap: &Paragraph,
+        table: &Table,
+        origin: f64,
+        measured_height: f64,
+        dpi: f64,
+    ) -> Option<Self> {
+        let offset = i64::from(signed_hwpunit(table.common.vertical_offset));
+        if !single_flow_table(host)
+            || host
+                .text
+                .chars()
+                .any(|c| !c.is_whitespace() && !c.is_control() && c != '\u{FFFC}')
+            || !is_para_topbottom_float(&table.common)
+            || table.common.vert_align != VertAlign::Top
+            || offset <= 0
+            || table.common.height == 0
+            || table.common.height > i32::MAX as u32
+            || table.outer_margin_top < 0
+            || table.outer_margin_bottom < 0
+            || !(origin.is_finite() && origin >= 0.0 && dpi > 0.0)
+        {
+            return None;
+        }
+        let [line] = host.line_segs.as_slice() else {
+            return None;
+        };
+        if i64::from(line.line_height) > offset {
+            return None;
+        }
+        let declared = i64::from(table.common.height) + stored_vertical_caption_hu(table)?;
+        let unit = dpi / 7200.0;
+        if (measured_height - declared as f64 * unit).abs() > unit {
+            return None;
+        }
+        let outer_top = offset + i64::from(table.outer_margin_top);
+        let physical = outer_top + declared + i64::from(table.outer_margin_bottom);
+        let delta = i64::from(stored_line(after_gap)?) - i64::from(stored_line(host)?);
+        if (delta - physical).abs() > 2 {
+            return None;
+        }
+        let occupied_bottom = origin + physical as f64 * unit;
+        Some(Self {
+            flow: ParagraphFloatFlow::Exclusion,
+            anchor_y: origin,
+            stored_host_origin: Some(origin),
+            stored_successor_line_origin: Some(occupied_bottom),
+            table_left: None,
+            table_top: origin + outer_top as f64 * unit,
+            occupied_bottom,
+        })
+    }
+
     /// 앞 문단과 다음 문단이 표 외곽과 표 뒤의 빈 호스트 줄을 각각 닫는다.
     /// 호스트의 저장 위치를 표 앞 원점으로 읽지 않고 현재 pen에서 같은 상대 상자를 쓴다.
     pub(crate) fn from_stored_tail_host(

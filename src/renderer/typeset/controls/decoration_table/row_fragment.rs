@@ -90,6 +90,32 @@ pub(super) fn query(
     })
 }
 
+/// 넘긴 행 앞의 마지막 온전한 행이 저장 첫 프레임의 닫는 선까지 차지하는 조각.
+pub(super) fn closing_whole_row(
+    engine: &TypesetEngine,
+    state: &TypesetState,
+    table: &Table,
+    formatted: &FormattedTable,
+    next: usize,
+    available: f64,
+) -> Option<OverlayRowFragment> {
+    if !matches!(table.layout_page_break(), TablePageBreak::RowBreak) || available <= 0.0 {
+        return None;
+    }
+    let layout = LayoutEngine::new(engine.dpi);
+    engine.prime_section_cell_context(&layout);
+    layout.set_layout_profile(state.profile);
+    let opening_height =
+        layout.stored_overlay_closing_whole_row(table, next, &formatted.row_heights, available)?;
+    Some(OverlayRowFragment {
+        fully_consumed: true,
+        end_cut: Vec::new(),
+        opening_height,
+        remaining_height: 0.0,
+        owns_stored_frame: true,
+    })
+}
+
 /// 쪽 끝을 넘는 행의 글이 남은 자리에 다 들어가는지 칸마다 직접 비교한다.
 ///
 /// 그 행에서 끝나는 칸마다 「여백 포함 내용 높이 ≤ 칸 위끝에서 본문 아래끝까지」 이어야 한다.

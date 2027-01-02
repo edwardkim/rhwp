@@ -3341,11 +3341,13 @@ export class CanvasKitLayerRenderer {
           if (shape === 'frame') builder.addRect(bounds(detail), true);
           break;
         case 'shadowedFrame': {
-          // 바깥은 시계 방향, 안쪽은 반시계 방향이라 기본 채움 규칙에서 가운데가 빈다.
+          // detail 이 1이면 그림자가 위에 붙은 윤곽(위아래로 뒤집은 것)이다.
+          const flip = detail === 1 ? -1 : 1;
+          // 바깥과 안쪽의 감는 방향이 반대라 기본 채움 규칙에서 가운데가 빈다.
           // 좌표는 엔진의 shadowed_frame_vertices와 같은 글리프 단위(반폭 740)다.
           const outline = (points: Array<[number, number]>) => {
             points.forEach(([gx, gy], index) => {
-              const px = cx + rx * (gx - 913) / 740, py = cy - ry * (gy - 740) / 740;
+              const px = cx + rx * (gx - 913) / 740, py = cy - flip * ry * (gy - 740) / 740;
               if (index === 0) builder.moveTo(px, py); else builder.lineTo(px, py);
             });
             builder.close();

@@ -37,6 +37,9 @@
 //! Print `pdf/docs727/upgrade-agency-interim-report-2020.pdf`의 Wingdings-Regular glyph 3: UPEM
 //! 2048, advance 1825, 바깥 (173,1480) (1456,1480) (1653,1283) (1653,0) (370,0) (173,197),
 //! 안쪽 (272,296)..(1357,1382). 표시용 U+25A1(□)의 전각 가는 틀로 바꾸지 않는다.
+//! U+F072(Wingdings 0x72, ❒)는 그림자가 오른쪽·위에 붙는다. 문서 #788 한컴 2020 Print 4쪽
+//! Wingdings-Regular glyph 4: advance 1825, 바깥 (173,0) (173,1283) (370,1480) (1653,1480)
+//! (1653,197) (1456,0), 안쪽 (272,98)..(1357,1184)로 U+F071 을 위아래로 뒤집은 윤곽이다.
 
 use super::TextStyle;
 
@@ -56,18 +59,23 @@ pub(crate) enum InkShape {
         /// 굵게 획까지 반영한 윤곽에는 합성 볼드를 다시 덧그리지 않는다.
         emboldened: bool,
     },
-    /// 왼쪽 위 네모 틀에 오른쪽·아래 그림자가 붙은 윤곽([`shadowed_frame_vertices`]).
-    ShadowedFrame,
+    /// 왼쪽 네모 틀의 오른쪽과 아래(`shadow_above` 이면 위)에 그림자가 붙은 윤곽
+    /// ([`shadowed_frame_vertices`]).
+    ShadowedFrame {
+        shadow_above: bool,
+    },
 }
 
 /// 그림자 붙은 네모의 바깥 육각형과 안쪽 네모. U+F071 글리프의 좌표를 상자 반폭 740단위로
-/// 나타낸다.
+/// 나타낸다. 그림자가 위에 붙은 U+F072 는 같은 좌표를 위아래로 뒤집은 것이다.
 pub(crate) fn shadowed_frame_vertices(
     cx: f64,
     cy: f64,
     rx: f64,
     ry: f64,
+    shadow_above: bool,
 ) -> ([(f64, f64); 6], [(f64, f64); 4]) {
+    let ry = if shadow_above { -ry } else { ry };
     let at = |(x, y): (f64, f64)| (cx + rx * (x - 913.0) / 740.0, cy - ry * (y - 740.0) / 740.0);
     (
         [
@@ -141,7 +149,22 @@ fn symbol(source: char) -> Option<Symbol> {
         '\u{f077}' => (1183., Diamond, 592., 419., 419.),
         '\u{f0dc}' => (1825., CircledRightArrow, 913., 740., 740.),
         '\u{f0a1}' => (1825., Ring { inner: 592. / 740. }, 913., 740., 740.),
-        '\u{f071}' => (1825., ShadowedFrame, 913., 740., 740.),
+        '\u{f071}' => (
+            1825.,
+            ShadowedFrame {
+                shadow_above: false,
+            },
+            913.,
+            740.,
+            740.,
+        ),
+        '\u{f072}' => (
+            1825.,
+            ShadowedFrame { shadow_above: true },
+            913.,
+            740.,
+            740.,
+        ),
         '\u{f06f}' => (
             1825.,
             Frame {

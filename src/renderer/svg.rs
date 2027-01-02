@@ -108,7 +108,7 @@ fn implicit_symbol_svg(
                 rect(rx * inner, ry * inner),
             )
         }
-        super::implicit_symbol::InkShape::ShadowedFrame => {
+        super::implicit_symbol::InkShape::ShadowedFrame { shadow_above } => {
             let polygon = |points: &[(f64, f64)]| {
                 let mut path = String::new();
                 for (index, (x, y)) in points.iter().enumerate() {
@@ -117,7 +117,8 @@ fn implicit_symbol_svg(
                 }
                 path + "Z"
             };
-            let (outer, hole) = super::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry);
+            let (outer, hole) =
+                super::implicit_symbol::shadowed_frame_vertices(cx, cy, rx, ry, shadow_above);
             format!(
                 "<path d=\"{}{}\" fill-rule=\"evenodd\" {attrs}/>\n",
                 polygon(&outer),
@@ -2606,11 +2607,12 @@ impl SvgRenderer {
                     .then(|| super::metafile_geometry::svg_viewport(&render_data))
                     .flatten()
             });
-        let crop_reference = if mime_type == "image/x-wmf" {
-            super::metafile_geometry::wmf_crop_reference(img.original_size_hu, Some(data), img.crop)
-        } else {
-            img.original_size_hu
-        };
+        let crop_reference = super::metafile_geometry::crop_reference(
+            mime_type,
+            img.original_size_hu,
+            Some(data),
+            img.crop,
+        );
 
         match fill_mode {
             // [#7235] 채우기 유형 15(NONE): 한컴은 원래 픽셀 크기로 두지 않고 종횡비를
@@ -4916,11 +4918,9 @@ pub(crate) fn parse_image_dimensions(data: &[u8]) -> Option<(u32, u32)> {
         return Some((w, h));
     }
 
-    // BMP: 바이트 18-25
-    if data.starts_with(&[0x42, 0x4D]) && data.len() >= 26 {
-        let w = u32::from_le_bytes([data[18], data[19], data[20], data[21]]);
-        let h = i32::from_le_bytes([data[22], data[23], data[24], data[25]]);
-        return Some((w, h.unsigned_abs()));
+    // BMP
+    if let Some(size) = super::image_header::bmp_pixel_dimensions(data) {
+        return Some(size);
     }
 
     super::svg_fragment::svg_intrinsic_pixel_dimensions(data)

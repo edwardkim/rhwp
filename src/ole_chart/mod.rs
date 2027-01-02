@@ -20,6 +20,7 @@ mod legacy_pie_renderer;
 mod legacy_presentation;
 mod legacy_string;
 mod legacy_text_metrics;
+mod legacy_top_legend;
 mod ooxml_text;
 pub mod orientation;
 pub mod parser;
@@ -42,6 +43,7 @@ pub use parser::{
 pub use preview_palette::apply_preview_palette;
 pub(crate) use preview_palette::{
     preview_palette_matches_chart, saved_presentation_matches_chart_data,
+    saved_presentation_uses_default_theme,
 };
 pub use svg_renderer::{
     render_ole_chart_standalone_svg, render_ole_chart_svg_body, render_ole_chart_svg_fragment,
@@ -67,6 +69,15 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
     dpi: f64,
 ) -> String {
     if let Some(presentation) = legacy_presentation::parse(contents) {
+        if let Some(svg) = svg_renderer::render_legacy_top_legend_fragment(
+            chart,
+            &presentation,
+            bounds,
+            bin_data_id,
+            dpi,
+        ) {
+            return svg;
+        }
         if presentation.chart_type == 1
             && !presentation.series.iter().any(|series| series.secondary)
             && chart.series.len() == presentation.series.len()
@@ -83,13 +94,13 @@ pub fn render_ole_chart_svg_fragment_with_contents_at_dpi(
                 dpi,
             );
         }
-        if presentation.automatic_axes {
-            if let Some(svg) = legacy_auto_combo_renderer::render(chart, &presentation, bounds, dpi)
-            {
+        if let Some(svg) = legacy_auto_combo_renderer::render(chart, &presentation, bounds, dpi) {
+            return svg;
+        }
+        if !presentation.automatic_axes {
+            if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
                 return svg;
             }
-        } else if let Some(svg) = legacy_combo_renderer::render(chart, &presentation, bounds) {
-            return svg;
         }
         if matches!(presentation.chart_type, 3 | 11 | 14) {
             return svg_renderer::render_fragment(

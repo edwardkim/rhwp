@@ -36,7 +36,7 @@ pub(in crate::renderer::typeset) struct EmptyFloatPage<'a> {
 pub(in crate::renderer::typeset) struct EmptyFloatPlacement {
     pub x_start: f64,
     pub x_end: f64,
-    pub raw_top: f64,
+    pub lane_top: f64,
     pub reserved_height: f64,
     pub resolved: Option<crate::renderer::float_placement::ParagraphFloatPlacement>,
 }
@@ -197,7 +197,7 @@ pub(super) fn prepare(
         .with_body_area(page.layout.body_area)
         .with_paper_width(page.layout.page_width)
         .with_host_margins(effective_margin, margin_right);
-    let (x_start, mut x_end) = horizontal_range(&table.common, width_px, placement_ctx, dpi);
+    let (mut x_start, mut x_end) = horizontal_range(&table.common, width_px, placement_ctx, dpi);
     let square_outer_frame = !page.profile.session_edited()
         && (page.profile.native_hwp5_layout() || page.profile.hwpx_stored_layout())
         && page.layout.column_areas.len() == 1
@@ -205,10 +205,16 @@ pub(super) fn prepare(
         && crate::renderer::float_placement::stored_square_sibling_outer_frame(para);
     if square_outer_frame {
         // lane은 바깥 상자, 실제 표 원점은 그 안의 왼쪽 여백을 소비한다.
-        x_end += hwpunit_to_px(
+        // 오른쪽 맞춤은 바깥 상자의 오른쪽 끝을 기준에 맞춘다.
+        let margins = hwpunit_to_px(
             i32::from(table.outer_margin_left) + i32::from(table.outer_margin_right),
             dpi,
         );
+        if table.common.horz_align == crate::model::shape::HorzAlign::Right {
+            x_start -= margins;
+        } else {
+            x_end += margins;
+        }
     }
 
     let available = available_height();
@@ -342,6 +348,34 @@ pub(super) fn prepare(
     {
         return None;
     }
+    // 저장할 때 표와 기준 줄이 함께 새 쪽을 열었고 지금도 기준 줄이 이 쪽에 들지 않으면 block 경로의
+    // 쪽 전이에 맡긴다(문서 #731 44쪽).
+    if !page.profile.session_edited()
+        && is_topbottom_para_float
+        && topbottom_float_count == 1
+        && page.current_height > 0.0
+        && prev_para.is_some_and(|previous| {
+            crate::renderer::stored_float_anchor::stored_host_line_closes_table_at_page_top(
+                previous,
+                para,
+                table,
+                crate::renderer::px_to_hwpunit(ft.effective_height, dpi),
+            )
+        })
+        && para.line_segs.first().is_some_and(|line| {
+            page.current_height
+                + ft.effective_height
+                + hwpunit_to_px(
+                    i32::from(table.outer_margin_top)
+                        + i32::from(table.outer_margin_bottom)
+                        + line.line_height,
+                    dpi,
+                )
+                > available + 0.5
+        })
+    {
+        return None;
+    }
     // 바로 앞 글 문단의 저장 줄 끝이 이 앵커에 닿으면 둘은 같은 사다리의 이웃이다. 그 문단을
     // 이미 저장 위치보다 아래에 수용했으면 앵커도 같은 만큼 내려온다. 앵커만 저장 위치에 두면
     // 표가 앞 문단 글줄을 덮는다(문서 이슈 #711 106쪽: 앞 표의 끝 조각이 저장 때보다 다섯 줄 길다).
@@ -429,6 +463,31 @@ pub(super) fn prepare(
                     .source_prefix_origin_hu
                     .map_or(0.0, |origin| hwpunit_to_px(origin, dpi))
         });
+    // 저장 사다리를 벗어난 쪽에서 앞 문단을 저장 자리보다 아래에 이미 놓았으면, 그 문단 끝에서 시작하는
+    // 표도 같은 만큼 내려온다(문서 #652 54쪽: 앞 표의 끝 조각이 쪽을 열어 문단 629 가 저장 자리보다
+    // 174px 아래에 있다). 앞 흐름의 줄 수가 바뀌어 앞 문단의 줄 좌표가 파일 좌표를 떠났을 때도 같다
+    // (문서 #652 44쪽).
+    let pushed_host_top = pushed_host_top.map(|top| {
+        let inset = hwpunit_to_px(
+            signed_hwpunit(table.common.vertical_offset).max(0) + i32::from(table.outer_margin_top),
+            dpi,
+        );
+        let line_box = prev_para
+            .and_then(|previous| previous.line_segs.last())
+            .map_or(0.0, |line| {
+                hwpunit_to_px(line.line_height + line.line_spacing.max(0), dpi)
+            });
+        let follows_text = (page.left_stored_ladder
+            || prev_para
+                .is_some_and(crate::renderer::stored_float_anchor::line_positions_left_source))
+            && matches!(page.current_items.last(), Some(PageItem::FullParagraph { para_index })
+                if *para_index + 1 == para_idx);
+        if follows_text && top - inset + line_box <= page.current_height {
+            page.current_height + inset
+        } else {
+            top
+        }
+    });
     let stored_single_topbottom_top = pushed_host_top.or(legacy_stored_top).or(outer_box_flow_top);
     // 저장 쪽 경계가 이 단 안에 있으면 저장 원점은 다음 저장 쪽의 자리다. 이미 놓은 글 위에
     // 겹치지 않고 block 경로의 쪽 전이에 맡긴다.
@@ -673,7 +732,19 @@ pub(super) fn prepare(
     } else {
         ft.effective_height + ft.host_spacing.after_for_fit
     };
-    let lane_top = lanes.pushed_top(x_start, x_end, raw_top);
+    // 나란한 어울림 표는 저마다 문단에서 제 세로 오프셋만큼 내려온다. 세로로 겹치지 않으면 먼저 놓인
+    // 표가 아래에 있어도 밀리지 않는다(문서 #684 1쪽: 오프셋 9926HU 표와 그 위 오른쪽 표).
+    let lane_top = if square_outer_frame && saved_page_top.is_some() {
+        let margins = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        lanes.first_free_top(
+            x_start,
+            x_end,
+            raw_top,
+            ft.effective_height + hwpunit_to_px(margins, dpi),
+        )
+    } else {
+        lanes.pushed_top(x_start, x_end, raw_top)
+    };
     if std::env::var_os("RHWP_DIAG_FLOAT_FRAME").is_some() {
         eprintln!(
             "DIAG_FLOAT_LANE pi={para_idx} ci={ctrl_idx} raw={raw_top} lane={lane_top} closed={closed_control_frame:?} before={} after={} reserved={reserved_height}",
@@ -986,7 +1057,7 @@ pub(super) fn prepare(
     Some(EmptyFloatPlacement {
         x_start,
         x_end,
-        raw_top,
+        lane_top,
         reserved_height: resolved.map_or(reserved_height, |p| p.occupied_bottom - lane_top),
         resolved,
     })

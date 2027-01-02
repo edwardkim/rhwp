@@ -12,6 +12,8 @@ pub(in crate::renderer::typeset) struct DeferredTableControl {
     pub(in crate::renderer::typeset) para_index: usize,
     /// 원본의 앞 쪽 글줄을 모두 배치하고 부동 표가 새 쪽을 여는 경계.
     pub(in crate::renderer::typeset) before_break: Option<usize>,
+    /// 빈 앵커 줄은 앞 쪽이 이미 차지했으므로 표 뒤에 다시 놓지 않는다.
+    pub(in crate::renderer::typeset) host_line_placed: bool,
     pub(in crate::renderer::typeset) control_index: usize,
     pub(in crate::renderer::typeset) is_first_placed: bool,
     pub(in crate::renderer::typeset) is_last_placed: bool,
@@ -210,6 +212,7 @@ impl<'a> CoanchoredTableQuery<'a> {
                         DeferredTableControl {
                             para_index: para_idx,
                             before_break: None,
+                            host_line_placed: false,
                             control_index: next_ctrl_idx,
                             is_first_placed: first_placed_table == Some(next_ctrl_idx),
                             is_last_placed: last_placed_table == Some(next_ctrl_idx),

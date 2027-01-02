@@ -260,7 +260,10 @@ fn topbottom_pushdown_height(common: &crate::model::shape::CommonObjAttr, dpi: f
 
 /// 개체의 제어 문자가 실린 저장 줄이 앞 줄보다 위(쪽 되감김)에서 시작하는가.
 /// 저장 사다리가 그 줄을 다음 쪽 첫머리에 둔다는 뜻이다. 편집·합성 줄은 판정하지 않는다.
-pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize) -> bool {
+pub(in crate::renderer::typeset) fn anchor_line_rewinds_to_next_page(
+    para: &Paragraph,
+    ctrl_idx: usize,
+) -> bool {
     if para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty {
         return false;
     }
@@ -276,6 +279,78 @@ pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize
         seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
     };
     stored(prev) && stored(own) && own.vertical_pos < prev.vertical_pos
+}
+
+/// 앵커 줄이 다음 쪽으로 되감긴 문단 기준 어울림 개체를 문단이 시작한 쪽이 소유하는가.
+/// 어울림 개체가 새 쪽에 있으면 저장 줄은 그 옆으로 좁아진다. 새 쪽의 뒤 줄들이 개체 자리를
+/// 그대로 가로지르면 개체는 문단 위끝에서 오프셋을 재는 앞 쪽에 있다(문서 이슈 #800 3·4쪽:
+/// 문단 위끝 47300 + 26899 는 용지 아래, 4쪽 줄 27660~ 은 단 전체 폭).
+pub(in crate::renderer::typeset) fn square_shape_stays_with_paragraph_start(
+    para: &Paragraph,
+    ctrl_idx: usize,
+    following: &[Paragraph],
+) -> bool {
+    use crate::model::shape::{HorzRelTo, TextWrap, VertAlign, VertRelTo};
+    let common = match para.controls.get(ctrl_idx) {
+        Some(Control::Shape(shape)) => shape.common(),
+        Some(Control::Picture(picture)) => &picture.common,
+        _ => return false,
+    };
+    let offset = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        common.vertical_offset,
+    ));
+    if common.treat_as_char
+        || common.flow_with_text
+        || !matches!(common.text_wrap, TextWrap::Square)
+        || !matches!(common.vert_rel_to, VertRelTo::Para)
+        || common.vert_align != VertAlign::Top
+        || !matches!(common.horz_rel_to, HorzRelTo::Para | HorzRelTo::Column)
+        || offset < 0
+        || !anchor_line_rewinds_to_next_page(para, ctrl_idx)
+    {
+        return false;
+    }
+    let Some(own) = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)
+        .and_then(|line| para.line_segs.get(line..))
+    else {
+        return false;
+    };
+    let top = i64::from(own[0].vertical_pos) + offset;
+    let bottom = top + i64::from(common.height);
+    let left = i64::from(crate::renderer::float_placement::signed_hwpunit(
+        common.horizontal_offset,
+    ));
+    let right = left + i64::from(common.width);
+    let mut previous = i64::from(own[0].vertical_pos);
+    let mut crossed = false;
+    let source =
+        |para: &Paragraph| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty;
+    let lines = own.iter().chain(
+        following
+            .iter()
+            .take_while(|para| source(para))
+            .flat_map(|para| &para.line_segs),
+    );
+    for line in lines {
+        let y = i64::from(line.vertical_pos);
+        if y < previous
+            || y >= bottom
+            || line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        {
+            break;
+        }
+        previous = y;
+        if y + i64::from(line.line_height) <= top {
+            continue;
+        }
+        let start = i64::from(line.column_start);
+        let covered = (start + i64::from(line.segment_width)).min(right) - start.max(left);
+        if covered * 2 < right - left {
+            return false;
+        }
+        crossed = true;
+    }
+    crossed
 }
 
 /// 글자처럼 취급한 그림·도형이 문단의 첫 줄을 혼자 차지하면 그 줄 높이(px).
@@ -337,6 +412,53 @@ pub(super) fn page_still_holds_lines_before_anchor(
         }
     }
     before
+}
+
+/// 이 쪽에 놓인 문단 개체의 줄 번호.
+fn page_object_lines<'a>(
+    para_idx: usize,
+    para: &'a Paragraph,
+    items: &'a [crate::renderer::pagination::PageItem],
+) -> impl Iterator<Item = usize> + 'a {
+    use crate::renderer::pagination::PageItem;
+    items.iter().filter_map(move |item| match item {
+        PageItem::Table {
+            para_index,
+            control_index,
+        }
+        | PageItem::PartialTable {
+            para_index,
+            control_index,
+            ..
+        }
+        | PageItem::Shape {
+            para_index,
+            control_index,
+        } if *para_index == para_idx => {
+            crate::renderer::layout::control_line_seg_index(para, *control_index)
+        }
+        _ => None,
+    })
+}
+
+/// 이 쪽에 놓인 문단의 개체가 모두 첫 줄 뒤의 줄에 있는가. 앞 줄은 앞쪽에 남았다.
+pub(super) fn page_holds_only_later_lines(
+    para_idx: usize,
+    para: &Paragraph,
+    items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    let mut lines = page_object_lines(para_idx, para, items);
+    lines.next().is_some_and(|line| line > 0) && lines.all(|line| line > 0)
+}
+
+/// `row` 앞 줄의 개체가 이 쪽에 남아 있는가.
+pub(super) fn page_holds_line_before(
+    para_idx: usize,
+    para: &Paragraph,
+    row: usize,
+    items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    page_object_lines(para_idx, para, items).any(|line| line < row)
 }
 
 /// 개체의 제어 문자가 실린 저장 줄이 이미 이 쪽의 글줄 항목(전체·부분 문단)으로 놓였는가.
@@ -543,4 +665,93 @@ pub(super) fn below_own_lines_frame(
         table_top: shape_top,
         occupied_bottom: flow_bottom,
     }
+}
+
+/// 저장 되감김으로 두 쪽에 나뉜 문단에서 문단 기준 자리차지 그림의 소유 쪽.
+pub(in crate::renderer::typeset) enum SplitHostPicture {
+    /// 문단이 시작한 쪽에 놓인다. 뒤 줄은 그림에 밀려 다음 쪽으로 갔다.
+    OpeningPage,
+    /// 이어진 쪽에 놓인다. 값은 그 쪽 맨 위에서 잰 그림의 기준 자리(HWPUNIT)다.
+    ContinuedPage(i32),
+}
+
+/// 앵커가 첫 줄이거나 이어진 줄인 자리차지 그림이 나뉜 문단의 어느 쪽에 놓였는지 저장 줄로 가린다.
+///
+/// 한/글 2020 Print(문서 #608). 13쪽 끝 문단: 그림 상자 32584 + 1670 + 30941 = 65195 가 본문
+/// 65197 안에 들고, 첫 줄 바로 아래에 들어갈 둘째 줄이 vpos 0 으로 되감겼다 — 그림이 줄을
+/// 밀었으므로 그림은 13쪽에 있다. 8쪽 끝 문단: 그림 상자는 본문을 넘고, 뒤 문단의 첫 줄 22175 가
+/// 이어진 끝 줄 2000 + 2977 + 17198 과 같다 — 그림은 9쪽 끝 줄을 기준으로 놓인다. 앵커 글자가
+/// 이어진 줄에 있어도(같은 문단) 기준은 같다.
+pub(in crate::renderer::typeset) fn stored_split_host_picture(
+    para: &Paragraph,
+    ctrl_idx: usize,
+    next: Option<&Paragraph>,
+    body_height: i32,
+) -> Option<SplitHostPicture> {
+    use crate::model::paragraph::LineSeg;
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+    let Some(Control::Picture(picture)) = para.controls.get(ctrl_idx) else {
+        return None;
+    };
+    let common = &picture.common;
+    let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
+    // 줄 폭을 다 채운 어울림 그림도 옆에 글이 없으므로 자리차지와 같다(9쪽 47056 = 줄 폭).
+    let takes_whole_rows = common.text_wrap == TextWrap::TopAndBottom
+        || (common.text_wrap == TextWrap::Square
+            && para
+                .line_segs
+                .iter()
+                .map(|line| line.segment_width)
+                .max()
+                .is_some_and(|row| {
+                    row > 0 && i32::try_from(common.width).is_ok_and(|width| width >= row)
+                }));
+    if common.treat_as_char
+        || !common.flow_with_text
+        || !takes_whole_rows
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || picture.caption.is_some()
+        || offset < 0
+        || para.controls.len() != 1
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || para
+            .line_segs
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+    {
+        return None;
+    }
+    let mut resets = (1..para.line_segs.len())
+        .filter(|&line| para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos);
+    let reset = resets.next()?;
+    if resets.next().is_some() || para.line_segs[reset].vertical_pos != 0 {
+        return None;
+    }
+    let owner_line = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)?;
+    if owner_line != 0 && owner_line < reset {
+        return None;
+    }
+    let height = crate::renderer::layout::picture_flow_frame_size_hu(picture)
+        .1
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    let top = para.line_segs[0].vertical_pos.checked_add(offset)?;
+    let bottom = top.checked_add(height)?;
+    if owner_line == 0 && bottom <= body_height {
+        let last = &para.line_segs[reset - 1];
+        let next_top = last
+            .vertical_pos
+            .checked_add(last.line_height)?
+            .checked_add(last.line_spacing)?;
+        let next_bottom = next_top.checked_add(para.line_segs[reset].line_height)?;
+        // 그림이 없었으면 되감긴 줄도 이 쪽에 들어갔고, 그 자리를 그림이 차지했다.
+        return (next_bottom <= body_height && top < next_bottom && next_top < bottom)
+            .then_some(SplitHostPicture::OpeningPage);
+    }
+    let anchor = para.line_segs.last()?.vertical_pos;
+    let next = next.filter(|next| !next.stored_text_partition_is_dirty())?;
+    (next.line_segs.first()?.vertical_pos == anchor.checked_add(offset)?.checked_add(height)?)
+        .then_some(SplitHostPicture::ContinuedPage(anchor))
 }

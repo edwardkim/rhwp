@@ -283,8 +283,14 @@ impl From<Pen> for Stroke {
 
         // [fuzz] 펜 두께는 파일의 i16 이라 `* 10` 이 넘친다 — i32 로 올려 계산한다.
         match v.style.style {
+            // 폭 0 펜은 폭 1로 그리므로 점선 길이도 0이 될 수 없다(0 0은 실선이 된다).
             PenStyle::PS_DASH => {
-                stroke.dash_array = format!("{v} {v}", v = i32::from(v.width.x) * 10);
+                stroke.dash_array = format!("{v} {v}", v = i32::from(v.width.x.max(1)) * 10);
+            }
+            // 한/글 인쇄본의 폭 0 점선 펜은 선 폭의 4배 길이와 간격이다(문서 이슈 #655 14쪽:
+            // 폭 0.692pt, 점선 2.88pt·간격 2.88pt).
+            PenStyle::PS_DOT if v.width.x == 0 => {
+                "4 4".clone_into(&mut stroke.dash_array);
             }
             PenStyle::PS_ALTERNATE | PenStyle::PS_DOT => {
                 stroke.dash_array = format!("{} {}", v.width.x, i32::from(v.width.x) * 10);

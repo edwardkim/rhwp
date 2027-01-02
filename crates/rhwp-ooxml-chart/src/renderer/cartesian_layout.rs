@@ -7,6 +7,16 @@ use super::*;
 pub(super) const FRAME_PAD: f64 = hancom_default::LABEL_PT * PX_PER_PT;
 pub(super) const TICK_GAP: f64 = FRAME_PAD * 0.25;
 
+/// 두 축 모두 눈금 표시를 끈 가로 막대. 범주 라벨은 눈금 길이만큼 축에 붙는다.
+///
+/// 문서 #800 11쪽 Print(가로 100% 누적, 9pt): 축 왼쪽은 라벨 폭 + 24.9px, 축 오른쪽은 끝 라벨의
+/// 반 + 11.8px 다.
+pub(super) fn bar_axes_are_tickless(chart: &OoxmlChart) -> bool {
+    [AxisPos::Left, AxisPos::Bottom]
+        .iter()
+        .all(|pos| axis_at(chart, *pos).major_tick_mark == TickMark::None)
+}
+
 pub(super) fn title_height(chart: &OoxmlChart, has_title: bool) -> f64 {
     let horizontal = chart.chart_type == OoxmlChartType::Bar && !chart.is_combo() && !chart.is_3d;
     if !has_title {
@@ -384,7 +394,19 @@ impl ChartScales {
         height: f64,
         measure: &dyn Fn(&str, f64, &str) -> f64,
     ) -> Self {
-        let font = label_font_px(chart);
+        // 눈금 칸 수는 값축 숫자가 차지하는 글줄로 정한다. 값축이 글자 크기를 따로 저장하면 그 크기다
+        // (문서 #771 40쪽: 그림 높이 206px, 값축 9pt 에서 0~160 을 20 단위 8칸으로 그린다).
+        let font = axis_label_font_px(
+            chart,
+            &axis_at(
+                chart,
+                if chart.chart_type == OoxmlChartType::Bar {
+                    AxisPos::Bottom
+                } else {
+                    AxisPos::Left
+                },
+            ),
+        );
         let label_width = |scale: ValueScale| scale.label_width(chart, 0, measure);
         let (min, max) = raw_value_bounds(chart.series.iter());
         if chart.chart_type == OoxmlChartType::Scatter {
@@ -442,7 +464,17 @@ impl ChartScales {
             };
             let length = if horizontal { width } else { height };
             if grouping == BarGrouping::PercentStacked {
-                primary = ValueScale::from_tuple((0.0, 100.0, 20.0));
+                // 가로 값축의 숫자가 10% 간격에 들어가면 한컴도 10% 단위로 쓴다(문서 이슈 #800 11쪽).
+                let fine = ValueScale::from_tuple((0.0, 100.0, 10.0));
+                primary = if horizontal
+                    && bars
+                    && !chart.is_3d
+                    && fits_horizontal_ticks(fine, width, &label_width)
+                {
+                    fine
+                } else {
+                    ValueScale::from_tuple((0.0, 100.0, 20.0))
+                };
             } else if grouping == BarGrouping::Stacked {
                 let count = chart
                     .series
@@ -774,6 +806,7 @@ impl CartesianLayout {
                     && (tick - tick.round()).abs() < 1e-7;
             }
 
+            let tickless = horizontal && !chart.is_3d && bar_axes_are_tickless(chart);
             let needed_left = if pie {
                 0.0
             } else if horizontal {
@@ -791,7 +824,13 @@ impl CartesianLayout {
                         .max(0.0);
                     numeric.max(categories)
                 } else {
+                    // 눈금 표시를 끈 범주 축은 눈금 길이만큼 라벨이 축에 붙는다.
                     category.left_reservation() + FRAME_PAD * 2.05
+                        - if tickless {
+                            category.label_font * hancom_default::TICK_EM
+                        } else {
+                            0.0
+                        }
                 }
             } else {
                 scales.primary.label_width(chart, 0, measure) + FRAME_PAD * 1.8
@@ -802,7 +841,7 @@ impl CartesianLayout {
                 // 마지막 수치 라벨은 축 끝을 중심으로 놓인다.
                 // 중간의 소수 눈금이 정수 끝점보다 넓어도 같은 숫자열로 예약한다.
                 scales.primary.label_width(chart, 0, measure) * 0.5
-                    + if scales.primary.min < 0.0 && !chart.is_3d {
+                    + if (scales.primary.min < 0.0 && !chart.is_3d) || tickless {
                         if chart.implicit_style {
                             FRAME_PAD * 0.85
                         } else {

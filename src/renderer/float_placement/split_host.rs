@@ -155,7 +155,7 @@ impl ParagraphFloatPlacement {
     ///
     /// 한/글은 자리차지 표의 제어문자가 든 줄을 표 아래로 보내고 그 앞 줄은 제자리에 둔다.
     /// 앞 줄의 끝과 제어문자 줄의 저장 위치 사이가 표의 바깥 상자와 정확히 같을 때만 받는다
-    /// (문서 #633 168쪽: 19570 - 1352 - (900 + 452) = 16866 = 16584 + 282).
+    /// (문서 #633 168쪽: 19570 - 1352 - (900 + 452) = 16866 = 16584 + 282). 위·아래 캡션은 그 상자에 든다.
     pub(crate) fn from_split_stored_host(
         para: &Paragraph,
         table: &Table,
@@ -172,7 +172,6 @@ impl ParagraphFloatPlacement {
             || table.common.vert_align != VertAlign::Top
             || signed_hwpunit(table.common.vertical_offset) != 0
             || table.common.allow_overlap
-            || table.caption.is_some()
             || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
             || !text_origin.is_finite()
@@ -199,10 +198,12 @@ impl ParagraphFloatPlacement {
                 .map(|line| i64::from(super::ladder_vpos(para, index, line.vertical_pos)))
         };
         let first = vpos(0)?;
+        let caption = super::stored_empty_host_frame::stored_vertical_caption_hu(table)?;
         // 앞 줄과 뒤 줄은 각각 이어져 있고 표 상자만큼의 간격은 제어문자 줄 앞에 하나만 있다.
         let outer_box = i64::from(table.common.height)
             + i64::from(table.outer_margin_top)
-            + i64::from(table.outer_margin_bottom);
+            + i64::from(table.outer_margin_bottom)
+            + caption;
         for index in 1..para.line_segs.len() {
             let previous = para.line_segs.get(index - 1)?;
             let start = vpos(index - 1)? + i64::from(previous.line_spacing);
@@ -218,8 +219,9 @@ impl ParagraphFloatPlacement {
                 return None;
             }
         }
-        // 저장 간격은 선언 상자를 증언한다. 실측 높이가 다르면 저장 순서도 근거가 아니다.
-        if (measured_height * 7200.0 / dpi - f64::from(table.common.height)).abs()
+        // 저장 간격은 선언 상자를 증언한다. 캡션을 담은 실측 높이가 다르면 저장 순서도 근거가 아니다.
+        if (measured_height * 7200.0 / dpi - (i64::from(table.common.height) + caption) as f64)
+            .abs()
             > ROUNDING_HU as f64
         {
             return None;
@@ -296,4 +298,72 @@ impl ParagraphFloatPlacement {
                 .any(|ch| !ch.is_whitespace() && !ch.is_control() && ch != '\u{FFFC}'))
         .then_some(position)
     }
+}
+
+/// 저장 사다리가 표 띠 바로 아래에서 다시 시작한다고 적은 호스트 글줄의 번호.
+///
+/// 앞 글줄은 모두 표 위에 있고, 그 줄의 저장 vpos 는 `문단 위끝 + 세로 오프셋 + 바깥 여백 +
+/// 캡션 + 표 높이` 와 같다(문서 이슈 #714 16쪽 문단 242: 오프셋 2240 + 여백 282 + 캡션 1080 +
+/// 표 35914 = 둘째 줄 39516, 다음 문단 41616).
+pub(crate) fn stored_host_line_below_table(
+    para: &Paragraph,
+    table: &Table,
+    spacing_before_px: f64,
+    dpi: f64,
+) -> Option<usize> {
+    use crate::model::{
+        control::Control,
+        paragraph::LineSeg,
+        shape::{Caption, CaptionDirection},
+    };
+    let lines = para.line_segs.as_slice();
+    let first = lines.first()?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || lines.len() < 2
+        || lines
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.common.allow_overlap
+        || offset < first.line_height
+    {
+        return None;
+    }
+    let stacked = |caption: &Caption| {
+        matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        )
+    };
+    let caption = match table.caption.as_ref() {
+        Some(caption) if stacked(caption) => {
+            crate::renderer::composer::caption_height_px(&table.caption, dpi)
+                + hwpunit_to_px(i32::from(caption.spacing), dpi)
+        }
+        Some(_) => return None,
+        None => 0.0,
+    };
+    let top = hwpunit_to_px(first.vertical_pos, dpi) - spacing_before_px;
+    let band_top = top + hwpunit_to_px(offset, dpi);
+    let band_bottom = band_top
+        + caption
+        + hwpunit_to_px(
+            signed_hwpunit(table.common.height)
+                + i32::from(table.outer_margin_top)
+                + i32::from(table.outer_margin_bottom),
+            dpi,
+        );
+    let unit = 2.0 * dpi / 7200.0;
+    let tail = lines
+        .iter()
+        .position(|line| (hwpunit_to_px(line.vertical_pos, dpi) - band_bottom).abs() <= unit)?;
+    (tail > 0
+        && lines[..tail].iter().all(|line| {
+            hwpunit_to_px(line.vertical_pos + line.line_height, dpi) <= band_top + unit
+        }))
+    .then_some(tail)
 }

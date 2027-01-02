@@ -230,6 +230,15 @@ impl TypesetEngine {
                     ),
             );
         }
+        // 나눌 수 있는 자리차지 표가 통째로 놓이면 글 없는 호스트 줄은 표 아래에 놓이고 흐름은
+        // 그 줄 끝까지 전진한다. 각주 영역은 그 줄도 덮지 않는다(문서 #841 128쪽 각주 23).
+        if st.profile.hwp5_stored_pagination_layout()
+            && crate::renderer::typeset::is_para_topbottom_float(&table.common)
+            && !crate::renderer::typeset::para_has_visible_text(para)
+            && para.controls.len() == 1
+        {
+            return Some(st.current_height);
+        }
         let last = para.line_segs.last()?;
         let table_is_last = matches!(
             st.current_items.last(),

@@ -280,9 +280,23 @@ pub(crate) fn recompose_stored_lines_in_frame_with_known_square_band_with_storag
                 } else {
                     measured_inline_table_heights
                 };
+                let rows = frame.try_project_line_segs_since(0, storage)?;
+                // 다시 채운 줄이 쪽을 건너는 저장 줄과 경계·높이까지 같으면 저장 줄이 그대로 유효하다.
+                // 한 프레임으로 다시 쌓으면 쪽 되감김이 사라져 첫 조각에 드는 줄 수가 달라진다
+                // (교육과정 지도 294쪽: 번호 문단 세 줄 가운데 두 줄이 앞쪽에 남는다).
+                if stored_row_fragments::crosses_physical_frame(para)
+                    && rows.len() == para.line_segs.len()
+                    && rows.iter().zip(&para.line_segs).all(|(row, stored)| {
+                        row.text_start == stored.text_start
+                            && row.line_height == stored.line_height
+                            && row.line_spacing == stored.line_spacing
+                    })
+                {
+                    return Ok(None);
+                }
                 let mut reflowed_para = storage.clone_paragraph(para)?;
                 reflowed_para.replace_line_segs_with_space_metrics(
-                    frame.try_project_line_segs_since(0, storage)?,
+                    rows,
                     frame.try_project_space_metrics_since(0, storage)?,
                 );
                 // [#6102] 프레임이 새로 새긴 행 경계는 이미 HWP5 문단 축이다 —
@@ -444,32 +458,40 @@ pub(crate) fn fresh_rows_absorb_stored_tail_with_storage<S: crate::storage::Stor
         if stored_word_tail::stored_fixed_bullet_keeps_rows(para, &box_, styles, dpi) {
             return Ok(false);
         }
-        let absorbs = |styles: &ResolvedStyleSet| -> Result<bool, S::Error> {
+        // 새로 나눈 줄의 시작 글자. 다시 나누지 못한 프레임은 `None` 이다.
+        let refill = |styles: &ResolvedStyleSet| -> Result<Option<Vec<LineSeg>>, S::Error> {
             let mut trial = crate::storage::try_clone(frame, storage)?;
-            Ok(matches!(
-                line_breaking::resolve_stored_line_segs_in_frame_with_storage(
-                    para,
-                    &mut trial,
-                    styles,
-                    dpi,
-                    legacy_hwp3_stored_geometry,
-                    miss_policy,
-                    true,
-                    float_carve_evidence,
-                    known_square_band,
-                    storage
-                )?,
-                Some(line_breaking::StoredRowResolution::Reflowed)
-            ) && {
-                let fresh = trial.try_project_line_segs_since(0, storage)?;
-                fresh.len() + 1 == para.line_segs.len()
-                    && fresh
-                        .iter()
-                        .zip(&para.line_segs)
-                        .all(|(fresh, stored)| fresh.text_start == stored.text_start)
-            })
+            Ok(
+                if matches!(
+                    line_breaking::resolve_stored_line_segs_in_frame_with_storage(
+                        para,
+                        &mut trial,
+                        styles,
+                        dpi,
+                        legacy_hwp3_stored_geometry,
+                        miss_policy,
+                        true,
+                        float_carve_evidence,
+                        known_square_band,
+                        storage
+                    )?,
+                    Some(line_breaking::StoredRowResolution::Reflowed)
+                ) {
+                    Some(trial.try_project_line_segs_since(0, storage)?)
+                } else {
+                    None
+                },
+            )
         };
-        if !absorbs(styles)? {
+        let keeps_stored_starts = |fresh: &[LineSeg]| {
+            fresh
+                .iter()
+                .zip(&para.line_segs)
+                .all(|(fresh, stored)| fresh.text_start == stored.text_start)
+        };
+        if !refill(styles)?.is_some_and(|fresh| {
+            fresh.len() + 1 == para.line_segs.len() && keeps_stored_starts(&fresh)
+        }) {
             return Ok(false);
         }
         let id = para.para_shape_id as usize;
@@ -482,7 +504,15 @@ pub(crate) fn fresh_rows_absorb_stored_tail_with_storage<S: crate::storage::Stor
         }
         let mut natural = crate::storage::try_clone(styles, storage)?;
         natural.para_styles[id].condense_min_space = 0;
-        !absorbs(&natural)?
+        // 공백을 줄이지 않아도 앞 줄에 글자가 더 들어가면, 저장 줄은 흡수를 몰라서 끊긴 것이
+        // 아니다. 한/글 Print는 그 줄을 지킨다(문서 #618 52쪽 `…이를 실 / 천한다.`).
+        refill(&natural)?.is_none_or(|fresh| {
+            fresh.len() >= para.line_segs.len()
+                && fresh
+                    .last()
+                    .zip(para.line_segs.last())
+                    .is_none_or(|(fresh, stored)| fresh.text_start <= stored.text_start)
+        })
     })
 }
 
