@@ -1840,6 +1840,99 @@ impl TypesetEngine {
         } else {
             None
         };
+        // 저장 첫 조각이 온전한 행에서 끝난 까닭이 다음 행의 첫 줄이 쪽 끝에 들지 않아서였는데,
+        // 앞 내용이 저장 때보다 짧아져 표가 위로 올라오고 이제 그 줄이 들면 저장 경계는 지금 쪽의
+        // 것이 아니다. 한/글은 들어가는 행을 더 담고, 첫 줄이 드는 행까지 이 쪽에서 나눈다(문서 #849
+        // 83쪽 표 17: 저장 자리에서는 12.3px, 지금은 16.3px 남고 다음 행의 첫 줄은 13.1px이다).
+        // 더 담는 첫 행과 쪽 끝에서 나눌 행을 준다.
+        const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
+        // 쪽 끝에서 나눈 행은 첫 줄 아래로 이만큼 더 남아야 그 쪽에서 열린다(아래 표 38 실측).
+        const ROW_ACCEPTANCE_RESERVE_HU: i32 = 102;
+        let gap = |row: usize| if row > 0 { cs } else { 0.0 };
+        let first_line = |row: usize| -> Option<f64> {
+            let crossed = table.cells.iter().any(|cell| {
+                let first = usize::from(cell.row);
+                first < row && first + usize::from(cell.row_span) > row
+            });
+            if crossed || !stored_row_owns_only_text_lines(table, row) {
+                return None;
+            }
+            let height =
+                crate::renderer::typeset::table::scan::block_fit::stored_row_first_line_height_hu(
+                    table, row,
+                )?;
+            Some(hwpunit_to_px(height + ROW_ACCEPTANCE_RESERVE_HU, self.dpi) + gap(row))
+        };
+        let raised_rows_after = |height: f64| -> Option<(usize, usize)> {
+            if is_continuation
+                || cursor_row != 0
+                || !start_cut.is_empty()
+                || st.current_footnote_height > 0.0
+                || !table_footnotes.is_empty()
+            {
+                return None;
+            }
+            let line = para
+                .line_segs
+                .iter()
+                .find(|seg| !is_synthetic_line_seg(seg))?;
+            let offset = signed_hwpunit(table.common.vertical_offset).max(0);
+            // 저장 첫 줄은 문단 앞 간격 뒤에 있고 표는 그 간격 앞에서 시작한다.
+            let before = input
+                .source
+                .styles
+                .para_styles
+                .get(para.para_shape_id as usize)
+                .map_or(0.0, |style| style.spacing_before.max(0.0));
+            let stored_top = hwpunit_to_px(line.vertical_pos.saturating_add(offset), self.dpi)
+                - before
+                + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+            let stored_room = table_available - stored_top - height;
+            let available = page_avail + empty_host_first_fragment_reserve;
+            // 저장 자리에 그대로 선 표에는 저장 경계가 지금 쪽의 끝이다.
+            if stored_room < 0.0 || available - (table_available - stored_top) <= 0.5 {
+                return None;
+            }
+            // 저장 상자의 끝을 품은 행과 그 행의 위·아래.
+            let mut top = 0.0;
+            let mut bottom = 0.0;
+            let last = (0..row_count).find(|&row| {
+                top = bottom + gap(row);
+                bottom = top + cut_row_h[row];
+                bottom >= height - 0.5
+            })?;
+            let (next, mut room) = if bottom - height <= 0.5 {
+                if last + 1 >= row_count {
+                    return None;
+                }
+                let required = first_line(last + 1)?;
+                let room = available - height;
+                if stored_room >= required || room < required {
+                    return None;
+                }
+                (last + 1, room)
+            } else {
+                // 행 중간에서 끝난 상자는 한/글이 비끝 조각을 닫는 선에 닿았을 때만 옛 쪽 끝이다.
+                let closing_gap = crate::renderer::px_to_hwpunit(stored_room, self.dpi)
+                    - crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table);
+                let room = available - top;
+                if closing_gap.abs() > HANCOM_FRAME_ROUNDING_HU
+                    || first_line(last).is_none()
+                    || bottom > available
+                {
+                    return None;
+                }
+                (last, room)
+            };
+            let mut closing = next;
+            while closing < row_count && cut_row_h[closing] + gap(closing) <= room {
+                room -= cut_row_h[closing] + gap(closing);
+                closing += 1;
+            }
+            let closes =
+                closing < row_count && first_line(closing).is_some_and(|line| line <= room);
+            Some((next, if closes { closing } else { row_count }))
+        };
         // 뒤 호스트의 되감김 또는 원본 셀의 내부 쪽 경계와 선언 높이가
         // 같은 온전한 행 끝을 가리키면,
         // 첫 조각은 그 행까지만 소유한다. 일반 최근접 스냅이나 꼬리말 여유로
@@ -1932,6 +2025,9 @@ impl TypesetEngine {
                 vert_offset_overhead,
             )
         });
+        let raised_exact_rows = exact_source_row_end
+            .and_then(|_| raised_rows_after(hwpunit_to_px(table.common.height as i32, self.dpi)));
+        let exact_source_row_end = exact_source_row_end.filter(|_| raised_exact_rows.is_none());
         let scan_row_count =
             exact_source_row_end.map_or(scan_row_count, |end| scan_row_count.min(end));
         // [#6123] 저장 행 높이(행 안 row_span==1 셀의 최대 저장 높이). 프레임
@@ -1948,7 +2044,6 @@ impl TypesetEngine {
             }
             heights
         });
-        const HANCOM_FRAME_ROUNDING_HU: i32 = 4;
         // 직접 저장한 HWPX에서 반복 제목을 둔 문단 기준 표의 개체 높이는
         // 저장 당시 첫 조각의 흔적일 수 있다. 현재 단에 더 담을 수 있는데
         // 저장 행과 측정 행 어느 쪽의 경계도 아닌 곳에서 병합 칸을 자르면,
@@ -2011,6 +2106,89 @@ impl TypesetEngine {
                     cs,
                 )
             });
+        // 저장 프레임을 첫 조각으로 인정하지 않은 표도 선언 높이가 온전한 행에서 끝나면 같은 증거다.
+        let raised_opening_rows = raised_exact_rows.or_else(|| {
+            let height = saved_first_fragment_source_frame.map_or_else(
+                || hwpunit_to_px(table.common.height as i32, self.dpi),
+                |(height, _)| height,
+            );
+            raised_rows_after(height)
+        });
+        // 저장 때는 통째로 들었던 표도 앞 표가 다르게 나뉘어 흐름이 내려오면 쪽 끝에 걸린다. 그때
+        // 첫 줄이 드는 행까지 이 쪽에 두는 규칙은 위로 올라온 표와 같다(문서 #849 108쪽: 22px
+        // 내려온 9행 표의 마지막 행은 33.3px인데 글줄 상자 21.5px이 남은 25px에 든다).
+        let raised_opening_rows = raised_opening_rows.or_else(|| {
+            let declared = hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi);
+            let total = cut_row_h[..row_count].iter().sum::<f64>()
+                + cs * row_count.saturating_sub(1) as f64;
+            if is_continuation
+                || cursor_row != 0
+                || !start_cut.is_empty()
+                || !st.flow_shifted_from_stored_pages.get()
+                || st.current_footnote_height > 0.0
+                || !table_footnotes.is_empty()
+                || (declared - total).abs() > 0.5
+            {
+                return None;
+            }
+            let mut room = page_avail;
+            let closing = (0..row_count).find(|&row| {
+                let height = cut_row_h[row] + gap(row);
+                let fits = height <= room;
+                if fits {
+                    room -= height;
+                }
+                !fits
+            })?;
+            (closing > 0 && first_line(closing).is_some_and(|line| line <= room))
+                .then_some((closing, closing))
+        });
+        let saved_first_fragment_source_frame =
+            saved_first_fragment_source_frame.filter(|_| raised_opening_rows.is_none());
+        // 저장 상자가 행 안에서 끝나도, 그 행의 첫 줄을 둔 뒤 본문 아래까지 남는 높이가 행 수용
+        // 한계(`CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU` 실측 구간 (99, 102])에 못 미치면 한/글 2020은
+        // 그 행을 통째로 다음 쪽에서 연다(HPV 코호트 보고서 102쪽 표 38 행 28: 첫 줄 상자 1082HU 뒤
+        // 101HU가 남는다). 저장 상자에 들기만 하는 1~2HU 차이라 저장본과 인쇄본의 소속이 갈린다.
+        let source_frame_tail_row =
+            saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
+                if is_continuation || cursor_row != 0 || !start_cut.is_empty() || cs > 0.0 {
+                    return None;
+                }
+                let mut top = 0.0;
+                let row = (0..row_count).find(|&row| {
+                    let bottom = top + cut_row_h[row];
+                    let holds = top + 0.5 < frame_height && frame_height + 0.5 < bottom;
+                    if !holds {
+                        top = bottom;
+                    }
+                    holds
+                })?;
+                if row == 0 || !stored_row_owns_only_text_lines(table, row) {
+                    return None;
+                }
+                let line =
+                    crate::renderer::typeset::table::scan::block_fit::stored_row_first_line_height_hu(
+                        table, row,
+                    )?;
+                let fits_frame =
+                    crate::renderer::px_to_hwpunit(frame_height - top, self.dpi) >= line;
+                // 음수 바깥 여백은 표를 위로 옮겨 그릴 뿐 쪽 끝 예산을 늘리지 않는다.
+                let room_after_line = crate::renderer::px_to_hwpunit(
+                    page_avail + empty_host_first_fragment_reserve - top,
+                    self.dpi,
+                ) + i32::from(table.outer_margin_top.min(0))
+                    - line;
+                (fits_frame && room_after_line < ROW_ACCEPTANCE_RESERVE_HU).then_some(row)
+            });
+        let saved_first_fragment_source_frame =
+            saved_first_fragment_source_frame.filter(|_| source_frame_tail_row.is_none());
+        if source_frame_tail_row.is_some() {
+            st.set_flow_shifted_from_stored_pages(true);
+        }
+        let scan_row_count =
+            source_frame_tail_row.map_or(scan_row_count, |row| scan_row_count.min(row));
+        let source_first_fragment_row_end = source_first_fragment_row_end
+            .filter(|_| raised_opening_rows.is_none() && source_frame_tail_row.is_none());
         // 기존 각주가 이미 이 page의 body tail을 예약했으면 object frame만으로
         // whole row를 수용할 수 없다. 그 마지막 행의 cell-unit partial cut은
         // footnote-aware row scanner가 소유한다.
@@ -2096,11 +2274,12 @@ impl TypesetEngine {
         // [#8149] 저장 첫 조각 프레임(선언 개체 높이 = 한/글이 정한 첫 조각, #7147)이 이 쪽
         // 원점에서 인정되면 그 프레임이 컷의 증거다. 위의 쪽 바닥 예약은 저장 근거가 없을 때의
         // 규칙이므로 되돌린다(한글문서파일형식 26쪽 표 174: 선언 240.2px = 15행).
-        let page_avail = if saved_first_fragment_source_frame.is_some() {
-            page_avail + empty_host_first_fragment_reserve
-        } else {
-            page_avail
-        };
+        let page_avail =
+            if saved_first_fragment_source_frame.is_some() || raised_opening_rows.is_some() {
+                page_avail + empty_host_first_fragment_reserve
+            } else {
+                page_avail
+            };
         let avail_for_rows = {
             // [Task #1831] 단 상단에서 시작하는 첫 fragment 가 표 **전체** 기준
             // 근소(≤2px) 오차로만 넘치면 전체 배치를 허용한다 — 행높이 측정
@@ -2824,6 +3003,7 @@ impl TypesetEngine {
                 .as_ref()
                 .and_then(|frame| frame.carried_band_row),
             source_first_fragment_row_end,
+            raised_opening_rows,
             source_complete_frame_last_row,
             source_first_fragment_overflow_allowance,
             header_overhead,

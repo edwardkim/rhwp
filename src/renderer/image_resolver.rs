@@ -979,18 +979,18 @@ pub(crate) fn wmf_picture_parameters(image: &ImageNode) -> Option<(i8, i8, bool)
 /// 형식 변환 전에 원본 메타파일의 자르기 좌표 범위를 확정한다.
 /// 변환된 SVG 바이트만 받는 paint·DOM 소비자도 같은 범위를 받는다.
 pub(crate) fn image_crop_reference(image: &ImageNode) -> Option<(u32, u32)> {
-    if image
-        .data
-        .as_deref()
-        .is_some_and(|data| detect_image_mime_type(data) == "image/x-wmf")
-    {
-        super::metafile_geometry::wmf_crop_reference(
+    match image.data.as_deref().map(detect_image_mime_type) {
+        Some("image/x-wmf") => super::metafile_geometry::wmf_crop_reference(
             image.original_size_hu,
             image.data.as_deref(),
             image.crop,
-        )
-    } else {
-        image.original_size_hu
+        ),
+        Some("image/x-emf") => super::metafile_geometry::emf_crop_reference(
+            image.original_size_hu,
+            image.data.as_deref(),
+            image.crop,
+        ),
+        _ => image.original_size_hu,
     }
 }
 

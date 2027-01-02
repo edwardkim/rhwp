@@ -198,7 +198,7 @@ impl TypesetEngine {
                 end_row_height_override = Some(last_row_band);
                 return true;
             }
-            let allow_block_split = cut_query.allows_split(genuinely_page_larger);
+            let allow_block_split = cut_query.allows_split(genuinely_page_larger, budget, self.dpi);
             // [#2097] RowBreak rowspan 블록 쪽 하단 밴드 필: plain 컷 walk 는
             // 셀-로컬 높이만 보고 행 시작 y 를 무시해, 블록 밴드가 잔여를
             // 초과해도 fully_consumed 로 오판해 분할이 기각된다 (3248363
@@ -358,6 +358,10 @@ impl TypesetEngine {
                 r = b_end;
                 end_row = r;
                 return true;
+            }
+            if res.hit_hard_break && cut_query.opening_line_exceeds(budget, self.dpi) {
+                // 기록된 쪽 경계를 쓰지 못하고 블록을 통째로 넘기므로 뒤 흐름이 저장 배치에서 밀린다.
+                st.set_flow_shifted_from_stored_pages(true);
             }
             end_row = r;
             false
