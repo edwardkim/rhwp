@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {supplySweepSymbolFont} from '../export-wasm-png-for-sweep.mjs';
 import {createPageTextFonts} from '../visual-sweep-font-registration.mjs';
+
+test('기호 글꼴은 내장·명시 후보가 없을 때만 한 번 공급한다', () => {
+  const explicit = [{families: ['Other', 'NOTO SANS SYMBOLS2']}];
+  const urls = new Map();
+  supplySweepSymbolFont(explicit, urls);
+  assert.equal(explicit.length, 1);
+  assert.equal(urls.size, 0);
+  const faces = [];
+  supplySweepSymbolFont(faces, urls);
+  supplySweepSymbolFont(faces, urls);
+  assert.equal(faces.length, 1);
+  assert.deepEqual(faces[0].families, ['Noto Sans Symbols2']);
+  assert.equal(urls.get(faces[0].url), faces[0]);
+  assert.equal(faces[0].sourceKind, 'bundled');
+});
 
 function render(requests) {
   // 제한된 공급량에서 다른 쪽의 제목을 먼저 등록하면 본문 뒤 후보가 밀린다.

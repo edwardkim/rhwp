@@ -55,6 +55,22 @@ export async function registerCanvasFont(family, bytes, weight, style) {
   return font;
 }
 
+// Native Skia와 Studio가 사용하는 공개 기호 글꼴을 같은 이름으로 제공한다.
+// 문서 내장·명시 공급을 우선하고 실제 Canvas 요청이 있을 때만 FontFace에 등록한다.
+export function supplySweepSymbolFont(faces, fontByUrl) {
+  const family = 'Noto Sans Symbols2';
+  if (faces.some(face => face.families.some(name => name.toLowerCase() === family.toLowerCase()))) return;
+  const path = join(root, 'assets/fonts/NotoSansSymbols2-Regular.ttf');
+  const digest = sha(readFileSync(path));
+  const face = {
+    path, source: path, sourceKind: 'bundled', sourceSha256: digest, sha256: digest,
+    faceIndex: 0, families: [family], primaryFamily: family, weight: 400, style: 'normal',
+    repairs: [], url: '/font/symbols2',
+  };
+  fontByUrl.set(face.url, face);
+  faces.push(face);
+}
+
 // 공급 목록만 공개하며 URL을 파일시스템 경로로 해석하지 않는다.
 export function createSweepServer(files, fontByUrl) {
   return http.createServer((req, res) => {
@@ -395,6 +411,7 @@ async function main() {
           }
           workerFonts.unshift(...supplied);
         }
+        supplySweepSymbolFont(workerFonts, fontByUrl);
         // 같은 문서의 필요한 face를 한 번만 공급한다. 데이터는 SVG/base64로 복제하지 않는다.
         const fontInfo = await page.evaluate(async ({pages, fonts, scale}) => {
           const {createPageTextFonts, installCanvasFont, selectSweepPaintFontFaces, collectSweepPaintFontRequests, orderSweepFontPrograms, selectSweepPaintFontPrograms} = await import('/font-registration.mjs');

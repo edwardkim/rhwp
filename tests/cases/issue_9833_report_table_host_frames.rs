@@ -811,22 +811,46 @@ fn report_bitmap_key_separates_explicit_crop_coordinates() {
 
 #[test]
 fn report_flowchart_keeps_its_wide_left_arrows() {
-    fn check_arrows(node: &RenderNode) -> usize {
+    fn check_arrows(node: &RenderNode, source: &str, display: &str) -> usize {
         if let RenderNodeType::TextRun(run) = &node.node_type {
-            if run.text == "\u{F0E7}" {
-                assert_eq!(run.display_text.as_deref(), Some("\u{1F878}"));
+            if run.text == source {
+                assert_eq!(run.display_text.as_deref(), Some(display));
                 assert!(run.style.font_family.starts_with("Noto Sans Symbols2,"));
                 assert!(node.bbox.width > 0.85 * run.style.font_size);
                 return 1;
             }
         }
-        node.children.iter().map(check_arrows).sum()
+        node.children
+            .iter()
+            .map(|child| check_arrows(child, source, display))
+            .sum()
+    }
+
+    let bytes = std::fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/fonts/NotoSansSymbols2-Regular.ttf"),
+    )
+    .unwrap();
+    let font = ttf_parser::Face::parse(&bytes, 0).unwrap();
+    for glyph in ['\u{1F878}', '\u{1F87B}'] {
+        assert!(
+            font.glyph_index(glyph).is_some(),
+            "공개 기호 글꼴이 {glyph}를 제공해야 한다"
+        );
     }
 
     let core = open(REPORT);
     for page in [77, 211] {
         let tree = core.build_page_render_tree(page - 1).unwrap();
-        assert_eq!(check_arrows(&tree.root), 3, "{page}쪽 흐름도의 화살표");
+        assert_eq!(
+            check_arrows(&tree.root, "\u{F0E7}", "\u{1F878}"),
+            3,
+            "{page}쪽 왼쪽 화살표"
+        );
+        assert_eq!(
+            check_arrows(&tree.root, "\u{F0EA}", "\u{1F87B}"),
+            1,
+            "{page}쪽 아래쪽 화살표"
+        );
     }
 }
 

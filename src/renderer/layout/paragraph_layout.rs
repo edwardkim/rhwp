@@ -16054,6 +16054,7 @@ pub fn map_pua_bullet_char(ch: char) -> char {
         0xDC => '\u{2B8A}', // ⮊ Rightwards black circled white arrow
         // 독립 한컴 2020 Print의 Wingdings barb4left 대응 문자다.
         0xE7 => '\u{1F878}', // 굵고 넓은 촉의 왼쪽 화살표
+        0xEA => '\u{1F87B}', // 같은 계열의 아래쪽 화살표
         // 화살표 (0xEF~0xF8)
         // [Task #509] 0xE8 → ➔ U+2794 (Heavy wide-headed rightwards arrow) —
         // 한컴 PDF 정답지 시각 정합. ➤ U+27A4 (Black rightwards) 와 글리프 형태
