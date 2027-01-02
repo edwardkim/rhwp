@@ -32,6 +32,52 @@ pub(crate) fn find_svg_attr_value<'a>(s: &'a str, attr: &str) -> Option<&'a str>
     None
 }
 
+/// 그림 SVG의 글자에 설치 글꼴의 다른 이름을 덧붙인다.
+///
+/// 브라우저는 `<img>`로 읽은 SVG에 문서의 웹 글꼴을 주지 않고, 설치 글꼴도 파일에 적힌
+/// 이름으로만 찾는다. 본문 글자는 같은 글꼴의 다른 이름을 함께 찾으므로 그림 속 글자도 맞춘다.
+pub fn with_installed_font_aliases(svg: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    const ATTRIBUTE: &str = " font-family=\"";
+    let Ok(text) = std::str::from_utf8(svg) else {
+        return std::borrow::Cow::Borrowed(svg);
+    };
+    let mut out = String::new();
+    let mut copied = 0;
+    let mut from = 0;
+    while let Some(at) = text[from..].find(ATTRIBUTE) {
+        let start = from + at + ATTRIBUTE.len();
+        let Some(length) = text[start..].find('"') else {
+            break;
+        };
+        from = start + length;
+        let value = text[start..from].replace("&apos;", "'");
+        let names: Vec<&str> = value
+            .split(',')
+            .map(|name| name.trim().trim_matches('\''))
+            .collect();
+        let aliases = super::installed_render_font_aliases(names[0]);
+        if aliases.iter().all(|alias| names.contains(alias)) {
+            continue;
+        }
+        let (head, rest) = value.split_once(',').unwrap_or((&value, ""));
+        out.push_str(&text[copied..start]);
+        out.push_str(&format!("'{}'", head.trim().trim_matches('\'')));
+        for alias in aliases.iter().filter(|alias| !names.contains(alias)) {
+            out.push_str(&format!(",'{alias}'"));
+        }
+        if !rest.is_empty() {
+            out.push(',');
+            out.push_str(rest);
+        }
+        copied = from;
+    }
+    if copied == 0 {
+        return std::borrow::Cow::Borrowed(svg);
+    }
+    out.push_str(&text[copied..]);
+    std::borrow::Cow::Owned(out.into_bytes())
+}
+
 /// SVG 루트에 명시된 정수 픽셀 크기만 읽는다.
 /// viewBox는 논리 좌표계이며 크기 없는 SVG의 브라우저 source rect 크기가 아니다.
 pub(crate) fn svg_intrinsic_pixel_dimensions(data: &[u8]) -> Option<(u32, u32)> {
