@@ -5577,11 +5577,15 @@ pub(crate) fn textless_host_line_above_topbottom_float(
         .checked_sub(1)
         .and_then(|previous| paragraphs.get(previous)?.line_segs.last())
         .is_some_and(|previous| seg.vertical_pos < previous.vertical_pos);
+    // 앞 문단의 줄간격과 아래 간격만으로도 줄은 앞 흐름 끝에서 오프셋만큼 내려올 수 있다
+    // (문서 이슈 #785 117쪽: 줄 26400 = 앞 줄 끝 25300 + 700 + 400, 오프셋도 1100). 띠 아래로
+    // 내려간 줄인지는 띠 높이까지 더한 자리와 견준다.
+    let band_height = offset.saturating_add(common.height as i32);
     let line_before_band = if opens_page {
-        seg.vertical_pos < offset.saturating_add(common.height as i32)
+        seg.vertical_pos < band_height
     } else {
         stored_previous_flow_end_hu(paragraphs, para_index)
-            .is_none_or(|prev_end| seg.vertical_pos < prev_end.saturating_add(offset))
+            .is_none_or(|prev_end| seg.vertical_pos < prev_end.saturating_add(band_height))
     };
     seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && seg.line_height > 0

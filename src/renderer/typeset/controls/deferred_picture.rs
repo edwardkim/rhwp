@@ -390,7 +390,6 @@ pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
         signed_hwpunit(common.horizontal_offset).checked_sub(i32::from(common.margin.left))?;
     let offset = signed_hwpunit(common.vertical_offset);
     if common.treat_as_char
-        || !common.flow_with_text
         || common.text_wrap != TextWrap::Square
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
@@ -408,9 +407,16 @@ pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
         .checked_add(i32::from(common.margin.bottom))?;
     let top = host.line_segs.first()?.vertical_pos.checked_add(offset)?;
     let bottom = top.checked_add(height)?;
+    // 왼쪽 여백을 둔 문단은 줄이 그 여백에서 시작하고 그림 왼쪽 끝에서 끝난다.
+    let line_left = host.line_segs.first()?.column_start;
+    let band_width = left.checked_sub(line_left)?;
+    if line_left < 0 || band_width <= 0 {
+        return None;
+    }
     let crosses = |line: &crate::model::paragraph::LineSeg| {
-        line.column_start == 0
-            && i64::from(line.segment_width) >= i64::from(left) + i64::from(width)
+        line.column_start == line_left
+            && i64::from(line.column_start) + i64::from(line.segment_width)
+                >= i64::from(left) + i64::from(width)
     };
 
     let mut previous = i32::MIN;
@@ -439,8 +445,8 @@ pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
             }
             if !crossed
                 || line.vertical_pos != 0
-                || line.column_start != 0
-                || line.segment_width != left
+                || line.column_start != line_left
+                || line.segment_width != band_width
             {
                 return None;
             }
@@ -449,7 +455,7 @@ pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
                 index,
                 0,
                 height,
-                0,
+                line_left,
                 line.segment_width,
             );
             return (!targets.is_empty()).then_some((
@@ -466,7 +472,7 @@ pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
                     targets,
                     crate::renderer::pagination::WrapAnchorRef {
                         anchor_para_index: para_idx,
-                        anchor_cs: 0,
+                        anchor_cs: line_left,
                         anchor_sw: line.segment_width,
                         band_y_range: None,
                         host_line_start: None,

@@ -12,7 +12,18 @@ const BRUSH_DEVICE_DPI: f64 = 100.0;
 /// 96dpi 1픽셀을 나누는 합성 표본 수(384dpi).
 #[cfg(target_arch = "wasm32")]
 const PRINT_SAMPLES: f64 = 4.0;
-pub(super) const MONOCHROME_TILE: &str = "data-rhwp-wmf-pattern-bpp";
+const MONOCHROME_TILE: &str = "data-rhwp-wmf-pattern-bpp";
+/// 빗금 브러시의 타일은 원본 그림 배율과 관계없이 종이에서 8pt다(문서 이슈 #785 428쪽:
+/// 한/글 2020 Print PDF 의 pattern 은 8×8pt, 선 두께 1pt).
+const HATCH_TILE: &str = "data-rhwp-wmf-hatch";
+
+pub(super) fn has_tiles(svg: &str) -> bool {
+    svg.contains(MONOCHROME_TILE) || has_hatch(svg)
+}
+
+pub(super) fn has_hatch(svg: &str) -> bool {
+    svg.contains(HATCH_TILE)
+}
 
 pub(in crate::paint) fn place_monochrome_tiles(
     image: &ImageNode,
@@ -58,7 +69,7 @@ pub(super) fn scaled_tiles(
     data: &[u8],
 ) -> Option<String> {
     let svg = std::str::from_utf8(data).ok()?;
-    if !svg.contains(MONOCHROME_TILE) || data.len() > xml::MAX_SVG_BYTES {
+    if !has_tiles(svg) || data.len() > xml::MAX_SVG_BYTES {
         return None;
     }
     let (width, height) = metafile_geometry::svg_viewport(data)?;
@@ -76,28 +87,31 @@ pub(super) fn scaled_tiles(
     }) {
         return None;
     }
-    let device_pixel = dpi / BRUSH_DEVICE_DPI;
-    let scale = [
-        width / frame.width * device_pixel,
-        height / frame.height * device_pixel,
-    ];
-    if scale
-        .iter()
-        .any(|value| !value.is_finite() || *value <= 0.0)
-    {
-        return None;
-    }
+    let scale = |unit: f64| {
+        let scale = [width / frame.width * unit, height / frame.height * unit];
+        scale
+            .iter()
+            .all(|value| value.is_finite() && *value > 0.0)
+            .then_some(scale)
+    };
+    let (pixel, point) = (scale(dpi / BRUSH_DEVICE_DPI)?, scale(dpi / 72.0)?);
     let parsed = roxmltree::Document::parse(svg).ok()?;
     let mut edits = Vec::new();
     for tile in parsed.descendants().filter(|node| {
         node.has_tag_name("pattern")
-            && node.attribute(MONOCHROME_TILE) == Some("1")
+            && (node.attribute(MONOCHROME_TILE) == Some("1")
+                || node.attribute(HATCH_TILE) == Some("1"))
             && node.attribute("width") == Some("8")
             && node.attribute("height") == Some("8")
             && node.attribute("patternTransform").is_none()
     }) {
         // 펜과 도형은 WMF 논리 창을 사용한다. 단색 DIB 브러시의 원본 픽셀은
         // 장치 격자를 사용하므로 타일 자체에만 역배율을 적용한다.
+        let scale = if tile.attribute(HATCH_TILE).is_some() {
+            point
+        } else {
+            pixel
+        };
         let transform = format!("scale({} {})", scale[0], scale[1]);
         edits.extend(xml::attributes(
             svg,

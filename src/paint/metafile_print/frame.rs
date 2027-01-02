@@ -68,6 +68,16 @@ impl Frame {
         Some((self.values[4] / viewport.0, self.values[5] / viewport.1))
     }
 
+    /// 글자 간격이 없는 WMF 글자를 재는 기준 장치의 픽셀 크기.
+    ///
+    /// 한/글 2020 Print 는 600dpi 그림 폭을 0.01mm 로 넘겨 96dpi 장치에서 WMF 를 다시 만들고,
+    /// 그 경계는 끝점을 포함한다. 글자 전진은 이 거친 픽셀의 정수 배가 된다
+    /// (문서 이슈 #785 459쪽: 장치 폭 1269·1275·1475 → 49·49·57픽셀).
+    pub(super) fn reference_extent(self) -> (f64, f64) {
+        let pixels = |device: f64| (device * 96.0 / 2540.0).round() + 1.0;
+        (pixels(self.values[4]), pixels(self.values[5]))
+    }
+
     pub(super) fn a4_pen_frame(
         self,
         viewport: (f64, f64),

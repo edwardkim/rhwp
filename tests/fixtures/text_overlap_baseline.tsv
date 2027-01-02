@@ -276,3 +276,6 @@ docs800/district-organization-diagnosis.hwp	1
 # 문서 #731의 72쪽 표 아래 주석은 줄 간격이 글자 높이보다 좁게 저장돼 한글 2020 인쇄본도 두 줄을 겹쳐 찍는다.
 # 수정 전(548f943d06)과 같은 8건이고 72쪽은 Native raw 100.00이다. mydocs/pr/assets/issue_652_empty_numbers/
 docs731/treatment-custody-staffing-study.hwp	8
+# 문서 #785 의 254·348·524쪽 표는 줄 간격이 글자 높이의 80% 로 저장돼 한글 2020 인쇄본도 줄 상자가 2.7px 겹친다.
+# Native raw 는 99.72·100.00·100.00 이다. mydocs/pr/assets/issue_785_manual_picture_flow/
+docs785/highrise-safety-standard-manual.hwp	14

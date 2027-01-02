@@ -42,9 +42,12 @@ pub(crate) fn verified_cell_frame(face: &str) -> Option<(f64, f64)> {
     Some((above / em, below / em))
 }
 
-/// Wingdings 코드는 글꼴이 없는 환경에서도 보이도록 표준 문자로 옮긴다.
-/// 본문 글머리표와 같은 대응표를 쓰고, 표에 없는 가는 화살표만 여기서 보탠다.
+/// 기호 글꼴의 코드는 글꼴이 없는 환경에서도 보이도록 표준 문자로 옮긴다.
+/// Wingdings 는 본문 글머리표와 같은 대응표를 쓰고, 표에 없는 가는 화살표만 여기서 보탠다.
 pub(crate) fn display_text<'a>(text: &'a str, face: &str) -> Cow<'a, str> {
+    if let Some(text) = equation_symbols(text, face) {
+        return text.into();
+    }
     if !face.eq_ignore_ascii_case("Wingdings") {
         return Cow::Borrowed(text);
     }
@@ -62,6 +65,28 @@ pub(crate) fn display_text<'a>(text: &'a str, face: &str) -> Cow<'a, str> {
         })
         .collect::<String>()
         .into()
+}
+
+/// 수식 편집기가 EMF 에 남긴 Symbol·MT Extra 의 사설 영역(`U+F020`~`U+F0FF`) 글자를 옮긴다.
+/// 문서 이슈 #785 387쪽의 그림 수식(ω, −, °, 글자 위 점)은 한/글 2020 Print 에서 보인다.
+fn equation_symbols(text: &str, face: &str) -> Option<String> {
+    let symbol = face.eq_ignore_ascii_case("Symbol");
+    if !(symbol || face.eq_ignore_ascii_case("MT Extra"))
+        || !text.chars().any(|ch| matches!(ch, '\u{F020}'..='\u{F0FF}'))
+    {
+        return None;
+    }
+    let display = |ch: char| {
+        let code = matches!(ch, '\u{F020}'..='\u{F0FF}').then_some((ch as u32 & 0xFF) as u8)?;
+        match (symbol, code) {
+            // Symbol 의 0x2D 는 붙임표가 아니라 빼기표다.
+            (true, 0x2D) => Some('−'),
+            (true, code) => crate::wmf::parser::symbol_char(code),
+            (false, 0x26) => Some('˙'),
+            (false, _) => None,
+        }
+    };
+    Some(text.chars().map(|ch| display(ch).unwrap_or(ch)).collect())
 }
 
 pub(super) struct TextOrigin {

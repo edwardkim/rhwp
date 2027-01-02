@@ -57,7 +57,10 @@ impl EqParser {
             let after_brace = brace_end + 1;
             let has_of = after_brace < self.tokens.len()
                 && self.tokens[after_brace].ty == TokenType::Command
-                && self.tokens[after_brace].value.eq_ignore_ascii_case("of");
+                && self.tokens[after_brace].value.eq_ignore_ascii_case("of")
+                && !(self.root_takes_no_index
+                    && self.pos > 0
+                    && self.tokens[self.pos - 1].value.eq_ignore_ascii_case("root"));
 
             if has_of {
                 // {n} 파싱

@@ -90,6 +90,39 @@ pub(super) fn line_frame(mut body: LayoutBox, fs: f64) -> LayoutBox {
     }
 }
 
+/// 여러 행 수식의 선언 폭이 자연 폭과 한 화소(75HU) 안에서 같으면 선언 상자는 낡지 않았다.
+/// 그때 한글 2020 의 행 간격은 자연 1.2em 이 아니라 선언 높이를 행 수로 나눈 값이다(문서 이슈
+/// #785 161쪽: 다섯 행 13845×5575HU, 인쇄 행 간격 11.16pt). 폭이 다른 선언 상자는 다시 잰다.
+///
+/// `body` 는 [`super::legacy::root`] 가 앞 전진을 더하기 전의 행 묶음이다.
+pub(super) fn fit_declared_rows(
+    node: &EqNode,
+    body: &mut LayoutBox,
+    (declared_width, declared_height): (f64, f64),
+    dpi: f64,
+) {
+    let has_rows = matches!(node.ungrouped(), EqNode::Row(items)
+        if items.iter().any(|item| matches!(item, EqNode::Newline)));
+    let width = declared_width - super::legacy::root_pad(body.font_size, dpi);
+    let grow = width - body.width;
+    if !has_rows
+        || grow.abs() > crate::renderer::hwpunit_to_px(75, dpi)
+        || declared_height >= body.height
+    {
+        return;
+    }
+    let scale = declared_height / body.height;
+    if let LayoutKind::Row(rows) = &mut body.kind {
+        for row in rows {
+            row.y *= scale;
+            row.x += grow;
+        }
+        body.width = width;
+        body.height = declared_height;
+        body.baseline = declared_height / 2.0;
+    }
+}
+
 /// 원본 HFT 표시의 한글 논리 전진은 1024/1000em이다.
 pub(super) const CJK_ADVANCE: f64 = 1024.0 / 1000.0;
 

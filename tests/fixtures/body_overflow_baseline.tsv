@@ -434,3 +434,6 @@ docs788/rescue-team-role-model.hwp	12
 docs752/social-policy-survey-2024-report.hwp	1
 # 문서 #841: 15·246쪽 표의 아래 괘선이 본문 바닥(1009.1px) 아래 1013.4·1012.9px 에 있다. 한글 2020 인쇄본의 괘선도 1013·1012px 이고 Native raw 는 100.00·99.95 다. mydocs/pr/assets/issue_685_group_line_spacing/
 docs841/ip-development-cooperation-study.hwp	2
+# 문서 #785: 129쪽 그림은 용지 아래 여백까지 저장돼 있고, 나머지 21건은 나누지 않는 표의 아래 괘선이 본문 바닥(1009.1px) 아래 2~31px 에 있다.
+# 한글 2020 인쇄본도 같은 자리에 둔다. 해당 쪽의 Native raw 는 모두 99.68 이상이고 네 쪽(57·244·321·538)은 100.00 이다. mydocs/pr/assets/issue_785_manual_picture_flow/
+docs785/highrise-safety-standard-manual.hwp	22

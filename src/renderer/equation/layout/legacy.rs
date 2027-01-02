@@ -258,10 +258,14 @@ fn operator_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<Layout
         .collect()
 }
 
+/// 옛 수식 앞에 두는 바깥 전진.
+pub(super) fn root_pad(fs: f64, dpi: f64) -> f64 {
+    (fs * 7200.0 / dpi * 2.0 / 9.0).floor() * dpi / 7200.0
+}
+
 pub(super) fn root(mut value: LayoutBox, fs: f64, dpi: f64) -> LayoutBox {
     // 옛 편집기의 바깥 전진은 각 HWPUNIT 항을 절삭한 뒤 합산한다.
-    let pad_hu = (fs * 7200.0 / dpi * 2.0 / 9.0).floor();
-    let pad = pad_hu * dpi / 7200.0;
+    let pad = root_pad(fs, dpi);
     value.x = pad;
     row(
         fs,

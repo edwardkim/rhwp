@@ -1884,26 +1884,37 @@ fn topbottom_picture_band_height(picture: &Picture, dpi: f64) -> Option<f64> {
     )
 }
 
-/// 글줄 하나뿐인 글 문단에서 문단 기준 자리차지 그림이 그 줄 글자 상자 아래에서 시작하면
+/// 글 문단에서 문단 기준 자리차지 그림이 그 문단 모든 줄의 글자 상자 아래에서 시작하면
 /// 줄과 그림은 각자 문단 위를 원점으로 자리를 잡는다. 문단 점유는 `max(줄 전진, 오프셋 + 그림 띠)`
 /// 이므로 둘을 더한 합산이 두 번 센 몫(px)을 돌려준다. 그림이 줄 상자와 겹치면 줄이 그림 띠
 /// 아래로 밀리므로 합산이 맞고 0 이다.
 ///
 /// 1191000 307쪽 1×1 칸 p5: 줄 vpos 14960·lh 1100·ls 1100, 그림 오프셋 1752·높이 28132 →
 /// 한/글 저장 조각 끝 14960 + 1752 + 28132 = 44844(+ 안 여백 282 = 표 선언 45126). 합산은
-/// 줄 전진 2200 을 더 세어 첫 조각이 쪽 예산을 넘었다.
+/// 줄 전진 2200 을 더 세어 첫 조각이 쪽 예산을 넘었다. 여러 줄이어도 같다(문서 이슈 #785
+/// 499쪽: 줄 넷 0..6500, 오프셋 7059 + 그림 5321 + 안 여백 282 < 칸 선언 12945).
 pub(crate) fn text_host_topbottom_picture_overlap_px(para: &Paragraph, dpi: f64) -> f64 {
     use crate::model::paragraph::LineSeg;
-    let [line] = para.line_segs.as_slice() else {
+    let (Some(first), Some(last)) = (para.line_segs.first(), para.line_segs.last()) else {
         return 0.0;
     };
     if para.text.trim().is_empty()
         || para.controls.is_empty()
-        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
-        || line.line_height <= 0
+        || para.line_segs.iter().any(|line| {
+            line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 || line.line_height <= 0
+        })
+        // 쪽을 넘겨 되감긴 줄과 그림 아래로 내려간 줄은 이어진 글줄 묶음이 아니다.
+        || para.line_segs.windows(2).any(|pair| {
+            pair[1].vertical_pos
+                != pair[0]
+                    .vertical_pos
+                    .saturating_add(pair[0].line_height)
+                    .saturating_add(pair[0].line_spacing)
+        })
     {
         return 0.0;
     }
+    let lines_bottom = last.vertical_pos - first.vertical_pos + last.line_height;
     let mut band_bottom = 0_i64;
     for control in &para.controls {
         let Control::Picture(picture) = control else {
@@ -1919,7 +1930,7 @@ pub(crate) fn text_host_topbottom_picture_overlap_px(para: &Paragraph, dpi: f64)
             return 0.0;
         }
         let offset = topbottom_flow_vertical_offset_hu(common);
-        if offset < line.line_height {
+        if offset < lines_bottom {
             return 0.0;
         }
         band_bottom = band_bottom.max(
@@ -1929,7 +1940,7 @@ pub(crate) fn text_host_topbottom_picture_overlap_px(para: &Paragraph, dpi: f64)
                 + i64::from(common.margin.bottom),
         );
     }
-    let advance = i64::from(line.line_height) + i64::from(line.line_spacing.max(0));
+    let advance = i64::from(lines_bottom) + i64::from(last.line_spacing.max(0));
     hwpunit_to_px(advance.min(band_bottom).max(0) as i32, dpi)
 }
 
@@ -3617,7 +3628,7 @@ pub(crate) fn cell_wrap_vertical_offset_hu(common: &CommonObjAttr) -> i32 {
     }
 }
 
-/// 저장 줄이 바깥 여백 상자의 오른쪽에서 시작하는 칸 안 어울림 그림의 잉크 원점(HU).
+/// 저장 줄이 바깥 여백 상자를 비켜 놓인 칸 안 어울림·자리차지 그림의 잉크 원점(HU).
 /// 저장 `horzOffset`·`vertOffset` 은 여백 상자의 왼쪽 위를 가리키므로 그림은 왼쪽·위
 /// 여백만큼 안쪽이다. 저장 줄 시작이 상자 너비와 맞지 않으면 `None` 이다.
 pub(crate) fn stored_cell_square_picture_margin_origin_hu(
@@ -3625,7 +3636,7 @@ pub(crate) fn stored_cell_square_picture_margin_origin_hu(
     common: &CommonObjAttr,
 ) -> Option<(i32, i32)> {
     if common.treat_as_char
-        || common.text_wrap != TextWrap::Square
+        || !matches!(common.text_wrap, TextWrap::Square | TextWrap::TopAndBottom)
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
         || !matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
@@ -3634,6 +3645,12 @@ pub(crate) fn stored_cell_square_picture_margin_origin_hu(
         return None;
     }
     let left = i32::from(common.margin.left);
+    // 글줄 아래에서 시작하는 자리차지 그림도 오프셋이 바깥 여백 상자의 원점이다. 글 없는 문단의
+    // 그림 띠와 같은 규칙이다(문서 이슈 #785 499쪽: 오프셋 6612 + 왼쪽 여백 907).
+    if common.text_wrap == TextWrap::TopAndBottom {
+        return (text_host_topbottom_picture_overlap_px(para, 96.0) > 0.0)
+            .then(|| (left, i32::from(common.margin.top)));
+    }
     let right = i32::from(common.margin.right);
     if left <= 0 {
         return None;
@@ -3818,8 +3835,9 @@ pub(crate) fn stored_cell_has_line_below_own_object(paragraphs: &[Paragraph]) ->
 
 /// 자기 자리차지 개체가 첫 줄을 아래로 민 문단의 문단 위끝(칸 내용 기준 HWPUNIT).
 ///
-/// 저장 줄은 개체 아래끝에 있으므로 문단 위끝은 앞 문단 끝이다. 두 값의 차이가 개체 띠와 정확히
-/// 같을 때만 답한다.
+/// 저장 줄은 개체 아래끝에 있으므로 문단 위끝은 저장 줄에서 개체 띠를 뺀 자리다. 그 자리와 앞
+/// 문단 끝의 차이가 문단 간격일 때만, 곧 앞 줄 한 줄과 개체 띠보다 작을 때만 답한다(문서 이슈
+/// #785 499쪽: 줄 13457 − 띠 7657 = 5800 = 앞 문단 끝 5400 + 문단 아래 간격 400).
 pub(crate) fn stored_origin_above_pushed_line_hu(
     paragraphs: &[Paragraph],
     index: usize,
@@ -3830,8 +3848,11 @@ pub(crate) fn stored_origin_above_pushed_line_hu(
         .vertical_pos
         .checked_add(last.line_height)?
         .checked_add(last.line_spacing)?;
-    (origin.checked_add(own_flow_object_push_hu(para)?)? == para.line_segs.first()?.vertical_pos)
-        .then_some(origin)
+    let push = own_flow_object_push_hu(para)?;
+    let top = para.line_segs.first()?.vertical_pos.checked_sub(push)?;
+    (0..last.line_height.min(push).max(1))
+        .contains(&top.checked_sub(origin)?)
+        .then_some(top)
 }
 
 /// 같은 문단의 자리차지 표가 문단 첫 줄을 자기 바로 아래로 밀었고, 글자처럼 취급한 표가 그
@@ -10872,8 +10893,20 @@ impl ParagraphFloatPlacement {
         table_height: f64,
         dpi: f64,
     ) -> Option<Self> {
-        Self::text_tail_control_position(para, control_index)?;
+        if !Self::stored_empty_tail_line_owns_control(para, control_index) {
+            Self::text_tail_control_position(para, control_index)?;
+        }
         Self::from_stored_host_at(para, table, control_index, text_origin, table_height, dpi)
+    }
+
+    /// 글 끝의 강제 줄바꿈 뒤 빈 줄에 제어문자만 있는 저장 호스트. 세로 오프셋은 그 빈 줄에서
+    /// 잰다(문서 이슈 #785 54쪽: 둘째 줄 1800 + 오프셋 1526 + 위 여백 141 에 표 윗변).
+    fn stored_empty_tail_line_owns_control(para: &Paragraph, control_index: usize) -> bool {
+        para.text.ends_with('\n')
+            && para_has_non_whitespace_text(para)
+            && para.line_segs.len() > 1
+            && super::layout::control_line_seg_index(para, control_index)
+                == Some(para.line_segs.len() - 1)
     }
 
     /// A natural empty host still has an explicit paragraph-relative anchor.

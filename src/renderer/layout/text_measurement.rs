@@ -2913,6 +2913,14 @@ fn measure_scalar_advance<'a>(
             && original_glyph_face
                 .is_some_and(|face| matches!(face.as_str(), "한양중고딕" | "한양신명조")))
         .then_some(1.0);
+        // 바탕(TTF) 슬롯의 ⌜·⌟도 2020 인쇄본에서 한 글자 칸이다(문서 이슈 #785 515쪽: 10pt·
+        // 장평 90·자간 −4 의 `⌜인정품⌟` 다섯 글자가 43.57pt 로 글자마다 8.71pt).
+        let batang_corner_quote = (!source_hft
+            && !style.hangul2024_layout
+            && !style.natural_program_metrics
+            && matches!(chars[i], '\u{231c}' | '\u{231f}')
+            && matches!(css_primary_face(measured_family), "바탕" | "Batang"))
+        .then_some(1.0);
         // #10522 133쪽 한컴바탕으로 공급된 한컴 인용부호 두 칸은 11.04pt의
         // 원점 간격과 같은 전각이다. 원본 줄 보존 시에도 반각 추정으로 축소하지 않는다.
         let stored_batang_quote = (style.hangul_declares_batang_substitute
@@ -2926,6 +2934,7 @@ fn measure_scalar_advance<'a>(
         .then_some(1.0);
         let original_glyph_em = implicit_symbol_em
             .or(stored_corner_quote)
+            .or(batang_corner_quote)
             .or(stored_batang_quote)
             .or(saved_symbol_point_em)
             .or(saved_round_marker_em)

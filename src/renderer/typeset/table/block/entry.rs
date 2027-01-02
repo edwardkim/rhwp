@@ -1393,18 +1393,16 @@ impl TypesetEngine {
                     declared_stack_height > 0.0
                         && para_start_height + declared_stack_height <= bounds.0
                 });
-        let placed_sibling_exceeds_saved_cell = || {
-            st.current_items.iter().any(|item| {
-                matches!(item, PageItem::Table { para_index, control_index }
-                    | PageItem::PartialTable { para_index, control_index, .. }
-                    if *para_index == para_idx && *control_index != ctrl_idx
-                        && matches!(&para.controls[*control_index], Control::Table(sibling)
-                            if is_para_topbottom_float(&sibling.common)
-                                && sibling.common.flow_with_text
-                                && !sibling.common.allow_overlap
-                                && crate::renderer::float_placement::table_cell_lines_exceed_frame(sibling)))
-            })
-        };
+        let placed_sibling_exceeds_saved_cell = st.current_items.iter().any(|item| {
+            matches!(item, PageItem::Table { para_index, control_index }
+                | PageItem::PartialTable { para_index, control_index, .. }
+                if *para_index == para_idx && *control_index != ctrl_idx
+                    && matches!(&para.controls[*control_index], Control::Table(sibling)
+                        if is_para_topbottom_float(&sibling.common)
+                            && sibling.common.flow_with_text
+                            && !sibling.common.allow_overlap
+                            && crate::renderer::float_placement::table_cell_lines_exceed_frame(sibling)))
+        });
         let saved_host_line_after_stack_fits = saved_stack_fits_host_origin
             && has_preceding_coanchored_float
             && table_total <= available
@@ -1416,7 +1414,7 @@ impl TypesetEngine {
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
                 && (crate::renderer::float_placement::table_cell_lines_exceed_frame(table)
-                    || placed_sibling_exceeds_saved_cell()));
+                    || placed_sibling_exceeds_saved_cell));
         if std::env::var("RHWP_DIAG_2813").is_ok() {
             eprintln!(
                 "DIAG_2813 pi={} ci={} float={} vis_text={} segs={} real_segs={} bounds={:?} cur_h={:.1} avail={:.1} verdict={}",
@@ -1439,6 +1437,21 @@ impl TypesetEngine {
         // 이월이 실제 발생한 경우에만 placement 기준을 fresh page-local current_height 로
         // 재설정한다. #1860 의 budget_para_start_height 는 별도 예산 계약이므로 불변이다.
         let mut placement_para_start_height = para_start_height;
+        // 쪽 영역 제한을 끈 나누지 않는 표는 본문 아래로 넘쳐도 기준 줄의 쪽에 통째로 놓인다.
+        // 그 기준 줄조차 남은 자리에 들지 않으면 기준 줄과 표가 함께 다음 쪽에서 시작한다.
+        if is_first_placed
+            && !st.current_items.is_empty()
+            && super::unrestricted_float::anchor_line_height(
+                input,
+                available - st.current_height,
+                st.base_available_height(),
+                self.dpi,
+            )
+            .is_some_and(|line| st.current_height + line > st.available_height() + 0.5)
+        {
+            st.advance_column_or_new_page();
+            placement_para_start_height = st.current_height;
+        }
         let mut sibling_anchor_stays_in_previous_column = false;
         // 선언 상자가 앞 형제와 겹쳐 그 아래로 밀린 표는 세로 오프셋을 밀림에 이미 썼고,
         // 윗변은 흐름 커서가 아니라 이 단에 놓인 앞 형제의 점유 끝이다. 통째 이월 판정은
@@ -1504,7 +1517,7 @@ impl TypesetEngine {
             sibling_anchor_stays_in_previous_column = !para_has_visible_text(para)
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
-                && (placed_sibling_owns_anchor || placed_sibling_exceeds_saved_cell());
+                && (placed_sibling_owns_anchor || placed_sibling_exceeds_saved_cell);
             st.advance_column_or_new_page();
             placement_para_start_height = st.current_height;
         }

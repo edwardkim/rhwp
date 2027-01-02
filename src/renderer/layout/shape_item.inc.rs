@@ -1379,6 +1379,21 @@ impl LayoutEngine {
                             if let Some(host_y) = para_start_y.get_mut(&para_index) {
                                 *host_y -= band;
                             }
+                        } else if let Some(&host_y) = para_start_y.get(&para_index).filter(|_| {
+                            super::composer::shape_caption_for_layout(shape).is_none()
+                                && crate::renderer::textless_host_line_above_topbottom_float(
+                                    paragraphs, para_index, common,
+                                )
+                        }) {
+                            // 줄 상자 아래에서 시작하는 띠는 그림과 같이 문단 위끝 + 오프셋에서
+                            // 재고, 다음 문단은 줄 끝과 띠 끝 중 아래에서 시작한다(문서 이슈 #785
+                            // 507쪽: 줄 4400 + 오프셋 1499 + 묶음 12394 = 다음 줄 18293).
+                            let offset = crate::renderer::float_placement::signed_hwpunit(
+                                common.vertical_offset,
+                            );
+                            result_y = result_y.max(
+                                host_y + hwpunit_to_px(offset, self.dpi) + shape_h + margin_bottom,
+                            );
                         } else if !band_already_consumed {
                             result_y = result_y.max(occupied_bottom);
                         }

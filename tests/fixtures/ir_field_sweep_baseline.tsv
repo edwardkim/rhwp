@@ -934,3 +934,16 @@ hwp5rb	docs714/performing-arts-promotion-plan.hwp	sections[].paragraphs[].contro
 hwp5rb	docs714/performing-arts-promotion-plan.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	17
 hwp5rb	docs714/performing-arts-promotion-plan.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	1
 hwp5rb	docs714/performing-arts-promotion-plan.hwp	sections[].section_def.raw_ctrl_extra.len	1
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].img_dim[]	116
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].cells[].paragraphs[].controls[].raw_picture_extra.len	58
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].children[].children[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].children[].children[][].raw_trailing.len	2
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].children[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].children[][].img_dim[]	4
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].children[][].raw_picture_extra.len	2
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].img_dim[]	924
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	2
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].raw_picture_extra.len	462
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[].section_def.raw_ctrl_extra.len	2
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].paragraphs[].controls[][].drawing.text_box.raw_list_header_extra.len	3
+hwp5rb	docs785/highrise-safety-standard-manual.hwp	sections[].section_def.raw_ctrl_extra.len	2

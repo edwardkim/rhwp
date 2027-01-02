@@ -7735,6 +7735,18 @@ impl DocumentCore {
                 } else {
                     Vec::new()
                 };
+            let page_top_pictures: Vec<usize> = if (profile.hwp5_stored_pagination_layout()
+                || profile.hwpx_stored_layout())
+                && !profile.session_edited()
+            {
+                storage.collect(
+                    crate::renderer::render_normalization::page_top_picture::hosts(
+                        source_paragraphs,
+                    ),
+                )?
+            } else {
+                Vec::new()
+            };
             let mut inline_frames = storage.vec(0)?;
             if (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                 && !profile.session_edited()
@@ -7796,6 +7808,7 @@ impl DocumentCore {
                 });
             if matches.is_empty()
                 && pushed_square_hosts.is_empty()
+                && page_top_pictures.is_empty()
                 && !band_crossing
                 && !has_cell_stack
                 && widthless.is_empty()
@@ -7917,6 +7930,11 @@ impl DocumentCore {
             }
             for &index in &pushed_square_hosts {
                 crate::renderer::render_normalization::pushed_square_host::reclassify(
+                    &mut np[index],
+                );
+            }
+            for &index in &page_top_pictures {
+                crate::renderer::render_normalization::page_top_picture::place_at_origin(
                     &mut np[index],
                 );
             }

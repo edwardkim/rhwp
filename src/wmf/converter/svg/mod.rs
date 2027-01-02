@@ -286,6 +286,22 @@ impl SVGPlayer {
         &self.object_selected.brush
     }
 
+    /// 선택한 브러시의 채움. 배경 방식이 `OPAQUE`이면 빗금 사이를 배경색으로 칠한다
+    /// (MS-WMF 2.1.1.20).
+    fn selected_fill(&self) -> Fill {
+        match self.selected_brush() {
+            Brush::Hatched {
+                color_ref,
+                brush_hatch,
+            } if self.context_current.bk_mode == MixMode::OPAQUE => Fill::hatched(
+                color_ref,
+                *brush_hatch,
+                Some(&self.context_current.text_bk_color),
+            ),
+            brush => Fill::from(brush.clone()),
+        }
+    }
+
     fn selected_pen(&self) -> &Pen {
         &self.object_selected.pen
     }
@@ -1053,7 +1069,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         // Build SVG path for chord: move to first radial, draw arc, line to
         // center, close path
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1114,7 +1130,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         }
 
         let stroke = self.selected_stroke();
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1561,7 +1577,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             return Ok(self);
         }
 
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1625,7 +1641,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             self.context_current = self.context_current.clone().extend_window(&point);
             point
         });
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1712,7 +1728,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         }
 
         let stroke = self.polygon_stroke();
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1775,7 +1791,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record: META_POLYPOLYGON,
     ) -> Result<Self, PlayError> {
         let stroke = self.polygon_stroke();
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1862,7 +1878,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
     ) -> Result<Self, PlayError> {
         self.release_enhanced_clip(DrawRecord::Rectangle);
         let stroke = self.selected_stroke();
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));
@@ -1929,7 +1945,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         }
 
         let stroke = self.selected_stroke();
-        let fill = match Fill::from(self.selected_brush().clone()) {
+        let fill = match self.selected_fill() {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
                 self.definitions.push(pattern.set("id", id.as_str()));

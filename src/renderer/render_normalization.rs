@@ -6,6 +6,7 @@
 
 pub(crate) mod cached_frame_owner;
 pub(crate) mod negative_margin_line;
+pub(crate) mod page_top_picture;
 pub(crate) mod paper_relative_tables;
 mod source_memory;
 mod stored_nested_text_frames;

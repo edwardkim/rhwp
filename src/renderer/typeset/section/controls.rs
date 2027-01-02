@@ -1099,7 +1099,30 @@ impl TypesetEngine {
                                         host_spacing_after,
                                         self.dpi,
                                     );
-                                Some((h, (h + mb - absorbed_host_line).max(0.0), hl, hr))
+                                // 글 없는 host 의 줄 아래에서 시작하는 도형 띠는 그림과 같이 문단
+                                // 위끝 + 오프셋에서 잰다(배치 `layout_shape_item` 과 같은 판정).
+                                let band_below_line = crate::renderer::composer::shape_caption_for_layout(s)
+                                    .is_none()
+                                    && (st.pages.len(), st.current_column)
+                                        == (picture_host_origin.0, picture_host_origin.1)
+                                    && crate::renderer::textless_host_line_above_topbottom_float(
+                                        paragraphs, para_idx, cm,
+                                    );
+                                let extra = if band_below_line {
+                                    picture_host_origin.2
+                                        + hwpunit_to_px(
+                                            crate::renderer::float_placement::signed_hwpunit(
+                                                cm.vertical_offset,
+                                            ),
+                                            self.dpi,
+                                        )
+                                        + h
+                                        + mb
+                                        - st.current_height
+                                } else {
+                                    h + mb - absorbed_host_line
+                                };
+                                Some((h, extra.max(0.0), hl, hr))
                             }
                             _ => None,
                         };
@@ -1190,6 +1213,7 @@ impl TypesetEngine {
                                 // vpos 되감김)이 있을 때만 넘긴다. 다음 문단이 같은 쪽 사다리를 이으면
                                 // 한/글은 그림만 다음 쪽 맨 위로 미루고 흐름은 이 쪽에서 계속한다
                                 // (task1725 문단 1402→1403) — 그 이월은 이 경로가 표현하지 못한다.
+                                // 쪽 영역 제한을 끈 그림은 넘겨지지 않고 본문 아래로 나간 채 그 쪽에 남는다.
                                 let single_picture_overflows = pushdown_topbottom_ctrl_count == 1
                                     && picture_host_origin.0 == st.pages.len()
                                     && picture_host_origin.1 == st.current_column
@@ -1199,7 +1223,7 @@ impl TypesetEngine {
                                         paragraphs.get(para_idx + 1),
                                     )
                                     && match ctrl {
-                                        Control::Picture(pic) => {
+                                        Control::Picture(pic) if pic.common.flow_with_text => {
                                             let v_off = hwpunit_to_px(
                                                 crate::renderer::float_placement::signed_hwpunit(
                                                     pic.common.vertical_offset,

@@ -53,15 +53,16 @@ pub(super) fn payload(
         return None;
     }
     let source = catalogue.source(image.data.as_deref()?)?;
-    let tile = device_brush::MONOCHROME_TILE.as_bytes();
     // 단색 브러시가 든 차트도 펜과 글자는 같은 장치 좌표로 그린다. 타일만 장치 격자로 옮긴다
     // (문서 이슈 #165 3쪽 차트 테두리).
-    let placed =
-        if source.embedded_wmf_fallback && source.svg.windows(tile.len()).any(|w| w == tile) {
-            Some(device_brush::scaled_tiles(image, bbox, dpi, &source.svg)?.into_bytes())
-        } else {
-            None
-        };
+    // 빗금은 어느 그림에서나 종이 크기로 그린다(문서 이슈 #785 428·459쪽).
+    let placed = if std::str::from_utf8(&source.svg).is_ok_and(|svg| {
+        device_brush::has_hatch(svg) || source.embedded_wmf_fallback && device_brush::has_tiles(svg)
+    }) {
+        Some(device_brush::scaled_tiles(image, bbox, dpi, &source.svg)?.into_bytes())
+    } else {
+        None
+    };
     let svg = placed.as_deref().unwrap_or(&source.svg);
     let viewport = crate::renderer::metafile_geometry::svg_viewport(svg)?;
     let document = roxmltree::Document::parse(std::str::from_utf8(svg).ok()?).ok()?;
