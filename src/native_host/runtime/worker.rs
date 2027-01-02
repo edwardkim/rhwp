@@ -724,6 +724,42 @@ fn execute(
                 snapshot: Arc::new(snapshot),
             })
         }
+        C::ExportDocumentMarkup {
+            target,
+            format,
+            max_output_bytes,
+        } => {
+            let doc = document(owner)?;
+            doc.check(target)?;
+            if matches!(&doc.owner, DocumentOwner::Editor(editor) if editor.composition_id().is_some())
+            {
+                return Err(NativeHostError::Unsupported(
+                    "complete the active composition before exporting document markup".into(),
+                ));
+            }
+            let is_active =
+                || !phase.is_cancelled() && shared.lifecycle.load(Ordering::Acquire) == RUNNING;
+            let document = doc.session().document();
+            let bytes = match format {
+                NativeMarkupFormat::Docx => document
+                    .export_docx(max_output_bytes, || !is_active())?
+                    .map(Vec::into_boxed_slice),
+                NativeMarkupFormat::Html | NativeMarkupFormat::WordHtml => document
+                    .export_document_markup(
+                        format == NativeMarkupFormat::WordHtml,
+                        max_output_bytes,
+                        is_active,
+                    )?,
+            };
+            Ok(match bytes {
+                Some(bytes) => O::ExportedDocumentMarkup {
+                    target,
+                    format,
+                    bytes,
+                },
+                None => O::Cancelled,
+            })
+        }
         C::ExportPdf {
             target,
             font_generation,
@@ -1234,6 +1270,7 @@ pub(super) fn worker_loop<'scope, 'env: 'scope>(
             Ok(NativeRuntimeOutput::PictureOriginal { original, .. }) => original.bytes.len(),
             Ok(
                 NativeRuntimeOutput::ExportedPdf { bytes, .. }
+                | NativeRuntimeOutput::ExportedDocumentMarkup { bytes, .. }
                 | NativeRuntimeOutput::RecoverySnapshot { bytes, .. },
             ) => bytes.len(),
             Ok(NativeRuntimeOutput::EditableObject {

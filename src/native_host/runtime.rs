@@ -78,6 +78,7 @@ use worker::worker_loop;
 const MAX_OUTSTANDING: usize = 16;
 pub const MAX_LIVE_PDF_PAGES: u32 = 32;
 pub const MAX_LIVE_PDF_BYTES: usize = 32 * 1024 * 1024;
+pub const MAX_DOCUMENT_MARKUP_BYTES: usize = 32 * 1024 * 1024;
 // Reserve text, structural addresses/keys and optional geometry, including Vec
 // and String allocator slack. Actual retained allocations are checked below.
 const ACCESSIBILITY_RESERVATION_BYTES: usize = 8 * 1024 * 1024;
@@ -151,6 +152,14 @@ impl From<NativeRuntimeRegion> for RasterRegion {
             height: region.height,
         }
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum NativeMarkupFormat {
+    Html,
+    WordHtml,
+    Docx,
 }
 
 /// Typed transport commands; no engine or renderer crosses the thread boundary.
@@ -424,6 +433,12 @@ pub enum NativeRuntimeCommand {
         #[serde(default)]
         tagged: bool,
     },
+    /// Export the live revision as HTML, Word-compatible HTML, or a DOCX package.
+    ExportDocumentMarkup {
+        target: NativeRuntimeTarget,
+        format: NativeMarkupFormat,
+        max_output_bytes: usize,
+    },
     RenderRegion {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -558,6 +573,15 @@ impl NativeRuntimeCommand {
                 .validate()
                 .map_err(|_| NativeRuntimeError::InvalidArgument)?;
             return Ok(0);
+        }
+        if let Self::ExportDocumentMarkup {
+            max_output_bytes, ..
+        } = self
+        {
+            if !(1..=MAX_DOCUMENT_MARKUP_BYTES).contains(max_output_bytes) {
+                return Err(NativeRuntimeError::InvalidArgument);
+            }
+            return Ok(*max_output_bytes);
         }
         if let Self::ExportPictureOriginal {
             max_output_bytes,
@@ -1128,6 +1152,11 @@ pub enum NativeRuntimeOutput {
         target: NativeRuntimeTarget,
         original: super::picture_object::NativePictureOriginal,
     },
+    ExportedDocumentMarkup {
+        target: NativeRuntimeTarget,
+        format: NativeMarkupFormat,
+        bytes: Box<[u8]>,
+    },
     ExportedPdf {
         target: NativeRuntimeTarget,
         font_generation: u64,
@@ -1199,6 +1228,7 @@ impl fmt::Debug for NativeRuntimeOutput {
             Self::Edited(_) => "Edited",
             Self::PictureOriginal { .. } => "PictureOriginal",
             Self::ExportedPdf { .. } => "ExportedPdf",
+            Self::ExportedDocumentMarkup { .. } => "ExportedDocumentMarkup",
             Self::Frame { .. } => "Frame",
             Self::RecoverySnapshot { .. } => "RecoverySnapshot",
             Self::PreparedSave { .. } => "PreparedSave",
@@ -1606,6 +1636,7 @@ impl NativeRuntime {
             || matches!(
                 &command,
                 NativeRuntimeCommand::Open { .. }
+                    | NativeRuntimeCommand::ExportDocumentMarkup { .. }
                     | NativeRuntimeCommand::OpenViewport { .. }
                     | NativeRuntimeCommand::OpenRecovery { .. }
                     | NativeRuntimeCommand::ExportRecoverySnapshot { .. }
