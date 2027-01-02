@@ -464,6 +464,24 @@ impl TypesetEngine {
                     crate::renderer::float_placement::ParagraphFloatPlacement::from_empty_stored_ladder_host(
                         para, next, table, 0.0, host_spacing_before, effective_height, false, self.dpi,
                     )
+                    .or_else(|| {
+                        let spacing = |host: &crate::model::paragraph::Paragraph| {
+                            styles
+                                .para_styles
+                                .get(host.para_shape_id as usize)
+                                .map_or((0.0, 0.0), |style| (style.spacing_before, style.spacing_after))
+                        };
+                        crate::renderer::float_placement::stored_empty_host_frame::from_opening_host_line_advance(
+                            para,
+                            next,
+                            table,
+                            host_spacing_before,
+                            spacing(para).1,
+                            spacing(next).0,
+                            effective_height,
+                            self.dpi,
+                        )
+                    })
                 })
             })
             .flatten();

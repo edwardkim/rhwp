@@ -657,6 +657,62 @@ pub(super) fn from_stored_ladder(
     )
 }
 
+/// 단 첫머리 빈 호스트의 표 상자가 호스트 줄 전진보다 짧은 프레임.
+///
+/// 다음 줄은 표 바깥 상자의 끝과 `호스트 줄 끝 + 문단 뒤 간격 + 다음 문단 앞 간격` 중
+/// 아래쪽에서 시작한다. 위로 올린 표(음수 세로 오프셋)는 단 위끝에서 멈추므로 상자가 짧아지고,
+/// 저장 줄은 줄 전진만 적는다(문서 이슈 #736 3쪽: 줄 850 + 1400 − 980 + 뒤 1000 + 앞 850 =
+/// 3120, 상자 끝 141 + 2564 + 141 = 2846). 저장 등식이 정확히 맞을 때만 수용한다.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn from_opening_host_line_advance(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+    spacing_before: f64,
+    spacing_after: f64,
+    next_spacing_before: f64,
+    measured_table_height: f64,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if !single_flow_table(para)
+        || !para.text.is_empty()
+        || line.segment_width != 0
+        || !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.caption.is_some()
+        || next.column_type != ColumnBreakType::None
+        || signed_hwpunit(table.common.vertical_offset) >= 0
+        || px_to_hwpunit(measured_table_height, dpi) as i64 != i64::from(table.common.height)
+    {
+        return None;
+    }
+    let host_vpos = i64::from(stored_line(para)?);
+    let next_vpos = i64::from(stored_line(next)?);
+    let hu = |px: f64| i64::from(px_to_hwpunit(px, dpi));
+    let line_end = host_vpos + i64::from(line.line_height) + i64::from(line.line_spacing);
+    let top = i64::from(table.outer_margin_top);
+    let box_end = top + i64::from(table.common.height) + i64::from(table.outer_margin_bottom);
+    if host_vpos != hu(spacing_before)
+        || next_vpos != line_end + hu(spacing_after) + hu(next_spacing_before)
+        || box_end > next_vpos
+    {
+        return None;
+    }
+    let px = |value: i64| value as f64 * dpi / 7200.0;
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::Exclusion,
+        anchor_y: 0.0,
+        stored_host_origin: None,
+        stored_successor_line_origin: Some(px(next_vpos)),
+        table_left: None,
+        table_top: px(top),
+        occupied_bottom: px(next_vpos),
+    })
+}
+
 /// 원본 사다리가 증명한 간격 소유는 보존하되 본체는 현재 재조판 높이를 쓴다.
 pub(super) fn from_reflowed_ladder(
     para: &Paragraph,
