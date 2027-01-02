@@ -114,6 +114,8 @@ pub struct RenderNormalizationOverlay {
     nested_tables_with_reflowed_hosts: HashSet<usize>,
     /// 칸 안에 놓인 표. 호스트 칸의 저장 프레임 안에서 개체 상자가 첫 조각을 증언한다.
     cell_hosted_tables_by_pointer: HashSet<usize>,
+    /// 그림 띠와 밀린 앵커 줄 사이에서 나뉘어 저장된 본문 표. 다음 문단의 저장 줄이 증언한다.
+    split_picture_line_tables_by_pointer: HashSet<usize>,
     stored_nested_text_frames_by_pointer: HashMap<usize, Arc<StoredNestedTextFrames>>,
     /// 주소 키 메모가 키로 받는 원본·정규화 사본의 주소 범위.
     source_memory: source_memory::SourceMemory,
@@ -154,11 +156,29 @@ impl RenderNormalizationOverlay {
                 stored_nested_text_frames_by_pointer:
                     stored_nested_text_frames::collect_with_storage(
                         document,
-                        rendered_sections,
+                        rendered_sections.clone(),
                         storage,
                     )?,
                 ..Self::default()
             };
+            for paragraphs in document
+                .sections
+                .iter()
+                .map(|section| section.paragraphs.as_slice())
+                .chain(rendered_sections)
+            {
+                for pair in paragraphs.windows(2) {
+                    if let Some(table) =
+                        super::float_placement::split_picture_line_table(&pair[0], &pair[1])
+                    {
+                        storage
+                            .reserve_set(&mut overlay.split_picture_line_tables_by_pointer, 1)?;
+                        overlay
+                            .split_picture_line_tables_by_pointer
+                            .insert(table as *const Table as usize);
+                    }
+                }
+            }
             let hwp5_stored_pagination_layout =
                 document.layout_profile().hwp5_stored_pagination_layout();
             for (section_index, section) in document.sections.iter().enumerate() {
@@ -889,6 +909,22 @@ impl RenderNormalizationOverlay {
     pub(crate) fn nested_table_has_reflowed_host(&self, table: &Table) -> bool {
         self.nested_tables_with_reflowed_hosts
             .contains(&(table as *const Table as usize))
+    }
+
+    /// 저장본이 그림 띠와 밀린 앵커 줄 사이에서 나눈 칸의 두 조각.
+    pub(crate) fn stored_split_picture_line(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &Table,
+    ) -> Option<super::float_placement::StoredSplitPictureLine> {
+        if !self
+            .split_picture_line_tables_by_pointer
+            .contains(&(table as *const Table as usize))
+            || self.cell_frame_reflowed(table, cell)
+        {
+            return None;
+        }
+        super::float_placement::stored_split_picture_line(cell, table)
     }
 
     /// 부모 폭 변경 전의 개체 선언은 현재 첫 조각의 물리 프레임을 인증하지 않는다.

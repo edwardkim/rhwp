@@ -155,7 +155,7 @@ impl ParagraphFloatPlacement {
     ///
     /// 한/글은 자리차지 표의 제어문자가 든 줄을 표 아래로 보내고 그 앞 줄은 제자리에 둔다.
     /// 앞 줄의 끝과 제어문자 줄의 저장 위치 사이가 표의 바깥 상자와 정확히 같을 때만 받는다
-    /// (문서 #633 168쪽: 19570 - 1352 - (900 + 452) = 16866 = 16584 + 282).
+    /// (문서 #633 168쪽: 19570 - 1352 - (900 + 452) = 16866 = 16584 + 282). 위·아래 캡션은 그 상자에 든다.
     pub(crate) fn from_split_stored_host(
         para: &Paragraph,
         table: &Table,
@@ -172,7 +172,6 @@ impl ParagraphFloatPlacement {
             || table.common.vert_align != VertAlign::Top
             || signed_hwpunit(table.common.vertical_offset) != 0
             || table.common.allow_overlap
-            || table.caption.is_some()
             || para.stored_text_partition_is_dirty()
             || para.cell_format_vpos_dirty
             || !text_origin.is_finite()
@@ -199,10 +198,12 @@ impl ParagraphFloatPlacement {
                 .map(|line| i64::from(super::ladder_vpos(para, index, line.vertical_pos)))
         };
         let first = vpos(0)?;
+        let caption = super::stored_empty_host_frame::stored_vertical_caption_hu(table)?;
         // 앞 줄과 뒤 줄은 각각 이어져 있고 표 상자만큼의 간격은 제어문자 줄 앞에 하나만 있다.
         let outer_box = i64::from(table.common.height)
             + i64::from(table.outer_margin_top)
-            + i64::from(table.outer_margin_bottom);
+            + i64::from(table.outer_margin_bottom)
+            + caption;
         for index in 1..para.line_segs.len() {
             let previous = para.line_segs.get(index - 1)?;
             let start = vpos(index - 1)? + i64::from(previous.line_spacing);
@@ -218,8 +219,9 @@ impl ParagraphFloatPlacement {
                 return None;
             }
         }
-        // 저장 간격은 선언 상자를 증언한다. 실측 높이가 다르면 저장 순서도 근거가 아니다.
-        if (measured_height * 7200.0 / dpi - f64::from(table.common.height)).abs()
+        // 저장 간격은 선언 상자를 증언한다. 캡션을 담은 실측 높이가 다르면 저장 순서도 근거가 아니다.
+        if (measured_height * 7200.0 / dpi - (i64::from(table.common.height) + caption) as f64)
+            .abs()
             > ROUNDING_HU as f64
         {
             return None;

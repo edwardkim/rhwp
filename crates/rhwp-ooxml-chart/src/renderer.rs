@@ -36,7 +36,7 @@ const DEFAULT_PALETTE: &[u32] = &[
     0xFF9013FE, 0xFF50E3C2,
 ];
 
-pub(crate) fn palette(i: usize) -> u32 {
+pub fn palette(i: usize) -> u32 {
     DEFAULT_PALETTE[i % DEFAULT_PALETTE.len()]
 }
 

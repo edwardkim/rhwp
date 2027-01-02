@@ -6166,6 +6166,16 @@ let body_height=match nested_body_heights
                     .map(|frame| hwpunit_to_px(frame.content_height_hu, self.dpi))
                     .unwrap_or(content_height);
 
+                // 마지막 문단의 그림이 칸을 닫으면 그 앵커 줄은 그림 자리에 든다.
+                let content_height = ((self.is_native_hwp5 || self.hwpx_stored_layout)
+                    && !self.session_edited
+                    && !self.render_normalization.cell_frame_reflowed(table, cell))
+                .then(|| {
+                    crate::renderer::float_placement::stored_picture_tail_cell_end_hu(cell, table)
+                })
+                .flatten()
+                .map_or(content_height, |end| hwpunit_to_px(end, self.dpi));
+
                 // 닫힌 원본 프레임의 빈 마지막 줄은 그림 띠와 별도의 실제 공간이다.
                 let empty_picture_height = ((self.is_native_hwp5 || self.hwpx_stored_layout)
                     && !self.session_edited
@@ -6183,6 +6193,18 @@ let body_height=match nested_body_heights
                 let text_height = empty_picture_height.unwrap_or(text_height);
                 let content_height = empty_picture_height
                     .map_or(content_height, |height| content_height.max(height));
+
+                // 쪽에서 나뉜 그림 칸은 그림 띠와 밀린 앵커 줄을 모두 점유한다.
+                let content_height = ((self.is_native_hwp5 || self.hwpx_stored_layout)
+                    && !self.session_edited)
+                    .then(|| {
+                        self.render_normalization
+                            .stored_split_picture_line(cell, table)
+                    })
+                    .flatten()
+                    .map_or(content_height, |parts| {
+                        hwpunit_to_px(parts.picture_band_hu + parts.line_height_hu, self.dpi)
+                    });
 
                 let picture_frame = crate::renderer::float_placement::reflow_picture_cell_frame(
                     cell,

@@ -629,6 +629,7 @@ pub(crate) fn plan_with_storage<S: crate::storage::Storage>(
                 // 글자의 줄 끝을 허용하는 문단은 결합 폭이 한 줄보다 크면 표 앞에서 나눈다.
                 let can_break = super::composer::can_break_after_text_token(
                     &chars[start..end],
+                    chars.get(end).copied(),
                     style.korean_break_unit,
                 );
                 storage.insert_tree_map(

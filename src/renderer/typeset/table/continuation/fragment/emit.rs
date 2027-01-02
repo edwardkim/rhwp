@@ -1207,6 +1207,15 @@ impl TypesetEngine {
                             self.dpi,
                         )
                     }));
+        // 통째로 다음 쪽 맨 위에 옮긴 표도 같다. 다음 문단을 기준 줄 아래 앞 쪽에 이미 채웠으면 기준 줄과
+        // 그 뒤 간격은 앞 쪽에서 끝났다(한/글 2020: 표 35684 + 캡션 1950 = 새 쪽 다음 줄 37634HU).
+        let moved_whole_after_prefill = !is_continuation
+            && cursor_row == 0
+            && start_cut.is_empty()
+            && st.current_items.is_empty()
+            && st.prefilled_paras.contains(&(para_idx + 1));
+        let host_after_stays_on_head_page =
+            host_after_stays_on_head_page || moved_whole_after_prefill;
         // 나뉜 표의 마지막 조각 뒤에는 문단 뒤 간격이 없다. 다음 문단의 앞 간격과 표 아래에 남은 host
         // 줄은 그대로 있으므로 위의 판단과 나눈다(#11234).
         let split_tail_drops_host_after = !host_after_stays_on_head_page
@@ -1891,6 +1900,13 @@ impl TypesetEngine {
                     + terminal_host_spacing;
                 match whole_successor_flow_end {
                     Some(end) => st.align_flow_to(end),
+                    // 앞 쪽에서 끝난 기준 줄의 뒤 간격은 옮긴 표의 흐름에 들지 않는다.
+                    None if moved_whole_after_prefill => st.advance_flow_by(
+                        caption_extra
+                            + partial_height
+                            + input.prepared.host_spacing_before
+                            + terminal_occupancy,
+                    ),
                     None => st.advance_flow_by(
                         caption_extra
                             + partial_height
@@ -2665,7 +2681,29 @@ impl TypesetEngine {
                         self.dpi,
                     );
                 let (band, ledger_band) = if exhausted_spans {
-                    (0.0, 0.0)
+                    // 걸침 칸에 남는 몫이 없어도 나뉜 행 자신의 선언이 두 조각의 내용보다 크면 그 여유는 이
+                    // 조각의 것이다. 다음 조각은 `선언 − 이 상자`를 이어받는다(한/글 2020: 선언 8422HU 인
+                    // 행이 쪽 끝에서 나뉘면 첫 조각은 닫는 선까지 7000HU, 나머지는 한 줄 상자 1414HU).
+                    let slack = super::physical_rows::declared_row_height(
+                        row_geometry_table,
+                        last_row,
+                        self.dpi,
+                    ) - last_height
+                        - layout_engine.row_cut_content_height(
+                            row_geometry_table,
+                            last_row,
+                            &split_end_cut,
+                            &[],
+                            styles,
+                        );
+                    if slack > 0.5 {
+                        (
+                            unreserved_page_end_band.min(slack),
+                            ledger_page_end_band.min(slack),
+                        )
+                    } else {
+                        (0.0, 0.0)
+                    }
                 } else if span_rule {
                     let shared = |room: f64| {
                         self.crossing_span_page_end_band(

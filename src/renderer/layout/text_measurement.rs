@@ -1719,11 +1719,15 @@ fn kopub_char_advance_em(primary_name: &str, bold: bool, c: char) -> Option<f64>
 ///
 /// `⋅`(U+22C5)도 여섯 프로그램의 cmap 에 없다. 문서 #618 50쪽 `사회⋅공동체`(14px·장평 98%·자간 −5%)의
 /// 한컴 2020 Print 는 이 글자를 Haansoft Batang 으로 그리고 12.95px(1em) 뒤에서 다음 글자를 시작한다.
+///
+/// 가나는 지니면서 가운뎃점 `・`(U+30FB)만 여섯 프로그램 모두에 없다. #11342 견본의 한컴 2020
+/// Print 는 이 글자 27개를 모두 Haansoft Batang 으로 그리고, 자간을 뺀 전진은 1em 이다. 같은 견본
+/// 48쪽의 글머리 `❍`(U+274D)도 여섯 프로그램 모두에 없고 16px 글자에서 16px(1em) 나아간다.
 fn kopub_box_drawing_em(primary_name: &str, c: char) -> Option<f64> {
     let em = match c {
         '\u{2500}'..='\u{2503}' | '\u{250C}'..='\u{254B}' => 0.9,
         '\u{2592}' => return None,
-        '\u{2580}'..='\u{259F}' | '\u{22C5}' => 1.0,
+        '\u{2580}'..='\u{259F}' | '\u{22C5}' | '\u{274D}' | '\u{30FB}' => 1.0,
         _ => return None,
     };
     matches!(
@@ -2287,13 +2291,17 @@ fn visible_missing_glyph_fallback_advance(
     // The original KoPub Dotum Bold program has no counting-rod sign.
     // Hancom 2020 Print of #7623 uses the Haansoft Batang missing-glyph
     // cell at a full em. A real supplied glyph still wins below.
+    // HCR Batang(정체·굵은체)에도 이 글자가 없다. 문서 #771 181쪽의 한컴 2020 Print는 11pt 표 안
+    // 글머리 다섯 곳 모두 같은 한컴바탕 대체 칸(1em)으로 전진한다.
     let print_em = if ch == '\u{1D372}'
-        && style.bold
         && !style.italic
-        && matches!(
-            css_primary_face(family),
-            "KoPub돋움체 Bold" | "KoPubDotum Bold" | "KoPub Dotum Bold" | "KoPubDotumBold"
-        ) {
+        && match css_primary_face(family) {
+            "KoPub돋움체 Bold" | "KoPubDotum Bold" | "KoPub Dotum Bold" | "KoPubDotumBold" => {
+                style.bold
+            }
+            "함초롬바탕" | "HCR Batang" => true,
+            _ => false,
+        } {
         1.0
     } else {
         font_metrics_data::indic_number_print_notdef_em(family, style.bold, style.italic, ch)?

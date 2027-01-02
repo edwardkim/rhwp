@@ -71,6 +71,20 @@ pub(super) fn rendered_picture_paragraph_origin(
     rendered_line_origin(cell_node, section_index, para_index, 0)
 }
 
+/// 이 조각이 그린 그 줄의 위끝. 앞 줄이 앞 쪽에 남은 이어받기 조각에서는 저장 vpos 가 쪽마다 새로
+/// 시작하므로 첫 줄과의 차이로 둘째 줄의 자리를 구할 수 없다.
+pub(super) fn rendered_picture_line_origin(
+    cell_node: &RenderNode,
+    section_index: usize,
+    para_index: usize,
+    line_index: usize,
+) -> Option<f64> {
+    rendered_line_origin(cell_node, section_index, para_index, 0)
+        .is_none()
+        .then(|| rendered_line_origin(cell_node, section_index, para_index, line_index))
+        .flatten()
+}
+
 /// 글 뒤/앞 그림의 control이 소유한 줄을 실제 조판 결과에서 찾는다.
 /// 명시적 개행 뒤의 그림을 문단 첫 줄로 되돌리지 않는다. overlay는 흐름을 밀지 않는다.
 pub(super) fn rendered_overlay_picture_origin(
@@ -189,4 +203,27 @@ pub(super) fn stored_line_picture_drop(
     }
     hwpunit_to_px(line.baseline_distance, dpi)
         * (1.0 - (drawn_height + outer) / text_height).max(0.0)
+}
+
+/// 글자 없는 문단의 글자처럼 취급한 그림을 저장 줄이 모두 닫는가.
+///
+/// 그림마다 바깥 상자(그림 + 위아래 여백)와 높이가 같은 저장 줄이 있어야 한다. 캡션은 줄이 세지
+/// 않을 수 있어 제외한다.
+pub(super) fn stored_lines_close_inline_pictures(para: &Paragraph) -> bool {
+    use crate::model::control::Control;
+    para.text.trim().is_empty()
+        && para.controls.iter().all(|control| match control {
+            Control::Picture(picture) => {
+                let outer = i64::from(picture.common.height)
+                    + i64::from(picture.common.margin.top)
+                    + i64::from(picture.common.margin.bottom);
+                picture.common.treat_as_char
+                    && picture.caption.is_none()
+                    && para
+                        .line_segs
+                        .iter()
+                        .any(|line| i64::from(line.line_height) == outer)
+            }
+            other => crate::renderer::cell_control_is_text_metadata(other),
+        })
 }

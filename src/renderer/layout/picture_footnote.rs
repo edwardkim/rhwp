@@ -1151,7 +1151,7 @@ impl LayoutEngine {
                 self.dpi,
             );
             let (cap_x, cap_w, cap_y) = match caption.direction {
-                CaptionDirection::Top => (span_x, span_w, base_y + margin_top),
+                CaptionDirection::Top => (span_x, span_w, content_top),
                 CaptionDirection::Bottom => (
                     span_x,
                     span_w,

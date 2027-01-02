@@ -394,7 +394,19 @@ impl ChartScales {
         height: f64,
         measure: &dyn Fn(&str, f64, &str) -> f64,
     ) -> Self {
-        let font = label_font_px(chart);
+        // 눈금 칸 수는 값축 숫자가 차지하는 글줄로 정한다. 값축이 글자 크기를 따로 저장하면 그 크기다
+        // (문서 #771 40쪽: 그림 높이 206px, 값축 9pt 에서 0~160 을 20 단위 8칸으로 그린다).
+        let font = axis_label_font_px(
+            chart,
+            &axis_at(
+                chart,
+                if chart.chart_type == OoxmlChartType::Bar {
+                    AxisPos::Bottom
+                } else {
+                    AxisPos::Left
+                },
+            ),
+        );
         let label_width = |scale: ValueScale| scale.label_width(chart, 0, measure);
         let (min, max) = raw_value_bounds(chart.series.iter());
         if chart.chart_type == OoxmlChartType::Scatter {

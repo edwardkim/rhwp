@@ -2952,8 +2952,17 @@ impl LayoutEngine {
                             .map(|line| line.vertical_pos)
                             .unwrap_or(0);
                         if let Some(segment) = pctx.para.line_segs.get(target_line) {
-                            (*cursors.empty_tac_y) = pctx.picture_paragraph_origin
-                                + hwpunit_to_px(segment.vertical_pos - first_vpos, self.dpi);
+                            (*cursors.empty_tac_y) =
+                                super::table_inline_picture_origin::rendered_picture_line_origin(
+                                    &*cell_node,
+                                    section_index,
+                                    cp_idx,
+                                    target_line,
+                                )
+                                .unwrap_or_else(|| {
+                                    pctx.picture_paragraph_origin
+                                        + hwpunit_to_px(segment.vertical_pos - first_vpos, self.dpi)
+                                });
                         }
                     }
                     let pic_h = hwpunit_to_px(pic.common.height as i32, self.dpi);
@@ -6900,6 +6909,33 @@ impl LayoutEngine {
             && block_opening_height
                 .or(saved_opening_alignment_height.filter(|_| !is_block_split))
                 .is_some_and(|frame_height| (partial_table_height - frame_height).abs() <= 0.5);
+        // 내용으로 잰 첫 조각이 이미 저장 개체 높이에서 닫히면 그 상자가 곧 원본의 첫 상자다.
+        // 끝 줄간격은 상자 안의 정렬 공간이므로 그린 뒤 접지 않는다. 걸침 칸이 덮은
+        // 끝 행에서 문단 경계로 나뉜 칸은 한/글도 위에 붙이므로 정렬에는 쓰지 않는다
+        // (상주시 별표 5쪽 행 3).
+        let profile = self.profile.get();
+        let fills_declared_opening_box = !is_continuation
+            && enclosing_cell_ctx.is_none()
+            && start_row == 0
+            && start_cut.is_empty()
+            && table.caption.is_none()
+            && !table.common.treat_as_char
+            && (profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
+            && !profile.session_edited()
+            && !self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+            && (partial_table_height - hwpunit_to_px(table.common.height as i32, self.dpi)).abs()
+                <= 0.5;
+        let closing_row_is_spanned = table.cells.iter().any(|cell| {
+            let first = usize::from(cell.row);
+            cell.row_span > 1
+                && first < end_row
+                && first + usize::from(cell.row_span) > end_row.saturating_sub(1)
+        });
+        let align_saved_opening_frame = align_saved_opening_frame
+            || (fills_declared_opening_box && !is_block_split && !closing_row_is_spanned);
 
         // ── 6. 셀 렌더링 (render_rows 범위 내 셀만) ──
         // [#6976] 쪽을 끝내는 조각의 마지막 행 상자를 **배치 뒤에** 접는다.
@@ -7050,6 +7086,7 @@ impl LayoutEngine {
                 || page_cap_fold > 0.5)
                 && enclosing_cell_ctx.is_none()
                 && !align_saved_opening_frame
+                && !fills_declared_opening_box
                 && !(end_row_height_override.is_some() && self.continued_float_row_height(table,fold_row,start_cut,end_cut,row_heights[fold_row],styles).is_some())
                 && !end_row_owns_stored_frame
                 && !(computed_fragment_frame && end_row_height_override.is_some())
@@ -7626,6 +7663,8 @@ impl LayoutEngine {
         // [#6976] 접기 대상 행(모델 행 인덱스)과 그 행이 남긴 여분의 최솟값 수집기.
         fold_last_row: Option<usize>,
         fold_slack: &mut f64,
+        // 접기 대상 상자 안에서 가운데·아래로 놓인 온전한 칸과 그 정렬 비율.
+        fold_aligned_cells: &mut Vec<((u16, u16), f64)>,
     ) {
         use crate::model::table::VerticalAlign;
         let parent_owned = external_frame.is_none_or(|frame| frame.parent_owned);
@@ -10339,6 +10378,14 @@ impl LayoutEngine {
                     }
                     *fold_slack =
                         fold_slack.min(box_bottom - (content_bottom + pad_bottom.max(0.0)));
+                    let share = match effective_align {
+                        VerticalAlign::Center => 0.5,
+                        VerticalAlign::Bottom => 1.0,
+                        VerticalAlign::Top => 0.0,
+                    };
+                    if share > 0.0 && !cell_was_split {
+                        fold_aligned_cells.push(((cell.row, cell.col), share));
+                    }
                 }
             }
 
@@ -11283,6 +11330,7 @@ impl LayoutEngine {
             body_filling_source_frame,
         );
         let mut fold_slack = f64::INFINITY;
+        let mut fold_aligned_cells = Vec::new();
         // 펼친 투명 래퍼도 셀 내용 주소의 한 단계다. 배치 분기는 계속 래퍼 문맥을 쓴다.
         let unwrapped_cell_ctx = if std::ptr::eq(table, outer_table) {
             None
@@ -11346,6 +11394,7 @@ impl LayoutEngine {
             empty_opening_continuation.and_then(|frame| frame.deferred_picture_band_height),
             fold_last_row,
             &mut fold_slack,
+            &mut fold_aligned_cells,
         );
 
         // [#6976] 접기 적용 — 자르는 양은 두 상한의 작은 쪽이다.
@@ -11434,6 +11483,24 @@ impl LayoutEngine {
                         ) && child.bbox.height > fold + 1.0
                         {
                             child.bbox.height -= fold;
+                            // 정렬은 접은 상자가 기준이다. 접기 전 상자에서 나눈 여분을 줄인다
+                            // (한/글 2020: 글자처럼 둔 그림 두 줄이 쪽에서 나뉜 행의 글 칸은
+                            // 그림 줄 뒤 간격 880HU 를 뺀 상자의 가운데에 놓인다).
+                            if let Some((_, share)) = fold_aligned_cells
+                                .iter()
+                                .find(|(slot, _)| *slot == (meta.row, meta.col))
+                            {
+                                let (top, height) = (child.bbox.y, child.bbox.height);
+                                for content in &mut child.children {
+                                    // 상자와 같은 크기의 배경·대각선은 내용이 아니다.
+                                    if (content.bbox.y - top).abs() < 0.1
+                                        && content.bbox.height >= height - 0.1
+                                    {
+                                        continue;
+                                    }
+                                    Self::translate_subtree_y(content, -fold * share);
+                                }
+                            }
                         }
                     }
                 }

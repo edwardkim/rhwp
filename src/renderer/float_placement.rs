@@ -49,11 +49,16 @@ pub(crate) use stored_picture_stack::{
 mod picture_box;
 pub(crate) use picture_box::ParagraphPictureBand;
 mod stored_cell_flow_picture;
+mod stored_split_picture_line;
 pub(crate) use picture_box::{
     paragraph_picture_band, picture_host_follows_cell_content, picture_outer_box,
 };
 pub(crate) use stored_cell_flow_picture::{
-    stored_cell_flow_picture_extent, stored_cell_flow_picture_frame, StoredCellFlowPictureFrame,
+    stored_cell_flow_picture_extent, stored_cell_flow_picture_frame,
+    stored_picture_tail_cell_end_hu, StoredCellFlowPictureFrame,
+};
+pub(crate) use stored_split_picture_line::{
+    split_picture_line_table, stored_split_picture_line, StoredSplitPictureLine,
 };
 mod reflow_block_cell;
 mod reflow_block_lines;

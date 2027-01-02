@@ -3548,6 +3548,8 @@ impl LayoutEngine {
                                                         bytes,
                                                         render_w * scale,
                                                         render_h * scale,
+                                                    ) && crate::ole_chart::saved_presentation_uses_default_theme(
+                                                        &chart, bytes, render_w, render_h,
                                                     )
                                                 })
                                                 .map(|bytes| crate::emf::EmfReplaySource {

@@ -8852,6 +8852,24 @@ impl LayoutEngine {
         )
     }
 
+    /// 그림 띠는 앞 쪽, 밀린 앵커 줄은 다음 쪽에 저장한 칸의 두 조각.
+    pub(crate) fn stored_split_picture_line(
+        &self,
+        cell: &crate::model::table::Cell,
+        table: &crate::model::table::Table,
+    ) -> Option<crate::renderer::float_placement::StoredSplitPictureLine> {
+        let profile = self.profile.get();
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.hwp3_external_realign()
+            || profile.session_edited()
+        {
+            return None;
+        }
+        self.render_normalization
+            .borrow()
+            .stored_split_picture_line(cell, table)
+    }
+
     /// 폭 없는 첫 줄에 기록된 문단 앞 간격은 빈 줄의 좌표다. 그림만 있는
     /// 칸은 그 간격을 빼고 그림 높이로 칸의 세로 정렬을 적용한다.
     pub(super) fn stored_picture_only_cell_alignment_offset(
@@ -17223,7 +17241,12 @@ impl LayoutEngine {
                     }
                 }
                 // 누름틀 같은 표식은 상자를 갖지 않아 줄 끝과 개체 높이의 대조를 바꾸지 않는다.
-                if !crate::renderer::cell_paragraph_has_only_text_metadata(paragraph) {
+                // 글자처럼 취급한 그림도 저장 줄이 그 바깥 상자를 그대로 담으면 줄 끝이 그림 끝이다.
+                if !crate::renderer::cell_paragraph_has_only_text_metadata(paragraph)
+                    && !super::table_inline_picture_origin::stored_lines_close_inline_pictures(
+                        paragraph,
+                    )
+                {
                     return None;
                 }
                 previous = Some(line);
@@ -23416,6 +23439,27 @@ impl LayoutEngine {
                 carried_float_lead: 0.0,
                 before_reflow_line: None,
             }];
+        }
+        if let Some(parts) = self.stored_split_picture_line(cell, table) {
+            // 그림이 앵커 줄을 아래로 민다. 쪽 경계는 그림 띠와 밀린 줄 사이에 온다.
+            let mut units = Vec::with_capacity(2);
+            append_atomic_unit(
+                &mut units,
+                0,
+                hwpunit_to_px(parts.picture_band_hu, self.dpi),
+                Some((0, cell.paragraphs[0].controls.len() - 1)),
+            );
+            if let Some(band) = units.last().cloned() {
+                units.push(CellUnit {
+                    height: hwpunit_to_px(parts.line_height_hu, self.dpi),
+                    vis_start: 0,
+                    vis_end: 1,
+                    top_and_bottom_flow: false,
+                    non_inline_control_range: None,
+                    ..band
+                });
+            }
+            return units;
         }
         let (pad_left, pad_right, pad_top, pad_bottom) = self.resolve_cell_padding(cell, table);
         let cell_w = self
