@@ -3375,7 +3375,7 @@ impl LayoutEngine {
                 .flatten()
             {
                 pctx.cell_y + pad_top + offset
-            } else if let Some(frame) = (!cell_was_split && !is_rowbreak_straddle)
+            } else if let Some(frame) = (!is_rowbreak_straddle)
                 .then(|| {
                     crate::renderer::float_placement::stored_cell_flow_picture_frame(
                         &cell.paragraphs,
@@ -3387,7 +3387,13 @@ impl LayoutEngine {
                     )
                 })
                 .flatten()
-                .filter(|frame| frame.closed_by_next_line)
+                .filter(|frame| {
+                    // 캡션과 그림뿐인 칸은 띠 전체를 한 조각이 소유하므로, 앞 쪽에 빈 칸만
+                    // 남기고 넘어온 조각에서도 같은 원점을 쓴다.
+                    frame.closed_by_next_line
+                        && (!cell_was_split
+                            || (frame.leading_top_caption && cell.paragraphs.len() == 1))
+                })
             {
                 // 뒤 문단의 저장 줄이 닫은 그림 띠는 칸 내용 흐름의 일부다.
                 // 정렬이 옮긴 내용 원점에서 저장 그림 상자 위끝을 쓴다
@@ -8095,6 +8101,16 @@ impl LayoutEngine {
             } else {
                 (total_content_height, centered_content_height)
             };
+            // 앞 조각에 빈 호스트 줄만 남기고 넘어온 캡션 그림 칸은 캡션 띠 전체가 이 조각의
+            // 내용이다. 컷 유닛의 합(호스트 줄을 뺀 그림 몫)으로 정렬하면 그 절반만큼 내려간다.
+            let (total_content_height, centered_content_height) = cut_units
+                .filter(|&(start, end)| {
+                    start > 0 && end >= self.cell_units(cell, table, styles).len()
+                })
+                .and_then(|_| self.stored_captioned_picture_cell_band(cell))
+                .map_or((total_content_height, centered_content_height), |band| {
+                    (band, band)
+                });
             let text_y_start = match effective_align {
                 VerticalAlign::Top => cell_y + pad_top,
                 VerticalAlign::Center => {
@@ -8542,6 +8558,12 @@ impl LayoutEngine {
             let carried_child_host = cut_units.and_then(|(start, end)| {
                 self.stored_carried_child_host(table, cell, start, end, styles)
             });
+            // 문단 테두리·배경은 온전한 칸과 같이 이 칸 조각 안에서만 모아 그린다. 부모 칸과
+            // 본문의 묶음에 섞이지 않도록 따로 모으고 되돌린다.
+            let paragraph_background_index = cell_node.children.len();
+            let parent_border_ranges = std::mem::take(&mut *self.para_border_ranges.borrow_mut());
+            let parent_border_scope = self.collect_cell_para_borders.replace(true);
+            let parent_border_override = self.border_box_override.replace(None);
             for cp_idx in loop_start..loop_end_excl {
                 let para = &cell.paragraphs[cp_idx];
                 // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다(온전한 칸과 같은 규칙).
@@ -10271,6 +10293,29 @@ impl LayoutEngine {
                 }
             }
 
+            // 위에서 줄을 옮겼어도 배경은 각 줄의 최종 원점을 따라간다. 상자 접기와 조각 정렬은
+            // 줄과 개체만 재므로 배경은 그 뒤에 그린다. 쪽 일부만 조판하는 위치 조회(Lazy)는
+            // 칸 전체 조판을 쓰지 않으므로 배경을 만들지 않는다.
+            if let CellComposedStore::Eager(composed_paras) = &composed_store {
+                let before = cell_node.children.len();
+                self.render_para_border_groups(
+                    tree,
+                    composed_paras,
+                    &mut cell_node,
+                    styles,
+                    &inner_area,
+                    bin_data_content,
+                    paragraph_background_index,
+                );
+                let painted = cell_node.children.len() - before;
+                for node in &mut cell_node.children[paragraph_background_index..][..painted] {
+                    node.cell_paragraph_paint = true;
+                }
+            }
+            *self.para_border_ranges.borrow_mut() = parent_border_ranges;
+            self.collect_cell_para_borders.set(parent_border_scope);
+            self.border_box_override.set(parent_border_override);
+
             table_node.children.push(cell_node);
             table_node.children.extend(cell_diagonals);
         }
@@ -11419,7 +11464,8 @@ impl LayoutEngine {
                     flow_bottom
                 };
                 if clipped_cell {
-                    for child in &node.children {
+                    // 문단 배경은 칸이 잘라 그리는 장식이라 표 상자를 넓히지 않는다.
+                    for child in node.children.iter().filter(|c| !c.cell_paragraph_paint) {
                         let is_direct_drawing = matches!(
                             child.node_type,
                             RenderNodeType::Rectangle(_)

@@ -73,6 +73,8 @@ mod stored_nested_before_host;
 mod stored_nested_closing_host;
 mod stored_nested_terminal_line;
 mod stored_padded_line;
+mod stored_picture_effect_frame;
+pub(crate) use stored_picture_effect_frame::stored_picture_effect_frame;
 mod stored_row_picture_frame;
 pub(crate) use stored_nested_before_host::{
     inline_pictures_follow_table, stored_nested_before_host_placement,
@@ -13244,9 +13246,12 @@ pub(crate) fn whitespace_host_line_below_float(para: &Paragraph) -> bool {
     let Some(first) = para.line_segs.first() else {
         return false;
     };
+    // 위·아래 캡션과 그 간격도 표 띠의 일부다(문서 이슈 #890 116쪽: 오프셋 420 + 바깥 여백 566
+    // + 캡션 1850 + 표 15449 = 호스트 줄 18285).
     let band = i64::from(table.common.height.min(i32::MAX as u32))
         + i64::from(table.outer_margin_top)
-        + i64::from(table.outer_margin_bottom);
+        + i64::from(table.outer_margin_bottom)
+        + stored_empty_host_frame::stored_vertical_caption_hu(table).unwrap_or(0);
     first.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
         && first.line_height > 0
         && i64::from(first.line_height) < band
