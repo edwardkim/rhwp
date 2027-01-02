@@ -2416,9 +2416,16 @@ impl HeightCursor {
         // 문단 기준 표를 놓는다(07362 397쪽 pi=3298: 앞 끝 24264 + 아래 300 + 위 1200 = host
         // 25764, 위 캡션 표 윗변 = 24264 + 300 + 141). 앞 줄 끝으로 되감으면 표가 아래 간격만큼
         // 위로 간다.
+        // 줄을 저장하지 않은 문단도 앞 줄 끝을 목표로 삼으므로 같은 아래 간격을 더한다(문서 #523
+        // 92쪽: 그림을 둔 `= 1차 효과:` 문단은 저장 줄이 없고, 두 문단 뒤의 저장 줄 62414 가
+        // 앞 끝 45316 + 아래 300 + 두 문단의 높이 15798 + 위 1000 이다).
+        let unlined_current = !self.session_edited
+            && paragraphs
+                .get(item_para)
+                .is_some_and(|para| para.line_segs.is_empty());
         let vpos_end = if vpos_end == prev_vpos_end
             && curr_first_vpos != Some(prev_vpos_end)
-            && curr_has_topbottom_para_table
+            && (curr_has_topbottom_para_table || unlined_current)
             && !synthetic_prev_seg
         {
             let prev_after_hu = styles

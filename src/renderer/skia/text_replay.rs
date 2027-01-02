@@ -756,10 +756,16 @@ impl SkiaTextReplay<'_> {
                                     outline.add_polygon(&points, true);
                                     canvas.draw_path(&outline.detach(), &text_paint);
                                 }
-                                crate::renderer::implicit_symbol::InkShape::ShadowedFrame => {
+                                crate::renderer::implicit_symbol::InkShape::ShadowedFrame {
+                                    shadow_above,
+                                } => {
                                     let (outer, hole) =
                                         crate::renderer::implicit_symbol::shadowed_frame_vertices(
-                                            cx, cy, rx, ry,
+                                            cx,
+                                            cy,
+                                            rx,
+                                            ry,
+                                            shadow_above,
                                         );
                                     let point = |(x, y): (f64, f64)| {
                                         skia_safe::Point::new(x as f32, y as f32)

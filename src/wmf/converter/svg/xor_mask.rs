@@ -34,6 +34,18 @@ pub(super) fn tag(node: Node, mode: Option<BinaryRasterOperation>) -> Node {
     }
 }
 
+/// PostScript 경로로 자르는 동안 흑백 무늬로 찍은 도형을 도형 전체의 마스크로 적는다.
+///
+/// 도형의 무늬는 화면용 마스크다. 인쇄 경로는 같은 도형을 `CLIP_TO_PATH`로 잘라 두고
+/// `POSTSCRIPT_IGNORE`로 무늬를 건너뛰므로 도형 안이 띠의 색으로 꽉 찬다.
+/// 실측(문서 #641 120쪽, 한/글 2020 Print): 8×8 절반 무늬인데 도형이 단색 (153, 204, 0)이다.
+pub(super) fn tag_path_mask(node: Node) -> Node {
+    if node.attr("stroke") != Some("none") {
+        return node;
+    }
+    node.set("fill", "#000000").set(ROLE, COPY)
+}
+
 /// 단색 브러시의 `PATINVERT` 사각형에 같은 연산을 적는다.
 pub(super) fn tag_solid_invert(node: Node) -> Node {
     if node.attr("fill").is_some_and(|fill| fill.starts_with('#')) {

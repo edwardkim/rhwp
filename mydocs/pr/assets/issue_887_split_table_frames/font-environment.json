@@ -1,0 +1,39 @@
+{
+ "id": "docs887-hancom2020-print-batang-symbols",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "Arial": "Arial",
+  "HY견고딕": "HYgtrE",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "새굴림": "New Gulim",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Arial",
+  "Batang",
+  "Dotum",
+  "Gulim",
+  "HCR Batang",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "HYgtrE",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "New Gulim",
+  "휴먼고딕",
+  "휴먼명조"
+ ],
+ "glyphFallbacks": {
+  "한양신명조": [
+   "Haansoft Batang"
+  ]
+ }
+}

@@ -81,8 +81,12 @@ fn jfif_density_dpi(data: &[u8]) -> Option<(f64, f64)> {
     Some((axis(14), axis(16))).filter(|(x, y)| *x > 0.0 && *y > 0.0)
 }
 
+/// BMP 가 96dpi 를 적는 값(96 / 0.0254 = 3779.5 를 올린 미터당 픽셀 수).
+const BMP_PIXELS_PER_METER_96_DPI: i32 = 3780;
+
 /// 전체 크기가 저장되지 않은 비트맵의 자르기 좌표계를 확정한다.
-/// GIF와 밀도 정보가 없는 BMP의 실제 픽셀 좌표는 픽셀당 75 HWPUNIT을 쓴다.
+/// GIF와 밀도 정보가 없거나 96dpi 로 적힌 BMP의 실제 픽셀 좌표는 픽셀당 75 HWPUNIT을 쓴다
+/// (96dpi 는 7200 / 96 = 75 HWPUNIT 이라 두 경우의 단위가 같다).
 /// 명시된 원본 크기와 별도 물리 해상도는 우선한다.
 pub(crate) fn normalize_bitmap_crop(image: &mut ImageNode) {
     if image
@@ -110,7 +114,12 @@ pub(crate) fn normalize_bitmap_crop(image: &mut ImageNode) {
             .get(14..18)
             .and_then(|bytes| bytes.try_into().ok())
             .is_some_and(|bytes| u32::from_le_bytes(bytes) >= 40)
-        && data.get(38..46) == Some(&[0; 8]);
+        && data.get(38..46).is_some_and(|density| {
+            density == [0; 8]
+                || density
+                    .chunks_exact(4)
+                    .all(|axis| axis == BMP_PIXELS_PER_METER_96_DPI.to_le_bytes())
+        });
     if !is_gif && !has_default_bmp_density {
         return;
     }

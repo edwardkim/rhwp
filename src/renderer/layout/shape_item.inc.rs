@@ -142,6 +142,35 @@ fn coanchored_picture_stack_shift(
     shift
 }
 
+/// 글이 있는 host 줄을 덮고 시작한 차트의 끝에 다음 문단이 그대로 저장돼 있으면 그 끝을 준다.
+/// 개체 띠는 host 줄 원점에서 재므로, 이미 전진한 host 줄을 띠 위에 다시 더하지 않는다
+/// (문서 #655 27쪽: 다음 문단 30442 = host 11844 + 오프셋 1502 + 차트 17096).
+fn stored_successor_at_object_end(
+    para: &Paragraph,
+    successor: Option<&Paragraph>,
+    host_y: f64,
+    occupied_bottom: f64,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let (next, [host]) = (successor?, para.line_segs.as_slice()) else {
+        return None;
+    };
+    let first = next.line_segs.first()?;
+    if para.controls.len() != 1
+        || next.column_type != ColumnBreakType::None
+        || [para, next]
+            .iter()
+            .any(|p| p.stored_text_partition_is_dirty() || p.cell_format_vpos_dirty)
+        || (host.tag | first.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || first.vertical_pos <= host.vertical_pos
+    {
+        return None;
+    }
+    let end = host_y + hwpunit_to_px(first.vertical_pos - host.vertical_pos, dpi);
+    ((end - occupied_bottom).abs() <= dpi / 7200.0).then_some(end)
+}
+
 impl LayoutEngine {
     /// Shape PageItem 레이아웃 (layout_column_item에서 분리)
     #[allow(clippy::too_many_arguments)]
@@ -871,9 +900,35 @@ impl LayoutEngine {
                                 .flatten();
                                 if let Some(stored_y) = endnote_stored_successor_y {
                                     result_y = stored_y;
-                                } else if !has_visible_text
+                                } else if has_visible_text {
+                                    // 글줄 아래 띠가 다음 문단의 앞 간격을 삼키면 다음 문단 위끝은 띠
+                                    // 아래끝보다 그만큼 위다. 쪽 나눔과 같은 판정을 쓴다(문서 #714).
+                                    if !self.profile.get().session_edited()
+                                        && (self.profile.get().hwp5_stored_pagination_layout()
+                                            || self.profile.get().hwpx_stored_layout())
+                                    {
+                                        let spacing = |owner: Option<&Paragraph>| {
+                                            owner
+                                                .and_then(|p| {
+                                                    styles.para_styles.get(p.para_shape_id as usize)
+                                                })
+                                                .map_or(0.0, |style| style.spacing_before)
+                                        };
+                                        let next = paragraphs.get(para_index + 1);
+                                        result_y -=
+                                            crate::renderer::stored_text_host_line_above_topbottom_float(
+                                                para,
+                                                next,
+                                                &pic.common,
+                                                spacing(Some(para)),
+                                                spacing(next),
+                                                self.dpi,
+                                            )
+                                            .unwrap_or(0.0);
+                                    }
+                                } else if
                                     // 그림 아래에 이미 그린 글줄은 흐름에 들어 있다.
-                                    && !(own_line_below_band
+                                    !(own_line_below_band
                                         && picture_footnote::emitted_text_line_top(
                                             &col_node.children,
                                             page_content.section_index,
@@ -1302,7 +1357,25 @@ impl LayoutEngine {
                                     .then(|| hwpunit_to_px(line - origin, self.dpi))
                             })
                             .flatten();
-                        if let Some(band) = own_line_band {
+                        let stored_object_end = (!self.profile.get().session_edited())
+                            .then(|| {
+                                let host_y = *para_start_y.get(&para_index)?;
+                                let placement =
+                                    crate::renderer::float_placement::column_ole_placement(
+                                        shape, host_y, self.dpi,
+                                    )?;
+                                stored_successor_at_object_end(
+                                    para,
+                                    paragraphs.get(para_index + 1),
+                                    host_y,
+                                    placement.occupied_bottom,
+                                    self.dpi,
+                                )
+                            })
+                            .flatten();
+                        if let Some(end) = stored_object_end {
+                            result_y = result_y.max(end);
+                        } else if let Some(band) = own_line_band {
                             if let Some(host_y) = para_start_y.get_mut(&para_index) {
                                 *host_y -= band;
                             }

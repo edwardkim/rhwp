@@ -1257,6 +1257,25 @@ pub struct ParagraphOrigin {
 }
 crate::storage::clone_copy!(ParagraphOrigin);
 
+/// `para_index` 문단의 첫 줄이 앞 문단 마지막 줄의 아래끝에 이어 저장됐는지.
+fn opens_below_stored_neighbour(paragraphs: &[Paragraph], para_index: usize) -> bool {
+    let stored =
+        |para: &Paragraph| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty;
+    let Some((above, below)) = para_index
+        .checked_sub(1)
+        .and_then(|above| paragraphs.get(above).zip(paragraphs.get(para_index)))
+        .filter(|(above, below)| stored(above) && stored(below) && above.controls.is_empty())
+    else {
+        return false;
+    };
+    let Some((last, first)) = above.line_segs.last().zip(below.line_segs.first()) else {
+        return false;
+    };
+    let synthetic = crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY;
+    (last.tag | first.tag) & synthetic == 0
+        && first.vertical_pos >= last.vertical_pos + last.line_height + last.line_spacing
+}
+
 /// 단 첫머리가 문단 중간의 이어진 글줄일 때 그 글줄의 저장 자리.
 ///
 /// 저장 쪽 첫 줄이 앞쪽으로 당겨지면 이 단의 저장 사다리는 0이 아닌 자리에서 시작한다. 뒤따르는
@@ -1265,17 +1284,21 @@ pub(crate) fn continued_opening_line_origin_hu(
     items: &[PageItem],
     paragraphs: &[Paragraph],
 ) -> i32 {
-    let Some(PageItem::PartialParagraph {
-        para_index,
-        start_line,
-        ..
-    }) = items.first()
-    else {
-        return 0;
+    let (para_index, start_line) = match items.first() {
+        Some(PageItem::PartialParagraph {
+            para_index,
+            start_line,
+            ..
+        }) if *start_line > 0 => (para_index, start_line),
+        // 저장 쪽 첫 문단들이 통째로 앞쪽에 들어가 그 뒤 문단이 이 단을 연 경우도 같다. 앞 문단의
+        // 마지막 줄이 이 문단의 첫 줄 바로 위에 저장된 때만 같은 저장 쪽의 이웃이다(문서 #652 30쪽).
+        Some(PageItem::FullParagraph { para_index })
+            if opens_below_stored_neighbour(paragraphs, *para_index) =>
+        {
+            (para_index, &0)
+        }
+        _ => return 0,
     };
-    if *start_line == 0 {
-        return 0;
-    }
     paragraphs
         .get(*para_index)
         .filter(|para| !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty)

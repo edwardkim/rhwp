@@ -13,6 +13,10 @@ pub(super) struct Budget {
     nodes: usize,
     bytes: usize,
     clip_id: usize,
+    /// 그린 레코드 수.
+    drawn: usize,
+    /// 마지막 레코드가 비트맵 전체를 그렸을 때 그 배치.
+    bitmap: Option<PlacedBitmap>,
 }
 
 impl Default for Budget {
@@ -22,8 +26,69 @@ impl Default for Budget {
             nodes: 65536,
             bytes: 16 * 1024 * 1024,
             clip_id: 0,
+            drawn: 0,
+            bitmap: None,
         }
     }
+}
+
+/// 기울이거나 자르지 않고 그린 비트맵 하나.
+struct PlacedBitmap {
+    /// 원본 좌표에서 창 좌표로 가는 변환.
+    placement: [f64; 6],
+    bounds: [f64; 4],
+    encoded: String,
+}
+
+/// 인쇄 장치가 한 띠에 담는 화소 수(600 DPI).
+///
+/// 문서 #684의 한컴 2020 인쇄본에서 같은 802×414 비트맵이 크기와 자르기에 따라 10개와
+/// 11개 띠로, 다른 쪽의 비트맵이 15개 띠로 나뉜 경계가 모두 이 값과 맞는다.
+const BAND_DEVICE_PIXELS: f64 = 800_000.0;
+
+pub(super) fn render_band_tail(
+    bytes: &[u8],
+    (w, h): (f64, f64),
+    device: (f64, f64),
+    budget: &mut Budget,
+) -> Option<(String, f64)> {
+    let svg = render(bytes, (0.0, 0.0, w, h), 0, budget)?;
+    let bitmap = budget.bitmap.take().filter(|_| budget.drawn == 1)?;
+    let PlacedBitmap {
+        placement: [a, _, _, d, e, f],
+        bounds: [left, top, bw, bh],
+        encoded,
+    } = &bitmap;
+    let area = (a * bw * device.0 / w) * (d * bh * device.1 / h);
+    let bands = (area / BAND_DEVICE_PIXELS).ceil();
+    if !bands.is_finite() || bands < 2.0 || bands > *bh {
+        return None;
+    }
+    let tail = (bh / bands).ceil() * bands - bh;
+    let height = d * (top + bh + tail) + f;
+    if tail <= 0.0 || height <= h {
+        return None;
+    }
+    budget.bytes = budget.bytes.checked_sub(encoded.len().checked_add(400)?)?;
+    let strip = format!(
+        "<svg x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" viewBox=\"{left} {} {bw} 1\" preserveAspectRatio=\"none\"><image x=\"{left}\" y=\"{top}\" width=\"{bw}\" height=\"{bh}\" href=\"data:image/svg+xml;base64,{encoded}\"/></svg>",
+        a * left + e,
+        d * (top + bh) + f,
+        a * bw,
+        d * tail,
+        top + bh - 1.0,
+    );
+    // 창 높이만 마지막 띠까지 늘린다.
+    let size = format!("height=\"{h}\" viewBox=\"0 0 {w} {h}\"");
+    if !svg.contains(&size) {
+        return None;
+    }
+    let taller = format!("height=\"{height}\" viewBox=\"0 0 {w} {height}\"");
+    let svg = svg.replacen(&size, &taller, 1);
+    Some((
+        format!("{}{strip}</svg>", svg.strip_suffix("</svg>")?),
+        height,
+    ))
 }
 
 impl Budget {
@@ -176,6 +241,8 @@ impl Player {
             .checked_add(200)?;
         budget.nodes = budget.nodes.checked_sub(1)?;
         budget.bytes = budget.bytes.checked_sub(reserve)?;
+        budget.drawn += 1;
+        budget.bitmap = None;
         for id in &self.state.clips {
             write!(self.output, "<g clip-path=\"url(#{id})\">").ok()?;
         }
@@ -287,7 +354,31 @@ impl Player {
             write!(tiles,"<image x=\"{left}\" y=\"{top}\" width=\"{w}\" height=\"{h}\" href=\"data:image/svg+xml;base64,{encoded}\" transform=\"matrix({ax} 0 0 {ay} {tx} {ty})\"/>").ok()?;
         }
         let node=format!("<g transform=\"{}\"><defs><pattern id=\"{pattern}\" patternUnits=\"userSpaceOnUse\" x=\"{left}\" y=\"{top}\" width=\"{}\" height=\"{}\" viewBox=\"{left} {top} {} {}\">{tiles}</pattern></defs><rect x=\"{sx}\" y=\"{sy}\" width=\"{sw}\" height=\"{sh}\" fill=\"url(#{pattern})\"/></g>", transform(placement),2.0*w,2.0*h,2.0*w,2.0*h);
-        self.emit(node, budget)
+        let placed = multiply(placement, self.state.world);
+        // 중첩한 메타파일은 비트맵의 줄로 나뉘지 않는다.
+        let bitmap = root
+            .first_element_child()
+            .is_some_and(|child| child.tag_name().name() == "image");
+        // GDI+의 원본 사각형은 화소 중심 기준이라 반 화소 앞에서 시작한다.
+        let whole = (sx - left).abs() <= 0.5
+            && (sy - top).abs() <= 0.5
+            && (sw - w).abs() < 1e-3
+            && (sh - h).abs() < 1e-3;
+        let upright = placed[1].abs() < 1e-9 && placed[2].abs() < 1e-9;
+        let sole = bitmap
+            && whole
+            && upright
+            && placed[0] > 0.0
+            && placed[3] > 0.0
+            && self.state.clips.is_empty();
+        let sole = sole.then_some(PlacedBitmap {
+            placement: placed,
+            bounds: [*left, *top, w, h],
+            encoded,
+        });
+        self.emit(node, budget)?;
+        budget.bitmap = sole;
+        Some(())
     }
 }
 

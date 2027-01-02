@@ -788,8 +788,15 @@ impl LayoutEngine {
             // 셀 내 비-TAC 도형: horz_align/vert_align 속성 기반 배치
             use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap, VertAlign, VertRelTo};
             let h_offset = hwpunit_to_px(child_common.horizontal_offset as i32, self.dpi);
-            let mut vertical_offset =
-                crate::renderer::float_placement::para_overlay_vertical_offset_hu(child_common);
+            // 어울림 도형은 측정과 같은 칸 규칙으로 음수 오프셋을 문단 위끝에서 막는다.
+            let mut vertical_offset = match child_common.text_wrap {
+                TextWrap::Square | TextWrap::Tight | TextWrap::Through => {
+                    crate::renderer::float_placement::cell_wrap_vertical_offset_hu(child_common)
+                }
+                _ => {
+                    crate::renderer::float_placement::para_overlay_vertical_offset_hu(child_common)
+                }
+            };
             // 한컴은 머리말 안의 문단 기준 글상자에서 음수 `문단 내 위`를 0처럼 배치한다.
             if clamp_header_negative_para_offset
                 && matches!(child_common.vert_rel_to, VertRelTo::Para)
@@ -822,10 +829,16 @@ impl LayoutEngine {
                 HorzAlign::Right | HorzAlign::Outside => ref_x + ref_w - child_w - h_offset,
                 HorzAlign::Center => ref_x + (ref_w - child_w) / 2.0 + h_offset,
                 _ => {
-                    // 셀 문단과 함께 흐르는 자리차지 도형은 바깥 여백의 왼쪽에서 정렬한다.
+                    // 셀 문단과 함께 흐르는 자리차지·어울림 도형은 바깥 여백의 왼쪽에서 정렬한다.
                     // 자식 변환이나 셀 clip을 적용하기 전에 내용 원점을 안쪽으로 옮긴다.
                     let margin = if child_common.horz_rel_to == HorzRelTo::Para
-                        && child_common.text_wrap == TextWrap::TopAndBottom
+                        && matches!(
+                            child_common.text_wrap,
+                            TextWrap::TopAndBottom
+                                | TextWrap::Square
+                                | TextWrap::Tight
+                                | TextWrap::Through
+                        )
                         && child_common.flow_with_text
                     {
                         hwpunit_to_px(i32::from(child_common.margin.left), self.dpi)
@@ -1447,6 +1460,16 @@ impl LayoutEngine {
                             } else {
                                 pic_h
                             };
+                            // 그림자가 있는 그림은 번짐 범위까지가 줄 안의 상자다.
+                            let effect_frame = (pic.caption.is_none()
+                                && !self.profile.get().session_edited())
+                            .then(|| {
+                                crate::renderer::float_placement::stored_picture_effect_frame(
+                                    para, ctrl_idx, pic,
+                                )
+                            })
+                            .flatten()
+                            .map(|frame| frame.to_px(self.dpi));
                             // 글자처럼 취급한 그림은 자기 줄 안에서 문단 정렬을 따른다.
                             let pic_x = if pic.common.treat_as_char {
                                 let alignment = styles
@@ -1499,6 +1522,23 @@ impl LayoutEngine {
                                 content_top + hwpunit_to_px(line.vertical_pos, self.dpi)
                             } else {
                                 para_y - fit_h
+                            };
+
+                            let (pic_x, pic_y) = match effect_frame {
+                                Some(frame) => {
+                                    let spare =
+                                        (inner_area.x + inner_area.width - pic_x - pic_w).max(0.0);
+                                    let lead = (pic_x - inner_area.x).max(0.0);
+                                    let growth = frame.left + frame.right;
+                                    // 정렬이 남긴 좌우 여유에서 상자가 자란 폭만큼 덜어 낸다.
+                                    let lead = if lead + spare > 0.0 {
+                                        lead * ((lead + spare - growth).max(0.0) / (lead + spare))
+                                    } else {
+                                        0.0
+                                    };
+                                    (inner_area.x + lead + frame.left, pic_y + frame.top)
+                                }
+                                None => (pic_x, pic_y),
                             };
 
                             let bin_id = pic.image_attr.bin_data_id;
@@ -1765,8 +1805,13 @@ impl LayoutEngine {
                                         (inner_area.x + align_offset + preceding_width + left, y + top)
                                     });
                                 shape_area.x = shape_x;
-                                shape_area.width =
-                                    hwpunit_to_px(shape.common().width as i32, self.dpi);
+                                shape_area.width = hwpunit_to_px(
+                                    crate::renderer::stored_picture_metrics::stored_shape_size_hu(
+                                        shape,
+                                    )
+                                    .0,
+                                    self.dpi,
+                                );
                                 shape_y = inline_y;
                                 shape_alignment = Alignment::Left;
                             }

@@ -28,6 +28,7 @@ pub(crate) use print_tone::print_bitmap_payload;
 mod print_bitmap_window;
 pub(crate) use print_bitmap_window::payload as print_resampled_bitmap_window;
 mod print_codec;
+mod print_corner_smooth;
 mod print_fill_jpeg;
 mod print_picture_resample;
 mod print_prefilter;
@@ -43,7 +44,7 @@ use crate::renderer::image_header::{
     canvaskit_encoded_image_header, CANVASKIT_MAX_IMAGE_DIMENSION, CANVASKIT_MAX_IMAGE_PIXELS,
 };
 use crate::renderer::render_tree::{
-    ImageNode, REAL_PICTURE_WATERMARK_BRIGHTNESS, REAL_PICTURE_WATERMARK_CHROMA_GAIN,
+    BoundingBox, ImageNode, REAL_PICTURE_WATERMARK_BRIGHTNESS, REAL_PICTURE_WATERMARK_CHROMA_GAIN,
     REAL_PICTURE_WATERMARK_CONTRAST, REAL_PICTURE_WATERMARK_CORRECTION_BIAS,
     REAL_PICTURE_WATERMARK_CORRECTION_MATRIX, REAL_PICTURE_WATERMARK_FILL_CHROMA_GAIN,
     REAL_PICTURE_WATERMARK_FILL_WHITE_BLEND, REAL_PICTURE_WATERMARK_SATURATION,
@@ -147,8 +148,10 @@ const MAX_MEMO_ENTRIES: usize = 64;
 #[derive(Clone, Copy, Hash)]
 enum Conversion {
     PictureShadow {
+        /// 안쪽 그림자가 밀린 거리(작업 픽셀).
+        inside: Option<[i32; 2]>,
         radius: u64,
-        dimensions: [u32; 3],
+        dimensions: [u32; 4],
         crop: [u64; 4],
         rgb: [u8; 3],
         opacity: u64,
@@ -343,10 +346,197 @@ fn emf_zero_width_spaces(emf: &[u8]) -> Option<std::collections::VecDeque<Option
     None
 }
 
+/// WMFC의 EMF 원문에서 그리기 레코드 순서와 그 앞의 클립 해제를 읽는다.
+/// 클립을 푼 적이 없거나 스트림이 불완전하면 쓰지 않는다.
+fn emf_enhanced_draws(
+    emf: &[u8],
+) -> Option<std::collections::VecDeque<crate::wmf::converter::EnhancedDraw>> {
+    use crate::emf::parser::{constants::RecordType, Cursor, Header};
+    use crate::wmf::converter::{DrawRecord, EnhancedDraw};
+    // MS-EMF 2.3.2.2: 영역 크기 0 + RGN_COPY(5)는 클립을 기본 영역으로 되돌린다.
+    const EMR_EXTSELECTCLIPRGN: u32 = 75;
+    const RGN_COPY: u32 = 5;
+    const EMR_BEGINPATH: u32 = 59;
+    const EMR_ENDPATH: u32 = 60;
+
+    let mut cursor = Cursor::new(emf);
+    let first = cursor.peek_record_header().ok()?;
+    if first.record_type != RecordType::EmrHeader as u32 || first.size < 88 {
+        return None;
+    }
+    let header = Header::read(&mut cursor).ok()?;
+    if header.bytes as usize != emf.len() {
+        return None;
+    }
+    let mut draws = std::collections::VecDeque::new();
+    let mut clip_released = false;
+    let mut any_released = false;
+    let mut in_path = false;
+    for index in 1..header.records {
+        let h = cursor.peek_record_header().ok()?;
+        let body = cursor.take(h.size as usize).ok()?;
+        let kind = h.record_type;
+        if kind == RecordType::EmrEof as u32 {
+            let complete = index + 1 == header.records && cursor.is_empty();
+            return (complete && any_released).then_some(draws);
+        }
+        // BEGINPATH 과 ENDPATH 사이의 도형은 경로만 만들고 그리지 않으므로 WMF에도 없다.
+        if matches!(kind, EMR_BEGINPATH | EMR_ENDPATH) {
+            in_path = kind == EMR_BEGINPATH;
+            continue;
+        }
+        if in_path {
+            continue;
+        }
+        if kind == EMR_EXTSELECTCLIPRGN {
+            clip_released = body.len() == 16
+                && body[8..12] == 0u32.to_le_bytes()
+                && body[12..16] == RGN_COPY.to_le_bytes();
+            continue;
+        }
+        // 해제 뒤 그리기 전에 다시 좁히거나 복원한 클립은 WMF의 상태를 따른다:
+        // OFFSETCLIPRGN, EXCLUDECLIPRECT, INTERSECTCLIPRECT, RESTOREDC, SELECTCLIPPATH.
+        if matches!(kind, 26 | 29 | 30 | 34 | 67) {
+            clip_released = false;
+            continue;
+        }
+        let record = match kind {
+            k if k == RecordType::EmrMoveToEx as u32 => DrawRecord::MoveTo,
+            k if k == RecordType::EmrLineTo as u32 => DrawRecord::LineTo,
+            k if k == RecordType::EmrPolyline as u32 || k == RecordType::EmrPolyline16 as u32 => {
+                DrawRecord::Polyline
+            }
+            k if k == RecordType::EmrPolygon as u32 || k == RecordType::EmrPolygon16 as u32 => {
+                DrawRecord::Polygon
+            }
+            k if k == RecordType::EmrRectangle as u32 => DrawRecord::Rectangle,
+            k if k == RecordType::EmrExtTextOutA as u32
+                || k == RecordType::EmrExtTextOutW as u32 =>
+            {
+                DrawRecord::Text
+            }
+            _ => continue,
+        };
+        any_released |= clip_released;
+        draws.push_back(EnhancedDraw {
+            record,
+            clip_released,
+        });
+        clip_released = false;
+    }
+    None
+}
+
+/// WMFC의 EMF 원문에서 글자 레코드의 순서와, 좌표 변환이 글줄을 돌린 각도를 읽는다.
+/// 돌린 글줄이 없거나 스트림이 불완전하면 쓰지 않는다.
+fn emf_enhanced_texts(
+    emf: &[u8],
+) -> Option<std::collections::VecDeque<crate::wmf::converter::EnhancedText>> {
+    use crate::emf::parser::{constants::RecordType, records, Cursor, Header};
+    use crate::wmf::converter::EnhancedText;
+    // MS-EMF 2.1.24: 단위 행렬, 왼쪽 곱, 오른쪽 곱, 대체.
+    const MWT_IDENTITY: u32 = 1;
+    const MWT_LEFTMULTIPLY: u32 = 2;
+    const MWT_RIGHTMULTIPLY: u32 = 3;
+    const MWT_SET: u32 = 4;
+    /// 회전은 이동과 무관하므로 2×2 부분만 좇는다.
+    type Linear = [f64; 4];
+    const IDENTITY: Linear = [1.0, 0.0, 0.0, 1.0];
+
+    fn linear(body: &[u8]) -> Option<Linear> {
+        let mut values = [0.0; 4];
+        for (value, bytes) in values.iter_mut().zip(body.get(8..24)?.chunks_exact(4)) {
+            *value = f64::from(f32::from_le_bytes(bytes.try_into().ok()?));
+        }
+        values
+            .iter()
+            .all(|value| value.is_finite())
+            .then_some(values)
+    }
+    fn product(a: Linear, b: Linear) -> Linear {
+        [
+            a[0] * b[0] + a[1] * b[2],
+            a[0] * b[1] + a[1] * b[3],
+            a[2] * b[0] + a[3] * b[2],
+            a[2] * b[1] + a[3] * b[3],
+        ]
+    }
+    /// 배율과 회전만 있는 행렬의 반시계 방향 각도(0.1도). 뒤집거나 기울이면 0이다.
+    fn escapement(m: Linear) -> i16 {
+        let (along, across) = (m[0].hypot(m[1]), m[2].hypot(m[3]));
+        let skew = (m[0] * m[2] + m[1] * m[3]).abs();
+        if m[0] * m[3] - m[1] * m[2] <= 0.0 || skew > along * across * 1e-3 {
+            return 0;
+        }
+        // 장치 좌표의 세로는 아래로 자란다.
+        ((-m[1]).atan2(m[0]).to_degrees() * 10.0).round() as i16
+    }
+
+    let mut cursor = Cursor::new(emf);
+    let first = cursor.peek_record_header().ok()?;
+    if first.record_type != RecordType::EmrHeader as u32 || first.size < 88 {
+        return None;
+    }
+    let header = Header::read(&mut cursor).ok()?;
+    if header.bytes as usize != emf.len() {
+        return None;
+    }
+    let mut texts = std::collections::VecDeque::new();
+    let mut any_rotated = false;
+    let mut world = IDENTITY;
+    let mut saved: Vec<Linear> = Vec::new();
+    for index in 1..header.records {
+        let h = cursor.peek_record_header().ok()?;
+        let body = cursor.take(h.size as usize).ok()?;
+        match h.record_type {
+            k if k == RecordType::EmrEof as u32 => {
+                let complete = index + 1 == header.records && cursor.is_empty();
+                return (complete && any_rotated).then_some(texts);
+            }
+            k if k == RecordType::EmrSaveDC as u32 => saved.push(world),
+            k if k == RecordType::EmrRestoreDC as u32 => {
+                // 음수는 되돌아갈 단계 수, 양수는 저장 순번이다.
+                let level = i32::from_le_bytes(body.get(8..12)?.try_into().ok()?);
+                let keep = if level < 0 {
+                    saved.len().checked_sub(level.unsigned_abs() as usize)?
+                } else {
+                    (level as usize).checked_sub(1)?
+                };
+                world = *saved.get(keep)?;
+                saved.truncate(keep);
+            }
+            k if k == RecordType::EmrSetWorldTransform as u32 => world = linear(body)?,
+            k if k == RecordType::EmrModifyWorldTransform as u32 => {
+                let mode = u32::from_le_bytes(body.get(32..36)?.try_into().ok()?);
+                world = match mode {
+                    MWT_IDENTITY => IDENTITY,
+                    MWT_LEFTMULTIPLY => product(linear(body)?, world),
+                    MWT_RIGHTMULTIPLY => product(world, linear(body)?),
+                    MWT_SET => linear(body)?,
+                    _ => return None,
+                };
+            }
+            k if k == RecordType::EmrExtTextOutA as u32 => return None,
+            k if k == RecordType::EmrExtTextOutW as u32 => {
+                let text = records::text::parse(body.get(8..)?).ok()?.text;
+                if !text.is_empty() {
+                    let escapement = escapement(world);
+                    any_rotated |= escapement != 0;
+                    texts.push_back(EnhancedText { text, escapement });
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
 /// 화면과 인쇄용 WMF가 같은 내장 원문 증거를 사용한다.
 pub(crate) fn wmf_svg_player(enhanced: Option<&[u8]>) -> crate::wmf::converter::SVGPlayer {
     crate::wmf::converter::SVGPlayer::new()
         .with_zero_width_spaces(enhanced.and_then(emf_zero_width_spaces).unwrap_or_default())
+        .with_enhanced_draws(enhanced.and_then(emf_enhanced_draws).unwrap_or_default())
+        .with_enhanced_texts(enhanced.and_then(emf_enhanced_texts).unwrap_or_default())
 }
 
 /// WMF 바이트를 SVG로 변환한다. 실패 시 None 반환.
@@ -357,6 +547,69 @@ pub(crate) fn convert_wmf_to_svg(data: &[u8]) -> Option<Vec<u8>> {
 /// 인쇄 드라이버의 비트맵 클립 처리를 따르는 WMF SVG를 만든다.
 pub(crate) fn convert_wmf_to_print_svg(data: &[u8]) -> Option<Vec<u8>> {
     convert_wmf(data, false, None, true)
+}
+
+/// 한컴 2020 Print가 비트맵 하나로 된 WMFC 그림 아래에 남기는 띠까지 그린다.
+/// 그림의 원점과 배율은 그대로 두고 그리기 높이만 늘린다.
+pub(crate) fn print_metafile_band_tail(
+    image: &ImageNode,
+    bbox: BoundingBox,
+    dpi: f64,
+) -> Option<(BoundingBox, ResolvedImagePayload)> {
+    const PRINT_DEVICE_DPI: f64 = 600.0;
+    if image.hancom2024_print_bitmap
+        || image.fill_mode.is_some()
+        || image.content_inset.is_some()
+        || image.source_rect.is_some()
+        || image.transform.has_transform()
+        || image.transform.skew.is_some()
+        || image.pre_rotation_ratio.is_some()
+        || image.effect != ImageEffect::RealPic
+        || image.brightness != 0
+        || image.contrast != 0
+    {
+        return None;
+    }
+    let data = image.data.as_deref()?;
+    if detect_image_mime_type(data) != "image/x-wmf" {
+        return None;
+    }
+    let emf = crate::parser::ole_container::emf_from_wmf_comment_chunks(data)?;
+    let viewport = super::metafile_geometry::svg_viewport(&convert_wmf_to_print_svg(data)?)?;
+    // 잘린 그림의 남는 줄은 자르기 영역 밖이라 나오지 않는다.
+    if let Some(crop) = image.crop {
+        let (left, top, width, height) = crate::renderer::svg::compute_image_crop_src(
+            crop,
+            image.original_size_hu,
+            viewport.0,
+            viewport.1,
+        );
+        let whole = [left, top, width - viewport.0, height - viewport.1]
+            .iter()
+            .all(|difference| difference.abs() < 0.5);
+        if !whole {
+            return None;
+        }
+    }
+    let device = (
+        bbox.width * PRINT_DEVICE_DPI / dpi,
+        bbox.height * PRINT_DEVICE_DPI / dpi,
+    );
+    let (data, height) = crate::emf::emfplus::convert_with_band_tail(&emf, viewport, device)?;
+    Some((
+        BoundingBox::new(
+            bbox.x,
+            bbox.y,
+            bbox.width,
+            bbox.height * height / viewport.1,
+        ),
+        ResolvedImagePayload {
+            data,
+            mime: "image/svg+xml",
+            kind: ResolvedImageKind::OutputDeviceWindow,
+            suppress_effects: false,
+        },
+    ))
 }
 
 /// Placeable OLE의 목적 extent는 WMF 창을 투영한다. 글자 셀이나 외곽선이
@@ -979,18 +1232,18 @@ pub(crate) fn wmf_picture_parameters(image: &ImageNode) -> Option<(i8, i8, bool)
 /// 형식 변환 전에 원본 메타파일의 자르기 좌표 범위를 확정한다.
 /// 변환된 SVG 바이트만 받는 paint·DOM 소비자도 같은 범위를 받는다.
 pub(crate) fn image_crop_reference(image: &ImageNode) -> Option<(u32, u32)> {
-    if image
-        .data
-        .as_deref()
-        .is_some_and(|data| detect_image_mime_type(data) == "image/x-wmf")
-    {
-        super::metafile_geometry::wmf_crop_reference(
+    match image.data.as_deref().map(detect_image_mime_type) {
+        Some("image/x-wmf") => super::metafile_geometry::wmf_crop_reference(
             image.original_size_hu,
             image.data.as_deref(),
             image.crop,
-        )
-    } else {
-        image.original_size_hu
+        ),
+        Some("image/x-emf") => super::metafile_geometry::emf_crop_reference(
+            image.original_size_hu,
+            image.data.as_deref(),
+            image.crop,
+        ),
+        _ => image.original_size_hu,
     }
 }
 

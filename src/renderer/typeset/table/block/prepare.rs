@@ -670,7 +670,8 @@ impl TypesetEngine {
         // 계산된 호스트 배치는 이미 현재 글줄의 점유 끝으로 인증됐다.
         // 저장 줄 전용 질의로 다시 거부하면 편집 후 호스트가 표 뒤에 중복 방출된다.
         // 빈 개체 앵커는 계산 줄이 있어도 별도 텍스트 공간을 소유하지 않는다.
-        let stored_empty_lead = st.profile.hwpx_stored_layout()
+        let stored_empty_lead = (st.profile.hwpx_stored_layout()
+            || st.profile.hwp5_stored_pagination_layout())
             && !st.profile.session_edited()
             && unconstrained_host_placement.is_some_and(|placement| {
                 placement.stored_host_origin.is_some()
@@ -899,10 +900,30 @@ impl TypesetEngine {
             })
             .unwrap_or(false);
 
-        let host_line_spacing_for_caption =
+        // 기준 글줄을 앞 쪽에 두고 새 쪽을 연 표는 문단 거리를 그 쪽에서 이미 썼다. 새 쪽에서 앞 쪽
+        // 글줄 높이를 빼면 표가 본문 위로 올라간다(문서 #592 26쪽, 한/글 2020 Print 위 괘선 =
+        // 본문 위 + 바깥 위 여백 283HU).
+        let host_lines_left_on_previous_page = st.col_count == 1
+            && st.pre_emitted_host_paras.contains(&para_idx)
+            && st.current_items.is_empty()
+            && st.current_height < 0.5
+            && !st.profile.session_edited()
+            && is_para_topbottom_float(&table.common)
+            && (table.common.vertical_offset as i32) > 0
+            && !crate::renderer::float_placement::stored_box_fills_page(
+                para,
+                table,
+                st.base_available_height(),
+                self.dpi,
+            );
+        // 기준 글줄의 줄 간격도 앞 쪽 글줄의 몫이라 캡션 아래에 다시 두지 않는다(문서 #592 27쪽).
+        let host_line_spacing_for_caption = if host_lines_left_on_previous_page {
+            0.0
+        } else {
             crate::renderer::float_placement::block_table_caption_host_spacing_px(
                 para, table, self.dpi,
-            );
+            )
+        };
         let caption_base_overhead = {
             let ch = ft.caption_height;
             if ch > 0.0 {
@@ -1453,7 +1474,42 @@ impl TypesetEngine {
                 && intra_row_cut_here
                 && remaining_on_page_for_first_unit > 0.0
                 && !rewound_empty_figure_float_should_defer;
-            let min_content = if first_row_splittable {
+            // 저장 개체 높이가 남은 쪽을 비끝 조각의 바닥(본문 아래 − 바깥 여백 − 100HU)까지 정확히
+            // 채우면 한/글은 여러 행 표의 첫 조각을 이 쪽에 그렸다. 첫 병합 묶음의 선언 높이가 그보다
+            // 조금 크다는 이유로 표를 넘기지 않는다(문서 #744 94쪽: 제목 두 행 3300HU, 남은 자리
+            // 3222HU, 개체 높이 3121HU).
+            let stored_first_fragment_fills_page = row_count > 1
+                && next_rewinds_after_table
+                && !st.current_items.is_empty()
+                && st.profile.hwp5_stored_pagination_layout()
+                && !st.profile.session_edited()
+                && !table.common.treat_as_char
+                && is_para_topbottom_float(&table.common)
+                && std::ptr::eq(row_geometry_table, table)
+                && !para.stored_text_partition_is_dirty()
+                && !self.render_normalization.table_text_reflowed(table)
+                && table.common.height > 0
+                && para
+                    .line_segs
+                    .iter()
+                    .find(|seg| !is_synthetic_line_seg(seg))
+                    .is_some_and(|seg| {
+                        let anchor = hwpunit_to_px(
+                            seg.vertical_pos - st.vpos_page_base.unwrap_or(0),
+                            self.dpi,
+                        );
+                        let gap = crate::renderer::px_to_hwpunit(
+                            remaining_on_page_for_first_unit,
+                            self.dpi,
+                        ) - crate::renderer::float_placement::signed_hwpunit(table.common.height)
+                            - crate::renderer::float_placement::SINGLE_CELL_PAGE_FRAGMENT_BOTTOM_INSET_HU;
+                        (anchor - st.current_height).abs() <= 0.5 && (0..=4).contains(&gap)
+                    });
+            let first_row_force_splittable =
+                first_row_force_splittable || stored_first_fragment_fills_page;
+            let min_content = if stored_first_fragment_fills_page {
+                0.0
+            } else if first_row_splittable {
                 mt.min_first_line_height_for_row(0, 0.0) + mt.max_padding_for_row(0)
             } else if first_row_force_splittable {
                 // force-split 케이스: 콘텐츠 한 줄 + padding 정도면 분할 가능
@@ -1663,6 +1719,7 @@ impl TypesetEngine {
                 && !host_starts_new_stored_page
                 && !first_row_cut_fits_here;
             let multirow_clean_defer = !first_row_splittable
+                && !stored_first_fragment_fills_page
                 && row_count > 1
                 && first_block_end < row_count
                 && fits_fresh_page
@@ -2118,6 +2175,7 @@ impl TypesetEngine {
         // 호스트 배치를 처음 조회한 뒤 내용 소비 없는 이월로 조각이 바뀔 수 있다.
         // 실제 새 프레임에서 닫힌 원본 상자를 다시 결정하고,
         // 스캐너 예산과 확정 단계가 그 원점·흐름 끝을 함께 사용하게 한다.
+        first_anchor_offset_consumed |= host_lines_left_on_previous_page;
         let closed_source_frame_placement = self.query_closed_source_frame_placement(
             st,
             paragraphs_all,
@@ -2177,10 +2235,13 @@ impl TypesetEngine {
         {
             if let Some(placement) = fragment_host_placement {
                 self.prefill_stored_float_text_prefix(
-                    st, para_idx, paragraphs_all, composed_all, styles, placement,
+                    st, para_idx, para_idx + 1, paragraphs_all, composed_all, styles, placement,
                 );
             }
         }
+        // 저장 때 앞 표의 빈 꼬리가 쪽 위에 남아 있던 쪽은 저장 줄 위치가 그 꼬리만큼 아래다. 저장 위치를
+        // 그대로 표 원점으로 삼는 두 조회는 이 쪽에 쓰지 않고, 흐름이 정한 원점을 따른다(문서 #686 17쪽).
+        let source_axis_is_page_axis = !st.opens_below_absorbed_tail();
         let legacy_source_frame =
             crate::renderer::layout::native_hwp5_internal_reset_rowbreak_opening_frame(
                 self.profile.get().hwp5_stored_pagination_layout(),
@@ -2191,18 +2252,21 @@ impl TypesetEngine {
                 &st.inline_flow_column(),
                 styles,
                 self.dpi,
-            );
+            )
+            .filter(|_| source_axis_is_page_axis);
         // 원본 text-frame 계약은 원점뿐 아니라 선언 상한과 기존 각주의 물리
         // 경계도 소유한다. legacy 원점이 있다고 이 조회를 생략하면 후속 컷은
         // safety band에서 먼저 잘려 원본 frame 중간에 여분 쪽을 만든다.
         // 인증한 text frame을 우선하고 같은 원점을 fit과 paint에 전달한다.
-        let source_text_frame_top = layout_engine.native_text_frame_first_fragment_saved_top(
-            para,
-            para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
-            table,
-            &st.inline_flow_column(),
-            styles,
-        );
+        let source_text_frame_top = layout_engine
+            .native_text_frame_first_fragment_saved_top(
+                para,
+                para_idx.checked_sub(1).and_then(|i| paragraphs_all.get(i)),
+                table,
+                &st.inline_flow_column(),
+                styles,
+            )
+            .filter(|_| source_axis_is_page_axis);
         // The authenticated cut and both boxes also own their original first
         // anchor. Reusing only the cut while keeping a drifted sequential
         // cursor places a correct fragment in the wrong part of the page.
@@ -2334,6 +2398,7 @@ impl TypesetEngine {
             relocated_picture_caption_rows,
             relocated_picture_successor,
             computed_host_tail,
+            host_lines_left_on_previous_page,
             first_anchor_offset_consumed,
             opening_rowspan_block_cuts_after_first_row,
             host_placement: source_row_first_placement.or(fragment_host_placement),

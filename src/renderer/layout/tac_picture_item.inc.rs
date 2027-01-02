@@ -512,7 +512,22 @@ impl LayoutEngine {
             // 그 아래 내용이 전부 밀렸다 (156489219 5쪽: 캡션 +25.5pt, 뒤따르는
             // 표·그림 +17.9pt). 보통 줄은 baseline < 그림 높이라 두 식이 같다.
             let image_bottom = effective_pic_y + effective_pic_h;
+            // 글줄이 그림자 상자 안쪽에 놓은 그림은 캡션도 같은 상자를 따른다.
+            let effect_frame = (registered_inline_pos.is_some()
+                && !self.profile.get().session_edited())
+            .then(|| {
+                crate::renderer::float_placement::stored_picture_effect_frame(
+                    para,
+                    control_index,
+                    pic,
+                )
+            })
+            .flatten()
+            .map(|frame| frame.to_px(self.dpi));
             let cap_y = match caption.direction {
+                CaptionDirection::Bottom if effect_frame.is_some() => {
+                    image_bottom + effect_frame.map_or(0.0, |frame| frame.caption_gap)
+                }
                 CaptionDirection::Bottom => {
                     utils::picture_caption_base_y(pic, effective_pic_y, effective_pic_h)
                         + caption_spacing
@@ -541,6 +556,9 @@ impl LayoutEngine {
                 .unwrap_or(pic_x + margin_left);
             let (span_x, span_w) =
                 utils::picture_caption_span(pic, caption, image_x, pic_w, self.dpi);
+            let (span_x, span_w) = effect_frame.map_or((span_x, span_w), |frame| {
+                (span_x - frame.left, span_w + frame.left + frame.right)
+            });
             self.layout_caption(
                 tree,
                 col_node,

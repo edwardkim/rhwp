@@ -14,6 +14,8 @@ pub struct RGBQuad {
     /// intensity of blue.
     pub blue: u8,
     /// Reserved (1 byte): An 8-bit unsigned integer that MUST be 0x00.
+    /// 색에 쓰이지 않는 바이트다. 실제 문서에는 0 이 아닌 팔레트가 저장돼 있고 한/글은
+    /// 값을 무시하고 그리므로, 이 값만으로 그림 전체를 버리지 않는다(문서 #789).
     pub reserved: u8,
 }
 
@@ -37,12 +39,6 @@ impl RGBQuad {
             crate::wmf::parser::read_u8_from_le_bytes(buf)?,
             crate::wmf::parser::read_u8_from_le_bytes(buf)?,
         );
-
-        if reserved != 0x00 {
-            return Err(crate::wmf::parser::ParseError::UnexpectedPattern {
-                cause: "The reserved field must be zero".to_owned(),
-            });
-        }
 
         Ok((
             Self {

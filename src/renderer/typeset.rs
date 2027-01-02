@@ -1086,6 +1086,7 @@ fn stored_terminal_tac_reset_prefix(
     current_height: f64,
     source_base: Option<i32>,
     column_anchor: f64,
+    spacing_before: f64,
     dpi: f64,
 ) -> bool {
     let Some((Control::Table(table), leading)) = para.controls.split_last() else {
@@ -1157,7 +1158,11 @@ fn stored_terminal_tac_reset_prefix(
         && !is_synthetic_line_seg(object)
         && source_base.is_some_and(|base| {
             let top = column_anchor + hwpunit_to_px(first.vertical_pos.saturating_sub(base), dpi);
-            (top - current_height).abs() <= dpi / 7200.0
+            // 저장 첫 줄은 문단 앞 간격 아래에서 시작한다. 앞 간격은 아직 흐름에 더하지 않았을 수
+            // 있다(문서 #608 73쪽: 흐름 62835 + 앞 간격 500 = 저장 63335).
+            [0.0, spacing_before]
+                .into_iter()
+                .any(|spacing| (top - spacing - current_height).abs() <= dpi / 7200.0)
         })
 }
 
@@ -5026,7 +5031,24 @@ impl TypesetEngine {
         lanes: &mut FloatLaneSet,
         paragraphs: &[Paragraph],
     ) -> bool {
-        if self.stored_cell_page_frames_require_split(table, styles) {
+        if self.stored_cell_page_frames_require_split(table, styles)
+            // 새 쪽 위에서 바깥 상자끼리 쌓이는 묶음은 블록 표 경로가 한 원점으로 놓는다.
+            || self
+                .stored_relocated_stack_start(st, paragraphs, para_idx, table)
+                .is_some()
+            // 저장 호스트 줄이 새 쪽 위에 놓인 표 바로 아래에서 시작하면, 표를 넘긴 뒤 그 줄을
+            // 표 아래에 두는 이어짐 경로가 같은 상자를 소유한다(문서 이슈 #546 191쪽).
+            || (!st.current_items.is_empty()
+                && st.col_count == 1
+                && !st.profile.session_edited()
+                && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                && !self.render_normalization.table_text_reflowed(table)
+                && para_start_height + ft.effective_height > st.available_height() + 0.5
+                && crate::renderer::float_placement::stored_empty_host_frame::stored_page_opening_host_below_table(
+                    para, prev_para, table,
+                )
+                .is_some())
+        {
             return false;
         }
         // 앞 조각의 새 문자 줄로 현재 단의 흐름이 바뀌었으면 후속 표의
@@ -5141,6 +5163,31 @@ impl TypesetEngine {
         } else {
             tac_table_line_idx.unwrap_or(0)
         };
+        // 앞 표와 이 표 사이의 글줄이 새 쪽 원점에서 시작하면 그 글줄과 표가 함께 새 쪽을 연다.
+        // 순번으로 고른 줄은 그 글줄이라 표 높이를 잃는다(문서 #789 295쪽: 줄 2 공백 1000HU,
+        // 줄 3 이 표 64975 + 바깥 여백 566 = 65541HU).
+        let restarted_text_rows = (tac_count > 1
+            && stored_tac_line.is_none()
+            && numbered_stack.is_none()
+            && prior_tac > 0)
+            .then(|| self.stored_text_rows_restarting_before_tac(para, table, tac_seg_idx, fmt))
+            .flatten();
+        let tac_seg_idx = if let Some(rows) = restarted_text_rows.clone() {
+            if !st.current_items.is_empty() {
+                st.advance_column_or_new_page();
+            }
+            let owner = rows.end;
+            st.record_host_text_fragment(para_idx, rows.clone(), para, fmt, self.dpi);
+            st.append_item(PageItem::PartialParagraph {
+                para_index: para_idx,
+                start_line: rows.start,
+                end_line: rows.end,
+            });
+            st.advance_flow_by(fmt.line_advances_sum(rows));
+            owner
+        } else {
+            tac_seg_idx
+        };
 
         let owned_single_tac_row_height =
             (st.profile.hwpx_stored_layout() && tac_count == 1 && fmt.line_heights.len() == 1)
@@ -5221,6 +5268,7 @@ impl TypesetEngine {
                     st.current_height,
                     source_base,
                     st.vpos_col_anchor,
+                    fmt.spacing_before,
                     self.dpi,
                 ) || is_first_placed
                     && stored_table_stack_reset_prefix(
@@ -5419,6 +5467,14 @@ impl TypesetEngine {
             remaining_table_height(
                 crate::renderer::composer::stored_split_float_before_tac_reset(para),
             )
+        } else if controls::composed_table_row_opened_page(
+            para_idx,
+            para,
+            tac_seg_idx,
+            &st.current_items,
+        ) {
+            // 앞 개체 줄은 앞쪽에 남았으므로 이 쪽은 표가 앉은 줄만 쓴다(문서 #523 11쪽).
+            fmt.line_content_height(tac_seg_idx..tac_seg_idx + 1, 0.0)
         } else if fmt.total_height > 0.0 {
             // 단일 TAC: 호스트 문단의 height_for_fit 사용
             fmt.height_for_fit
@@ -7575,18 +7631,43 @@ impl TypesetEngine {
                         .1,
                 );
             } else {
-                st.record_host_text_fragment(
-                    para_idx,
-                    post_table_start..total_lines,
-                    para,
-                    fmt,
-                    self.dpi,
-                );
-                st.append_item(PageItem::PartialParagraph {
-                    para_index: para_idx,
-                    start_line: post_table_start,
-                    end_line: total_lines,
-                });
+                // 저장 줄이 표 띠 아래끝에서 다시 시작하면 그 줄부터는 표 뒤 조각이다. 배치가 앞 줄을
+                // 표 위에, 뒤 줄을 표 아래에 놓고 뒤 줄의 전진도 표 아래에서 센다(문서 #714 16쪽).
+                let stored_tail = (is_first_table
+                    && post_table_start == 0
+                    && !st.profile.session_edited()
+                    && total_lines == para.line_segs.len()
+                    && (st.profile.hwp5_stored_pagination_layout()
+                        || st.profile.hwpx_stored_layout()))
+                .then(|| {
+                    crate::renderer::float_placement::stored_host_line_below_table(
+                        para,
+                        table,
+                        fmt.spacing_before,
+                        self.dpi,
+                    )
+                })
+                .flatten();
+                let tail_start = stored_tail.unwrap_or(total_lines);
+                for (start_line, end_line) in
+                    [(post_table_start, tail_start), (tail_start, total_lines)]
+                {
+                    if start_line == end_line {
+                        continue;
+                    }
+                    st.record_host_text_fragment(
+                        para_idx,
+                        start_line..end_line,
+                        para,
+                        fmt,
+                        self.dpi,
+                    );
+                    st.append_item(PageItem::PartialParagraph {
+                        para_index: para_idx,
+                        start_line,
+                        end_line,
+                    });
+                }
                 st.advance_flow_by(post_height);
             }
             if is_visible_para_float && is_last_table {
@@ -7990,6 +8071,41 @@ impl TypesetEngine {
         (post_line.vertical_pos == step).then(|| {
             prefix + hwpunit_to_px(table_line.line_height + table_line.line_spacing, self.dpi)
         })
+    }
+
+    /// 앞 표 뒤의 글줄 `first` 가 저장 쪽 원점에서 시작하고 `table` 의 줄까지 이어지면 그 글줄 범위.
+    fn stored_text_rows_restarting_before_tac(
+        &self,
+        para: &Paragraph,
+        table: &crate::model::table::Table,
+        first: usize,
+        fmt: &FormattedParagraph,
+    ) -> Option<std::ops::Range<usize>> {
+        if self.profile.get().session_edited()
+            || para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || self.render_normalization.table_text_reflowed(table)
+            || fmt.line_heights.len() != para.line_segs.len()
+        {
+            return None;
+        }
+        let owner = self.tac_table_line_index(para, table, fmt)?;
+        let rows = para.line_segs.get(first..=owner)?;
+        let frame = i64::from(table.common.height)
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom);
+        (rows.len() > 1
+            && rows[0].vertical_pos == 0
+            && rows.iter().all(|line| !is_synthetic_line_seg(line))
+            && i64::from(rows[rows.len() - 1].line_height) == frame
+            && rows.windows(2).all(|pair| {
+                i64::from(pair[0].line_height) < frame
+                    && i64::from(pair[0].vertical_pos)
+                        + i64::from(pair[0].line_height)
+                        + i64::from(pair[0].line_spacing)
+                        == i64::from(pair[1].vertical_pos)
+            }))
+        .then_some(first..owner)
     }
 
     fn tac_flow_query(&self) -> controls::tac_flow::TacFlowQuery<'_> {
@@ -9734,6 +9850,7 @@ mod tests {
         let prepared = BlockTableContinuationPreparedState {
             computed_host_tail: None,
             first_anchor_offset_consumed: false,
+            host_lines_left_on_previous_page: false,
             opening_rowspan_block_cuts_after_first_row: false,
             host_placement: None,
             empty_opening_row_frame: None,

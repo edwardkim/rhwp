@@ -146,25 +146,14 @@ fn project_numbered_note(
     {
         return None;
     }
-    let (number, _) = stored_footnote_number_prefix(para, auto.assigned_number)?;
+    stored_footnote_number_prefix(para, auto.assigned_number)?;
     let end = *para.char_offsets.get(1)?;
-    if number.is_empty() || number.encode_utf16().count() > end as usize {
-        return None;
-    }
     let style = styles.para_styles.get(para.para_shape_id as usize)?;
     let width = content_width_px - style.margin_left - style.margin_right;
     if !width.is_finite() || width <= 0.0 {
         return None;
     }
-    let mut shadow = para.clone();
-    shadow.text.replace_range(..1, &number);
-    let offsets = number.chars().scan(0u32, |pos, ch| {
-        let start = *pos;
-        *pos += ch.len_utf16() as u32;
-        Some(start)
-    });
-    shadow.char_offsets.splice(..1, offsets);
-    shadow.controls.clear();
+    let mut shadow = expand_note_number_slot(para)?;
     crate::renderer::composer::reflow_line_segs(
         &mut shadow,
         crate::renderer::composer::ParagraphBox::content_width_px(width, dpi),
@@ -213,12 +202,14 @@ fn compose_footnote_paragraph(
         let final_width = (content_width_px - margin_left - margin_right).max(0.0);
         if final_width > 0.0 {
             let mut owned = para.clone();
-            crate::renderer::composer::reflow_line_segs(
-                &mut owned,
-                crate::renderer::composer::ParagraphBox::content_width_px(final_width, dpi),
-                styles,
-                dpi,
-            );
+            let frame = crate::renderer::composer::ParagraphBox::content_width_px(final_width, dpi);
+            // 번호 자리의 공백 한 칸이 아니라 실제로 그릴 번호의 폭으로 첫 줄을 채운다.
+            if let Some(mut numbered) = expand_note_number_slot(para) {
+                crate::renderer::composer::reflow_line_segs(&mut numbered, frame, styles, dpi);
+                owned.line_segs = numbered.line_segs;
+            } else {
+                crate::renderer::composer::reflow_line_segs(&mut owned, frame, styles, dpi);
+            }
             return crate::renderer::composer::compose_paragraph_in_context(&owned, styles);
         }
     }
@@ -256,6 +247,32 @@ fn compose_footnote_paragraph(
     composed
 }
 
+/// 저장 줄이 없는 각주의 번호 자리를 실제 번호 문자열로 펼친 사본. 자동 번호 제어가 차지한
+/// 원문 구간 안에서만 펼치므로 뒤 글자의 원문 위치는 그대로다.
+fn expand_note_number_slot(para: &Paragraph) -> Option<Paragraph> {
+    let [Control::AutoNumber(auto)] = para.controls.as_slice() else {
+        return None;
+    };
+    if auto.assigned_number == 0 {
+        return None;
+    }
+    let (number, _) = note_number_prefix(para, auto.assigned_number)?;
+    let end = *para.char_offsets.get(1)?;
+    if number.is_empty() || number.encode_utf16().count() > end as usize {
+        return None;
+    }
+    let mut expanded = para.clone();
+    expanded.text.replace_range(..1, &number);
+    let offsets = number.chars().scan(0u32, |position, ch| {
+        let start = *position;
+        *position += ch.len_utf16() as u32;
+        Some(start)
+    });
+    expanded.char_offsets.splice(..1, offsets);
+    expanded.controls.clear();
+    Some(expanded)
+}
+
 /// 원본 각주 본문의 선두 자동 번호 슬롯과 형식을 보존한다.
 fn stored_footnote_number_prefix(para: &Paragraph, number: u16) -> Option<(String, usize)> {
     if para.stored_text_partition_is_dirty()
@@ -266,6 +283,11 @@ fn stored_footnote_number_prefix(para: &Paragraph, number: u16) -> Option<(Strin
     {
         return None;
     }
+    note_number_prefix(para, number)
+}
+
+/// 선두 자동 번호 슬롯만 가진 각주 문단에서, 그 자리에 그릴 번호 문자열과 슬롯 수다.
+fn note_number_prefix(para: &Paragraph, number: u16) -> Option<(String, usize)> {
     let positions = para.control_text_positions();
     let mut prefix = String::new();
     for (index, control) in para.controls.iter().enumerate() {

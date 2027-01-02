@@ -912,6 +912,24 @@ impl DocumentCore {
     /// 로드 뒤 호환 세대를 바꾸면 본문 글자의 전진폭도 바뀐다.
     /// 이전 세대의 줄 경계를 새 글꼴 폭에 그대로 적용하지 않는다.
     pub(crate) fn refresh_inline_rows_after_compat_change(&mut self) -> bool {
+        self.refresh_opened_rows(|para, styles| {
+            para.controls
+                .iter()
+                .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                || crate::renderer::composer::converts_legacy_body_symbol(para, styles)
+        })
+    }
+
+    /// 글꼴 공급이 바뀌면 옛 기호 때문에 열 때 다시 나눈 줄도 새 폭으로 확인한다.
+    /// 표가 든 문단은 조판 투영이 줄을 다시 채우므로 저장한 경계를 그대로 둔다(#6181).
+    pub(crate) fn refresh_legacy_symbol_rows_after_font_change(&mut self) -> bool {
+        self.refresh_opened_rows(crate::renderer::composer::converts_legacy_body_symbol)
+    }
+
+    fn refresh_opened_rows(
+        &mut self,
+        reopens: impl Fn(&Paragraph, &ResolvedStyleSet) -> bool,
+    ) -> bool {
         let profile = self.document.layout_profile();
         if profile.session_edited()
             || !(profile.hwpx_stored_layout() || profile.hwp5_stored_pagination_layout())
@@ -932,10 +950,7 @@ impl DocumentCore {
                 }
                 if columns.column_count > 1
                     || para.line_segs.len() < 2
-                    || !para
-                        .controls
-                        .iter()
-                        .any(|ctrl| matches!(ctrl, Control::Table(_)))
+                    || !reopens(para, &self.styles)
                 {
                     continue;
                 }
@@ -1066,6 +1081,58 @@ impl DocumentCore {
                     })
                     .collect()
             };
+            // 앞 문단이 저장한 흐름의 끝(마지막 줄의 줄간격과 아래 간격 포함).
+            let stored_flow_ends: Vec<i32> = section
+                .paragraphs
+                .iter()
+                .map(|para| {
+                    let after = styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .map_or(0, |style| {
+                            crate::renderer::px_to_hwpunit(style.spacing_after, dpi)
+                        });
+                    para.line_segs.last().map_or(0, |line| {
+                        line.vertical_pos
+                            .saturating_add(line.line_height)
+                            .saturating_add(line.line_spacing)
+                            .saturating_add(after)
+                    })
+                })
+                .collect();
+            // 문단이 저장한 첫 줄 위의 자리(위 간격 제외). 앞 문단의 흐름이 끝난 곳이다.
+            let stored_flow_starts: Vec<Option<i32>> = section
+                .paragraphs
+                .iter()
+                .map(|para| {
+                    let before = styles
+                        .para_styles
+                        .get(para.para_shape_id as usize)
+                        .map_or(0, |style| {
+                            crate::renderer::px_to_hwpunit(style.spacing_before, dpi)
+                        });
+                    para.line_segs
+                        .first()
+                        .map(|line| line.vertical_pos.saturating_sub(before))
+                })
+                .collect();
+            // 바로 뒤 문단의 단 정의가 단 구역을 닫는가.
+            let closes_column_zone: Vec<bool> = (1..=section.paragraphs.len())
+                .map(|next| {
+                    section.paragraphs.get(next).is_some_and(|para| {
+                        use crate::model::paragraph::ColumnBreakType;
+                        matches!(
+                            para.column_type,
+                            ColumnBreakType::Column | ColumnBreakType::MultiColumn
+                        ) && para
+                            .controls
+                            .iter()
+                            .any(|control| matches!(control, Control::ColumnDef(_)))
+                    })
+                })
+                .collect();
+            // 새로 나눈 개체 줄 가운데 다음 쪽 맨 위에서 다시 시작하는 줄: 문단 → 줄 번호.
+            let mut object_row_restarts = std::collections::HashMap::new();
             let mut after_unstored_table = false;
             for (pi, para) in section.paragraphs.iter_mut().enumerate() {
                 if retain_declared_equation_frames {
@@ -1119,6 +1186,24 @@ impl DocumentCore {
                     });
                 let current_single_column =
                     single_column_widths[pi].is_some_and(|width| (width - col_width).abs() < 0.5);
+                // 문서 #523: 글자 없이 글자처럼 취급한 개체만 여럿 든 문단에 저장 줄이 없고
+                // 개체 폭의 합이 줄 폭을 넘으면, 한/글은 개체마다 줄을 나눠 쪽 끝에서
+                // 뒤 줄만 다음 쪽으로 넘긴다. 한 줄로 두면 뒤 개체가 본문 밖에 겹친다.
+                let unlined_object_rows = (profile.hwp5_container() || profile.hwp5_origin_hwpx())
+                    && !profile.hwp3_layout()
+                    && !profile.session_edited()
+                    && current_single_column
+                    && Self::unlined_inline_objects_need_rows(
+                        para,
+                        styles,
+                        ParagraphBox::body_for_style(
+                            col_width,
+                            styles.para_styles.get(para.para_shape_id as usize),
+                            dpi,
+                        )
+                        .effective(),
+                        dpi,
+                    );
                 // #11139 줄 기록이 없는 자리차지 표를 넣으면 그 뒤의 본문도 새 좌표로
                 // 쌓인다. 옛 글자 크기로 만든 단일 줄만 셀과 같은 기준으로 다시 잰다.
                 // 표에 딸린 빈 문단을 지나 정상 저장 줄이나 다른 개체를 만나면 멈춘다.
@@ -1204,10 +1289,15 @@ impl DocumentCore {
                     reflowed_paras.insert(pi);
                 } else if unlined_grid_paragraph
                     || unlined_paper_shape_host
+                    || unlined_object_rows
                     || stored_for_other_width
-                    || Self::needs_line_seg_reflow_in_scope(para, include_empty, section_sized)
+                    || Self::needs_line_seg_reflow_in_scope(
+                        para,
+                        include_empty,
+                        section_sized || styles.declares_zero_height_lines(para.para_shape_id),
+                    )
                 {
-                    if stored_for_other_width {
+                    if stored_for_other_width || unlined_object_rows {
                         // 줄 나눔·쪽 경계가 모두 옛 폭의 것이므로 저장 줄을 버린다.
                         para.replace_line_segs(Vec::new());
                     }
@@ -1243,15 +1333,16 @@ impl DocumentCore {
                             );
                         }
                     }
-                    changed_body_lines[pi] = true;
+                    changed_body_lines[pi] |= !unlined_object_rows;
                     reflowed_paras.insert(pi);
                 } else if source_table_frames
                     && current_single_column
                     && cell_grid.is_none()
-                    && para
+                    && (para
                         .controls
                         .iter()
                         .any(|control| matches!(control, Control::Table(_)))
+                        || crate::renderer::composer::converts_legacy_body_symbol(para, styles))
                 {
                     // 글머리 도형 문단은 굵은 휴먼명조가 좁아진 경우에만 조판 투영에서 다시 구한다.
                     // 그 밖의 도형 문단은 저장한 줄 경계가 정본이다(문서 #268 20쪽).
@@ -1263,6 +1354,8 @@ impl DocumentCore {
                         dpi,
                     );
                 }
+
+                styles.settle_zero_height_line(para, closes_column_zone[pi]);
 
                 // HWPX: TAC 표가 있는 문단의 LINE_SEG lh 보정
                 // HWPX에서 linesegarray가 없으면 기본 lh=100이 생성되지만,
@@ -1448,6 +1541,30 @@ impl DocumentCore {
                         reflow_line_segs_in_stored_section(para, paragraph_box, styles, dpi);
                     } else {
                         reflow_line_segs(para, paragraph_box, styles, dpi);
+                    }
+                }
+                if unlined_object_rows {
+                    // 뒤 문단은 이 개체 줄 아래의 자리를 이미 저장했다. 사다리를 다시 세우면
+                    // 저장된 쪽 되감김과 문단 간격이 사라지므로 이 문단의 줄만 자리를 정한다.
+                    let before = para_style.map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_before, dpi)
+                    });
+                    let origin = pi
+                        .checked_sub(1)
+                        .map_or(0, |previous| stored_flow_ends[previous])
+                        .saturating_add(before);
+                    let after = para_style.map_or(0, |style| {
+                        crate::renderer::px_to_hwpunit(style.spacing_after, dpi)
+                    });
+                    let end = stored_flow_starts
+                        .get(pi + 1)
+                        .copied()
+                        .flatten()
+                        .map(|start| start.saturating_sub(after));
+                    if let Some(row) =
+                        Self::stack_object_rows(&mut para.line_segs, origin, end, body_height_hu)
+                    {
+                        object_row_restarts.insert(pi, row);
                     }
                 }
             }
@@ -2270,6 +2387,18 @@ impl DocumentCore {
                         }
                     }
                     running_vpos = inner_vpos;
+                    // 다른 문단 때문에 사다리를 다시 세워도 다음 쪽으로 넘어간 개체 줄은 그 쪽
+                    // 맨 위에서 시작한다(문서 #523 11쪽: 그림 아래 표 줄).
+                    if let Some(lines) = object_row_restarts
+                        .get(&pi)
+                        .and_then(|&row| para.line_segs.get_mut(row..))
+                    {
+                        let top = lines.first().map_or(0, |line| line.vertical_pos);
+                        for line in lines {
+                            line.vertical_pos = line.vertical_pos.saturating_sub(top);
+                        }
+                        running_vpos = running_vpos.saturating_sub(top);
+                    }
                     if reflowed_text_advances[pi].is_some() {
                         running_vpos = running_vpos.saturating_add(
                             styles
@@ -2395,6 +2524,78 @@ impl DocumentCore {
         let box_width =
             crate::renderer::px_to_hwpunit(col_width - style.margin_left - style.margin_right, dpi);
         first.segment_width.abs_diff(box_width) > BOX_TOLERANCE_HU
+    }
+
+    /// 새로 나눈 개체 줄을 `origin`부터 쌓는다. 뒤 문단이 저장한 자리 `end`가 끝 줄 몇 개의
+    /// 높이 합과 같으면 그 줄들이 다음 쪽 맨 위(0)에서 시작한 것이다. 그 기록이 없으면
+    /// 본문에 들지 않는 줄이 다음 쪽 맨 위에서 다시 시작한다. 다시 시작한 마지막 줄 번호를
+    /// 돌려준다.
+    fn stack_object_rows(
+        lines: &mut [crate::model::paragraph::LineSeg],
+        origin: i32,
+        end: Option<i32>,
+        body_height: i32,
+    ) -> Option<usize> {
+        const STORED_ROUNDING_HU: u32 = 2;
+        let advance = |line: &crate::model::paragraph::LineSeg| {
+            line.line_height.saturating_add(line.line_spacing)
+        };
+        let restart = end.and_then(|end| {
+            let mut tail = 0i32;
+            (1..lines.len()).rev().find(|&index| {
+                tail = tail.saturating_add(advance(&lines[index]));
+                tail.abs_diff(end) <= STORED_ROUNDING_HU
+            })
+        });
+        let mut top = origin;
+        let mut restarted = None;
+        for (index, line) in lines.iter_mut().enumerate() {
+            let restarts = restart.map_or(
+                top > 0 && top.saturating_add(line.line_height) > body_height,
+                |restart| index == restart,
+            );
+            if restarts {
+                top = 0;
+                restarted = Some(index);
+            }
+            line.vertical_pos = top;
+            top = top.saturating_add(advance(line));
+        }
+        restarted
+    }
+
+    /// 저장 줄이 없고 글자도 없는 문단의 글자처럼 취급한 그림·표가 한 줄에 다 들지 않는가.
+    fn unlined_inline_objects_need_rows(
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        line: std::ops::Range<i32>,
+        dpi: f64,
+    ) -> bool {
+        let unlined = para.line_segs.is_empty()
+            || matches!(para.line_segs.as_slice(), [line] if line.is_missing_lineseg_placeholder());
+        if !unlined || !para.text.is_empty() || para.controls.len() < 2 {
+            return false;
+        }
+        let mut width = 0i32;
+        for control in &para.controls {
+            let inline = match control {
+                Control::Picture(picture) => picture.common.treat_as_char,
+                Control::Table(table) => table.common.treat_as_char,
+                _ => false,
+            };
+            let Some((object_width, _)) = inline
+                .then(|| {
+                    crate::renderer::composer::inline_control_occupied_size_hwp(
+                        control, styles, dpi,
+                    )
+                })
+                .flatten()
+            else {
+                return false;
+            };
+            width = width.saturating_add(object_width);
+        }
+        width > line.end - line.start
     }
 
     fn needs_line_seg_reflow(
@@ -3343,7 +3544,7 @@ impl DocumentCore {
                 && !para.line_segs.is_empty()
                 && para.line_segs.iter().all(is_synthetic)
         };
-        let has_stored_anchor = cell.paragraphs.iter().any(|para| {
+        let has_stored_anchor = cell.paragraphs.last().is_some_and(|para| {
             para.text.is_empty()
                 && para.controls.is_empty()
                 && para.line_segs.len() == 1
@@ -3353,6 +3554,7 @@ impl DocumentCore {
         });
         // 선언 셀 높이의 빈 공간은 추가 글줄의 증거가 아니다. 실제 저장
         // anchor가 없는 셀은 재조판한 줄 경계를 그대로 사용한다.
+        // 칸 중간의 빈 문단은 그 앞 줄까지만 증언하고 칸 끝까지 줄이 찼다고 말하지 않는다.
         if !has_stored_anchor {
             return;
         }

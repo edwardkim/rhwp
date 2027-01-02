@@ -140,7 +140,24 @@ impl TypesetEngine {
         // pi=80 (21_언어_기출_편집가능본 test_544) 회귀 없음 — pi=80 은 zone 내부 box
         // 인접 paragraph 로 trailing_ls 가 layout 의 y_offset 에서 포함됨 (이 변경은 zone
         // 전환 시의 vpos_zone_height 만 수정).
-        let vpos_zone_height = if para_idx > 0 {
+        let balanced_zone = para_idx.checked_sub(1).and_then(|last| {
+            super::closed_zone::balanced_closed_zone(
+                paragraphs,
+                styles,
+                last,
+                usize::from(st.col_count),
+                st.available_height(),
+                self.dpi,
+            )
+        });
+        let vpos_zone_height = if let Some(zone) = balanced_zone {
+            if zone.column_openers.is_empty() {
+                // 나누지 않는 구역이 앞 쪽에서 넘어왔으면 이 쪽에 남은 줄만 높이다.
+                zone.height.min(closing_content_height)
+            } else {
+                zone.height
+            }
+        } else if para_idx > 0 {
             let mut max_vpos_end: i32 = 0;
             let mut prev_is_floating_anchor = false;
             for prev_idx in (0..para_idx).rev() {
@@ -307,6 +324,12 @@ impl TypesetEngine {
                 self.dpi,
             )
         });
+        // 구역이 단 사이 간격을 0 으로 지정하면 단 구역 사이에도 여백이 없다.
+        let solo_zone_pad = if self.section_zones_are_gapless() {
+            0.0
+        } else {
+            solo_zone_pad
+        };
         let transition_gap = crate::renderer::shared_column_transition_gap_px(
             st.col_count == 1,
             st.current_zone_design_spacing_px,
@@ -332,6 +355,20 @@ impl TypesetEngine {
                     }
                 },
             );
+        let single_line_zone = super::closed_zone::single_line_zone(paragraphs, para_idx);
+        let candidate_offset = single_line_zone
+            .and_then(|line_height| {
+                self.zone_origin_below_through_objects(
+                    st,
+                    para_idx,
+                    paragraphs,
+                    page_def,
+                    styles,
+                    candidate_offset,
+                    hwpunit_to_px(line_height, self.dpi),
+                )
+            })
+            .unwrap_or(candidate_offset);
         let paper_overlay_tail_overflows_page = paragraphs[para_idx].column_type
             == ColumnBreakType::Column
             && Self::upcoming_paper_overlay_tail_overflows_page(
@@ -346,6 +383,11 @@ impl TypesetEngine {
         // 개체·keep 제약을 포함한 zone의 기존 밴드 예약은 유지한다.
         let reserved_height = if plain_text_zone {
             0.0
+        } else if let Some(line_height) =
+            single_line_zone.filter(|_| self.section_zones_are_gapless())
+        {
+            // 한 줄 문단으로 시작하는 구역은 그 줄 높이만큼만 자리를 쓴다.
+            hwpunit_to_px(line_height, self.dpi)
         } else {
             hwpunit_to_px(6000, self.dpi)
         };
@@ -372,6 +414,76 @@ impl TypesetEngine {
             }
         }
     }
+    fn section_zones_are_gapless(&self) -> bool {
+        (self.profile.get().hwp5_container() || self.profile.get().hwpx_container())
+            && self.section_column_spacing_hu.get() == Some(0)
+    }
+
+    /// 새 단 구역에서 줄이 들어가는 단이 모두 용지에 놓인 통과 개체에 가려져 글줄 한 칸도 남지 않으면, 줄은 그
+    /// 개체 아래에서 시작한다(한글 2020 인쇄: 용지 기준 통과 다각형이 덮은 네 단의 빈 줄이 모두
+    /// 다각형 바닥에서 시작한다). 한 단이라도 개체 옆에 한 줄 높이만큼의 폭이 남으면 옮기지 않는다.
+    fn zone_origin_below_through_objects(
+        &self,
+        st: &TypesetState,
+        para_idx: usize,
+        paragraphs: &[Paragraph],
+        page_def: &PageDef,
+        styles: &ResolvedStyleSet,
+        offset: f64,
+        line_height: f64,
+    ) -> Option<f64> {
+        let definition = paragraphs[para_idx].controls.iter().find_map(|control| {
+            let Control::ColumnDef(definition) = control else {
+                return None;
+            };
+            Some(definition)
+        })?;
+        let layout = PageLayoutInfo::from_page_def(page_def, definition, self.dpi);
+        // 줄이 실제로 들어가는 단만 본다. 비어 있는 뒤 단의 폭은 줄 자리가 아니다.
+        let used_columns = super::closed_zone::balanced_closed_zone(
+            paragraphs,
+            styles,
+            para_idx + 1,
+            layout.column_areas.len(),
+            layout.body_area.height,
+            self.dpi,
+        )
+        .map_or(1, |zone| zone.column_openers.len() + 1);
+        let objects: Vec<_> = st
+            .pages
+            .last()?
+            .column_contents
+            .iter()
+            .flat_map(|column| &column.items)
+            .filter_map(|item| match item {
+                PageItem::Shape {
+                    para_index,
+                    control_index,
+                } => paragraphs.get(*para_index)?.controls.get(*control_index),
+                _ => None,
+            })
+            .filter_map(|control| super::closed_zone::paper_through_object(control, self.dpi))
+            .collect();
+        let mut origin = offset;
+        while let Some(bottom) = objects
+            .iter()
+            .filter(|object| {
+                let top = layout.body_area.y + origin;
+                object.y < top + line_height
+                    && top + 0.01 < object.y + object.height
+                    && layout.column_areas.iter().take(used_columns).all(|column| {
+                        object.x - column.x < line_height
+                            && column.x + column.width - object.x - object.width < line_height
+                    })
+            })
+            .map(|object| object.y + object.height - layout.body_area.y)
+            .reduce(f64::max)
+        {
+            origin = bottom;
+        }
+        (origin > offset).then_some(origin)
+    }
+
     /// [#2019 v3] 명시 단나누기 뒤에 이어지는 Paper-overlay footer band 가
     /// body frame 하단을 넘고, 곧 명시 쪽나누기가 이어지면 그 band 는 현재 쪽
     /// 꼬리에 억지로 붙이지 않고 다음 물리 쪽에 배치한다.
@@ -423,7 +535,8 @@ impl TypesetEngine {
             idx += 1;
         }
 
-        false
+        // 구역이 끝나면 다음 구역은 새 쪽에서 시작하므로 쪽나누기가 뒤따르는 것과 같다.
+        saw_overlay && overflows
     }
     /// [Task #846] 마지막 단에서 명시적 단나누기(`ColumnBreakType::Column`, 새 ColumnDef 없음)
     /// 를 만났을 때: 새 페이지가 아니라 같은 col_count 로 같은 페이지에 새 단-밴드를 시작한다

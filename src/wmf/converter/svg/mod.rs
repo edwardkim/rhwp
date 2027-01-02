@@ -1,5 +1,9 @@
 mod clipping;
 mod device_context;
+mod enhanced_clip;
+pub(crate) use enhanced_clip::{DrawRecord, EnhancedDraw};
+mod enhanced_rotation;
+pub(crate) use enhanced_rotation::EnhancedText;
 mod node;
 mod saved_device_context;
 mod source_contract;
@@ -14,7 +18,9 @@ use crate::wmf::{
     converter::{
         svg::{
             device_context::DeviceContext,
-            node::{share_repeated_bitmaps, Data, Node},
+            node::{
+                join_bitmap_scanlines, join_repeated_outlines, share_repeated_bitmaps, Data, Node,
+            },
             ternary_raster_operator::{BrushOnlyRopSequence, TernaryRasterOperator},
             util::{as_point_string, url_string, Fill, Stroke},
         },
@@ -31,6 +37,8 @@ pub struct SVGPlayer {
     definitions: Vec<Node>,
     /// [#6469] 브러시 전용 ROP 근사의 짧은 PATINVERT → DPA → PATINVERT 상태.
     brush_only_rop_sequence: BrushOnlyRopSequence,
+    /// PostScript 경로로 자르는 중인지. `CLIP_TO_PATH`의 교집합부터 복원까지다.
+    postscript_path_clip: bool,
     source_rop_pair: Option<source_rop_pair::PendingSourcePair>,
     elements: Vec<Node>,
     /// SaveDC 안에서 명시한 창을 가득 채운 단일 비트맵의 출력 범위.
@@ -49,6 +57,10 @@ pub struct SVGPlayer {
     destination_extent: Option<(f64, f64)>,
     /// ExtTextOut 순서에 대응하는 폭 없는 공백의 장치 좌표 [x, top, bottom].
     zero_width_spaces: VecDeque<Option<[i32; 3]>>,
+    /// 내장 EMF의 그리기 순서와 그 앞의 클립 해제.
+    enhanced_draws: VecDeque<EnhancedDraw>,
+    /// 내장 EMF의 글자 순서와 좌표 변환이 돌린 각도.
+    enhanced_texts: enhanced_rotation::EnhancedTexts,
 }
 
 impl SVGPlayer {
@@ -58,6 +70,16 @@ impl SVGPlayer {
 
     pub(crate) fn with_zero_width_spaces(mut self, spaces: VecDeque<Option<[i32; 3]>>) -> Self {
         self.zero_width_spaces = spaces;
+        self
+    }
+
+    pub(crate) fn with_enhanced_draws(mut self, draws: VecDeque<EnhancedDraw>) -> Self {
+        self.enhanced_draws = draws;
+        self
+    }
+
+    pub(crate) fn with_enhanced_texts(mut self, texts: VecDeque<EnhancedText>) -> Self {
+        self.enhanced_texts = enhanced_rotation::EnhancedTexts::new(texts);
         self
     }
 
@@ -234,7 +256,12 @@ impl SVGPlayer {
     /// 펜과 브러시로 그리는 레코드는 현재 `META_SETROP2` 연산을 따른다.
     fn push_vector(&mut self, record_number: usize, element: Node) {
         let mode = self.context_current.draw_mode;
-        if !xor_mask::draws_nothing(mode) {
+        if self.postscript_path_clip
+            && mode == Some(BinaryRasterOperation::R2_MASKPEN)
+            && BrushOnlyRopSequence::brush_is_monochrome_mask(Some(self.selected_brush()))
+        {
+            self.push_element(record_number, xor_mask::tag_path_mask(element));
+        } else if !xor_mask::draws_nothing(mode) {
             self.push_element(record_number, xor_mask::tag(element, mode));
         }
     }
@@ -267,6 +294,20 @@ impl SVGPlayer {
     fn selected_stroke(&self) -> Stroke {
         let (fx, _) = self.context_current.window.size_factor();
         Stroke::from(self.selected_pen().clone()).scale_width(fx)
+    }
+
+    /// 다각형 윤곽의 획. 면과 같은 색의 폭 1 이하 실선 펜은 면의 경계일 뿐이라 한/글 인쇄본에
+    /// 획이 없다. 따로 그리면 가는 띠로 그린 차트 선이 획 폭만큼 굵어진다(문서 #1141 9쪽).
+    fn polygon_stroke(&self) -> Stroke {
+        let pen = self.selected_pen();
+        if let Brush::Solid { color_ref } = self.selected_brush() {
+            let same_color = (pen.color_ref.red, pen.color_ref.green, pen.color_ref.blue)
+                == (color_ref.red, color_ref.green, color_ref.blue);
+            if same_color && pen.style.style == PenStyle::PS_SOLID && matches!(pen.width.x, 0 | 1) {
+                return Stroke::from(Brush::Null);
+            }
+        }
+        self.selected_stroke()
     }
 
     /// 뷰포트 안 하위 그림의 글꼴 높이를 장치 길이로 다시 적는다.
@@ -399,7 +440,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         // 외곽 계산은 원래 image 좌표를 소비한 뒤 끝낸다. 반복 비트맵의
         // 바이트만 공유하고 실제 요소의 순서·좌표·클립은 그대로 유지한다.
+        let elements = join_bitmap_scanlines(elements);
         let (definitions, elements) = share_repeated_bitmaps(definitions, elements);
+        let elements = join_repeated_outlines(elements);
 
         if !definitions.is_empty() {
             let mut defs = Node::new("defs");
@@ -1128,15 +1171,34 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_EXTTEXTOUT,
     ) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Text);
         use unicode_segmentation::UnicodeSegmentation;
         use unicode_width::UnicodeWidthStr;
 
+        let charset = self.object_selected.font.charset;
+        // WMF 글꼴이 이미 각도를 가지면 그 값을 따른다.
+        let rotated = self
+            .enhanced_texts
+            .take(&record.string, charset)
+            .filter(|_| self.object_selected.font.escapement == 0);
+        if let Some(piece) = &rotated {
+            if piece.text.is_empty() {
+                return Ok(self);
+            }
+            // 이 레코드를 그리는 동안만 원문의 각도를 글꼴에 둔다.
+            self.object_selected.font.escapement = piece.escapement;
+        }
         let font = &self.object_selected.font;
-        let text_content =
+        let mut text_content =
             font.decode_text(&record.string)
                 .map_err(|err| PlayError::InvalidRecord {
                     cause: err.to_string(),
                 })?;
+        if let Some(piece) = &rotated {
+            if charset != crate::wmf::parser::CharacterSet::SYMBOL_CHARSET {
+                text_content.clone_from(&piece.text);
+            }
+        }
         // WMF의 논리 좌표를 EMF가 기록한 장치 경계와 대조한다. TA_UPDATECP이면
         // 레코드에 적힌 좌표를 쓰지 않으므로 그 값으로 원문을 추정하지 않는다.
         let space_at_origin =
@@ -1177,14 +1239,8 @@ impl crate::wmf::converter::Player for SVGPlayer {
                     // reference point 와 무관하다 (이전 구현이 font.height < 0 일 때
                     // -font.height 만큼 y 를 더했던 것은 잘못된 보정으로, 텍스트가 박스
                     // 하단으로 baseline shift 되는 원인).
-                    VerticalTextAlignmentMode::VTA_TOP => {
-                        let em = font.height.saturating_abs();
-                        (em as f64 * 0.8) as i16
-                    }
-                    VerticalTextAlignmentMode::VTA_BOTTOM => {
-                        let em = font.height.saturating_abs();
-                        -((em as f64 * 0.2) as i16)
-                    }
+                    VerticalTextAlignmentMode::VTA_TOP => cell_reference_to_baseline(font).0,
+                    VerticalTextAlignmentMode::VTA_BOTTOM => -cell_reference_to_baseline(font).1,
                     VerticalTextAlignmentMode::VTA_BASELINE => 0,
                     // VTA_CENTER / VTA_LEFT: 드물게 사용; baseline 과 동일 처리
                     _ => 0,
@@ -1387,6 +1443,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
 
         let text = self.with_text_reference(text, record.y);
         self.push_element(record_number, text);
+        if rotated.is_some() {
+            self.object_selected.font.escapement = 0;
+        }
 
         Ok(self)
     }
@@ -1445,6 +1504,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn line_to(mut self, record_number: usize, record: META_LINETO) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::LineTo);
         let stroke = self.selected_stroke();
         let point = {
             let point = self.context_current.point_s_to_absolute_point(&PointS {
@@ -1598,6 +1658,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn polyline(mut self, record_number: usize, record: META_POLYLINE) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Polyline);
         let stroke = self.selected_stroke();
         let Some(point) = record.a_points.first() else {
             return Err(PlayError::InvalidRecord {
@@ -1644,12 +1705,13 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn polygon(mut self, record_number: usize, record: META_POLYGON) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Polygon);
         if record.number_of_points == 0 {
             info!(%record.number_of_points, "polygon has no points");
             return Ok(self);
         }
 
-        let stroke = self.selected_stroke();
+        let stroke = self.polygon_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
@@ -1712,7 +1774,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_POLYPOLYGON,
     ) -> Result<Self, PlayError> {
-        let stroke = self.selected_stroke();
+        let stroke = self.polygon_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
                 let id = self.issue_definition_id();
@@ -1798,6 +1860,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         record_number: usize,
         record: META_RECTANGLE,
     ) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Rectangle);
         let stroke = self.selected_stroke();
         let fill = match Fill::from(self.selected_brush().clone()) {
             Fill::Pattern { pattern } => {
@@ -1892,8 +1955,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
             .set("y", point.y)
             .set("height", self.device_len(height, true))
             .set("width", self.device_len(width, false))
-            .set("rx", self.device_len(record.width, false))
-            .set("ry", self.device_len(record.height, true));
+            // 기록의 폭·높이는 모서리 타원의 지름이고 SVG 의 rx·ry 는 반지름이다.
+            .set("rx", f32::from(self.device_len(record.width, false)) / 2.0)
+            .set("ry", f32::from(self.device_len(record.height, true)) / 2.0);
         let rect = stroke.set_props(rect);
 
         self.push_vector(record_number, rect);
@@ -1917,6 +1981,8 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn text_out(mut self, record_number: usize, record: META_TEXTOUT) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::Text);
+        self.enhanced_texts.forget();
         let font = &self.object_selected.font;
         let text_content =
             font.decode_text(&record.string)
@@ -1931,13 +1997,9 @@ impl crate::wmf::converter::Player for SVGPlayer {
                     .saturating_add(match self.context_current.text_align_vertical {
                         // [Task #965 / PR #918 Stage 33-A] META_TEXTOUT 의 y 도 동일.
                         // ext_text_out 의 baseline 보정과 일관성 유지.
-                        VerticalTextAlignmentMode::VTA_TOP => {
-                            let em = font.height.saturating_abs();
-                            (em as f64 * 0.8) as i16
-                        }
+                        VerticalTextAlignmentMode::VTA_TOP => cell_reference_to_baseline(font).0,
                         VerticalTextAlignmentMode::VTA_BOTTOM => {
-                            let em = font.height.saturating_abs();
-                            -((em as f64 * 0.2) as i16)
+                            -cell_reference_to_baseline(font).1
                         }
                         VerticalTextAlignmentMode::VTA_BASELINE => 0,
                         _ => 0,
@@ -2280,6 +2342,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
         err(level = tracing::Level::ERROR, Display),
     ))]
     fn move_to(mut self, record_number: usize, record: META_MOVETO) -> Result<Self, PlayError> {
+        self.release_enhanced_clip(DrawRecord::MoveTo);
         let point = self.context_current.point_s_to_absolute_point(&PointS {
             x: record.x,
             y: record.y,
@@ -2733,7 +2796,10 @@ impl crate::wmf::converter::Player for SVGPlayer {
         skip(self),
         err(level = tracing::Level::ERROR, Display),
     ))]
-    fn escape(self, record_number: usize, record: META_ESCAPE) -> Result<Self, PlayError> {
+    fn escape(mut self, record_number: usize, record: META_ESCAPE) -> Result<Self, PlayError> {
+        if let META_ESCAPE::CLIP_TO_PATH { clip_function, .. } = record {
+            self.postscript_path_clip = clip_function == PostScriptClipping::CLIP_INCLUSIVE;
+        }
         Ok(self)
     }
 }
@@ -2761,6 +2827,24 @@ fn extend_bounds(bounds: &mut [i32; 4], point: &PointS) {
         bounds[2].max(x),
         bounds[3].max(y),
     ];
+}
+
+/// 글자 칸의 위끝과 아래끝에서 기준선까지의 거리.
+///
+/// 맑은 고딕처럼 칸이 em 보다 높은 글꼴은 그 글꼴의 Win 높이로 내린다. 문서 #800 147쪽 표 그림:
+/// 15 단위 맑은 고딕의 기준선은 칸 위끝에서 16 단위 아래다(0.8em 이면 12). 높이를 확인하지 않은
+/// 글꼴은 위 0.8em, 아래 0.2em 으로 본다. 양수 `height`는 칸 전체 높이다.
+fn cell_reference_to_baseline(font: &crate::wmf::parser::Font) -> (i16, i16) {
+    let height = f64::from(font.height.saturating_abs());
+    let Some((above, below)) = crate::emf::converter::verified_cell_frame(&font.facename) else {
+        return ((height * 0.8) as i16, (height * 0.2) as i16);
+    };
+    let em = if font.height > 0 {
+        height / (above + below)
+    } else {
+        height
+    };
+    ((em * above).round() as i16, (em * below).round() as i16)
 }
 
 /// [Task #860] Node 의 y+height attribute 합산 (viewBox 자동 확장용).

@@ -15,7 +15,70 @@ pub(crate) fn projects_current_marker_geometry(
 ) -> bool {
     stored_rows_match_paragraph_box(para, box_)
         && crate::renderer::layout::list_marker_geometry(para, styles)
-            .is_some_and(|marker| marker.marker_visible)
+            .is_some_and(|marker| marker.marker_visible || has_empty_number(para))
+}
+
+/// 번호 서식이 빈 수준의 번호 문단이다. 한/글 Print는 그리지 않는 번호의 본문 거리를 비우지
+/// 않으므로, 그 거리만큼 첫 줄을 좁혀 저장한 줄도 다시 채운다(문서 #652 문단 301: 저장 다섯 줄
+/// 38자·인쇄 네 줄 40자, 같은 문서의 줄이 다른 문단 57개가 모두 이 문단이다).
+pub(crate) fn has_empty_number(para: &Paragraph) -> bool {
+    matches!(
+        &para.numbering_marker,
+        crate::model::paragraph::NumberingMarker::Text(text, _) if text.is_empty()
+    )
+}
+
+/// 번호·개요 머리 문단이고 보이는 글자의 폭을 모두 아는가.
+fn refills_numbered_text(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::model::style::HeadType;
+    styles
+        .para_styles
+        .get(para.para_shape_id as usize)
+        .is_some_and(|style| matches!(style.head_type, HeadType::Number | HeadType::Outline))
+        && visible_text_has_metrics(para, styles)
+}
+
+/// 보이는 글자의 글꼴마다 폭 자료가 있는가. 자료가 없으면 어림 폭으로 다시 채운 줄보다
+/// 저장 줄이 한/글에 가깝다.
+fn visible_text_has_metrics(para: &Paragraph, styles: &ResolvedStyleSet) -> bool {
+    use crate::renderer::style_resolver::{detect_lang_category, primary_font_name};
+    let mut runs = para.char_shapes.iter().peekable();
+    let mut shape = runs.peek().map_or(0, |run| run.char_shape_id);
+    let mut checked = None;
+    para.text
+        .chars()
+        .zip(&para.char_offsets)
+        .filter(|(ch, _)| !ch.is_whitespace())
+        .all(|(ch, offset)| {
+            while let Some(run) = runs.next_if(|run| run.start_pos <= *offset) {
+                shape = run.char_shape_id;
+            }
+            let key = (shape, detect_lang_category(ch));
+            if checked == Some(key) {
+                return true;
+            }
+            checked = Some(key);
+            styles.char_styles.get(shape as usize).is_some_and(|style| {
+                let face =
+                    primary_font_name(style.font_family_for_lang(key.1)).trim_matches(['\'', '"']);
+                crate::renderer::layout::kopub_declared_space_em(face).is_some()
+                    || crate::renderer::font_metrics_data::find_metric_decision(
+                        face,
+                        style.bold,
+                        style.italic,
+                    )
+                    .is_some()
+            })
+        })
+}
+
+/// 각주 참조 번호는 채움이 그 폭을 재므로 다시 채우는 본문에 남아 있어도 된다.
+fn has_only_text_and_footnotes(para: &Paragraph) -> bool {
+    use crate::model::control::Control;
+    para.controls.iter().all(|control| {
+        matches!(control, Control::Footnote(_))
+            || crate::renderer::cell_control_is_text_metadata(control)
+    })
 }
 
 /// 원본과 같은 가로 상자에서 고정 글머리표 칸과 저장 줄 높이가 일치한다.
@@ -61,10 +124,15 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
     storage: &S,
 ) -> Result<Option<(Vec<LineSeg>, Vec<(u32, SpaceMetric)>)>, S::Error> {
     crate::storage::with_optional(|failure| {
+        // 빈 번호의 거리는 첫 줄에서만 사라지지만 한/글은 그 문단을 끝까지 다시 채운다. 첫 줄이 같은
+        // 자리에서 끝나도 뒤 줄은 저장 경계와 갈린다(문서 #652 문단 317: 셋째 줄 저장 40자·인쇄 41자).
+        let empty_number = has_empty_number(para);
         let numbered_note = styles.stored_rows_before_hancom_2024
             && line_breaking::supports_numbered_note_text_frame(para);
         if !projects_current_marker_geometry(para, box_, styles)
-            || !(crate::renderer::cell_paragraph_has_only_text_metadata(para) || numbered_note)
+            || !(crate::renderer::cell_paragraph_has_only_text_metadata(para)
+                || numbered_note
+                || (empty_number && has_only_text_and_footnotes(para)))
             || para.text.chars().any(char::is_control)
             || para.stored_text_partition_is_dirty()
             || para
@@ -75,13 +143,21 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
             return None;
         }
         let marker = crate::renderer::layout::list_marker_geometry(para, styles)?;
-        let minimum_height = (marker.line_font_size_px * 7200.0 / dpi).round() as i32;
+        let minimum_height = if empty_number {
+            0
+        } else {
+            (marker.line_font_size_px * 7200.0 / dpi).round() as i32
+        };
         let first = para.line_segs.first()?;
         let marker_changes_height = first.line_height < minimum_height;
         // 이전 인쇄 세대에서 글머리 기호의 전진이 바뀌면 내어쓰기 영역도 바뀐다.
         // 첫 줄 경계가 같아도 뒤 줄은 다시 채운다. 쪽·단을 건널 때에는 같은 수와
         // 높이의 저장 줄에 새 문자 경계만 옮겨 원래 프레임을 보존한다.
-        let changed_advance = styles.stored_rows_before_hancom_2024 && marker.advance_changed;
+        // 번호와 개요 머리의 글자는 저장하지 않으므로 열 때 다시 만들고, 첫 줄이 같아도 그 문단을
+        // 끝까지 다시 채운다(문서 #618 153쪽: 저장 열다섯 줄, 인쇄 열여섯 줄). 글머리표는 저장 줄을 쓴다.
+        let changed_advance = empty_number
+            || (styles.stored_rows_before_hancom_2024 && marker.advance_changed)
+            || refills_numbered_text(para, styles);
         let spans_frames = super::stored_row_fragments::crosses_physical_frame(para);
         if spans_frames && (marker_changes_height || !changed_advance) {
             return None;
@@ -142,7 +218,7 @@ pub(crate) fn project_current_marker_geometry_rows_with_storage<S: crate::storag
         } else if !marker_changes_height {
             if !changed_partition
                 || (marker_row_reproduced && !changed_advance)
-                || (spans_frames && !same_line_count)
+                || (spans_frames && !same_line_count && !empty_number)
                 || rows.iter().zip(&para.line_segs).any(|(fresh, stored)| {
                     fresh.line_height != stored.line_height
                         || fresh.line_spacing != stored.line_spacing

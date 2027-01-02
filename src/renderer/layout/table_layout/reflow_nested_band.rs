@@ -27,6 +27,8 @@ pub(crate) struct ProjectedRowBand {
     pub(crate) parent_height: f64,
     pub(crate) last_row_height: f64,
     pub(crate) remaining: Option<(usize, f64)>,
+    /// 저장된 빈 호스트의 이어받은 자식 표에서 나온 띠인가.
+    pub(crate) stored_host: bool,
 }
 
 impl LayoutEngine {
@@ -83,11 +85,37 @@ impl LayoutEngine {
             .filter_map(|(slot, index)| {
                 let cell = &table.cells[index];
                 let units = self.cell_units(cell, table, styles);
+                if start.is_empty() {
+                    if let Some(band) = self.stored_reset_opening_band(
+                        table,
+                        index,
+                        *end.get(slot)?,
+                        available,
+                        from_budget,
+                        styles,
+                    ) {
+                        return Some(band);
+                    }
+                }
                 let selected = units.get(start.get(slot).copied().unwrap_or(0)..*end.get(slot)?)?;
                 let para_idx = selected.last()?.para_idx;
                 let para = cell.paragraphs.get(para_idx)?;
                 let visible = super::visible_host_table_lead(para, self.dpi).is_some();
+                // 여러 칸 행의 저장된 빈 호스트도 같은 규칙이다. 갈라진 안쪽 행의 선언 높이가 조각
+                // 끝까지 닿으면 바깥 상자는 닫는 선에서 끝난다(한/글 2020: 문서 #348 30·37쪽).
+                let stored_host = !visible
+                    && !start.is_empty()
+                    && table.col_count > 1
+                    && para.text.trim().is_empty()
+                    && !crate::renderer::para_has_no_stored_line_segs(para)
+                    && self.stored_cell_objects_keep_origin()
+                    && !cell.dirty_flag
+                    && !self
+                        .render_normalization
+                        .borrow()
+                        .table_text_reflowed(table);
                 if !visible
+                    && !stored_host
                     && (!para.text.trim().is_empty()
                         || !crate::renderer::para_has_no_stored_line_segs(para))
                 {
@@ -97,7 +125,11 @@ impl LayoutEngine {
                     .iter()
                     .position(|u| u.para_idx == para_idx && u.nested_row.is_some())?;
                 let cut = Self::nested_row_projection_cut(&selected[first..])?;
-                if cut.end_cut.is_empty() || cut.end_row <= cut.start_row + 1 {
+                // 저장된 표의 병합 묶음이 행 경계에서 갈라져도 걸친 칸은 안에서 나뉜다. 이때 행을
+                // 늘리는 것은 경계를 넘는 칸의 선언 높이다(한/글 2020: 문서 #348 37쪽, 28행까지
+                // 담은 조각의 닫는 선이 39~44쪽과 같은 1003px 이다).
+                let splits_span = stored_host && cut.end_cut.is_empty();
+                if (cut.end_cut.is_empty() && !splits_span) || cut.end_row <= cut.start_row + 1 {
                     return None;
                 }
                 if visible && (first != 0 || cut.start_cut.is_empty()) {
@@ -145,6 +177,9 @@ impl LayoutEngine {
                         return None;
                     }
                     declared
+                } else if from_budget && stored_host {
+                    // 안쪽 표까지 나뉘면 바깥 틀은 본문 닫는 선보다 200HU 위에서 닫힌다.
+                    available - hwpunit_to_px(200, self.dpi)
                 } else if from_budget {
                     available - pb
                 } else {
@@ -169,7 +204,15 @@ impl LayoutEngine {
                 }
                 // 앞 문단 다음에 시작한 자식 표의 첫 조각은 원본 개체 높이,
                 // 이어받은 조각은 이번 쪽의 내부 상자에서 앞 행을 뺀 값이다.
-                let band = if cut.start_row == 0 && (first > 0 || opening) {
+                let lead = if stored_host {
+                    selected[..first]
+                        .iter()
+                        .map(|unit| unit.height)
+                        .sum::<f64>()
+                } else {
+                    0.0
+                };
+                let band = if !stored_host && cut.start_row == 0 && (first > 0 || opening) {
                     hwpunit_to_px(child.common.height as i32, self.dpi) - used
                 } else {
                     parent
@@ -177,6 +220,7 @@ impl LayoutEngine {
                         - pb
                         - bottom
                         - hwpunit_to_px(i32::from(child.outer_margin_top), self.dpi)
+                        - lead
                         - used
                 };
                 let rows = self.resolve_row_heights(
@@ -187,7 +231,28 @@ impl LayoutEngine {
                     styles,
                     true,
                 );
-                let declared = *rows.get(last)?;
+                // 저장된 표는 내용이 키운 높이가 아니라 원본 칸의 선언 높이가 닫는 선에 닿는지를
+                // 본다. 선언 높이를 넘긴 행은 내용 끝에서 닫는다(문서 #348 34·35·38·45쪽).
+                let declared = if stored_host {
+                    child
+                        .cells
+                        .iter()
+                        .filter(|cell| {
+                            let first = usize::from(cell.row);
+                            first >= cut.start_row
+                                && first <= last
+                                && first + usize::from(cell.row_span.max(1))
+                                    > last + usize::from(splits_span)
+                                && cell.height < 0x8000_0000
+                        })
+                        .map(|cell| {
+                            hwpunit_to_px(cell.height as i32, self.dpi)
+                                - rows[usize::from(cell.row)..last].iter().sum::<f64>()
+                        })
+                        .reduce(f64::max)?
+                } else {
+                    *rows.get(last)?
+                };
                 let content = self.row_cut_content_height(child, last, &[], &cut.end_cut, styles);
                 let tail = self
                     .projected_row_remainder(child, last, declared, &cut.end_cut, styles)
@@ -196,6 +261,7 @@ impl LayoutEngine {
                     || band + super::ROW_CUT_CAPACITY_FP_EPSILON_PX < content
                     || band > declared
                     || band
+                        + lead
                         + used
                         + pt
                         + pb
@@ -211,10 +277,82 @@ impl LayoutEngine {
                     parent_height: parent,
                     last_row_height: band,
                     remaining: if visible { tail } else { None },
+                    stored_host,
                 })
             })
             .collect()
     }
+    /// 원본 칸의 첫 조각이 자식 행 안의 저장 쪽 경계에서 닫히면 그 자식 행의 상자가
+    /// 쪽 끝까지 이어진다. 부모 예산에서 칸 안여백과 자식의 아래 바깥여백을 뺀다.
+    fn stored_reset_opening_band(
+        &self,
+        table: &Table,
+        index: usize,
+        end: usize,
+        available: f64,
+        from_budget: bool,
+        styles: &ResolvedStyleSet,
+    ) -> Option<ProjectedRowBand> {
+        let cell = &table.cells[index];
+        let host = cell.paragraphs.first()?;
+        let [Control::Table(child)] = host.controls.as_slice() else {
+            return None;
+        };
+        // 단일 칸 부모는 stored_nested_page_band 가 같은 경계를 맡는다.
+        if table.cells.len() == 1
+            || cell.row_span != 1
+            || cell.dirty_flag
+            || !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || super::super::para_has_non_whitespace_text(host)
+            || child.common.treat_as_char
+            || child.caption.is_some()
+            || child.cell_spacing != 0
+            || child.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+        {
+            return None;
+        }
+        let cut = self
+            .nested_table_split_from_cut_units(cell, table, styles, 0, end, 0)?
+            .recursive_cut?;
+        let last = cut.end_row.checked_sub(1)?;
+        if cut.start_row != 0
+            || !cut.start_cut.is_empty()
+            || cut.is_block_split
+            || last == 0
+            // 문단이 바뀌며 같은 원점(200HU)에서 다시 시작한 줄도 새 쪽의 첫 줄이다.
+            || !(self.row_cut_ends_at_stored_page_reset(child, last, &[], &cut.end_cut, styles)
+                || self.row_cut_opens_at_stored_restart(child, last, &cut.end_cut, styles))
+        {
+            return None;
+        }
+        let (_, _, pt, pb) = self.resolve_cell_padding(cell, table);
+        let parent = if from_budget {
+            available - pb - hwpunit_to_px(i32::from(child.outer_margin_bottom), self.dpi)
+        } else {
+            available
+        };
+        let mut before = cut.clone();
+        before.end_row = last;
+        before.end_cut.clear();
+        let band = parent
+            - pt
+            - pb
+            - hwpunit_to_px(i32::from(child.outer_margin_top), self.dpi)
+            - self.nested_cut_physical_height(child, &before, styles);
+        let content = self.row_cut_content_height(child, last, &[], &cut.end_cut, styles);
+        (band + super::ROW_CUT_CAPACITY_FP_EPSILON_PX >= content
+            && band <= self.declared_row_frame_height(child, last))
+        .then_some(ProjectedRowBand {
+            cell_index: index,
+            para_index: 0,
+            parent_height: parent,
+            last_row_height: band,
+            remaining: None,
+            stored_host: false,
+        })
+    }
+
     pub(crate) fn continued_float_row_height(
         &self,
         table: &Table,
@@ -226,6 +364,24 @@ impl LayoutEngine {
     ) -> Option<f64> {
         self.continued_float_rows(table, row, start, end, available, true, styles)
             .into_iter()
+            .map(|band| band.parent_height)
+            .reduce(f64::min)
+    }
+
+    /// 스캔이 본문 닫는 선까지 채운 조각도 저장된 자식 표가 안에서 나뉘면 더 위에서 닫힌다
+    /// (한/글 2020: issue11078 2쪽 — 바깥 540.9px, 안쪽 536.9px).
+    pub(crate) fn stored_nested_closing_row_height(
+        &self,
+        table: &Table,
+        row: usize,
+        start: &[usize],
+        end: &[usize],
+        available: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<f64> {
+        self.continued_float_rows(table, row, start, end, available, true, styles)
+            .into_iter()
+            .filter(|band| band.stored_host)
             .map(|band| band.parent_height)
             .reduce(f64::min)
     }

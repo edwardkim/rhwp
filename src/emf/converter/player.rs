@@ -9,6 +9,7 @@ use crate::emf::parser::objects::{Header, LogBrush, LogPen, PenWidthKind, PointL
 use crate::emf::parser::records::{ExtTextOut, PatternBlt, Record, StretchDIBits};
 use crate::emf::Error;
 
+use super::arc::ArcKind;
 use super::device_context::{DcStack, DeviceContext, GraphicsObject, ObjectTable};
 use super::source_rop_pair::PendingSourceRop;
 use super::svg::{colorref_to_rgb, escape_xml, SvgBuilder};
@@ -626,26 +627,22 @@ impl Player {
     }
 
     fn emit_arc_like(&mut self, r: &RectL, start: &PointL, end: &PointL, kind: ArcKind) {
-        // 근사: arc은 시작점→끝점 단순 선, chord는 같음, pie는 중심까지 삼각형 폐곡선.
-        // 단계 12는 SVG arc path로 표현.
-        let cx = (r.left + r.right) as f32 / 2.0;
-        let cy = (r.top + r.bottom) as f32 / 2.0;
-        let rx = (r.right - r.left).abs() as f32 / 2.0;
-        let ry = (r.bottom - r.top).abs() as f32 / 2.0;
-        let (s, e) = (start, end);
+        let rx = f64::from(r.right.abs_diff(r.left)) / 2.0;
+        let ry = f64::from(r.bottom.abs_diff(r.top)) / 2.0;
+        if rx == 0.0 || ry == 0.0 {
+            return;
+        }
+        let center = (
+            (f64::from(r.left) + f64::from(r.right)) / 2.0,
+            (f64::from(r.top) + f64::from(r.bottom)) / 2.0,
+        );
+        let point = |p: &PointL| (f64::from(p.x), f64::from(p.y));
         let stroke = self.stroke_spec();
         let fill = match kind {
             ArcKind::Arc => "none".to_string(),
             ArcKind::Chord | ArcKind::Pie => self.fill_spec().unwrap_or_else(|| "none".into()),
         };
-        let d = match kind {
-            ArcKind::Arc => format!("M {} {} A {} {} 0 0 1 {} {}", s.x, s.y, rx, ry, e.x, e.y),
-            ArcKind::Chord => format!("M {} {} A {} {} 0 0 1 {} {} Z", s.x, s.y, rx, ry, e.x, e.y),
-            ArcKind::Pie => format!(
-                "M {cx} {cy} L {} {} A {} {} 0 0 1 {} {} Z",
-                s.x, s.y, rx, ry, e.x, e.y
-            ),
-        };
+        let d = super::arc::outline(center, (rx, ry), point(start), point(end), kind);
         let stroke_color = stroke.color.as_deref().unwrap_or("none");
         let node = format!(
             "<path d=\"{d}\" fill=\"{fill}\" stroke=\"{stroke_color}\" stroke-width=\"{:.2}\"/>",
@@ -1044,13 +1041,6 @@ fn is_identity(x: &XForm) -> bool {
 
 fn fmt_f32(v: f32) -> String {
     format!("{v:.6}")
-}
-
-#[derive(Copy, Clone)]
-enum ArcKind {
-    Arc,
-    Chord,
-    Pie,
 }
 
 #[derive(Debug, Clone)]

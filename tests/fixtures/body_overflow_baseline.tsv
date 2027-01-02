@@ -17,6 +17,9 @@ docs1293/insurance.hwpx	1
 docs360/dietary-education-basic-plan.hwp	2
 # 문서 #462의 바깥 표는 기준과 수정본 모두 본문 아래 8.19px까지 놓인다. 한컴 인쇄본과 마지막 수신인의 하단이 같다. mydocs/verification/docs462/README.md
 docs462/consent.hwp	1
+# 문서 #744 의 75쪽은 높이가 830px 로 저장된 표가 본문보다 길다. 한글 2020 인쇄본도 표를 나누지 않고 넘친 줄을
+# 그리지 않으며, 이 쪽은 Native·fresh WASM 100.00% 이다. mydocs/pr/assets/issue_641_drawing_replay/welfare/
+docs744/welfare-consultation-system-study.hwp	1
 # 문서 #746의 141쪽(가로) 표는 수정 전후 모두 본문 바닥을 17.64px 넘어 저장 높이대로 놓인다. 한글 2020 인쇄본의 아래 괘선도 같은 자리이고 141쪽은 100.00%다. mydocs/pr/assets/issue_746_outline_flow/
 docs746/smoke-free-sports-facility-study.hwp	1
 # 문서 #767 묶음의 새 견본 셋은 수정 전(d78be20395)과 후가 같은 넘침 한 건씩이다. 한글 2020 인쇄본의 표도 같은 자리에 있다. mydocs/pr/assets/issue_767_saved_row_cut/
@@ -26,6 +29,9 @@ docs767/livestock-heritage-survey-proposal.hwp	1
 docs767/manufacturing-supply-trend.hwpx	1
 # 문서 #634의 72·73·76쪽 표 상자는 수정 전(d78be20395)과 후가 같은 57.23·43.03·77.59px 넘침이다. 한글 2020 인쇄본의 표도 같은 자리에 있고 세 쪽 Native·fresh WASM 99.96% 이상이다. mydocs/pr/assets/issue_779_vertical_drift/mine/
 docs779/mine-cleanup-final-report.hwp	3
+# 문서 #812 의 1·3·47·57쪽 배경 그림은 용지보다 넓게(907px, 용지 794px) 저장돼 있다. 한글 2020 인쇄본도 그림을 그대로 두고
+# 용지에서 자른다. mydocs/pr/assets/issue_641_drawing_replay/calendar/
+docs812/finance-ministry-issue-calendar.hwp	4
 hwpx/pet-industry/mafra-pet-feed-center-2026.hwpx	1
 # #10180 신규 원본: 고정 devel과 후보의 전체 264쪽 layout-anomaly JSON 동일. 4개 기존 표 하단 넘침은 #10179에서 후속 추적한다. 근거: mydocs/pr/assets/issues-oldest-batch17-20261222/10180-direct-pdf-text.md
 issue10180/daemo-supervision.hwp	4
@@ -408,5 +414,23 @@ docs861/resettled-housing-report.hwp	3
 docs1230/arts-foundation-evaluation-manual.hwp	1
 # 문서 #885: 198쪽 표는 수정 전(69efa59271)과 후가 같은 11.45px 넘침이다. 독립 한컴 2020 Print 도 마지막 괘선을 974px(본문 바닥 963.8px)에 인쇄하고, 198쪽 raw 는 Native 99.99 / fresh WASM 100.00 이다.
 docs885/enterprise-budget-report.hwp	1
+# 문서 #465: 13쪽 나누지 않는 표의 상자가 수정 전후 모두 본문 아래를 4.4px 넘는다. 한/글 2020 인쇄본도 같은 높이로 배치한다. mydocs/pr/assets/issue_510_page_end_rows/
+docs465/personnel-rule-appendix-tables.hwp	1
+# 문서 #1187: 19쪽 나누지 않는 표의 아래 괘선이 1073.7px 로 본문 아래(1060.0px)를 넘는다. 한/글 2020 인쇄본의 괘선도 1072.5px 다. mydocs/pr/assets/issue_1193_split_row_close_line/
+docs1187/regional-industry-ksic-codes.hwp	1
+# 문서 #285: 8쪽 표의 아래 괘선이 1030.8px 로 본문 아래(1028.0px)를 넘는다. 한/글 2020 인쇄본의 괘선도 1029.8px 다. mydocs/pr/assets/issue_1193_split_row_close_line/
+docs285/integrity-survey-report.hwp	1
 # #11057 원본의 용지 규격은 한글 2020 인쇄본에서도 본문 하단 997.80px 아래 1026.79~1037.50px에 있다. 기준판·후보 각 1건, 표 초과 60.79→44.79px. mydocs/tech/investigations/oldest_20261230/11057.md
 issue11057/20359421.hwp	1
+# 문서 #800: 3쪽 묶음 도형 하나가 용지 바닥 아래에 놓인다. 한/글 2020 인쇄본에도 보이지 않는다(위 칸 넘침 기준표 설명과 같음).
+docs800/district-organization-diagnosis.hwp	1
+# 문서 #348: 60·61·66·68·70쪽 표는 수정 전(548f943d06)과 후가 같은 12.4·4.0·35.4·13.6·26.9px 넘침이다. 한/글 2020 인쇄본도 다섯 쪽을 같은 높이로 두며
+# (66·70쪽 아래 괘선 1034·1022px, 본문 바닥 1014.0px) 다섯 쪽 Native raw 는 99.98 이상이다. mydocs/pr/assets/issue_1104_legacy_charts/
+docs348/organic-farming-rule-amendment.hwp	5
+# 문서 #788의 가로 쪽 표들은 수정 전(548f943d06)에도 같은 자리이고 넘침은 19건에서 18건으로 줄었다. 한글 2020 인쇄본의 아래 괘선도
+# 본문 바닥(703.0px) 아래 같은 자리다(6·11·13·14·39·127쪽 705·709·721·717.5·707.5·725.5px). 여섯 쪽 Native raw 99.72 이상. mydocs/pr/assets/issue_652_empty_numbers/
+docs788/rescue-team-role-model.hwp	12
+# 문서 #752: 192쪽은 한 쪽을 채운 그림 한 줄이 본문 바닥을 5.8px 넘는다. 한글 2020 인쇄본과 Native·fresh WASM 모두 100.00%다. mydocs/pr/assets/issue_685_group_line_spacing/
+docs752/social-policy-survey-2024-report.hwp	1
+# 문서 #841: 15·246쪽 표의 아래 괘선이 본문 바닥(1009.1px) 아래 1013.4·1012.9px 에 있다. 한글 2020 인쇄본의 괘선도 1013·1012px 이고 Native raw 는 100.00·99.95 다. mydocs/pr/assets/issue_685_group_line_spacing/
+docs841/ip-development-cooperation-study.hwp	2

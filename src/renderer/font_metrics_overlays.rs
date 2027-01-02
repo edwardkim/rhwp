@@ -20,6 +20,9 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         // 0xA1 고리는 독립 한컴 Print 윤곽(1825/2048)을 implicit_symbol이 소유한다.
         '\u{F080}'..='\u{F095}' => Some(891.0 / 1000.0),
         '\u{F0FE}' => Some(892.0 / 1000.0),
+        // 문서 이슈 #800 141쪽 한컴 2020 Print: 차례 양옆의 Wingdings 꽃봉오리 장식.
+        // 27.73px 글자에서 33.28px(1.2em)를 전진한다.
+        '\u{F096}' | '\u{F097}' => Some(1.2),
         // Wingdings 의 빈칸은 전각이다. 문서 #779 15쪽 한컴 2020 Print: 13.33px 의 U+F09F(937/2048em)
         // 뒤 U+F020 다음 글자가 231.23 = 211.89 + 6.10 + 13.24px 에서 시작한다.
         '\u{F020}' => Some(1.0),
@@ -584,11 +587,95 @@ pub(crate) fn declared_original_centered_glyph_advance_em(
         .flatten()
 }
 
+// 윤고딕 110(`YDIYGO110`)의 전진폭(1/1000em). 한컴 2020 Print 가 이 TrueType 을 CID 글꼴로
+// 넣고 /W 와 ToUnicode 를 남긴다. 그 PDF 에서 실제로 쓰인 보통체 글자만 적는다. 한글은
+// 모두 1em 이라 기존 전각 폭과 같다. 표에 없는 글자는 종전 폴백을 따른다.
+// 이 글꼴에 없는 `•`는 같은 Print 가 한컴바탕 글리프(474/1024em)로 찍으므로 그 폭을 적는다.
+static YOON_GOTHIC_110_ADVANCES: &[(char, u16)] = &[
+    ('&', 683),
+    ('(', 332),
+    (')', 325),
+    (',', 293),
+    ('-', 656),
+    ('.', 293),
+    ('/', 448),
+    ('0', 610),
+    ('1', 391),
+    ('2', 547),
+    ('3', 569),
+    ('4', 576),
+    ('5', 569),
+    ('6', 578),
+    ('7', 515),
+    ('8', 586),
+    ('9', 578),
+    (':', 283),
+    ('?', 613),
+    ('A', 673),
+    ('B', 651),
+    ('C', 695),
+    ('D', 695),
+    ('E', 634),
+    ('F', 596),
+    ('G', 728),
+    ('H', 701),
+    ('I', 238),
+    ('K', 661),
+    ('L', 583),
+    ('M', 800),
+    ('N', 705),
+    ('O', 733),
+    ('P', 652),
+    ('Q', 733),
+    ('R', 670),
+    ('S', 626),
+    ('T', 589),
+    ('U', 683),
+    ('V', 688),
+    ('W', 878),
+    ('X', 616),
+    ('[', 361),
+    (']', 361),
+    ('a', 578),
+    ('b', 600),
+    ('c', 563),
+    ('d', 599),
+    ('e', 580),
+    ('f', 283),
+    ('g', 599),
+    ('h', 591),
+    ('i', 238),
+    ('j', 243),
+    ('k', 571),
+    ('l', 238),
+    ('m', 806),
+    ('n', 591),
+    ('o', 580),
+    ('p', 600),
+    ('q', 599),
+    ('r', 376),
+    ('s', 523),
+    ('t', 283),
+    ('u', 589),
+    ('v', 561),
+    ('w', 754),
+    ('x', 526),
+    ('y', 540),
+    ('·', 1000),
+    ('\u{2022}', 463),
+];
+
 pub(crate) fn has_original_glyph_metrics(face: &str) -> bool {
     face == "HCI Tulip"
         || ORIGINAL_GLYPH_METRICS
             .iter()
             .any(|metric| metric.face == face)
+}
+
+/// 한컴 Print에서 원본 TrueType의 글리프 폭을 확인한 face다.
+/// 그 프로그램이 없는 환경에서 다른 TTF로 그려도 이 폭을 쓴다.
+pub(crate) fn has_measured_ttf_glyph_metrics(face: &str) -> bool {
+    face == "-윤고딕110"
 }
 
 pub(crate) fn original_glyph_advance_em(
@@ -606,8 +693,20 @@ pub(crate) fn original_glyph_advance_em(
     {
         return Some(1.0);
     }
+    // 같은 TTC 첫 face(MoeumT R)의 줄임표도 hmtx 가 1em 이다. 문서 #268 38쪽의 한컴 2020 Print는
+    // 이 글꼴의 `…』`를 온 폭으로 전진시킨다.
+    if matches!(face, "휴먼모음T" | "MoeumT R") && !italic && matches!(character, '‥' | '…')
+    {
+        return Some(1.0);
+    }
     if face == "HCI Tulip" && !bold && !italic {
         return HCI_TULIP_REGULAR_ADVANCES
+            .iter()
+            .find(|(ch, _)| *ch == character)
+            .map(|(_, advance)| f64::from(*advance) / 1000.0);
+    }
+    if has_measured_ttf_glyph_metrics(face) && !bold && !italic {
+        return YOON_GOTHIC_110_ADVANCES
             .iter()
             .find(|(ch, _)| *ch == character)
             .map(|(_, advance)| f64::from(*advance) / 1000.0);

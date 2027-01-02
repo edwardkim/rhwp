@@ -240,6 +240,9 @@ fn table_before_closing_host_frame(
 
 /// 측정도 같은 저장 앞·뒤 줄과 표 바깥 상자로 호스트의 줄 소속을 확인한다.
 /// 셀 편집 여부는 셀을 소유한 호출자가, 저장 줄의 유효성은 이 함수가 확인한다.
+/// `table_height` 는 캡션과 그 간격까지 잰 상자다. 위쪽 캡션은 바깥 위 여백과 표 본체 사이를
+/// 차지하므로 저장 캡션 줄 높이를 떼어 글 있는 호스트와 같은 등식에 넣는다(문서 이슈 #890
+/// 106쪽: 앞 끝 23037 + 283 + 캡션 1850 + 표 4961 + 283 = 호스트 줄 30414).
 pub(crate) fn stored_table_before_host_frame(
     paragraphs: &[Paragraph],
     para_index: usize,
@@ -250,6 +253,18 @@ pub(crate) fn stored_table_before_host_frame(
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
+    let caption_extent = match table.caption.as_ref() {
+        Some(caption) if caption.direction == crate::model::shape::CaptionDirection::Top => {
+            hwpunit_to_px(
+                i32::try_from(super::stored_empty_host_frame::stored_vertical_caption_hu(
+                    table,
+                )?)
+                .ok()?,
+                dpi,
+            )
+        }
+        _ => 0.0,
+    };
     // 마지막 호스트도 같은 닫힌 상자의 소유자다. 측정의 블록 흐름과 실제
     // 배치가 서로 다른 프레임 수용 조건을 사용하지 않도록 여기서 선택한다.
     stored_table_between_host_frames(
@@ -258,8 +273,8 @@ pub(crate) fn stored_table_before_host_frame(
         table,
         control_index,
         origin,
-        table_height,
-        0.0,
+        table_height - caption_extent,
+        caption_extent,
         styles,
         dpi,
         false,
@@ -378,7 +393,7 @@ fn stored_table_between_host_frames(
         || !caption_extent.is_finite()
         || caption_extent < 0.0
         || table.caption.as_ref().is_some_and(|caption| {
-            !visible_host || caption.direction != crate::model::shape::CaptionDirection::Top
+            caption.direction != crate::model::shape::CaptionDirection::Top
         })
         || !is_para_topbottom_float(&table.common)
         || !table.common.flow_with_text
@@ -615,6 +630,77 @@ pub(crate) fn stored_opening_table_before_host_frame(
         flow: ParagraphFloatFlow::NextLine,
         anchor_y: 0.0,
         stored_host_origin: Some(source_host),
+        stored_successor_line_origin: None,
+        table_left: None,
+        table_top: top,
+        occupied_bottom: bottom,
+    })
+}
+
+/// 새 쪽을 여는 글 없는 호스트의 자리차지 표도 표 바깥 상자 바로 아래에 호스트 줄을 저장한다.
+/// 쪽 영역에 묶인 표는 음수 오프셋이어도 본문 위끝에서 시작한다(문서 이슈 #800 68쪽:
+/// 오프셋 −12400, 표 9525 = 호스트 줄 9525, 줄 끝 14645 + 다음 문단 앞 간격 1000 = 15645).
+pub(crate) fn stored_opening_table_before_blank_host_frame(
+    para: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+    control_index: usize,
+    table_height: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> Option<ParagraphFloatPlacement> {
+    let [host] = para.line_segs.as_slice() else {
+        return None;
+    };
+    if !dpi.is_finite()
+        || dpi <= 0.0
+        || !table_height.is_finite()
+        || !para.text.trim().is_empty()
+        || !is_para_topbottom_float(&table.common)
+        || !table.common.flow_with_text
+        || table.caption.is_some()
+        || table.common.vert_align != VertAlign::Top
+        || table.common.height > i32::MAX as u32
+        || table.outer_margin_top < 0
+        || table.outer_margin_bottom < 0
+        || para.column_type != crate::model::paragraph::ColumnBreakType::Page
+        || !original_line_metrics(para)
+        || !original_lines(next)
+        || !next.controls.is_empty()
+        || para.controls.iter().enumerate().any(|(index, control)| {
+            index != control_index
+                && !matches!(
+                    control,
+                    Control::PageNumberPos(_) | Control::Header(_) | Control::Footer(_)
+                )
+        })
+    {
+        return None;
+    }
+    let style = styles.para_styles.get(para.para_shape_id as usize)?;
+    let next_style = styles.para_styles.get(next.para_shape_id as usize)?;
+    let epsilon = hwpunit_to_px(2, dpi);
+    let top = hwpunit_to_px(signed_hwpunit(table.common.vertical_offset).max(0), dpi)
+        + hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
+    let bottom = top + table_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
+    let host_end = hwpunit_to_px(
+        host.vertical_pos
+            .checked_add(host.line_height)?
+            .checked_add(host.line_spacing)?,
+        dpi,
+    ) + style.spacing_after
+        + next_style.spacing_before;
+    let next_line = hwpunit_to_px(next.line_segs.first()?.vertical_pos, dpi);
+    if (table_height - hwpunit_to_px(table.common.height as i32, dpi)).abs() > epsilon
+        || (hwpunit_to_px(host.vertical_pos, dpi) - bottom).abs() > epsilon
+        || (host_end - next_line).abs() > epsilon
+    {
+        return None;
+    }
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: 0.0,
+        stored_host_origin: Some(bottom),
         stored_successor_line_origin: None,
         table_left: None,
         table_top: top,

@@ -5,6 +5,12 @@
 HWP5-nopassword-123456.hwpx	0
 [2027] 온새미로 1 본교재.hwp	0
 [2027] 온새미로 1 본교재.hwpx	0
+# 문서 #744 의 75쪽은 높이가 830px 로 저장된 표가 본문보다 길다. 한글 2020 인쇄본도 표를 나누지 않고 넘친 줄을
+# 그리지 않으며, 이 쪽은 Native·fresh WASM 100.00% 이다. mydocs/pr/assets/issue_641_drawing_replay/welfare/
+docs744/welfare-consultation-system-study.hwp	1
+# 문서 #812 의 1·3·47·57쪽 배경 그림은 용지보다 넓게(907px, 용지 794px) 저장돼 있다. 한글 2020 인쇄본도 그림을 그대로 두고
+# 용지에서 자른다. mydocs/pr/assets/issue_641_drawing_replay/calendar/
+docs812/finance-ministry-issue-calendar.hwp	4
 issue1891/86712_regulatory_analysis.hwpx	0
 task2070/1130000-201900011_D0150004-1-002_2017년기준 시장구조조사.hwp	0
 복학원서.hwp	0
@@ -17,6 +23,8 @@ basic/request.hwp	0
 basic/sungeo.hwp	105
 # 문서 #674: 3쪽 글자처럼 취급한 표가 용지 오른쪽을 넘는 것은 한글 2020 인쇄본과 같다(99.87%). 표와 그 글줄 2건이며 수정 전에도 2건이다. 근거: mydocs/pr/assets/docs674/plan-p003-native-review.png.
 docs674/water_industry_plan.hwp	2
+# 문서 #769: 86쪽 표 칸의 어울림 글상자는 저장 위치가 용지 왼쪽 밖(x −472..95px)이라 한글 2020 인쇄본에도 보이지 않는다(그 쪽 100.00%). 수정 전에는 이 글상자를 칸 안으로 끌어와 글줄을 밀었다. 근거: mydocs/pr/assets/issue_594_floats_and_relocated_tables/trade/.
+docs769/trade-rule-impact-report.hwp	1
 cell_negative_offset_stack/pr9339-review/grid-outside.hwpx	1
 hwp3-sample11-hwp5.hwp	4
 hwp3-sample11-hwpx.hwpx	4
@@ -135,3 +143,6 @@ issue8114/8114-new.hwp	1
 docs147/drug_reevaluation.hwp	1
 # 문서 #626: 57·63쪽 안내 표의 저장 폭이 용지 오른쪽을 넘는다. 한글 2020 인쇄본도 같은 자리에서 잘린다(57쪽 99.76%).
 docs626/hanja-education-survey-report.hwp	2
+# 문서 #800: 3쪽 묶음 도형 하나가 저장된 문단 기준 94.9mm 아래, 곧 용지 바닥 아래에 놓인다. 한/글 2020 인쇄본 3·4쪽에도 보이지 않는다.
+# 수정 전(548f943d06)은 이 도형을 4쪽 본문 위에 그려 쪽을 가렸다. mydocs/pr/assets/issue_1104_legacy_charts/
+docs800/district-organization-diagnosis.hwp	1

@@ -110,6 +110,7 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         .or(native_hwp3_stored_break_line)
         .or(anchored_stored_body_reset_line)
         .or(internal_forced_page_break_line)
+        .or_else(|| stored_opening_picture_reset_line(st, para_idx, para, fmt, paragraphs, dpi))
         .or_else(|| {
             st.profile.hwpx_stored_layout().then(|| {
                 boundary::hwpx_explicit_page_break_tail_line(
@@ -140,6 +141,18 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
             native_hwp5_text_reset_before_large_tac_topbottom_picture_break_line(
                 st, para, fmt, paragraphs, para_idx, dpi,
             )
+            // 뒤에 큰 그림이 와도 저장할 때의 쪽 끝이 지금 쪽 끝이 아니면 줄 예산을 따른다.
+            .filter(|&line| {
+                !stored_reset_belongs_to_shifted_page_end(
+                    st,
+                    para,
+                    fmt,
+                    line,
+                    current_page_vpos_base.unwrap_or(0),
+                    available,
+                    dpi,
+                )
+            })
         })
         // full-fit early return보다 앞의 같은 chain에 넣어야 reset tail을 통째로
         // 배치해 separator와 겹치는 우회가 없다.
@@ -161,6 +174,46 @@ pub(in crate::renderer::typeset) fn prepare_forced_page_boundary(
         forced_page_break_line,
         anchored_stored_body_reset_line,
     }
+}
+
+/// 자기 자리차지 그림이 밀어낸 줄의 번호. 흐름이 저장 자리에 있을 때만 본다.
+///
+/// 그림 없이 재면 되감긴 줄도 이 쪽에 들어가 저장 경계가 낡은 것처럼 보인다. 문서 #608 7·23쪽
+/// (한/글 2020 Print): 그림이 본문 끝까지 차지해 남은 줄이 다음 쪽 맨 위에서 이어진다.
+fn stored_opening_picture_reset_line(
+    st: &TypesetState,
+    para_idx: usize,
+    para: &Paragraph,
+    fmt: &FormattedParagraph,
+    paragraphs: &[Paragraph],
+    dpi: f64,
+) -> Option<usize> {
+    use crate::renderer::typeset::controls::shape_flow::{
+        stored_split_host_picture, SplitHostPicture,
+    };
+    let first = para.line_segs.first()?;
+    if st.profile.session_edited()
+        || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || st.col_count != 1
+        || fmt.line_count() != para.line_segs.len()
+        || (st.current_height + fmt.spacing_before - hwpunit_to_px(first.vertical_pos, dpi)).abs()
+            > 1.0
+        || !matches!(
+            stored_split_host_picture(
+                para,
+                0,
+                paragraphs.get(para_idx + 1),
+                crate::renderer::px_to_hwpunit(st.base_available_height(), dpi),
+            ),
+            Some(SplitHostPicture::OpeningPage)
+        )
+    {
+        return None;
+    }
+    para.line_segs
+        .windows(2)
+        .position(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+        .map(|line| line + 1)
 }
 
 /// 문단 안 저장 되감김이 저장할 때의 쪽 끝 기록이고, 지금 흐름은 그 쪽 끝에 닿지 않았는가.

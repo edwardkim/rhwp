@@ -15,6 +15,16 @@ pub(super) struct ParagraphBoundary<'a> {
     pub reconsider_synthetic_break: bool,
     pub overlay_columndef_separator_break: bool,
 }
+/// 단 수가 같은 두 단 배치의 단 너비가 다른가.
+fn zone_column_widths_differ(next: &PageLayoutInfo, current: &PageLayoutInfo) -> bool {
+    next.column_areas.len() == current.column_areas.len()
+        && next
+            .column_areas
+            .iter()
+            .zip(&current.column_areas)
+            .any(|(a, b)| (a.width - b.width).abs() > 0.5)
+}
+
 impl TypesetEngine {
     #[allow(clippy::too_many_arguments)]
     pub(super) fn prepare_paragraph_boundary<'a>(
@@ -88,6 +98,11 @@ impl TypesetEngine {
             .map(|cd| {
                 cd.column_count.max(1) != st.col_count
                     || cd.column_type != st.current_zone_column_type
+                    // 단 수가 같아도 단 너비가 다르면 지금 단을 이어 쓰지 않는 새 단 정의다.
+                    || zone_column_widths_differ(
+                        &PageLayoutInfo::from_page_def(page_def, cd, self.dpi),
+                        &st.layout,
+                    )
             })
             .unwrap_or(false);
 
@@ -100,7 +115,23 @@ impl TypesetEngine {
                 .chars()
                 .filter(|c| !c.is_control())
                 .all(char::is_whitespace);
-        if is_terminal_empty_para && para.column_type == ColumnBreakType::Column {
+        // 저장 줄이 앞 문단에서 되감겨 쪽 위에서 시작하면 한/글이 실제로 빈 쪽을 연 자리다
+        // (문서 #841 4쪽: 64080 → 0).
+        let opens_stored_page = !profile.session_edited()
+            && para_idx
+                .checked_sub(1)
+                .and_then(|previous| paragraphs[previous].line_segs.last())
+                .zip(para.line_segs.first())
+                .is_some_and(|(previous, own)| {
+                    !super::super::is_synthetic_line_seg(previous)
+                        && !super::super::is_synthetic_line_seg(own)
+                        && own.vertical_pos == 0
+                        && previous.vertical_pos > 0
+                });
+        if is_terminal_empty_para
+            && para.column_type == ColumnBreakType::Column
+            && !opens_stored_page
+        {
             // 1단 구역 끝의 빈 단나누기 문단은 다음 단/밴드가 없으므로
             // 별도 빈 페이지를 만들지 않는다.
             return Ok(None);
@@ -298,6 +329,23 @@ impl TypesetEngine {
             }
         }
 
+        // 단 정의로 닫히는 구역은 줄이 저장된 단 경계를 잃어도 단마다 고르게 나뉜다.
+        if para.column_type == ColumnBreakType::None
+            && usize::from(st.current_column) + 1 < usize::from(st.col_count)
+            && !st.current_items.is_empty()
+            && super::closed_zone::balanced_closed_zone(
+                paragraphs,
+                styles,
+                para_idx,
+                usize::from(st.col_count),
+                st.available_height(),
+                self.dpi,
+            )
+            .is_some_and(|zone| zone.column_openers.contains(&para_idx))
+        {
+            st.advance_column_or_new_page_with_storage(storage)?;
+        }
+
         // 쪽 나누기
         let reconsider_synthetic_break = st.col_count == 1
             && crate::renderer::pagination::reconsider_synthetic_text_page_break(
@@ -373,7 +421,7 @@ impl TypesetEngine {
                 if owns_page_overlay {
                     st.flush_column_always_with_storage(storage)?;
                     st.push_new_page_with_storage(storage)?;
-                } else if st.page_start_owns_carried_object_before(para_idx) {
+                } else if st.page_start_owns_carried_object_before(paragraphs, para_idx) {
                     st.force_new_page_with_storage(storage)?;
                 }
             }

@@ -4,7 +4,7 @@ use crate::model::paragraph::LineSeg;
 use crate::model::shape::TextWrap;
 use crate::model::table::{Cell, Table, TablePageBreak};
 
-use super::{CellUnit, LayoutEngine, ResolvedStyleSet};
+use super::{CellUnit, LayoutEngine, ResolvedStyleSet, RowCut};
 
 /// 원본 셀 문단의 원점0 재시작을 저장 물리 경계로 인증한 근거.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -101,6 +101,158 @@ impl LayoutEngine {
                 });
         }
         advances
+    }
+
+    /// 제 저장 쪽 되감김을 넘긴 칸을 조각 안의 마지막 되감김에서 끝낸 컷을 준다. 끝나지 않은 칸이
+    /// 둘 이상이고 모두 되감김을 가질 때만 같은 쪽 경계로 본다. 되감김이 없는 미완 칸이 섞이면 같은 쪽 경계라는
+    /// 증거가 없으므로 주지 않는다.
+    /// 글줄만 든 칸은 줄마다 남은 높이로 다시 재므로 되감김이 이번 쪽의 끝이라는 뜻이 아니다(한/글 2020:
+    /// issue8539 2쪽은 세 칸의 되감김 뒤 한 줄을 더 담는다). 칸 안 표에서 끝나지 않은 칸이 있어야 한다.
+    pub(crate) fn row_cut_at_shared_stored_page_frame(
+        &self,
+        table: &Table,
+        row: usize,
+        start: &[usize],
+        end: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<RowCut> {
+        let order = self.indexed_row_cut_cell_order(table, row);
+        if !(start.is_empty() || order.len() == start.len()) || order.len() != end.len() {
+            return None;
+        }
+        let mut cut = end.to_vec();
+        let (mut unfinished, mut retreated, mut closes_at_frame) = (0, false, false);
+        let mut inside_nested_row = false;
+        for (slot, index) in order.into_iter().enumerate() {
+            let cell = table.cells.get(index)?;
+            let units = self.cell_units(cell, table, styles);
+            if end[slot] >= units.len() {
+                continue;
+            }
+            unfinished += 1;
+            inside_nested_row |= units[end[slot]].nested_row.is_some();
+            // 칸 안 표의 행에서 시작한 쪽은 자식 줄의 되감김으로만 남는다.
+            let opens = |unit: usize| {
+                units[unit].page_frame_reset_before || units[unit].stored_frame_break_before
+            };
+            let first = start.get(slot).copied().unwrap_or(0) + 1;
+            // 칸 안 표의 새 행은 첫 줄이 늘 0이라 되감김 표시만으로는 쪽 경계가 아니다. 바로 앞에 받은
+            // 유닛이 앞 행 안에서 되감긴 줄이면 쪽은 그 줄에서 열렸다(문서 #348 50쪽의 '사항').
+            let restarts_inside_row = |unit: usize| {
+                unit >= first
+                    && opens(unit)
+                    && units[unit].nested_row.is_some()
+                    && units[unit].nested_row != units[end[slot]].nested_row
+                    && units[unit]
+                        .nested_table_fragment
+                        .as_ref()
+                        .is_some_and(|cut| cut.start_cut.iter().any(|&line| line > 0))
+            };
+            if opens(end[slot]) {
+                if end[slot] > 0 && restarts_inside_row(end[slot] - 1) {
+                    cut[slot] = end[slot] - 1;
+                    retreated = true;
+                } else {
+                    closes_at_frame = true;
+                }
+                continue;
+            }
+            // 칸 안 표의 한 칸에서 첫 줄 뒤의 줄이 다시 0에서 시작하면 되감김 폭이 0이라 쪽 되감김으로
+            // 표시되지 않는다. 마지막에 받은 줄이 그런 줄이면 형제 칸의 되감김이 이를 확인한다
+            // (문서 #348 50쪽: 오른쪽 칸 안 표 첫 행의 '심사' 와 '사항' 두 줄이 모두 vpos 0).
+            let repeats_zero = |unit: usize| {
+                unit + 1 == end[slot]
+                    && units[unit].hard_break_before
+                    && units[unit].nested_row.is_some()
+            };
+            cut[slot] = (first..end[slot])
+                .rev()
+                .find(|&unit| opens(unit) || repeats_zero(unit))?;
+            closes_at_frame |= opens(cut[slot]);
+            retreated = true;
+        }
+        (unfinished > 1 && retreated && closes_at_frame && inside_nested_row).then_some(cut)
+    }
+
+    /// 앞 컷이 저장된 쪽 되감김을 지나친 표에서, 되감김을 무시하면 `row` 의 내용이 모두 `rest` 에
+    /// 들어가는가. 들어가면 행 끝 컷과 안 여백을 담은 높이를 돌려준다.
+    pub(crate) fn row_cut_past_abandoned_page_frames(
+        &self,
+        table: &Table,
+        (cursor_row, start_cut): (usize, &[usize]),
+        row: usize,
+        rest: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<(RowCut, f64)> {
+        let order = self.indexed_row_cut_cell_order(table, cursor_row);
+        if order.len() != start_cut.len() {
+            return None;
+        }
+        let mut abandoned = false;
+        for (slot, index) in order.into_iter().enumerate() {
+            let units = self.cell_units(table.cells.get(index)?, table, styles);
+            let start = start_cut[slot];
+            let opens = |unit: usize| {
+                units[unit].hard_break_before
+                    || units[unit].page_frame_reset_before
+                    || units[unit].stored_frame_break_before
+            };
+            if start > 0 && start < units.len() && opens(start) {
+                return None;
+            }
+            abandoned |= (1..start.min(units.len())).any(opens);
+        }
+        abandoned
+            .then(|| self.row_cut_ignoring_page_frames(table, row, rest, styles))
+            .flatten()
+    }
+
+    /// 저장된 쪽 되감김을 무시하고 `row` 의 내용을 모두 담는 컷과 안 여백을 담은 높이.
+    /// 내용이 `rest` 를 넘거나 안쪽 표가 있으면 돌려주지 않는다.
+    pub(crate) fn row_cut_ignoring_page_frames(
+        &self,
+        table: &Table,
+        row: usize,
+        rest: f64,
+        styles: &ResolvedStyleSet,
+    ) -> Option<(RowCut, f64)> {
+        let mut cut = Vec::new();
+        for index in self.indexed_row_cut_cell_order(table, row) {
+            let units = self.cell_units(table.cells.get(index)?, table, styles);
+            if units.iter().any(|unit| unit.nested_row.is_some()) {
+                return None;
+            }
+            cut.push(units.len());
+        }
+        let height = self.row_cut_content_height(table, row, &[], &cut, styles);
+        (height <= rest).then_some((cut, height))
+    }
+
+    /// `to` 가 `from` 보다 앞당긴 칸마다 저장된 쪽 되감김 앞에서 끝나는가.
+    pub(crate) fn row_cut_retreats_to_stored_page_frames(
+        &self,
+        table: &Table,
+        row: usize,
+        from: &[usize],
+        to: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        let mut retreated = false;
+        self.indexed_row_cut_cell_order(table, row)
+            .into_iter()
+            .zip(from.iter().zip(to))
+            .filter(|(_, (from, to))| to < from)
+            .all(|(index, (_, &to))| {
+                retreated = true;
+                table.cells.get(index).is_some_and(|cell| {
+                    self.cell_units(cell, table, styles)
+                        .get(to)
+                        .is_some_and(|unit| {
+                            unit.page_frame_reset_before || unit.stored_frame_break_before
+                        })
+                })
+            })
+            && retreated
     }
 
     pub(crate) fn row_cut_ends_at_shared_zero_origin_frame(

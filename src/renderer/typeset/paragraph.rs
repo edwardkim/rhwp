@@ -446,10 +446,20 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
             );
             // 앞 표가 저장 쪽 경계를 지나갔고 현재 문단의 좌표가 조각 원점보다
             // 앞서면, 다음 표도 이미 지난 쪽 배치에 고정하지 않는다.
+            // 이 조각이 저장된 쪽 끝을 넘겨 줄을 담았을 때도 같다(문서 #592 30쪽 문단 341: 둘째 줄 뒤에서
+            // 되감기지만 셋째 줄까지 둔다).
             let shifted_past_anchor = st.flow_shifted_from_stored_pages.get()
-                && fragment_page_vpos_base
+                && (fragment_page_vpos_base
                     .zip(para.line_segs.first())
-                    .is_some_and(|(base, first)| first.vertical_pos < base);
+                    .is_some_and(|(base, first)| first.vertical_pos < base)
+                    || para
+                        .line_segs
+                        .get(cursor_line..end_line)
+                        .is_some_and(|lines| {
+                            lines
+                                .windows(2)
+                                .any(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+                        }));
             let mut boundary = split::refine_split_boundary(
                 para,
                 fmt,
@@ -467,6 +477,13 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
                     cumulative,
                 },
             );
+            if std::env::var("RHWP_DIAG_SPLIT_BUDGET").is_ok() {
+                eprintln!(
+                    "DIAG_SPLIT_LINES pi={para_idx} scan={end_line} end={} avail={avail} forced={forced:?} shifted={} past={shifted_past_anchor}",
+                    boundary.end_line,
+                    st.flow_shifted_from_stored_pages.get(),
+                );
+            }
             if widow_orphan
                 && forced.is_none()
                 && boundary.end_line + 1 == line_count
@@ -673,6 +690,7 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
 
 /// 저장된 다음 문단의 쪽 되감김 앞 줄만 떠 있는 표 위 공간에 선행 배치한다.
 /// 줄 끝 컷과 실제 문단 조각을 함께 생산해 다음 쪽에서 이미 소비한 줄을 다시 그리지 않는다.
+/// `cut_at_bottom` 이면 한계를 넘는 줄 앞에서 끊고, 아니면 앞 줄이 모두 들어갈 때만 배치한다.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn plan_stored_float_text_prefix(
     host: &Paragraph,
@@ -681,6 +699,7 @@ pub(super) fn plan_stored_float_text_prefix(
     next_idx: usize,
     float: crate::renderer::float_placement::ParagraphFloatPlacement,
     current_height: f64,
+    cut_at_bottom: bool,
     dpi: f64,
 ) -> Option<placement::ParagraphFragment> {
     if !next.controls.is_empty()
@@ -695,7 +714,7 @@ pub(super) fn plan_stored_float_text_prefix(
         return None;
     }
     let base = host.line_segs.first()?.vertical_pos;
-    let end_line = next
+    let mut end_line = next
         .line_segs
         .windows(2)
         .position(|pair| pair[1].vertical_pos < pair[0].vertical_pos)?
@@ -710,8 +729,16 @@ pub(super) fn plan_stored_float_text_prefix(
     let mut top = current_height + fmt.spacing_before;
     for (idx, line) in next.line_segs[..end_line].iter().enumerate() {
         let saved_top = float.anchor_y + hwpunit_to_px(line.vertical_pos.checked_sub(base)?, dpi);
-        if (saved_top - top).abs() > dpi / 7200.0 || top + fmt.line_heights[idx] > float.table_top {
+        if (saved_top - top).abs() > dpi / 7200.0 {
             return None;
+        }
+        if top + fmt.line_heights[idx] > float.table_top {
+            // 본문을 넘게 저장된 줄은 한/글 인쇄에서도 다음 조각의 몫이다.
+            if !cut_at_bottom || idx == 0 {
+                return None;
+            }
+            end_line = idx;
+            break;
         }
         top += fmt.line_advance(idx);
     }
@@ -999,7 +1026,12 @@ pub(super) fn place_fitted_paragraph_with_storage<S: crate::storage::Storage>(
                     })
                 })
         });
-    let _: () = if compacted_kopub_justified
+    // 그리지 않는 번호의 거리까지 채워 줄이 줄어든 문단도 뒤 저장 위치에 옛 줄 수가 남아 있다
+    // (문서 #652 21쪽: 다섯 줄 → 네 줄, 다음 문단 첫 줄이 그 한 줄 자리에 들어간다).
+    let filled_empty_number = !st.profile.session_edited()
+        && para.controls.is_empty()
+        && crate::renderer::composer::has_empty_number(para);
+    let _: () = if (compacted_kopub_justified || filled_empty_number)
         && para.line_segs.len() > fmt.line_heights.len()
         && para
             .line_segs
@@ -1434,6 +1466,10 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
         paragraphs,
         st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout(),
         st.current_height,
+        crate::renderer::pagination::continued_opening_line_origin_hu(
+            &st.current_items,
+            paragraphs,
+        ),
         dpi,
         || st.available_height(),
     ) {
@@ -1554,11 +1590,55 @@ pub(super) fn prepare_fit_budget_with_storage<S: crate::storage::Storage>(
     let absorbed_spacing_before = page_band_absorbed_spacing_before(st, para, fmt);
     st.register_own_page_anchored_topbottom_bands(para_idx, para);
     st.register_stored_later_host_page_anchored_bands(para_idx, paragraphs);
+    let before_bands = st.current_height;
     st.apply_visible_float_exclusions_absorbing(
         exclusion_probe_height,
         absorbed_spacing_before,
         Some(para_idx),
     );
+    // 표 띠가 밀어낸 첫 줄이 쪽 원점 축의 저장 좌표에 꼭 놓이면, 띠를 건너기 전 흐름에서
+    // 역산한 기준은 틀린 값이다. 그대로 두면 뒤 문단이 그 차이만큼 되감긴다(문서 #542 139쪽).
+    if st.current_height > before_bands
+        && st.vpos_page_base.is_none()
+        && st.vpos_lazy_base.is_some_and(|base| base != 0)
+        && st.col_count == 1
+        && st.current_start_height == 0.0
+        && st.current_zone_y_offset == 0.0
+        && !st.vpos_ladder_dirty
+        && !st.profile.session_edited()
+        && para.line_segs.first().is_some_and(|line| {
+            !super::is_synthetic_line_seg(line)
+                && (line.vertical_pos
+                    - crate::renderer::px_to_hwpunit(st.current_height + fmt.spacing_before, dpi))
+                .abs()
+                    <= 2
+        })
+    {
+        st.record_vpos_lazy_origin(Some(0));
+    }
+    // 쪽 첫 줄을 밀어낸 띠는 이 쪽의 저장 좌표에도 들어 있다. 첫 줄의 저장 자리가 띠 아래와 꼭
+    // 같으면 그 값은 본문 위에서 잰 거리이므로 기준은 0이다. 첫 줄 자체를 기준으로 삼으면 뒤
+    // 문단의 간격이 줄 때마다 흐름이 띠 높이까지 되감긴다(문서 #752 5쪽: 첫 줄 4255).
+    if st.current_height > before_bands
+        && before_bands == 0.0
+        && st.current_items.is_empty()
+        && st.col_count == 1
+        && st.current_start_height == 0.0
+        && st.current_zone_y_offset == 0.0
+        && !st.vpos_ladder_dirty
+        && !st.profile.session_edited()
+        && para.line_segs.first().is_some_and(|line| {
+            !super::is_synthetic_line_seg(line)
+                && line.vertical_pos != 0
+                && st.vpos_page_base == Some(line.vertical_pos)
+                && (line.vertical_pos
+                    - crate::renderer::px_to_hwpunit(st.current_height + fmt.spacing_before, dpi))
+                .abs()
+                    <= 2
+        })
+    {
+        st.record_vpos_page_origin(Some(0));
+    }
     // 배제 처리가 저장된 표 끝으로 커서를 다시 옮긴 경우에도 동일한
     // 원본 후속 줄 계약을 소비한다. paint는 같은 공유 간격을 적용한다.
     let shared = crate::renderer::float_placement::stored_visible_host_successor_spacing(

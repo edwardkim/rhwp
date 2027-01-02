@@ -26,7 +26,7 @@ const SCALE_LOG: u16 = 1;
 const WHITE: u32 = 0x00ff_ffff;
 
 /// 굵은꼴(1)만 있는 글꼴까지 옮긴다. 다른 꾸밈은 지원하지 않는다.
-fn attributes(font: &Font, dpi: f64) -> Option<String> {
+pub(super) fn attributes(font: &Font, dpi: f64) -> Option<String> {
     if font.style > 1 || font.effects != 0 {
         return None;
     }
@@ -82,6 +82,24 @@ fn marker_path(marker: Marker, x: f64, y: f64, unit: f64) -> Option<String> {
     }
 }
 
+/// 선으로만 그리는 표식의 윤곽. 가로줄(0)·더하기(1)·곱하기(2)·별표(3)다.
+/// 빗금은 반지름이 크기의 절반인 원 안에 든다.
+fn stroked_marker_path(marker: Marker, x: f64, y: f64, unit: f64) -> Option<String> {
+    let half = marker.size / 2.0 * unit;
+    let bar =
+        |dx: f64, dy: f64| format!("M{:.4} {:.4}L{:.4} {:.4}", x - dx, y - dy, x + dx, y + dy);
+    let slant = half * std::f64::consts::FRAC_1_SQRT_2;
+    let cross = || bar(slant, slant) + &bar(slant, -slant);
+    let plus = || bar(half, 0.0) + &bar(0.0, half);
+    match marker.style {
+        0 => Some(bar(half, 0.0)),
+        1 => Some(plus()),
+        2 => Some(cross()),
+        3 => Some(cross() + &plus()),
+        _ => None,
+    }
+}
+
 /// 축 범위에서 값이 놓이는 비율. 로그 축에는 양수만 놓인다.
 pub(super) fn fraction(axis: Axis, scale: u16, value: f64) -> Option<f64> {
     match scale {
@@ -127,7 +145,32 @@ fn labels_above_points(style: &Series, values: &[f64], axis: Axis, plot_height: 
         })
 }
 
-fn draw_marker(svg: &mut String, marker: Marker, x: f64, y: f64, unit: f64) -> Option<()> {
+pub(super) fn draw_marker(
+    svg: &mut String,
+    marker: Marker,
+    x: f64,
+    y: f64,
+    unit: f64,
+) -> Option<()> {
+    if let Some(path) = stroked_marker_path(marker, x, y, unit) {
+        let _ = write!(
+            svg,
+            "<path d=\"{path}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{:.4}\"/>",
+            rgb(marker.pen.color),
+            marker.pen.width * unit
+        );
+        return Some(());
+    }
+    if marker.style == 9 {
+        // 동그라미는 테두리 없이 크기만큼 채운다.
+        let _ = write!(
+            svg,
+            "<circle cx=\"{x:.4}\" cy=\"{y:.4}\" r=\"{:.4}\" fill=\"{}\"/>",
+            marker.size / 2.0 * unit,
+            rgb(marker.fill)
+        );
+        return Some(());
+    }
     let path = marker_path(marker, x, y, unit)?;
     let fill = rgb(marker.fill);
     let _ = write!(svg, "<path d=\"{path}\" fill=\"{fill}\"");

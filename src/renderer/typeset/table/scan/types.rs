@@ -71,11 +71,17 @@ pub(in crate::renderer::typeset) struct BlockRowScanVars {
     pub(in crate::renderer::typeset) opening_block_cuts_after_first_row: bool,
     /// 저장 근거가 «내용은 이 조각, 남은 빈 띠는 다음 조각»으로 증언한 행.
     pub(in crate::renderer::typeset) source_carried_band_row: Option<usize>,
-    /// 표 뒤 문단의 저장 원점이 마지막 조각의 첫 행으로 증언한 행.
-    pub(in crate::renderer::typeset) source_last_fragment_row: Option<usize>,
+    /// 표 뒤 문단의 저장 원점에서 거슬러 셈한, 이 조각을 닫는 행.
+    pub(in crate::renderer::typeset) source_fragment_closing_row: Option<usize>,
     /// 비끝 조각 상자를 닫을 때 `avail_for_rows` 밖에서 더 빼야 하는 표 바깥 아래 여백
     /// (선언 여백 − 이 조각 예산이 이미 예약한 몫).
     pub(in crate::renderer::typeset) unreserved_outer_bottom: f64,
+    /// 비끝 조각의 닫는 선까지 `avail_for_rows` 에서 더 빼야 하는 몫(바깥 아래 여백 + 100HU 중
+    /// 예산이 아직 남기지 않은 자리).
+    pub(in crate::renderer::typeset) closing_line_reserve: f64,
+    /// 기준 글줄을 앞 쪽에 두고 새 쪽에서 연 첫 조각. 닫는 선이 그 글줄로 정해졌으므로 그 안에 든
+    /// 첫 줄은 고아 줄 문턱 없이 이 쪽에 남는다.
+    pub(in crate::renderer::typeset) carried_from_previous_page: bool,
 }
 
 impl BlockRowScanVars {

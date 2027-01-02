@@ -1,6 +1,7 @@
 //! 독립 한컴 Print 표본의 불투명 raster 압축 전달.
 //!
-//! 17/18/24/31색은 무손실, 32/256색은 JPEG 4:2:0으로 전달됐다.
+//! 32색부터 JPEG 4:2:0으로 전달됐다. 32색 미만은 모서리를 완화한 결과가 32색에
+//! 이르면 그 결과를 JPEG로, 아니면 무손실로 전달한다.
 //! 품질은 원본 폭에 대한 96dpi 인쇄 폭의 비율로 정해지며 Y 배율과 무관하다.
 //! 편집 원본을 바꾸지 않고 배치별 출력 payload만 만든다.
 
@@ -14,6 +15,9 @@ use crate::model::{image::ImageEffect, style::ImageFillMode};
 use crate::paint::{ResolvedImageKind, ResolvedImagePayload};
 use crate::renderer::print_raster::PrintRasterFrame;
 use crate::renderer::render_tree::{BoundingBox, ImageNode};
+
+/// 작은 아이콘은 완화한 색 수가 32를 넘어도 무손실이다(35×35는 무손실, 75×21은 JPEG).
+const LOSSLESS_ICON_PIXELS: u32 = 35 * 35;
 
 #[derive(Clone, Copy, Debug, Hash, PartialEq, Eq)]
 pub(crate) enum PrintJpegTransfer {
@@ -220,6 +224,19 @@ pub(crate) fn print_jpeg_payload(
     })
 }
 
+/// imgDim 없이 원점에서 시작한 자르기의 두 끝점이 마지막 픽셀의 번호를 가리키는지 본다.
+/// 한/글은 자르지 않은 BMP의 끝점을 `(픽셀 수 - 1) × 75`로 적고 60HU 격자에 맞춘다.
+/// 두 축이 모두 이 값이면 끝점은 전체 범위가 아니라 한 픽셀 앞이므로 75HU/px를 쓴다.
+fn last_pixel_crop_reference(right: i32, bottom: i32, data: &[u8]) -> Option<(u32, u32)> {
+    let header = crate::renderer::image_header::canvaskit_encoded_image_header(data)
+        .filter(|header| header.is_within_decode_limits())?;
+    let last = |end: i32, pixels: u32| {
+        pixels > 1 && (i64::from(end) - (i64::from(pixels) - 1) * 75).abs() <= 30
+    };
+    (last(right, header.width) && last(bottom, header.height))
+        .then_some((header.width * 75, header.height * 75))
+}
+
 /// 한컴 2020 Print는 아래쪽을 자른 24비트 BMP의 끝에 원본 표본 여유를 둔다.
 /// JPEG 전송 창과 가시 클립은 같은 장치 원점을 사용한다.
 pub(crate) fn print_bottom_cropped_bmp(
@@ -231,7 +248,13 @@ pub(crate) fn print_bottom_cropped_bmp(
     print_bmp_full_color: bool,
 ) -> Option<(BoundingBox, BoundingBox, ResolvedImagePayload)> {
     let (left, top, right, bottom) = image.crop?;
-    let (reference_width, reference_height) = image.original_size_hu?;
+    // 원본 크기가 자르기 끝점과 같으면 imgDim 이 아니라 그 끝점에서 온 값이다.
+    let last_pixel_reference = image
+        .original_size_hu
+        .is_none_or(|(width, height)| (width as i32, height as i32) == (right, bottom))
+        .then(|| last_pixel_crop_reference(right, bottom, image.data.as_deref()?))
+        .flatten();
+    let (reference_width, reference_height) = last_pixel_reference.or(image.original_size_hu)?;
     // #593 91·121쪽과 #360 23쪽의 두 축 자르기 끝은 60 HU 격자에 있으며
     // 원본 기준보다 31~90 HU 작다. 실제 부분 선택과 구별한다.
     let preceding_tick = |extent: u32, end: i32| {
@@ -250,7 +273,9 @@ pub(crate) fn print_bottom_cropped_bmp(
         || image.pre_rotation_ratio.is_some()
         || left != 0
         || top != 0
-        || (!both_edges && i64::from(right) != i64::from(reference_width))
+        || (!both_edges
+            && last_pixel_reference.is_none()
+            && i64::from(right) != i64::from(reference_width))
         || bottom <= 0
         || i64::from(bottom) >= i64::from(reference_height)
     {
@@ -298,12 +323,18 @@ pub(crate) fn print_bottom_cropped_bmp(
         let visible_rows = f64::from(bottom) * f64::from(plan.height) / f64::from(reference_height);
         let rows = ((visible_rows.round() as u32) + 3).min(plan.height);
         let height_ratio = f64::from(rows) / visible_rows;
-        let draw = BoundingBox::new(bbox.x, bbox.y, bbox.width, bbox.height * height_ratio);
+        let width_ratio = f64::from(reference_width) / f64::from(right);
+        let draw = BoundingBox::new(
+            bbox.x,
+            bbox.y,
+            bbox.width * width_ratio,
+            bbox.height * height_ratio,
+        );
         (
             rows,
             draw,
             bbox,
-            frame.with_draw_height_ratio(height_ratio)?,
+            frame.with_draw_size_ratio(width_ratio, height_ratio)?,
             plan.quality,
         )
     };
@@ -659,7 +690,16 @@ fn encode_print_jpeg_window(
             // 변환 전 원본에서 큰 경계까지 세고 알파 검사는 모든 픽셀에서 유지한다.
             let mut colors = opaque_palette(&decoded)?;
             if colors.len() < 32 {
-                return None;
+                // 적은 색의 그림은 모서리를 완화한 결과의 색 수로 압축 방식을 정한다.
+                // 28색 742×583과 31색 557×48은 완화 뒤 32색을 넘어 JPEG로 전달됐다.
+                if width * height <= LOSSLESS_ICON_PIXELS {
+                    return None;
+                }
+                decoded = super::print_corner_smooth::smooth_corners(&decoded);
+                colors = opaque_palette(&decoded)?;
+                if colors.len() < 32 {
+                    return None;
+                }
             }
             let quality = if transfer != PrintJpegTransfer::Direct {
                 super::print_codec::quality_for_palette(quality, colors.len())

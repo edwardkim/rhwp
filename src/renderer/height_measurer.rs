@@ -93,8 +93,30 @@ pub(crate) fn unwrapped_table_whole_height(
         .height(unwrapped_table_whole_height(nested, measured, dpi, styles))
 }
 
+/// 칸 문단의 어울림 표가 저장 문단 위끝에서 자기 세로 오프셋만큼 내려온 자리에 놓이는가.
+/// 글과 나란한 어울림 그림이 있는 칸(`beside_picture`)은 뒤 저장 줄까지 닫히는 표를 모두 받고,
+/// 그 밖의 칸은 호스트 글줄 아래에서 시작해 칸을 닫는 표만 받는다.
+pub(crate) fn stored_cell_square_table_offset(
+    cell: &crate::model::table::Cell,
+    para_idx: usize,
+    beside_picture: bool,
+) -> Option<i32> {
+    let closes_cell = || {
+        cell.paragraphs
+            .iter()
+            .skip(para_idx + 1)
+            .all(|p| p.text.trim().is_empty() && p.controls.is_empty())
+            && cell.paragraphs.get(para_idx).is_some_and(|para| {
+                !para.stored_text_partition_is_dirty() && !para.cell_format_vpos_dirty
+            })
+    };
+    (beside_picture || closes_cell())
+        .then(|| stored_square_table_anchor_offset(cell, para_idx))
+        .flatten()
+}
+
 /// A stored Square table fits between its host line and the next visible paragraph.
-pub(crate) fn stored_square_table_anchor_offset(
+fn stored_square_table_anchor_offset(
     cell: &crate::model::table::Cell,
     para_idx: usize,
 ) -> Option<i32> {
@@ -120,11 +142,18 @@ pub(crate) fn stored_square_table_anchor_offset(
     {
         return None;
     }
-    let successor = cell
+    let Some(successor) = cell
         .paragraphs
         .iter()
         .skip(para_idx + 1)
-        .find(|p| !p.text.trim().is_empty() || !p.controls.is_empty())?;
+        .find(|p| !p.text.trim().is_empty() || !p.controls.is_empty())
+    else {
+        // 칸을 닫는 표는 뒤 저장 줄로 확인할 수 없다. 표 위끝이 호스트 글줄 아래에서 시작하면
+        // 오프셋은 이미 그 줄을 지나 문단 위끝에서 잰 값이다. 줄 끝에서 다시 내리면 한 줄만큼
+        // 내려앉는다(문서 이슈 #348 28쪽: 줄 1200HU, 오프셋 1832HU, 위 여백 283HU, 한/글 2020
+        // Print 첫 글줄 415.4px = 칸 글 위끝 376.1px + 28.2px + 표 안 첫 기준선).
+        return (!para.text.trim().is_empty() && offset >= host.line_height).then_some(offset);
+    };
     let next = successor.line_segs.first()?;
     let bottom = i64::from(host.vertical_pos)
         + i64::from(offset)
@@ -294,6 +323,37 @@ pub(crate) fn stored_square_picture_wrap_anchor_for_para(
     })
 }
 
+/// 어울림 개체를 매단 문단의 빈 줄이 안내 줄이 아니라 자기 자리를 가진 줄인가.
+///
+/// 개체 옆 빈 안내 줄은 좁은 차선에 있거나 다음 줄과 자리를 나눈다. 단 폭 전체를 쓰고 같은
+/// 문단의 다음 저장 줄이 정확히 이 줄의 높이와 줄 간격만큼 아래에서 시작하면, 한글이 그 줄만큼
+/// 흐름을 내린 것이다. 조판과 배치가 같은 답을 쓴다.
+pub(crate) fn stored_empty_line_occupies_full_row(
+    para: &Paragraph,
+    line_idx: usize,
+    column_width_px: f64,
+    dpi: f64,
+) -> bool {
+    let (Some(line), Some(next)) = (
+        para.line_segs.get(line_idx),
+        para.line_segs.get(line_idx + 1),
+    ) else {
+        return false;
+    };
+    !para.stored_text_partition_is_dirty()
+        && [line, next]
+            .iter()
+            .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+        && line.line_height > 0
+        && line.column_start == 0
+        && hwpunit_to_px(line.segment_width, dpi) + 1.0 >= column_width_px
+        && line
+            .line_height
+            .checked_add(line.line_spacing)
+            .and_then(|step| line.vertical_pos.checked_add(step))
+            == Some(next.vertical_pos)
+}
+
 /// 저장 `Square` 그림이 셀의 저장 텍스트 줄과 실제로 인접한 경우.
 ///
 /// anchor 높이가 별도 flow unit으로 다시 더해지면 `LINE_SEG` 사다리와 중복되므로,
@@ -348,6 +408,38 @@ pub(crate) fn stored_square_picture_empty_anchor_advance(
         && (hwpunit_to_px(stored_gap, dpi) - hwpunit_to_px(step, dpi) - paragraph_spacing).abs()
             < 0.02)
         .then_some(step)
+}
+
+/// 어울림 그림 옆에 저장된 빈 글줄의 전진량(HU).
+///
+/// 빈칸만 든 문단이 그림을 품고 그 글줄이 그림 옆 좁은 자리에 저장돼 있으며, 다음 문단이
+/// 바로 이어 같은 자리의 줄로 시작하면 빈 글줄도 한 줄을 차지한다(문서 #269 1쪽 머리 칸:
+/// 줄 위치 0 → 2080 → 4160). 옆에 실제 글이 붙은 안내 줄은 측정이 높이를 0 으로 두므로 뺀다.
+pub(crate) fn stored_square_lane_empty_line_advance_hu(
+    cell: &crate::model::table::Cell,
+    para_idx: usize,
+) -> Option<i32> {
+    let para = cell.paragraphs.get(para_idx)?;
+    let [Control::Picture(picture)] = para.controls.as_slice() else {
+        return None;
+    };
+    let [line] = para.line_segs.as_slice() else {
+        return None;
+    };
+    let next = cell.paragraphs.get(para_idx + 1)?.line_segs.first()?;
+    if !para.text.trim().is_empty()
+        || picture.common.treat_as_char
+        || !matches!(picture.common.text_wrap, TextWrap::Square)
+        || (line.tag | next.tag) & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || line.column_start <= 0
+        || (next.column_start, next.segment_width) != (line.column_start, line.segment_width)
+        || stored_square_picture_has_adjacent_text(cell, para_idx, 0)
+    {
+        return None;
+    }
+    let step = line.line_height.checked_add(line.line_spacing)?;
+    (step > 0 && next.vertical_pos.checked_sub(line.vertical_pos)? == step).then_some(step)
 }
 
 /// 원본 빈 줄의 높이·뒤 간격이 다음 저장 줄의 원점을 닫을 때의 전진량.
@@ -1733,17 +1825,27 @@ fn declared_height_lands_on_a_row_boundary(
     declared_rows: &[f64],
     target_body_height: f64,
 ) -> bool {
+    rows_close_at_height(
+        declared_rows.iter().copied(),
+        measured.cell_spacing,
+        target_body_height,
+    )
+}
+
+/// 앞에서부터 쌓은 행 높이의 경계 가운데 하나가 `height` 에 떨어지는가.
+fn rows_close_at_height(
+    row_heights: impl Iterator<Item = f64>,
+    cell_spacing: f64,
+    height: f64,
+) -> bool {
     let mut cumulative = 0.0f64;
-    for (row, &declared) in declared_rows.iter().enumerate() {
+    row_heights.enumerate().any(|(row, row_height)| {
         if row > 0 {
-            cumulative += measured.cell_spacing;
+            cumulative += cell_spacing;
         }
-        cumulative += declared;
-        if (cumulative - target_body_height).abs() <= 0.5 {
-            return true;
-        }
-    }
-    false
+        cumulative += row_height;
+        (cumulative - height).abs() <= 0.5
+    })
 }
 
 /// 개체 선언 높이가 선언 행 경계 `k` 에 떨어지고, 그 앞 행들은 측정이 선언과 같으며 경계를
@@ -2683,7 +2785,12 @@ impl HeightMeasurer {
         } else {
             0.0
         };
-        top_offset + object_height
+        top_offset
+            + object_height
+            + hwpunit_to_px(
+                crate::renderer::float_placement::cell_wrap_outer_bottom_hu(common),
+                self.dpi,
+            )
     }
 
     /// `flow_heights` 는 같은 칸을 측정한 문단별 흐름 높이(앞 간격·줄·뒤 간격)다.
@@ -2729,14 +2836,26 @@ impl HeightMeasurer {
                     .unwrap_or(0.0);
                 // 개체가 문단 시작~줄 상단 구간을 채우는 배치(줄이 개체 아래로
                 // 밀림)면 first_vpos 는 문단 시작이 아니다 — 기하 판정으로 전환.
+                let line_floor = |common: &CommonObjAttr| {
+                    let bottom = self.cell_wrap_object_visual_bottom(common);
+                    let raised = bottom
+                        - hwpunit_to_px(
+                            crate::renderer::float_placement::cell_wrap_raised_offset_hu(common),
+                            self.dpi,
+                        );
+                    // 오프셋이 개체보다 커서 문단 위로 다 올라가면 줄을 민 것은 형제 개체다.
+                    if raised > 0.0 {
+                        raised
+                    } else {
+                        bottom
+                    }
+                };
                 let probe_object_bottom = p
                     .controls
                     .iter()
                     .map(|ctrl| match ctrl {
-                        Control::Picture(pic) => self.cell_wrap_object_visual_bottom(&pic.common),
-                        Control::Shape(shape) => {
-                            self.cell_wrap_object_visual_bottom(shape.common())
-                        }
+                        Control::Picture(pic) => line_floor(&pic.common),
+                        Control::Shape(shape) => line_floor(shape.common()),
                         _ => 0.0,
                     })
                     .fold(0.0f64, f64::max);
@@ -2846,6 +2965,44 @@ impl HeightMeasurer {
             })
             .fold(saved_picture_extent, f64::max)
             .max(self.cell_flow_objects_bottom_height(paragraphs, styles, flow_heights))
+            .max(self.cell_ladder_skipped_picture_extent(paragraphs))
+    }
+
+    /// 저장 줄 사다리가 건너뛴 그림 띠까지 더한 칸 내용의 끝(px).
+    ///
+    /// 그 줄들은 그림을 다음 쪽으로 보낸 뒤의 자리라서 띠가 들어 있지 않다. 줄의 끝만 재면 표가
+    /// 한 쪽에 통째로 들어가는 것으로 보여 그림이 뒤 줄 위에 겹친다(문서 #618 162쪽).
+    fn cell_ladder_skipped_picture_extent(&self, paragraphs: &[Paragraph]) -> f64 {
+        if self.session_edited || !self.is_native_hwp5 {
+            return 0.0;
+        }
+        let bands: f64 = (0..paragraphs.len())
+            .filter(|&index| {
+                crate::renderer::float_placement::stored_ladder_skips_picture_band(
+                    paragraphs, index, self.dpi,
+                )
+            })
+            .filter_map(|index| {
+                crate::renderer::float_placement::deferred_picture_band_height(
+                    &paragraphs[index],
+                    self.dpi,
+                )
+            })
+            .sum();
+        if bands <= 0.0 {
+            return 0.0;
+        }
+        bands
+            + paragraphs
+                .iter()
+                .flat_map(|para| &para.line_segs)
+                .map(|line| {
+                    hwpunit_to_px(
+                        line.vertical_pos.saturating_add(line.line_height.max(0)),
+                        self.dpi,
+                    )
+                })
+                .fold(0.0, f64::max)
     }
 
     /// 저장 줄 없는 칸에서 문단 기준 개체의 바닥(칸 내용 상단 기준, px).
@@ -5775,6 +5932,15 @@ let body_height=match nested_body_heights
                                     || matches!(c, Control::Shape(sh) if !sh.common().treat_as_char)
                             })
                         })
+                        // 그림 띠 아래로 밀린 줄이 글자처럼 취급 그림을 담으면 빈 앵커 줄이 아니다.
+                        .filter(|(pi, pp)| {
+                            !pp.controls.iter().any(|c| {
+                                matches!(c, Control::Picture(pic) if pic.common.treat_as_char)
+                            }) || crate::renderer::float_placement::first_line_below_own_picture_band(
+                                cell, *pi,
+                            )
+                            .is_none()
+                        })
                         .map(|(pi, pp)| {
                             let para_relative_object = pp.controls.iter().any(|c| match c {
                                 Control::Picture(pic) => {
@@ -6165,7 +6331,9 @@ let body_height=match nested_body_heights
                     let declared = if cell.height < 0x8000_0000 {
                         hwpunit_to_px(cell.height as i32, self.dpi)
                     } else {
-                        f64::MAX
+                        // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                        // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                        0.0
                     };
                     self.stored_cell_text_minimum(cell, table, text_height, total_pad)
                         .unwrap_or_else(|| {
@@ -6195,6 +6363,20 @@ let body_height=match nested_body_heights
                         self.dpi,
                     ) {
                     cell_h_px
+                } else {
+                    required_height
+                };
+                // 여러 쪽에 나뉘어 저장된 한 칸 표의 내용은 쪽별 글 높이를 모두 더한 만큼이다. 줄에 실리지
+                // 않는 안쪽 표의 자리는 저장 줄 사이에만 있어 줄 높이 합에서 빠진다.
+                let required_height = if !self.session_edited
+                    && (self.is_native_hwp5 || self.hwpx_stored_layout)
+                    && !self.render_normalization.cell_frame_reflowed(table, cell)
+                {
+                    crate::renderer::stored_float_anchor::stored_single_cell_frames_extent_hu(table)
+                        .and_then(|extent| i32::try_from(extent).ok())
+                        .map_or(required_height, |extent| {
+                            required_height.max(hwpunit_to_px(extent, self.dpi) + total_pad)
+                        })
                 } else {
                     required_height
                 };
@@ -6675,7 +6857,9 @@ let body_height=match nested_body_heights
                     let declared = if cell.height < 0x8000_0000 {
                         hwpunit_to_px(cell.height as i32, self.dpi)
                     } else {
-                        f64::MAX
+                        // 음수로 저장된 높이는 여백을 담은 상자가 아니다. 한/글 2020 Print 의 문서 #564
+                        // 178쪽 안쪽 표는 이 행을 줄 1070 + 안 여백 282HU 로 그린다.
+                        0.0
                     };
                     self.stored_cell_text_minimum(cell, table, text_height, pad_top + pad_bottom)
                         .unwrap_or_else(|| {
@@ -7079,6 +7263,22 @@ let body_height=match nested_body_heights
             // 행을 쪽 경계에서 나눈 원본의 개체 높이는 첫 조각의 높이다. 행 선언과의
             // 차이는 모순이 아니라 다음 쪽으로 넘어간 줄이다.
             && !crate::renderer::stored_float_anchor::stored_row_split_inside_cell(table)
+            // 개체 높이가 행 경계에 정확히 떨어져도 첫 조각의 높이다(#7147). 뒤 행은 줄지
+            // 않고 다음 쪽으로 넘어간다.
+            && !(table.layout_page_break() != TablePageBreak::None
+                && rows_close_at_height(
+                    (0..row_count - 1).map(|row| declared_row_height_px(table, row, self.dpi)),
+                    cell_spacing,
+                    common_h,
+                ))
+            // 내용이 선언보다 키운 행이 앞에 있으면 실제 행 높이의 경계로 같은 판정을 한다
+            // (문서 #134 25쪽: 두 줄 머리 행이 자란 37행 표의 저장 높이는 앞 36행의 높이다).
+            && !(table.layout_page_break() != TablePageBreak::None
+                && rows_close_at_height(
+                    row_heights.iter().take(row_count - 1).copied(),
+                    cell_spacing,
+                    common_h,
+                ))
             && {
                 // [#5757] 비-TAC 표의 **선언끼리 모순** 축소: Σ셀선언(cellSz)이 표
                 // 선언높이(hp:sz)를 넘는 문서에서 한글은 표 선언을 지킨다

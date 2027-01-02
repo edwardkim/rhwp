@@ -545,12 +545,8 @@ fn merged_text_is_rewrapped_to_previous_section_width() {
     }
 }
 
-#[test]
-fn paragraph_already_holding_a_section_definition_becomes_the_new_section() {
-    // 한 구역 안에 둘째 구역 정의가 든 문서(옛 breakAtCursor 결과·HWPX 한 파일의 여러 secPr)에서
-    // 그 문단 처음을 나누면 정의를 겹쳐 넣지 않고 그 정의로 새 구역을 연다.
-    let mut doc = three_paragraphs();
-    doc.set_page_def_native(0, r#"{"landscape":true}"#).unwrap();
+/// 둘째 구역 정의를 지닌 문단을 첫 구역 파일에 붙인 HWPX. 그 문단이 쪽을 나누는지는 `breaks`로 정한다.
+fn second_definition_in_one_section_file(breaks: bool) -> Vec<u8> {
     let mut probe = three_paragraphs();
     probe
         .set_page_def_native(0, r#"{"landscape":true}"#)
@@ -574,8 +570,15 @@ fn paragraph_already_holding_a_section_definition_becomes_the_new_section() {
         let end = xml.rfind("</hs:sec>").unwrap();
         xml[start..end].to_string()
     };
-    let joined = first.replace("</hs:sec>", &format!("{}</hs:sec>", body(&second)));
-    let _ = &mut doc;
+    // 저장한 둘째 구역의 첫 문단에는 쪽 나누기가 없다.
+    let second = body(&second);
+    assert!(second[..second.find('>').unwrap()].contains(r#"pageBreak="0""#));
+    let second = if breaks {
+        second.replacen(r#"pageBreak="0""#, r#"pageBreak="1""#, 1)
+    } else {
+        second
+    };
+    let joined = first.replace("</hs:sec>", &format!("{second}</hs:sec>"));
     let mut zip =
         zip::ZipArchive::new(std::io::Cursor::new(probe.export_hwpx_native().unwrap())).unwrap();
     let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -604,8 +607,28 @@ fn paragraph_already_holding_a_section_definition_becomes_the_new_section() {
         out.start_file(name, options).unwrap();
         out.write_all(&data).unwrap();
     }
-    let joined_doc = out.finish().unwrap().into_inner();
-    let mut doc = HwpDocument::from_bytes(&joined_doc).unwrap();
+    out.finish().unwrap().into_inner()
+}
+
+#[test]
+fn paragraph_opening_a_page_with_a_section_definition_opens_as_its_own_section() {
+    // 한글 2020 은 구역 파일 하나에 든 둘째 `secPr`도 그 문단이 쪽을 나누면 새 구역의 용지로 인쇄한다.
+    let doc = HwpDocument::from_bytes(&second_definition_in_one_section_file(true)).unwrap();
+    assert_eq!(doc.get_section_count(), 2);
+    assert_eq!(page_def(&doc, 0)["landscape"], true);
+    assert_eq!(page_def(&doc, 1)["landscape"], false);
+    for saved in reopened(&doc) {
+        assert_eq!(saved.get_section_count(), 2);
+        assert_eq!(page_def(&saved, 1)["landscape"], false);
+        assert_eq!(texts(&saved), texts(&doc));
+    }
+}
+
+#[test]
+fn paragraph_already_holding_a_section_definition_becomes_the_new_section() {
+    // 한 구역 안에 둘째 구역 정의가 든 문서(옛 breakAtCursor 결과·쪽을 나누지 않는 여러 secPr)에서
+    // 그 문단 처음을 나누면 정의를 겹쳐 넣지 않고 그 정의로 새 구역을 연다.
+    let mut doc = HwpDocument::from_bytes(&second_definition_in_one_section_file(false)).unwrap();
     assert_eq!(doc.get_section_count(), 1);
     assert_eq!(doc.get_paragraph_count_native(0).unwrap(), 3);
     split(&mut doc, 0, 2, 0);

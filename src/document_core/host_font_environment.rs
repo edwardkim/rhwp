@@ -57,10 +57,12 @@ impl DocumentCore {
                 if !FontEnvironment::valid_name(&font.name)
                     || font.is_embedded
                     || font.alt_type != 1
-                    || self
-                        .font_environment
-                        .as_ref()
-                        .is_some_and(|env| env.has_source_selection(&font.name))
+                    || self.font_environment.as_ref().is_some_and(|env| {
+                        // 원 face에 결측 글자 공급을 선언했으면 그 face가 최종 선택이다.
+                        // 호스트의 자동 치환이 선언한 공급과 전진을 지우지 않게 한다.
+                        env.has_source_selection(&font.name)
+                            || env.glyph_fallbacks(&font.name).is_some()
+                    })
                 {
                     continue;
                 }

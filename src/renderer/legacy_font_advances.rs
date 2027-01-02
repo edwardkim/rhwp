@@ -13,6 +13,8 @@ use crate::model::style::NativeFontProgram;
 use tracking::is_verified_family;
 
 pub(crate) const HUMAN_HFT_METRIC_FACE: &str = "HumanMyeongJo-HFT";
+/// 인쇄 환경이 H2HDRM 6.00을 선언한 HY헤드라인M의 측정 이름.
+pub(crate) const HEADLINE_600_METRIC_FACE: &str = "HYHeadLine-Medium-6.00";
 pub(crate) const HANYANG_HFT_METRIC_FACE: &str = "한양신명조 (HFT)";
 // 실제 표시 family나 파일 이름이 아닌, HWP 꾸밈의 측정 계약 식별자다.
 const MALGUN_BOLD_DECORATION_METRIC_FACE: &str = "MalgunGothic-HancomBoldDecoration";
@@ -157,6 +159,7 @@ pub(crate) fn uses_human_myeongjo_replacement_metrics(style: &TextStyle) -> bool
 pub(crate) fn measurement_face(declared: &str) -> &str {
     match declared {
         HUMAN_HFT_METRIC_FACE | HUMAN_BOLD_DECORATION_METRIC_FACE => "HumanMyeongJo",
+        HEADLINE_600_METRIC_FACE => "HYHeadLine-Medium",
         MALGUN_BOLD_DECORATION_METRIC_FACE => "Malgun Gothic",
         _ => declared,
     }

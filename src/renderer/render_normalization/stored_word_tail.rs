@@ -134,6 +134,15 @@ fn uses_resupplied_bold_human(para: &Paragraph, styles: &ResolvedStyleSet) -> bo
     false
 }
 
+/// 번호 서식이 빈 문단의 저장 줄이 놓인 실제 원점 상자. 폭은 현재 문단 상자와 같아야 한다.
+fn empty_number_box(para: &Paragraph, box_: &ParagraphBox) -> Option<ParagraphBox> {
+    let first = para.line_segs.first()?;
+    (crate::renderer::composer::has_empty_number(para)
+        && first.column_start > 0
+        && first.segment_width == box_.width_hwp())
+    .then(|| ParagraphBox::content(first.column_start..first.column_start + first.segment_width))
+}
+
 fn uniform_column_width(page: &PageDef, columns: &ColumnDef, dpi: f64) -> Option<f64> {
     let layout = PageLayoutInfo::from_page_def(page, columns, dpi);
     let width = layout.column_areas.first()?.width;
@@ -297,6 +306,67 @@ pub(crate) fn normalize_with_storage<S: crate::storage::Storage>(
         dpi,
         storage,
     )
+}
+
+/// 저장 표 높이가 칸 줄로 잰 행 높이의 합과 같을 때, 줄 구성을 바꾼 표의 행 높이 합(HU).
+fn single_span_row_heights_sum(table: &crate::model::table::Table) -> Option<i64> {
+    let mut rows = vec![0_i64; usize::from(table.row_count)];
+    for cell in &table.cells {
+        if cell.row_span != 1 {
+            return None;
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let content = cell
+            .paragraphs
+            .last()
+            .and_then(|para| para.line_segs.last())
+            .map_or(0, |line| {
+                i64::from(line.vertical_pos)
+                    + i64::from(line.line_height)
+                    + i64::from(padding.top)
+                    + i64::from(padding.bottom)
+            });
+        let row = rows.get_mut(usize::from(cell.row))?;
+        *row = (*row).max(i64::from(cell.height)).max(content);
+    }
+    Some(rows.iter().sum())
+}
+
+/// 숨은 안내문까지 재어 저장한 자리차지 표의 높이가 지금 줄로 얼마나 줄었는가(HU).
+/// 저장 높이와 다음 문단의 원점이 모두 그 높이를 증명할 때만 답한다.
+fn hidden_guide_table_shrink(
+    source: &Paragraph,
+    current: &Paragraph,
+    next: Option<&Paragraph>,
+) -> Option<i32> {
+    let ([Control::Table(stored)], [Control::Table(table)]) =
+        (source.controls.as_slice(), current.controls.as_slice())
+    else {
+        return None;
+    };
+    let (line, next) = (source.line_segs.first()?, next?.line_segs.first()?);
+    let height = i64::from(stored.common.height);
+    if stored.common.treat_as_char
+        || !matches!(
+            stored.common.text_wrap,
+            crate::model::shape::TextWrap::TopAndBottom
+        )
+        || stored.cell_spacing != 0
+        || !stored.stored_size_includes_hidden_guide()
+        || !source.text.trim().is_empty()
+        || single_span_row_heights_sum(stored)? != height
+        || i64::from(next.vertical_pos)
+            != i64::from(line.vertical_pos)
+                + i64::from(stored.common.vertical_offset as i32)
+                + height
+                + i64::from(stored.outer_margin_top)
+                + i64::from(stored.outer_margin_bottom)
+    {
+        return None;
+    }
+    i32::try_from(height - single_span_row_heights_sum(table)?)
+        .ok()
+        .filter(|&shrink| shrink > 0)
 }
 
 /// 문단의 새 줄 구성과 뒤 문단의 원점은 같은 흐름에서 함께 발행한다.
@@ -529,6 +599,13 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     }
                 }
             }
+            // 숨은 안내문의 둘째 줄이 빠져 낮아진 자리차지 표는 뒤 문단의 저장 원점도 그만큼 올린다
+            // (문서 이슈 #331 31쪽: 저장 표 6,299HU, 인쇄 표 5,794HU).
+            let table_shrink = body_page
+                .and_then(|_| {
+                    hidden_guide_table_shrink(source, &paragraph, original.get(source_index + 1))
+                })
+                .unwrap_or(0);
             // 개체나 빈 캐시에는 본문 줄의 전진으로 이어 갈 수 있는 축이 없다.
             if reflow_end.is_some()
                 && (!source.controls.is_empty()
@@ -624,14 +701,14 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                         changed = true;
                     }
                 }
-                if body_page.is_some()
-                    && crate::storage::optional(
-                        crate::renderer::composer::hidden_field_guide_fits_one_row(
-                            &paragraph, &box_, styles, dpi, storage,
-                        ),
-                        failure,
-                    )?
-                {
+                // 칸도 같다. 인쇄에서 숨는 안내문의 둘째 줄은 행 높이를 차지하지 않는다
+                // (문서 이슈 #331 31쪽: 저장 두 줄 행 3,402HU, 인쇄 행 선언 2,897HU).
+                if crate::storage::optional(
+                    crate::renderer::composer::hidden_field_guide_fits_one_row(
+                        &paragraph, &box_, styles, dpi, storage,
+                    ),
+                    failure,
+                )? {
                     let old_advance = frame_advance(&paragraph.line_segs)?;
                     paragraph.line_segs.truncate(1);
                     paragraph.source_line_seg_vertical_pos = None;
@@ -686,13 +763,29 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                         failure,
                     )?;
                 }
+                // 그리지 않는 번호의 문단은 편집 프레임 대신 실제 저장 원점에서 다시 채운다.
+                // 줄이 줄면 뒤 본문이 그 줄 자리로 이어진다(문서 #652 21~23쪽).
+                let mut filled_empty_number = false;
+                if let Some(origin_box) = empty_number_box(&paragraph, &box_)
+                    .filter(|_| body_page.is_some() && current_rows.is_none())
+                {
+                    current_rows = crate::storage::optional(
+                        crate::renderer::composer::project_current_marker_geometry_rows_with_storage(
+                            &paragraph, &origin_box, styles, dpi, storage,
+                        ),
+                        failure,
+                    )?;
+                    filled_empty_number = current_rows
+                        .as_ref()
+                        .is_some_and(|(rows, _)| rows.len() < paragraph.line_segs.len());
+                }
                 let selected_program_rows = crate::storage::optional(
                     crate::renderer::composer::project_stored_rows_with_selected_program_with_storage(
                         &paragraph, &box_, styles, dpi, storage,
                     ),
                     failure,
                 )?;
-                let mut resupplied_body = false;
+                let mut resupplied_body = filled_empty_number;
                 if body_page.is_some() && selected_program_rows.is_none() && current_rows.is_none()
                 {
                     current_rows = crate::storage::optional(
@@ -757,6 +850,7 @@ fn normalize_flow_with_storage<S: crate::storage::Storage>(
                     reflow_end = Some(line_advance_end(paragraph.line_segs.last()?)?);
                 }
             }
+            shift = shift.checked_sub(table_shrink)?;
             crate::storage::optional(storage.push(&mut result, paragraph), failure)?;
         }
         changed.then_some(result)

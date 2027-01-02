@@ -304,6 +304,24 @@ impl TypesetEngine {
                         budget,
                     )
                 });
+                if let Some((height, last)) = selected.continued_row_boundary_band(
+                    &block_query,
+                    &block,
+                    blk_start_cut,
+                    end_row,
+                    (cursor_row, budget, self.dpi),
+                ) {
+                    // 이어받은 행이 이 쪽에서 닫히고 병합 칸만 넘어가면 병합 칸의
+                    // 조각이 쪽 끝까지 이어지며 마지막 행이 그 물리 띠를 소유한다.
+                    split_block_start = Some(b_start);
+                    split_end_cut = selected.cut_res.end_cut.clone();
+                    split_end_limit = selected.cut_res.consumed_height;
+                    split_end_reserved = 0.0;
+                    end_row_height_override = Some(last);
+                    split_block_physical_height = Some(height);
+                    consumed += cs_before + height;
+                    return false;
+                }
                 if let Some((height, last)) = complete_row_frame {
                     // 물리 행 상자는 완료하되 병합 칸의 소비 유닛은 그대로 보존한다.
                     // 다음 조각은 이 수용 상자를 장부에서 확인해 완료 prefix의

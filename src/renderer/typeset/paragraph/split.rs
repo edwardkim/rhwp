@@ -153,9 +153,17 @@ pub(in crate::renderer::typeset) fn refine_split_boundary(
     // 실측: `27469` 7·8쪽 넘침 2줄과 8쪽 마지막 줄의 용지 밖 이탈(+121.2px)이
     // 닫히고, `#2070` 은 315쪽으로 불변이다.
     let paragraph_is_already_splitting = end_line < line_count;
+    // 저장된 쪽 배치를 이미 떠난 흐름에서 줄 상자가 모두 들어가면 되감김은 옛 쪽의 끝이다
+    // (문서 #592 30쪽 문단 341: 세 줄 61.6px 가 남은 63.7px 에 든다).
+    let passes_old_page_end = shifted_past_anchor
+        && end_line > cursor_line
+        && fmt.line_advances_sum(cursor_line..end_line - 1)
+            + fmt.line_heights.get(end_line - 1).copied().unwrap_or(0.0)
+            <= avail_for_lines;
     if hwp5_stored_pagination_layout
         && end_line > cursor_line + 1
         && cumulative > avail_for_lines - LADDER_FIT_EPSILON_PX
+        && !passes_old_page_end
     {
         let rewind_line = (cursor_line + 1..end_line).find(|&k| {
             // 앞줄이 줄어 넘침이 사라진 되감김은 쪽 경계가 아니다.

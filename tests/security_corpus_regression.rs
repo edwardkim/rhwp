@@ -400,6 +400,11 @@ const KNOWN_GENUINE_HIDDEN_TEXT: &[&str] = &[
 /// 뒤 `□`), 192·196 은 U+200B 만 든 빈 문단이다. 옮겨 붙일 때 남은 흔적으로 보이며 낱자 사이가
 /// 아니고 숨은 문구도 없다. 탐지 자체는 옳다.
 ///
+/// `samples/docs691/hazardous-chemical-response-guide.hwp`(planet6897/rhwp-issue-docs#691) 물질 정보표의
+/// 화학 물질 이름 칸 여섯 곳에 U+200B 가 모두 81개 있다. 구역 6 문단 5(칸 둘)와 구역 7 문단 26·28(칸 둘씩)이며
+/// `N,<U+200B>N-디에틸-<U+200B>3-<U+200B>메틸-…`, `1,<U+200B>1,<U+200B>2,…-노나플루오로-N-…` 처럼 쉼표·붙임표·
+/// 괄호 뒤에만 있다. 긴 화학명을 줄 나눌 자리로 넣은 것이고 숨은 문구도 없다. 탐지 자체는 옳다.
+///
 /// 규칙을 느슨하게 하지 않고 이 문서만 뺀다. 제로폭 탐지의 감도를 낮추면
 /// 낱자 사이에 끼워 넣는 진짜 회피(`비밀<U+200B>번호`)까지 함께 놓친다.
 /// 항목을 추가할 때는 반드시 위와 같은 개별 근거(문단·코드포인트·앞뒤 문자)를 남긴다.
@@ -413,6 +418,7 @@ const KNOWN_GENUINE_ZERO_WIDTH: &[&str] = &[
     "1660000-201400009-kobe-earthquake.hwp",
     "interim_report.hwp",
     "police_gender_equality_plan.hwp",
+    "hazardous-chemical-response-guide.hwp",
 ];
 
 /// `samples/` 바로 아래가 아닌 허용목록 문서. 자기검증이 조용히 건너뛰지 않게 경로를 둔다.
@@ -423,6 +429,7 @@ const KNOWN_GENUINE_ZERO_WIDTH_SUBDIR: &[&str] = &[
     "samples/issue886/1660000-201400009-kobe-earthquake.hwp",
     "samples/issue10573/interim_report.hwp",
     "samples/docs1262/police_gender_equality_plan.hwp",
+    "samples/docs691/hazardous-chemical-response-guide.hwp",
 ];
 
 const SECURITY_SWEEP_SAMPLES_ENV: &str = "RHWP_SECURITY_SWEEP_SAMPLES_JSON";
@@ -673,6 +680,37 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
                         "backgroundSource": "page"
                     }
                 }])
+            );
+        } else if *path == repo("samples/docs529/river-load-monitoring-report.hwpx") {
+            // 장 제목 상자 다섯 곳의 제목 뒤에 1pt(장평 95%)짜리 글자 `sr`가 있다. 원문 저장값이고
+            // 한컴 2020 Print(pdf/docs529/river-load-monitoring-report-2020.pdf)에도 점으로 찍힌다.
+            // 탐지는 옳으므로 이 다섯 곳만 허용하고 추가 탐지와 탐지 누락은 실패시킨다.
+            use sha2::{Digest, Sha256};
+            use std::fmt::Write as _;
+            let mut digest = String::with_capacity(64);
+            for byte in Sha256::digest(&data) {
+                write!(digest, "{byte:02x}").unwrap();
+            }
+            assert_eq!(
+                digest,
+                "ffd7c1e29dc94b915262a136f640521a65f9ee90c5f12b3950495d3c1c0776aa"
+            );
+            assert_eq!(hidden.hidden_char_count, 10);
+            let expected: Vec<_> = [(6, 6), (11, 12), (33, 34), (34, 35), (37, 38)]
+                .into_iter()
+                .map(|(section, page)| {
+                    serde_json::json!({
+                        "kind": "near_invisible",
+                        "section": section, "paragraph": 1, "page": page,
+                        "cell": {"control": 0, "cell": 0, "paragraph": 0},
+                        "excerpt": "sr", "charCount": 2,
+                        "detail": {"effectivePt": 0.95, "thresholdPt": 1.0}
+                    })
+                })
+                .collect();
+            assert_eq!(
+                serde_json::to_value(&hidden.hidden_text).unwrap(),
+                serde_json::Value::Array(expected)
             );
         } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(

@@ -1,0 +1,13 @@
+{
+ "id": "hwp2020-print-1193-onmap",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "맑은 고딕": "Malgun Gothic",
+  "바탕체": "BatangChe",
+  "한양중고딕": "NotoSansKR-Regular"
+ },
+ "trueTypeFaces": [
+  "BatangChe",
+  "Malgun Gothic"
+ ]
+}
