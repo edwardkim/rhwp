@@ -5709,6 +5709,67 @@ pub(crate) fn stored_text_host_line_above_topbottom_float(
             <= 2
 }
 
+/// 글줄 아래에 놓인 자리차지 그림 띠가 다음 문단의 앞 간격을 흡수했다고 저장 사다리가 증언할 때의 자리.
+///
+/// 띠는 다음 문단의 첫 줄만 띠 아래끝으로 민다. 다음 문단의 앞 간격은 띠 안에 들어가므로 그 줄은
+/// 앞 간격 없이 띠 아래끝에 붙는다(식중독 안전관리 보고서 250쪽 문단 175: 문단 위끝 18883 + 오프셋
+/// 6118 + 그림 25941 = 다음 줄 50942, 다음 문단 앞 간격 500). 그림이 마지막 줄에 달렸으면 오프셋은
+/// 그 줄에서 잰다(같은 문서 277쪽 문단 133: 3200 + 2915 + 26172 = 32287).
+/// 등식이 정확히 맞을 때만 (문단 위끝에서 오프셋 기준까지의 거리, 흡수된 앞 간격)을 px로 돌려준다.
+pub(crate) fn text_host_band_absorbing_next_spacing_px(
+    para: &crate::model::paragraph::Paragraph,
+    next: Option<&crate::model::paragraph::Paragraph>,
+    control_index: usize,
+    common: &crate::model::shape::CommonObjAttr,
+    spacing_before_px: f64,
+    next_spacing_before_px: f64,
+    dpi: f64,
+) -> Option<(f64, f64)> {
+    use crate::model::paragraph::{LineSeg, Paragraph};
+    use crate::model::shape::{TextWrap, VertAlign, VertRelTo};
+
+    let stored = |p: &Paragraph| {
+        !p.stored_text_partition_is_dirty()
+            && !p.cell_format_vpos_dirty
+            && !p.stored_flow_shifted
+            && p.line_segs
+                .iter()
+                .all(|seg| seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
+    };
+    let next = next?;
+    let (first, last) = (para.line_segs.first()?, para.line_segs.last()?);
+    let next_line = next.line_segs.first()?;
+    let offset = crate::renderer::float_placement::signed_hwpunit(common.vertical_offset);
+    if next_spacing_before_px <= 0.0
+        || offset < 0
+        || common.treat_as_char
+        || para.controls.len() != 1
+        || common.text_wrap != TextWrap::TopAndBottom
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || !para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
+        || !stored(para)
+        || !stored(next)
+    {
+        return None;
+    }
+    let top = first.vertical_pos - px_to_hwpunit(spacing_before_px, dpi);
+    let line = crate::renderer::layout::control_line_seg_index(para, control_index)?;
+    let anchor = match line {
+        0 => top,
+        line if line + 1 == para.line_segs.len() => last.vertical_pos,
+        _ => return None,
+    };
+    let band_top = anchor.checked_add(offset)?;
+    let band_end = band_top
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::try_from(common.height).ok()?)?
+        .checked_add(i32::from(common.margin.bottom))?;
+    (last.vertical_pos.checked_add(last.line_height)? <= band_top
+        && next_line.vertical_pos == band_end)
+        .then(|| (hwpunit_to_px(anchor - top, dpi), next_spacing_before_px))
+}
+
 /// 앞 문단이 저장 사다리에서 차지한 끝 — 마지막 줄 아래끝과, 앞 문단 자신의 문단 기준
 /// 위아래(TopAndBottom) 개체가 저장 좌표에서 차지한 띠 아래끝 중 큰 값.
 ///

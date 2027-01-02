@@ -9100,6 +9100,72 @@ pub(crate) fn stored_picture_next_page_placement(
     None
 }
 
+/// 본문 아래 끝을 넘어 다음 쪽 맨 위로 간 자리차지 그림 뒤에서, 그 그림 쪽도 지나 시작하는 본문.
+///
+/// 그림 뒤 문단의 저장 줄은 기준 문단의 쪽에서 이어지다가 어느 문단에서 쪽 맨 위로 되감긴다. 되감긴
+/// 줄이 그림 띠보다 위이면 그 문단은 그림과 같은 쪽에 설 수 없다. 한/글 2020 Print 는 그림만 한 쪽에
+/// 두고 본문을 그다음 쪽에서 시작한다(식중독 안전관리 보고서 구역 6: 문단 21 그림 33700 이 261쪽,
+/// 문단 24 저장 줄 1000 = 앞 간격 이 262쪽). 반환값은 `following` 안의 차례다.
+pub(crate) fn stored_body_restart_past_overflow_picture(
+    para: &Paragraph,
+    control: &Control,
+    following: &[Paragraph],
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> Option<usize> {
+    let Control::Picture(picture) = control else {
+        return None;
+    };
+    if picture.common.text_wrap != TextWrap::TopAndBottom || para.controls.len() != 1 {
+        return None;
+    }
+    let stored_line = |paragraph: &Paragraph| {
+        (!paragraph.stored_text_partition_is_dirty()
+            && !paragraph.cell_format_vpos_dirty
+            && !paragraph.stored_flow_shifted
+            && paragraph.line_segs.iter().all(|line| {
+                line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            }))
+        .then(|| paragraph.line_segs.first().map(|line| line.vertical_pos))
+        .flatten()
+    };
+    let frame_height = picture_flow_frame_size_hu(picture).1;
+    let mut previous = stored_line(para).and(para.line_segs.last())?.vertical_pos;
+    for (index, next) in following.iter().enumerate() {
+        let line = stored_line(next)?;
+        if line >= previous {
+            previous = next.line_segs.last()?.vertical_pos;
+            continue;
+        }
+        let spacing_before = styles
+            .para_styles
+            .get(next.para_shape_id as usize)
+            .map_or(0, |style| super::px_to_hwpunit(style.spacing_before, dpi));
+        // 자기 자리차지 개체를 가진 문단은 그 개체가 줄을 다음 쪽으로 민 것일 수 있다. 그 개체는 넘긴
+        // 그림 바로 아래에 선다(고용률 로드맵 보도자료 16·17쪽).
+        let pushed_by_own_object = next.controls.iter().any(|control| {
+            let common = match control {
+                Control::Picture(picture) => &picture.common,
+                Control::Shape(shape) => shape.common(),
+                Control::Table(table) => &table.common,
+                Control::Equation(equation) => &equation.common,
+                _ => return false,
+            };
+            !common.treat_as_char && common.text_wrap == TextWrap::TopAndBottom
+        });
+        return (!pushed_by_own_object
+            && matches!(
+                next.column_type,
+                crate::model::paragraph::ColumnBreakType::None
+                    | crate::model::paragraph::ColumnBreakType::Page
+            )
+            && line == spacing_before
+            && line < frame_height)
+            .then_some(index);
+    }
+    None
+}
+
 /// 쪽 영역 안으로 제한한 본문 문단 기준 개체가 본문 아래 끝을 넘으면 다음 쪽 본문 맨 위에 놓는다.
 ///
 /// 웹한글기안기 인쇄 실측(#8660): 문단 기준(`vert=Para`, 위 정렬)·`쪽 영역 안으로 제한`

@@ -423,7 +423,28 @@ impl LayoutEngine {
                                         self.dpi,
                                         control_index,
                                     )
-                                    .map(|hu| hwpunit_to_px(hu, self.dpi))
+                                    .map(|hu| {
+                                        // 거리는 첫 줄 위끝에서 잰 값이다. 문단 위끝에 앞 간격이
+                                        // 남아 있으면 첫 줄까지 그만큼 더 내려간다.
+                                        let first_line = (hu > 0)
+                                            .then(|| {
+                                                picture_footnote::emitted_text_line_top(
+                                                    &col_node.children,
+                                                    page_content.section_index,
+                                                    para_index,
+                                                    0,
+                                                )
+                                            })
+                                            .flatten()
+                                            .map_or(0.0, |top| top - para_base_y);
+                                        let spacing = para_style.map_or(0.0, |s| s.spacing_before);
+                                        let lead = if (first_line - spacing).abs() <= 0.5 {
+                                            first_line.max(0.0)
+                                        } else {
+                                            0.0
+                                        };
+                                        hwpunit_to_px(hu, self.dpi) + lead
+                                    })
                                 })
                                 .or_else(|| {
                                     // [#8435] 앵커 줄을 자기 아래로 밀어낸 그림은 앞 줄 끝에서
@@ -943,6 +964,32 @@ impl LayoutEngine {
                                     {
                                         result_y = line_y + hwpunit_to_px(advance, self.dpi);
                                     }
+                                }
+                            }
+                            // 띠가 다음 문단의 앞 간격을 흡수했으면 그 간격만큼 위에서 넘긴다(조판과 같은 판정).
+                            if !picture_outside_column
+                                && !vpos_accounts_for_height
+                                && stored_picture.is_none()
+                                && !self.profile.get().session_edited()
+                                && pic.caption.is_none()
+                            {
+                                if let Some((_, absorbed)) =
+                                    crate::renderer::text_host_band_absorbing_next_spacing_px(
+                                        para,
+                                        paragraphs.get(para_index + 1),
+                                        control_index,
+                                        &pic.common,
+                                        para_style.map_or(0.0, |s| s.spacing_before),
+                                        paragraphs
+                                            .get(para_index + 1)
+                                            .and_then(|next| {
+                                                styles.para_styles.get(next.para_shape_id as usize)
+                                            })
+                                            .map_or(0.0, |style| style.spacing_before),
+                                        self.dpi,
+                                    )
+                                {
+                                    result_y = (result_y - absorbed).max(saved_y_offset);
                                 }
                             }
                             // Square wrap + Para-relative: 그림 높이로 column y를 밀지 않는다.

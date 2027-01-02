@@ -243,6 +243,15 @@ impl Composition {
             .or_else(|| self.characters.first().map(|v| v.0))
             // 빈 겹침도 한컴 저장본의 전각 캐리어 한 칸을 점유한다.
             .unwrap_or('\u{3000}');
+        // 원본 HFT가 본문의 U+3000을 반각으로 전진해도 그 글꼴의 겹침 칸은 한글 한 글자처럼 1em에
+        // 글자모양의 장평·자간을 적용한 폭이다. 다른 글꼴의 겹침 칸은 그 글꼴의 U+3000 폭을 따른다.
+        // 한컴 2020 Print: 해양영재 보고서 160·161·194·203쪽, 교원평가 설문 38쪽 13.33px 글자의
+        // 자간 -10% 칸 12.00px, 청소년 비전 신청서 1쪽 16px 글자의 자간 -5% 칸 15.19px.
+        if character == '\u{3000}' && self.owner_style.source_font_is_hft {
+            let style = &self.owner_style;
+            let ratio = if style.ratio > 0.0 { style.ratio } else { 1.0 };
+            return (style.effective_font_size() * ratio + style.letter_spacing).max(0.0);
+        }
         EmbeddedTextMeasurer.estimate_text_width(&character.to_string(), &self.owner_style)
     }
 }

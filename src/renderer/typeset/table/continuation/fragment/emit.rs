@@ -166,7 +166,7 @@ impl TypesetEngine {
             split_end_cut,
             split_end_limit,
             split_end_reserved,
-            split_block_physical_height: _,
+            split_block_physical_height,
             mut end_row_height_override,
         } = scan;
         // 내용을 모두 담은 끝 행의 상자는 그리기와 같은 비끝 조각 닫는 선에서 끝난다.
@@ -2209,7 +2209,9 @@ impl TypesetEngine {
                 && start_cut.is_empty()
                 && end_row_height_override.is_some()
                 && (partial_height - height).abs() <= roundoff
-                && (consumed + header_overhead - height).abs() <= roundoff
+                // 저장 첫 프레임이 끝 행의 빈 띠까지 닫았으면 스캔 높이가 그보다 작아도 수용한 상자다.
+                && (first_fragment_blank_band
+                    || (consumed + header_overhead - height).abs() <= roundoff)
         });
         let blank_frame_for_rows = budget.reflow_blank_avail_for_rows.map(|frame| {
             accepted_opening_frame.map_or(frame, |source_frame| frame.min(source_frame))
@@ -2744,8 +2746,37 @@ impl TypesetEngine {
                             * (b_start - cursor_row) as f64;
                     (partial_height - header_overhead - before).max(split_end_limit)
                 } else {
-                    split_end_limit
+                    // 앞 행을 이어받은 조각에서도 나뉜 블록의 상자는 스캔이 안 여백까지 예약한 몫이다.
+                    // 쪽 끝에 맞춰 마지막 행을 이미 줄였으면 그 수용 높이를 넘기지 않는다.
+                    let reserved = split_block_physical_height.unwrap_or(0.0);
+                    end_row_height_override
+                        .filter(|_| end_row == b_start + 1)
+                        .map_or(reserved, |accepted| accepted.min(reserved))
+                        .max(split_end_limit)
                 };
+                // 블록의 첫 행 안에서 쪽이 끝나면 블록 한도가 곧 그 행의 상자다. 걸침 없는 칸도 걸침
+                // 칸과 함께 선언에 남은 몫까지 쪽 끝 띠를 소유한다(식중독 안전관리 보고서 144쪽).
+                let opening_row_box = band_row
+                    .filter(|(row, content)| *row == b_start && split_end_limit > content + 0.5)
+                    .and_then(|(row, content)| {
+                        let declared = cells
+                            .iter()
+                            .filter(|cell| {
+                                usize::from(cell.row) == b_start && cell.height <= i32::MAX as u32
+                            })
+                            .map(|cell| hwpunit_to_px(cell.height as i32, self.dpi))
+                            .reduce(f64::max)?;
+                        // 한도는 닫는 줄의 줄간격까지 센 유닛 합일 수 있다. 앞 행을 이어받은 조각에서는 스캔이
+                        // 예약한 몫만 상자로 삼는다(전통시장 경영 보고서 85쪽).
+                        let row_box = split_block_physical_height
+                            .filter(|_| !start_cut.is_empty() || b_start < cursor_row)
+                            .map_or(block_box, |reserved| block_box.min(reserved.max(content)));
+                        (declared > split_end_limit + 0.5).then_some((
+                            row,
+                            row_box,
+                            declared - row_box,
+                        ))
+                    });
                 let span_box = band_row
                     .filter(|_| split_end_limit > rows_content + 0.5)
                     .and_then(|(row, content)| {
@@ -2768,6 +2799,7 @@ impl TypesetEngine {
                 let band_row_cut = band_row
                     .and_then(|(row, _)| row_end_cut(row))
                     .map(|(_, end)| end);
+                let span_box = opening_row_box.or(span_box);
                 let reserved = span_box.is_some() && block_box > split_end_limit + 0.5;
                 // 끝 행의 (행, 이번 상자, 선언에 남은 몫).
                 let end_box = span_box.or_else(|| {

@@ -453,6 +453,25 @@ impl TypesetEngine {
                                     )
                                 })
                             {
+                                // 뒤 본문의 저장 줄이 그림 띠 안의 쪽 맨 위로 되감기면 한/글은 그 본문을
+                                // 그림만 있는 쪽의 다음 쪽에서 시작했다.
+                                let following_body_para_index = ((self
+                                    .profile
+                                    .get()
+                                    .hwp5_stored_pagination_layout()
+                                    || self.profile.get().hwpx_stored_layout())
+                                    && !self.profile.get().session_edited())
+                                .then(|| {
+                                    crate::renderer::float_placement::stored_body_restart_past_overflow_picture(
+                                        para,
+                                        ctrl,
+                                        &paragraphs[para_idx + 1..],
+                                        styles,
+                                        self.dpi,
+                                    )
+                                })
+                                .flatten()
+                                .map(|reset| para_idx + 1 + reset);
                                 let (placement, target_page) = st.place_with_deferred_frames(
                                     paragraphs,
                                     (para_idx, ctrl_idx),
@@ -462,7 +481,7 @@ impl TypesetEngine {
                                 );
                                 st.defer_stored_frame(
                                     crate::renderer::typeset::DeferredStoredFrameControl {
-                                        following_body_para_index: None,
+                                        following_body_para_index,
                                         kind: crate::renderer::typeset::DeferredStoredFrameKind::Picture,
                                         para_index: para_idx,
                                         control_index: ctrl_idx,
@@ -877,6 +896,43 @@ impl TypesetEngine {
                                 let hl =
                                     hwpunit_to_px(pic.common.horizontal_offset as i32, self.dpi);
                                 let hr = hl + hwpunit_to_px(pic.common.width as i32, self.dpi);
+                                // 띠가 다음 문단의 앞 간격을 흡수한 저장 사다리는 그 간격만큼 위에서 넘긴다.
+                                let absorbing_band_end = (pic.caption.is_none()
+                                    && !st.profile.session_edited()
+                                    && (st.pages.len(), st.current_column)
+                                        == (picture_host_origin.0, picture_host_origin.1))
+                                    .then(|| {
+                                        crate::renderer::text_host_band_absorbing_next_spacing_px(
+                                            para,
+                                            paragraphs.get(para_idx + 1),
+                                            ctrl_idx,
+                                            &pic.common,
+                                            host_spacing_before,
+                                            paragraphs
+                                                .get(para_idx + 1)
+                                                .and_then(|next| {
+                                                    styles
+                                                        .para_styles
+                                                        .get(next.para_shape_id as usize)
+                                                })
+                                                .map_or(0.0, |style| style.spacing_before),
+                                            self.dpi,
+                                        )
+                                    })
+                                    .flatten()
+                                    .map(|(anchor, absorbed)| {
+                                        picture_host_origin.2
+                                            + anchor
+                                            + hwpunit_to_px(
+                                                crate::renderer::float_placement::signed_hwpunit(
+                                                    pic.common.vertical_offset,
+                                                ),
+                                                self.dpi,
+                                            )
+                                            + h
+                                            + mb
+                                            - absorbed
+                                    });
                                 // [#7470] 그림 띠에 흡수된 빈 host 줄은 이미 흐름에 더한 문단
                                 // 높이에서 돌려준다(배치 `layout_shape_item` #683 과 같은 판별).
                                 let absorbed_host_line =
@@ -959,10 +1015,14 @@ impl TypesetEngine {
                                     );
                                 // 호스트 글줄은 이미 current_height에 들어 있다. 문단
                                 // 앵커에서 계산한 실제 끝까지 남은 띠만 예약한다.
-                                let advance = source_end.or(band_end_above_line).map_or(
-                                    (h + mb - overhang - absorbed_host_line).max(0.0) + host_line,
-                                    |end| (end - st.current_height).max(0.0),
-                                );
+                                let advance = source_end
+                                    .or(absorbing_band_end)
+                                    .or(band_end_above_line)
+                                    .map_or(
+                                        (h + mb - overhang - absorbed_host_line).max(0.0)
+                                            + host_line,
+                                        |end| (end - st.current_height).max(0.0),
+                                    );
                                 Some((h, advance, hl, hr))
                             }
                             Control::Shape(s)
@@ -1180,6 +1240,20 @@ impl TypesetEngine {
                             }
                         }
                     }
+                }
+                // 글줄이 그리는 글자처럼 취급한 표도 칸 안의 각주를 이 쪽에 등록한다.
+                Control::Table(table) if !has_table && table.common.treat_as_char => {
+                    notes::register_unqueued_table_cells(
+                        st,
+                        table,
+                        para_idx,
+                        ctrl_idx,
+                        |st, footnote, source| {
+                            self.register_unqueued_table_footnote(
+                                st, footnote, source, paragraphs, styles,
+                            );
+                        },
+                    );
                 }
                 Control::Footnote(_)
                     if st.line_registered_notes.contains(&(para_idx, ctrl_idx)) =>

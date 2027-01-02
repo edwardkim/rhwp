@@ -173,6 +173,9 @@ impl TypesetEngine {
         source: &FootnoteSource,
         paragraphs: &[crate::model::paragraph::Paragraph],
     ) -> Option<f64> {
+        if let Some(line_bottom) = self.tac_table_line_bottom(st, source, paragraphs) {
+            return Some(line_bottom);
+        }
         let (para_index, table_control_index) = match source {
             FootnoteSource::TableCell {
                 para_index,
@@ -246,6 +249,50 @@ impl TypesetEngine {
                     self.dpi,
                 ),
         )
+    }
+
+    /// 글줄이 그리는 글자처럼 취급 표는 문단 항목으로 놓인다. 문단 전체가 이 쪽에 있고 각주 출처
+    /// 표가 그 마지막 줄에 있으면 줄 상자의 아래끝을 돌려준다. 본문 글줄과 똑같이 각주 영역과
+    /// 비교하므로 표의 바깥 아래 여백을 빼지 않는다(가맹사업 보고서 34쪽: 표 아래끝 944.8px, 줄
+    /// 아래끝 948.6px, 둘째 각주까지 넣은 영역 위끝 946.3px. 한컴 2020 Print는 둘째 각주를 35쪽에 둔다).
+    fn tac_table_line_bottom(
+        &self,
+        st: &TypesetState,
+        source: &FootnoteSource,
+        paragraphs: &[crate::model::paragraph::Paragraph],
+    ) -> Option<f64> {
+        let (FootnoteSource::TableCell {
+            para_index,
+            table_control_index,
+            ..
+        }
+        | FootnoteSource::NestedTableCell {
+            para_index,
+            table_control_index,
+            ..
+        }) = source
+        else {
+            return None;
+        };
+        let para = paragraphs.get(*para_index)?;
+        let crate::model::control::Control::Table(table) =
+            para.controls.get(*table_control_index)?
+        else {
+            return None;
+        };
+        let last = para.line_segs.last()?;
+        let drawn_by_line = matches!(
+            st.current_items.last(),
+            Some(crate::renderer::pagination::PageItem::FullParagraph { para_index: placed, .. })
+                if placed == para_index
+        );
+        (drawn_by_line
+            && table.common.treat_as_char
+            && crate::renderer::layout::control_line_seg_index(para, *table_control_index)
+                == para.line_segs.len().checked_sub(1))
+        .then(|| {
+            st.current_height - crate::renderer::typeset::hwpunit_to_px(last.line_spacing, self.dpi)
+        })
     }
 
     /// `register_unqueued_table_footnote`와 같은 owner/fragment 계약을 사용하되,

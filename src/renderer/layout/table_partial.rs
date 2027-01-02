@@ -4308,9 +4308,19 @@ impl LayoutEngine {
             && !is_block_split
             && !start_cut_is_block
             && end_row_height_override.is_some();
+        // 병합 블록이 첫 행 안에서 끝난 조각의 걸침 없는 칸도 걸침 칸과 같은 물리 상자를 쓴다.
+        // 같은 행의 이웃 칸과 다른 높이로 정렬하지 않는다.
+        let split_block_row_owns_alignment = is_block_split
+            && split_end_block.is_some_and(|block| block.0 == cell_row)
+            && cell_row + 1 == end_row
+            && end_row_height_override.is_some()
+            && cut_units.is_some_and(|(start, end)| {
+                self.stored_block_row_cut_owns_alignment(cell, table, styles, start, end)
+            });
         let stored_span_frame_owns_alignment = accepted_block_frame_owns_alignment
             || completed_block_frame_owns_alignment
             || stored_restart_span_frame_owns_alignment
+            || split_block_row_owns_alignment
             // 실제 선택한 유닛 범위의 정렬 소유는 RowCut/BlockCut 표현과 무관하다.
             // 같은 원본 프레임을 읽는 블록 컷도 줄 선택과 최종 원점에서 이 범위를 공유한다.
             || (is_in_split_row || is_rowbreak_straddle)

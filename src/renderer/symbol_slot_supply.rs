@@ -65,6 +65,9 @@ pub enum HftSymbolProgram {
     /// 확인하지 않은 글꼴. 기존 측정을 유지한다.
     #[default]
     Unverified,
+    /// 현재 슬롯은 확인하지 않은 글꼴이지만 같은 글자모양의 한글 슬롯이 아래 HFT 프로그램이다.
+    /// 현재 슬롯의 기호 폭은 바꾸지 않는다.
+    HangulSlot,
     /// 휴먼명조·휴먼고딕: 좁은 기호 묶음과 그리스·키릴을 1em 으로 갖는다.
     Narrow,
     /// 한양신명조·한양중고딕·명조·고딕·`#` 계열: 넓은 기호 묶음. 그리스·키릴은 바탕이 그린다.
@@ -82,6 +85,20 @@ pub(crate) struct HftSymbolAdvance {
 }
 
 impl HftSymbolProgram {
+    /// 언어 슬롯별 프로그램에서 `lang_index` 슬롯의 값을 고른다.
+    pub(crate) fn for_slot(programs: &[Self], lang_index: usize) -> Self {
+        match programs.get(lang_index).copied().unwrap_or_default() {
+            Self::Unverified
+                if programs
+                    .first()
+                    .is_some_and(|hangul| *hangul != Self::Unverified) =>
+            {
+                Self::HangulSlot
+            }
+            program => program,
+        }
+    }
+
     pub(crate) fn for_face(face: &str) -> Self {
         match face {
             "휴먼명조" | "휴먼고딕" => Self::Narrow,
@@ -113,7 +130,9 @@ impl HftSymbolProgram {
                 own_bold_tracking: true,
             });
         }
-        if self == Self::Unverified || !font_metrics_data::is_measured_symbol_slot_char(ch) {
+        if matches!(self, Self::Unverified | Self::HangulSlot)
+            || !font_metrics_data::is_measured_symbol_slot_char(ch)
+        {
             return None;
         }
         let wide = self == Self::Wide;

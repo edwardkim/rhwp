@@ -696,9 +696,34 @@ impl LayoutEngine {
         start: usize,
         end: usize,
     ) -> bool {
-        if !self.stored_span_cut_preserves_line_slots(table, cell) {
-            return false;
-        }
+        self.stored_span_cut_preserves_line_slots(table, cell)
+            && self.stored_cut_closes_saved_frame(cell, table, styles, start, end)
+    }
+
+    /// 병합 블록과 함께 끝난 걸침 없는 칸. 걸침 칸과 같은 물리 상자에서 정렬한다.
+    pub(in crate::renderer::layout) fn stored_block_row_cut_owns_alignment(
+        &self,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        start: usize,
+        end: usize,
+    ) -> bool {
+        cell.row_span == 1
+            && cell.vertical_align != crate::model::table::VerticalAlign::Top
+            && self.stored_plain_text_cell_frame(table, cell)
+            && self.stored_cut_closes_saved_frame(cell, table, styles, start, end)
+    }
+
+    /// 선택한 컷이 마지막 문단 안의 저장 쪽 재시작 바로 앞에서 끝나거나, 그런 재시작이 없다.
+    fn stored_cut_closes_saved_frame(
+        &self,
+        cell: &Cell,
+        table: &Table,
+        styles: &ResolvedStyleSet,
+        start: usize,
+        end: usize,
+    ) -> bool {
         let units = self.cell_units(cell, table, styles);
         // An open-ended fragment cut owns the remaining units of the cell.
         let end = end.min(units.len());

@@ -1064,11 +1064,10 @@ fn try_char_style_to_text_style<S: crate::renderer::style_resolver::storage::Sto
             underline_line_descent: None,
             fixed_glyph_advances: false,
             source_font_is_hft: cs.source_hft_for_lang(lang_index),
-            hft_symbol_program: cs
-                .font_families_hft_symbol_program
-                .get(lang_index)
-                .copied()
-                .unwrap_or_default(),
+            hft_symbol_program: symbol_slot_supply::HftSymbolProgram::for_slot(
+                &cs.font_families_hft_symbol_program,
+                lang_index,
+            ),
             source_font_is_ttf: cs.source_ttf_for_lang(lang_index),
             // 한글 슬롯에 휴먼명조 원본 프로그램을 확정한 글자 모양은 대체 인쇄가 아니므로
             // 이름이 달라도 영문 슬롯의 원본 전진을 유지한다. 한양신명조의 HFT 메트릭
@@ -2755,8 +2754,13 @@ fn measure_scalar_advance<'a>(
             .flatten();
         // HFT 한양신명조에는 U+00AD가 없다. 농촌행정 13쪽의 2020 인쇄본은
         // 본문 리터럴만 한컴바탕으로 공급하며 줄 끝 제어는 별도로 처리한다.
+        // TTF로 선언한 휴먼명조에도 U+00AD가 없어 같은 글꼴이 공급한다(식중독 안전관리 보고서 352쪽).
+        // 한글 슬롯이 HFT 휴먼명조이면 영문 뒤에서도 그 전각 글리프를 쓴다(빅3 과제 보도자료 17쪽).
         let literal_hyphen_supplier = (c == '\u{00AD}'
-            && sinmyeongjo_symbol
+            && (sinmyeongjo_symbol
+                || (style.hft_symbol_program == symbol_slot_supply::HftSymbolProgram::Unverified
+                    && !style.italic
+                    && css_primary_face(&style.font_family) == "휴먼명조"))
             && !style.hangul2024_layout
             && !style.bold
             && !style.glyph_fallback_advance_explicit)
