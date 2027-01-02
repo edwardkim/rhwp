@@ -1,0 +1,72 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 21,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 19,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "Arial",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 19,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "Arial",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "id": "hwp2020-print-1193-climate",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕130",
+  "-윤고딕220",
+  "신명조■얒a"
+ ],
+ "substitutions": {
+  "#세명조": "NotoSansKR-Regular",
+  "#신명조": "NotoSansKR-Regular",
+  "-윤고딕130": "Haansoft Batang",
+  "-윤고딕220": "HCR Dotum",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY각헤드라인M": "Haansoft Batang",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산세리프": "NotoSansKR-Regular",
+  "신명조■얒a": "Haansoft Batang",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

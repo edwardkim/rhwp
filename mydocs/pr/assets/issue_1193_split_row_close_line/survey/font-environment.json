@@ -1,0 +1,42 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "Haansoft Batang"
+   ],
+   "fontId": 6,
+   "languageSlot": 5,
+   "source": "한양신명조"
+  }
+ ],
+ "id": "hwp2020-print-285",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕": "Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "양재 튼튼B": "NotoSansKRThin-Bold",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "Malgun Gothic",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

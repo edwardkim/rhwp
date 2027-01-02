@@ -246,6 +246,9 @@ pub(super) fn place_decoration_table_with_storage<S: crate::storage::Storage>(
         |row, available| {
             decoration_table::partial_row_query(engine, st, table, &ft, styles, row, available)
         },
+        |next, available| {
+            decoration_table::closing_whole_row_query(engine, st, table, &ft, next, available)
+        },
     );
     if let Some(ref continuation) = continuation {
         if std::env::var("RHWP_TABLE_DRIFT").is_ok() {
@@ -279,6 +282,7 @@ pub(super) fn prepare_table_control(
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
+    spacing_before: f64,
     dpi: f64,
     original_hwpx: impl FnOnce() -> bool,
 ) -> bool {
@@ -294,6 +298,7 @@ pub(super) fn prepare_table_control(
         measured_tables,
         has_tac,
         host_col_w,
+        spacing_before,
         dpi,
         original_hwpx,
         &crate::storage::Unbounded,
@@ -315,6 +320,7 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
     measured_tables: &[MeasuredTable],
     has_tac: bool,
     host_col_w: f64,
+    spacing_before: f64,
     dpi: f64,
     original_hwpx: impl FnOnce() -> bool,
     storage: &S,
@@ -389,10 +395,25 @@ pub(super) fn prepare_table_control_with_storage<S: crate::storage::Storage>(
                 st.current_height,
                 st.vpos_page_base.or(st.vpos_lazy_base),
                 st.vpos_col_anchor,
+                spacing_before,
                 dpi,
             )
     };
-    if needs_advance {
+    let composed_row_moves = !needs_advance
+        && shape_flow::page_still_holds_lines_before_anchor(
+            para_idx,
+            para,
+            ctrl_idx,
+            &st.current_items,
+        )
+        && table_entry::composed_row_exceeds_page(
+            para,
+            ctrl_idx,
+            st.tac_height_page().current_height,
+            st.base_available_height(),
+            dpi,
+        );
+    if needs_advance || composed_row_moves {
         st.advance_column_or_new_page_with_storage(storage)?;
     }
     let frame = st.inline_flow_input(0.0, false);
@@ -475,6 +496,18 @@ pub(super) fn place_decoration_host_text_with_storage<S: crate::storage::Storage
         st.commit_decoration_host_text_with_storage(fragment, storage)?;
     };
     Ok(())
+}
+
+/// 재조판한 개체 줄 가운데 표 줄이 앞 줄을 앞쪽에 두고 새 쪽에서 시작했는가.
+pub(super) fn composed_table_row_opened_page(
+    para_idx: usize,
+    para: &Paragraph,
+    row: usize,
+    items: &[crate::renderer::pagination::PageItem],
+) -> bool {
+    row < para.line_segs.len()
+        && table_entry::composed_object_rows_before(para, row)
+        && !shape_flow::page_holds_line_before(para_idx, para, row, items)
 }
 
 /// TAC 높이 조회 → 누락 표시/진단/무효화 → 앵커·상한 확정 순서를 보존한다.
@@ -597,7 +630,10 @@ pub(super) fn reconcile_tac_height(
         tac_reconcile::capped_bottom(para_idx, snapped_base, cap, st.tac_height_page());
     // 재조판한 개체 전용 문단은 표의 확정 끝 뒤에 별도 그림 줄도 수용한다.
     // 표의 metadata 끝만으로 상한을 정하면 이미 소비한 그림 줄을 회수한다.
-    let capped_bottom = if crate::renderer::para_has_composed_object_rows(para) {
+    // 앞 줄이 앞쪽에 남았으면 이 쪽에는 넘어온 줄만 있으므로 문단 전체 높이로 올리지 않는다.
+    let capped_bottom = if crate::renderer::para_has_composed_object_rows(para)
+        && !shape_flow::page_holds_only_later_lines(para_idx, para, &st.current_items)
+    {
         capped_bottom.max(snapped_base + cap)
     } else {
         capped_bottom
@@ -890,6 +926,23 @@ pub(super) fn try_place_empty_para_float_table(
     preceding_fragment_reflowed: bool,
     dpi: f64,
 ) -> bool {
+    // 기준 줄과 뒤 빈 줄이 표 위 틈에 남는 표는 그 틈까지 아는 block 경로가 놓는다(문서 #730 59쪽).
+    if st.col_count == 1
+        && !st.profile.session_edited()
+        && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        && super::table::deferred_float_flow::stored_gap_host_placement(
+            paragraphs,
+            para_idx,
+            para,
+            table,
+            para_start_height,
+            ft.effective_height,
+            dpi,
+        )
+        .is_some_and(|placement| placement.occupied_bottom <= st.available_height())
+    {
+        return false;
+    }
     let Some(placement) = empty_float::prepare(
         para_idx,
         ctrl_idx,

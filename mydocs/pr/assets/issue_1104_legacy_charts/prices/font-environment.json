@@ -1,0 +1,53 @@
+{
+ "documentGlyphFallbacks": [
+  {
+   "faces": [
+    "NotoSansKR-Regular"
+   ],
+   "fontId": 7,
+   "languageSlot": 5,
+   "source": "#그래픽"
+  }
+ ],
+ "documentSubstitutions": [
+  {
+   "fontId": 8,
+   "languageSlot": 1,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  },
+  {
+   "fontId": 5,
+   "languageSlot": 5,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  }
+ ],
+ "id": "hwp2020-print-1104-prices",
+ "preserveSourceMetrics": true,
+ "substitutions": {
+  "HCI Poppy": "Gulim",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "굴림": "Gulim",
+  "돋움": "Dotum",
+  "돋움체": "DotumChe",
+  "산세리프": "NotoSansKR-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴바탕": "Haansoft Batang",
+  "휴먼명조": "휴먼명조",
+  "휴먼옛체": "휴먼옛체"
+ },
+ "trueTypeFaces": [
+  "Dotum",
+  "DotumChe",
+  "Gulim",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "휴먼명조",
+  "휴먼옛체"
+ ]
+}

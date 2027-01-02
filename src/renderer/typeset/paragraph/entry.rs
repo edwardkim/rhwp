@@ -13,6 +13,7 @@ pub(super) fn stored_tail_fills_page(
     paragraphs: &[Paragraph],
     stored_pagination_layout: bool,
     current_height: f64,
+    column_origin_hu: i32,
     dpi: f64,
     available_height: impl Fn() -> f64,
 ) -> bool {
@@ -69,8 +70,14 @@ pub(super) fn stored_tail_fills_page(
                     .find(|s| !is_synthetic_line_seg(s))
             })
             .is_some_and(|seg| {
-                let without_gap =
-                    hwpunit_to_px(seg.vertical_pos.saturating_add(seg.line_height), dpi);
+                // 저장 쪽 첫 줄들을 앞쪽에 두고 연 단은 저장 사다리보다 그만큼 위에 있다. 그래서
+                // 남은 자리에 다음 저장 쪽의 첫 줄이 들어갈 수 있다(문서 #652 30쪽).
+                let without_gap = hwpunit_to_px(
+                    seg.vertical_pos
+                        .saturating_add(seg.line_height)
+                        .saturating_sub(column_origin_hu),
+                    dpi,
+                );
                 let with_gap = without_gap + hwpunit_to_px(seg.line_spacing.max(0), dpi);
                 // ⚠ **흐름이 사다리가 앞 문단을 남겨 둔 자리에 있어야 한다.**
                 // 어긋나 있으면 이미 쪽 경계가 지나간 것이라, 여기서 또 닫으면
@@ -80,9 +87,15 @@ pub(super) fn stored_tail_fills_page(
                     (current_height - without_gap).abs() <= this_line_px + 0.5;
                 // 꼬리 **없이는** 쪽 안에 들어가는데 꼬리를 실으면 넘는다 —
                 // 그 꼬리가 흐름 간격이 아니라 쪽-끝 채움이라는 뜻이다.
+                // 꼬리를 실어도 쪽 안이지만 이 줄까지는 들어가지 않는 경우도 같다. 앞 줄이
+                // 쪽 맨 위(`vpos 0`)에서 시작했으면 시작 좌표가 되돌아가지 않아 되감김으로
+                // 읽히지 않는다(문서 이슈 #608 45쪽: 글자처럼 취급한 표 줄 0..63803 뒤 제목
+                // 줄 vpos 0, 한/글 2020 Print 는 제목을 46쪽 맨 위에 둔다).
+                let this_line_overflows = seg.vertical_pos == 0
+                    && with_gap.min(current_height) + this_line_px > available_height();
                 flow_matches_ladder
                     && without_gap <= available_height() + 0.5
-                    && with_gap > available_height() - 0.5
+                    && (with_gap > available_height() - 0.5 || this_line_overflows)
             });
         return prev_tail_fills_the_page;
     }

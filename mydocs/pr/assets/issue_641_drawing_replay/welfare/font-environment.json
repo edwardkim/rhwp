@@ -1,0 +1,107 @@
+{
+ "id": "native-webfont-5cc8f9cebdacf288aa9dffc6",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-윤고딕120",
+  "-윤고딕130",
+  "HY크리스탈M"
+ ],
+ "selectedPrograms": {
+  "-윤고딕120": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕130": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "HY울릉도M": {
+   "family": "HYwulM",
+   "openTypeCff": false,
+   "programId": "2bfc4b9a2aec38799eccacf078d5b1194071806c8c285821da4bb9e176095352",
+   "query": "HY울릉도M",
+   "trueType": true
+  },
+  "KoPub돋움체 Bold": {
+   "family": "KoPubDotum Bold",
+   "openTypeCff": false,
+   "programId": "b5a3b58aba479c6a96b5f292c583efc2fb461ec04b1fd3951f37897c89711b4f",
+   "query": "KoPub돋움체 Bold",
+   "trueType": true
+  },
+  "KoPub돋움체 Light": {
+   "family": "KoPubDotum Light",
+   "openTypeCff": false,
+   "programId": "6d6953f3c854de69eb2b947d2abbdd108512617b3cd542cde6d00a1dd496824b",
+   "query": "KoPub돋움체 Light",
+   "trueType": true
+  },
+  "KoPub돋움체 Medium": {
+   "family": "KoPubDotum Medium",
+   "openTypeCff": false,
+   "programId": "f08d9184a96a35fa7306c8e625f47cfd4e2b74a74bd1b596d34cba18de444ca9",
+   "query": "KoPub돋움체 Medium",
+   "trueType": true
+  },
+  "KoPub바탕체 Bold": {
+   "family": "KoPubBatang Bold",
+   "openTypeCff": false,
+   "programId": "ace790df68f1d4d089f242df25ea370225b82d380b0a27c769de0a17b0b22835",
+   "query": "KoPub바탕체 Bold",
+   "trueType": true
+  },
+  "KoPub바탕체 Light": {
+   "family": "KoPubBatang Light",
+   "openTypeCff": false,
+   "programId": "3518b7160348c029ed9ba9fcbfb7c2e73ee60259e4b4ac93e321b802105bdb12",
+   "query": "KoPub바탕체 Light",
+   "trueType": true
+  },
+  "KoPub바탕체 Medium": {
+   "family": "KoPubBatang Medium",
+   "openTypeCff": false,
+   "programId": "cbc430b0a5cb28356a7c8aceac553906c3226c56662f85067c6c30c8d5fd2acf",
+   "query": "KoPub바탕체 Medium",
+   "trueType": true
+  },
+  "휴먼명조": {
+   "family": "휴먼명조",
+   "openTypeCff": false,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "trueType": true
+  }
+ },
+ "substitutions": {
+  "-윤고딕120": "Haansoft Batang",
+  "-윤고딕130": "Haansoft Batang",
+  "Arial Black": "한컴바탕",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY울릉도M": "HYwulM",
+  "HY크리스탈M": "한컴바탕",
+  "KoPub돋움체 Bold": "KoPubDotum Bold",
+  "KoPub돋움체 Light": "KoPubDotum Light",
+  "KoPub돋움체 Medium": "KoPubDotum Medium",
+  "KoPub바탕체 Bold": "KoPubBatang Bold",
+  "KoPub바탕체 Light": "KoPubBatang Light",
+  "KoPub바탕체 Medium": "KoPubBatang Medium",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "HYwulM",
+  "Haansoft Batang",
+  "KoPubBatang Bold",
+  "KoPubBatang Light",
+  "KoPubBatang Medium",
+  "KoPubDotum Bold",
+  "KoPubDotum Light",
+  "KoPubDotum Medium",
+  "휴먼명조"
+ ]
+}

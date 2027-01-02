@@ -6,7 +6,9 @@
 //! 저장할 때 이 값을 옮기지 않으면, 한글이 다시 열어 인쇄할 때 쪽 수·용지 방향이 원본과 달라진다.
 
 use super::static_assets::SETTINGS_XML;
-use crate::model::document::{Document, HWP5_DOC_DATA_KEY_PRINT_METHOD};
+use crate::model::document::{
+    Document, HWP5_DOC_DATA_KEY_PRINT_METHOD, HWP5_DOC_DATA_KEY_ZOOM_X, HWP5_DOC_DATA_KEY_ZOOM_Y,
+};
 use crate::parser::doc_info::doc_data_value;
 use crate::parser::tags::HWPTAG_DOC_DATA;
 
@@ -22,8 +24,8 @@ const PRINT_INFO_ITEMS: [(&str, u32, bool); 8] = [
     ("OverlapSize", 0x0007_4010, false),
     ("PrintCropMark", 0x0006_401a, false),
     ("BinderHoleType", 0x0006_401d, false),
-    ("ZoomX", 0x0007_401f, false),
-    ("ZoomY", 0x0007_4020, false),
+    ("ZoomX", HWP5_DOC_DATA_KEY_ZOOM_X, false),
+    ("ZoomY", HWP5_DOC_DATA_KEY_ZOOM_Y, false),
 ];
 
 /// DOC_DATA 의 인쇄 설정을 `PrintInfo` 로 넣은 `settings.xml`.

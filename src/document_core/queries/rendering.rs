@@ -2043,6 +2043,7 @@ impl DocumentCore {
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks())
+                .with_print_zoom(self.document.print_zoom())
                 .with_pdf_pictures(pdf_pictures);
             Ok(builder.build_with_print_footer(
                 tree,
@@ -5790,6 +5791,7 @@ impl DocumentCore {
         crate::renderer::equation::document_alignment::prepare(&mut self.document);
         self.rebuild_resolved_styles();
         self.rebuild_embedded_exact_font_sources();
+        self.refresh_legacy_symbol_rows_after_font_change();
         self.recompose_all_with_horizontal_shaping();
         self.mark_all_sections_dirty();
         self.measured_tables.clear();
@@ -7742,6 +7744,11 @@ impl DocumentCore {
                     if projected.is_none() && profile.hwpx_stored_layout() {
                         projected = crate::renderer::layout::normalized_multiline_inline_textbox_host_with_storage(
                             paragraph, &self.styles, self.dpi, profile.stored_geometry_policy(), storage,
+                        )?;
+                    }
+                    if projected.is_none() {
+                        projected = crate::renderer::render_normalization::negative_margin_line::projected_host_with_storage(
+                            paragraph, storage,
                         )?;
                     }
                     if projected.is_none() {

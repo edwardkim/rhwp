@@ -2098,7 +2098,9 @@ fn write_symbol_ink(buf: &mut String, run: &TextRunNode, display: &str) {
             InkShape::Rectangle => ("rectangle", 0.),
             InkShape::Ring { inner } => ("ring", inner),
             InkShape::Frame { inner, .. } => ("frame", inner),
-            InkShape::ShadowedFrame => ("shadowedFrame", 0.),
+            InkShape::ShadowedFrame { shadow_above } => {
+                ("shadowedFrame", f64::from(u8::from(shadow_above)))
+            }
             InkShape::CircledRightArrow => ("circledRightArrow", 0.),
             InkShape::Diamond => {
                 let [_, _, right, _] =

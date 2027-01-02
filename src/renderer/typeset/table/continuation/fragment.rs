@@ -109,7 +109,9 @@ impl FragmentInput<'_> {
             && end_limit > 0.0
             && !end_cut.is_empty()
             && block_start.is_none()
-            && !self.start.start_cut_is_block
+            // 병합 행 묶음에서 이어받은 조각도 끝 행이 그 묶음 밖의 보통 행이면 같은 종료다
+            // (문서 이슈 #686 20쪽: 행 6 묶음에서 시작해 행 11 에서 끝난다).
+            && (!self.start.start_cut_is_block || self.start.cursor_row < last)
             && !self.row_cursor_is_nested
             && (height_override.is_none() || empty_physical_tail)
             && self.source.measured_table.allows_row_break_split()
@@ -152,6 +154,11 @@ struct FragmentBudget {
     host_before_overhead: f64,
     terminal_outer_bottom_overhead: f64,
     fragment_outer_bottom_overhead: f64,
+    /// 비끝 조각의 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지 `avail_for_rows` 에서 더
+    /// 빼야 하는 몫. 원본 물리 프레임이 바깥 아래 여백을 이미 뺀 예산에서는 다시 빼지 않는다.
+    closing_line_reserve: f64,
+    /// 기준 글줄을 앞 쪽에 두고 새 쪽에서 연 첫 조각(닫는 선이 그 글줄만큼 올라온다).
+    carried_from_previous_page: bool,
     fragment_opens_outer_top: bool,
     physical_content_limit: f64,
     fragment_flow_origin: f64,
@@ -405,6 +412,7 @@ impl TypesetEngine {
             budget.fragment_outer_bottom_overhead = spanning_bottom;
             budget.page_avail -= extra;
             budget.avail_for_rows = (budget.avail_for_rows - row_extra).max(0.0);
+            budget.closing_line_reserve = (budget.closing_line_reserve - row_extra).max(0.0);
             if extra > 0.0 {
                 scan = self.scan_table_fragment(st, input, &budget, profile);
             }

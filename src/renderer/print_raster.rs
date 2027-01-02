@@ -81,10 +81,11 @@ impl PrintRasterFrame {
         self.values
     }
 
-    /// 원본 clip은 유지하고 전송된 표본 수에 비례해 그리기 높이만 늘린다.
-    pub(crate) fn with_draw_height_ratio(self, ratio: f64) -> Option<Self> {
+    /// 원본 clip은 유지하고 전송된 표본 수에 비례해 그리기 크기만 늘린다.
+    pub(crate) fn with_draw_size_ratio(self, width: f64, height: f64) -> Option<Self> {
         let mut values = self.values;
-        values[5] = (values[5] * ratio).round();
+        values[4] = (values[4] * width).round();
+        values[5] = (values[5] * height).round();
         Self::from_values(values)
     }
 

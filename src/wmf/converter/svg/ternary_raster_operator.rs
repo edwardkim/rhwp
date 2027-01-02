@@ -304,7 +304,7 @@ impl BrushOnlyRopSequence {
 
     /// One bit is a palette index, not proof of a black/white mask.
     /// Palette-indexed brushes cannot be classified without resolving the DC.
-    fn brush_is_monochrome_mask(brush: Option<&Brush>) -> bool {
+    pub(super) fn brush_is_monochrome_mask(brush: Option<&Brush>) -> bool {
         let Some(Brush::DIBPatternPT {
             color_usage: ColorUsage::DIB_RGB_COLORS,
             brush_hatch,

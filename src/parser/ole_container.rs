@@ -446,6 +446,24 @@ fn strip_ole_presentation_header_wmf(data: &[u8]) -> Option<Vec<u8>> {
     wmf_start_offset(data).map(|at| data[at..].to_vec())
 }
 
+/// 엑셀이 등록한 개체 종류(`Excel.Sheet`·`Excel.Chart` 5·8·12판과 매크로·이진 통합 문서).
+pub(crate) fn is_excel_clsid(clsid: [u8; 16]) -> bool {
+    /// `xxxxxxxx-0000-0000-C000-000000000046` 의 뒷부분.
+    const COM_SUFFIX: [u8; 12] = [0, 0, 0, 0, 0xc0, 0, 0, 0, 0, 0, 0, 0x46];
+    let kind = u32::from_le_bytes([clsid[0], clsid[1], clsid[2], clsid[3]]);
+    clsid[4..] == COM_SUFFIX
+        && matches!(
+            kind,
+            0x0002_0810
+                | 0x0002_0811
+                | 0x0002_0820
+                | 0x0002_0821
+                | 0x0002_0830
+                | 0x0002_0832
+                | 0x0002_0833
+        )
+}
+
 /// WMF 가 시작하는 offset — placeable 매직 또는 표준 METAHEADER 중 먼저 나오는 쪽.
 fn wmf_start_offset(data: &[u8]) -> Option<usize> {
     if data.len() < 26 {

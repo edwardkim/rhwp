@@ -138,6 +138,8 @@ pub struct OoxmlChart {
     /// stock의 `up_down_gap_width`(upDownBars 내부 동명 요소)와 별도 필드로
     /// 상호 오염 방지. 미지정 시 렌더러가 150 폴백. (C2b #2278 v2)
     pub bar_gap_width: Option<f64>,
+    /// 누적 막대 plot의 `c:serLines` — 이웃 막대의 같은 계열 끝을 잇는 선. 요소가 없으면 None.
+    pub bar_series_lines: Option<LineSpec>,
     /// bar3D plot의 `c:gapDepth` — 방(씬) 깊이 = 막대 깊이×(1+gap/100).
     /// 미지정 시 렌더러가 150 폴백. (C2b #2278 v2)
     pub gap_depth: Option<f64>,
@@ -463,6 +465,8 @@ pub struct OoxmlSeries {
     pub data_label_size_pt: Option<f64>,
     /// 계열 데이터 라벨의 `c:dLbls/c:dLblPos@val`.
     pub data_label_position: Option<String>,
+    /// 계열 `c:dLbls/c:txPr` 의 글자색.
+    pub data_label_color: Option<u32>,
     /// 계열 `c:dLbls/c:numFmt@formatCode` (`sourceLinked="0"`) — 레이블 값 서식.
     pub data_label_format_code: Option<String>,
     /// 계열 `c:dLbls/c:showSerName` — 레이블에 계열 이름을 함께 쓴다.

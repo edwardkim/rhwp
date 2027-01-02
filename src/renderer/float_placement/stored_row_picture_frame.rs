@@ -3,7 +3,7 @@
 use crate::model::{
     control::Control,
     paragraph::{ColumnBreakType, Paragraph},
-    shape::{SizeCriterion, VertAlign},
+    shape::{SizeCriterion, TextWrap, VertAlign, VertRelTo},
     table::{Cell, Table, TablePageBreak, VerticalAlign},
 };
 
@@ -69,6 +69,87 @@ pub(crate) fn stored_picture_only_cell_height_hu(cell: &Cell) -> Option<i32> {
         && picture.caption.is_none()
         && crate::renderer::empty_host_line_absorbed_by_topbottom_float(para, common))
     .then_some(height)
+}
+
+/// 인라인 한 행 표에서 어울림 개체와 그 아래로 밀린 빈 줄이 함께 닫는 행 높이.
+///
+/// 이런 칸은 줄 정보가 저장되지 않기도 한다. 그때 줄 자리는 `개체 높이 + 오프셋`으로 채워지는데,
+/// 개체의 음수 오프셋은 칸 위끝에서 막히므로 그 자리는 실제보다 그만큼 위다.
+/// 문서 #269 문단 53: 차트 17025(오프셋 -251, 줄 자리 16774) + 빈 줄 600 + 안 여백 282 =
+/// 표 17907 이고, 한글 2020 인쇄본의 옆 칸 글은 이 높이의 가운데에 있다. 칸 선언 16942 는
+/// 낡은 값이다. 합이 표 높이를 정확히 닫지 않으면 밀린 줄이 높이를 갖는다고 보지 않는다.
+pub(super) fn stored_pushed_line_row_height(table: &Table) -> Option<i32> {
+    if table.row_count != 1
+        || table.cells.len() != usize::from(table.col_count)
+        || table.cell_spacing != 0
+        || table.caption.is_some()
+        || !table.common.treat_as_char
+        || table.common.height_criterion != SizeCriterion::Absolute
+        || !super::complete_declared_column_grid(table)
+    {
+        return None;
+    }
+    let height = i32::try_from(table.common.height).ok()?;
+    let mut closed = false;
+    for cell in &table.cells {
+        if i32::try_from(cell.height).ok()? > height {
+            return None;
+        }
+        let padding = cell.effective_vertical_padding_hu(&table.padding);
+        let end = match stored_pushed_line_end_hu(cell) {
+            Some(end) => {
+                closed |= end.checked_add(padding)? == height;
+                end
+            }
+            None => super::stored_plain_cell_ink_height(cell)?,
+        };
+        if end.checked_add(padding)? > height {
+            return None;
+        }
+    }
+    closed.then_some(height)
+}
+
+/// 문단 기준 어울림 개체 하나와 그 아래로 밀린 빈 줄 하나만 있는 칸의 내용 끝.
+fn stored_pushed_line_end_hu(cell: &Cell) -> Option<i32> {
+    let [para] = cell.paragraphs.as_slice() else {
+        return None;
+    };
+    let ([line], [Control::Picture(_) | Control::Shape(_)]) =
+        (para.line_segs.as_slice(), para.controls.as_slice())
+    else {
+        return None;
+    };
+    let common = match &para.controls[0] {
+        Control::Picture(picture) => &picture.common,
+        Control::Shape(shape) => shape.common(),
+        _ => return None,
+    };
+    let offset = super::signed_hwpunit(common.vertical_offset);
+    let object_height = i32::try_from(common.height)
+        .ok()?
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    if cell.dirty_flag
+        || cell.text_direction != 0
+        || !para.text.is_empty()
+        || para.column_type != ColumnBreakType::None
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || line.line_height <= 0
+        || common.treat_as_char
+        || common.text_wrap != TextWrap::Square
+        || !common.flow_with_text
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.height_criterion != SizeCriterion::Absolute
+        || line.vertical_pos != object_height.checked_add(offset)?
+    {
+        return None;
+    }
+    object_height
+        .checked_add(offset.max(0))?
+        .checked_add(line.line_height)
 }
 
 /// 앞 설명, 그림, 뒤 설명으로 닫히는 저장 표의 물리 행 높이.

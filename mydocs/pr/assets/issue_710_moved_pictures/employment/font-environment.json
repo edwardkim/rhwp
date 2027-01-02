@@ -1,0 +1,284 @@
+{
+ "documentSubstitutions": [
+  {
+   "fontId": 15,
+   "languageSlot": 1,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 5,
+   "preserveSourceMetrics": true,
+   "programId": "sweep-gulim",
+   "source": "한양신명조",
+   "target": "Gulim"
+  }
+ ],
+ "id": "hwp2020-print-564",
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "-2002",
+  "-가시나무IIM",
+  "-아이리스M",
+  "-윤고딕120",
+  "-윤고딕130",
+  "-윤고딕140",
+  "-윤고딕230",
+  "-윤고딕240",
+  "-윤명조130",
+  "-윤명조140",
+  "문체부 돋음체",
+  "문체부 제목 돋음체",
+  "산돌명조 M",
+  "서울들국화",
+  "양재튼튼체B"
+ ],
+ "selectedPrograms": {
+  "-2002": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-가시나무IIM": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-아이리스M": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕120": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕130": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕140": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕230": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤고딕240": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤명조130": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "-윤명조140": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "Calibri": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "HY그래픽M": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "굴림": {
+   "collectionFace": true,
+   "family": "Gulim",
+   "openTypeCff": false,
+   "programId": "6ea688a2e356d1f90d92c881e8137a975b14f491216ef8bdab16f6b4e3e60fd1",
+   "query": "굴림",
+   "trueType": true
+  },
+  "굴림체": {
+   "collectionFace": true,
+   "family": "GulimChe",
+   "openTypeCff": false,
+   "programId": "3968d0cdcbd13e87206444ad820d1e3ec764a2cf6da0c520a7317788fac3ae2f",
+   "query": "굴림체",
+   "trueType": true
+  },
+  "돋움체": {
+   "collectionFace": true,
+   "family": "DotumChe",
+   "openTypeCff": false,
+   "programId": "5854a784ccc47783bd834bc2f6235a7fdc3d2681519b4953943123861d50e95d",
+   "query": "돋움체",
+   "trueType": true
+  },
+  "맑은 고딕": {
+   "family": "Malgun Gothic",
+   "openTypeCff": false,
+   "programId": "97fcea8302848cd4dd23a76a757e82a216458a3bf2134bba4a6765a35df617b5",
+   "query": "맑은 고딕",
+   "trueType": true
+  },
+  "바탕": {
+   "collectionFace": true,
+   "family": "Batang",
+   "openTypeCff": false,
+   "programId": "c7c4d58eb469ac8efd3a6a357b530eef1f909bc0ff406301c87c06835716b856",
+   "query": "바탕",
+   "trueType": true
+  },
+  "바탕체": {
+   "collectionFace": true,
+   "family": "BatangChe",
+   "openTypeCff": false,
+   "programId": "09cea4fafeb26d0695c4cc9b2d1145b0d6f3ad7230f2e6b78b5de34454611801",
+   "query": "바탕체",
+   "trueType": true
+  },
+  "산돌명조 M": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "서울들국화": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "한컴돋움": {
+   "family": "Haansoft Dotum",
+   "openTypeCff": false,
+   "programId": "c86d10f01d23bb34b465cb98e8b42882dc1c4b9112384da6f08831912907cdd5",
+   "query": "한컴돋움",
+   "trueType": true
+  },
+  "한컴바탕": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "함초롬바탕": {
+   "family": "HCR Batang",
+   "openTypeCff": false,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "trueType": true
+  },
+  "휴먼고딕": {
+   "family": "휴먼고딕",
+   "openTypeCff": false,
+   "programId": "e4569928193e96698ca77ebb16919a770dfe2d91345cdc12bb9426d0ed06152f",
+   "query": "휴먼고딕",
+   "trueType": true
+  },
+  "휴먼명조": {
+   "family": "휴먼명조",
+   "openTypeCff": false,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "trueType": true
+  },
+  "휴먼모음T": {
+   "collectionFace": true,
+   "family": "MoeumT R",
+   "openTypeCff": false,
+   "programId": "0afbf29063a2ffcd87befc729790edc5490576e211112843081e007487cef0dc",
+   "query": "휴먼모음T",
+   "trueType": true
+  }
+ },
+ "substitutions": {
+  "#중명조": "NotoSerifKRExtraLight-Regular",
+  "-2002": "Haansoft Batang",
+  "-가시나무IIM": "Haansoft Batang",
+  "-아이리스M": "Haansoft Batang",
+  "-윤고딕120": "Haansoft Batang",
+  "-윤고딕130": "Haansoft Batang",
+  "-윤고딕140": "Haansoft Batang",
+  "-윤고딕230": "Haansoft Batang",
+  "-윤고딕240": "Haansoft Batang",
+  "-윤명조130": "Haansoft Batang",
+  "-윤명조140": "Haansoft Batang",
+  "Arial": "한컴바탕",
+  "Calibri": "Haansoft Batang",
+  "HCI Poppy": "Gulim",
+  "HY그래픽M": "Haansoft Batang",
+  "HY수평선M": "한컴바탕",
+  "Times New Roman": "한컴바탕",
+  "굴림": "Gulim",
+  "굴림체": "GulimChe",
+  "돋움체": "DotumChe",
+  "맑은 고딕": "Malgun Gothic",
+  "문체부 돋음체": "한컴바탕",
+  "문체부 제목 돋음체": "한컴바탕",
+  "바탕": "Batang",
+  "바탕체": "BatangChe",
+  "산돌명조 M": "Haansoft Batang",
+  "산세리프": "NotoSansKR-Regular",
+  "서울들국화": "Haansoft Batang",
+  "신명 태그래픽": "NotoSansKR-Regular",
+  "신명조 약자": "NotoSerifKRExtraLight-Regular",
+  "양재튼튼체B": "NotoSansKRThin-Bold",
+  "한양신명조V": "NotoSerifKRExtraLight-Regular",
+  "한양중고딕": "NotoSansKR-Regular",
+  "한컴돋움": "Haansoft Dotum",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬바탕": "HCR Batang",
+  "휴먼고딕": "휴먼고딕",
+  "휴먼명조": "휴먼명조",
+  "휴먼모음T": "MoeumT R"
+ },
+ "trueTypeFaces": [
+  "Batang",
+  "BatangChe",
+  "DotumChe",
+  "Gulim",
+  "GulimChe",
+  "HCR Batang",
+  "Haansoft Batang",
+  "Haansoft Dotum",
+  "Malgun Gothic",
+  "MoeumT R",
+  "휴먼고딕",
+  "휴먼명조"
+ ]
+}

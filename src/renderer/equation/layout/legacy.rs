@@ -239,6 +239,15 @@ fn operator_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<Layout
                         0.0
                     },
                 ),
+                // 문서 #523 94쪽: 저장 폭 3054HU = α 750 + ≻ 1200×1.42 + 0 600 으로 양옆 0.21em 이다.
+                "≺" | "≻" => (
+                    if index > 0 { fs * 0.21 } else { 0.0 },
+                    if index + 1 < nodes.len() {
+                        fs * 0.21
+                    } else {
+                        0.0
+                    },
+                ),
                 _ => (0.0, 0.0),
             };
             let width = left + value.width + right;

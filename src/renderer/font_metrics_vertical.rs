@@ -50,6 +50,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
     // 기준선까지의 어센트도 해당 글꼴과 일치한다.
     // malgun.ttf 는 굵은 프로그램과 같은 hhea 2229/-495 이다. docs#826 13쪽 표의
     // 아래쪽 정렬 11pt 줄은 저장 정렬점(글자 높이)에서 0.2417em 위에 기준선을 둔다.
+    // docs#797 46쪽(쪽 번호) 본문의 위쪽 정렬 11pt·8.5pt 줄은 저장 정렬점 0에서 1.09em 아래에 둔다.
     VerticalMetric {
         name: "Malgun Gothic",
         bold: false,
@@ -59,7 +60,7 @@ const VERTICAL_METRICS: &[VerticalMetric] = &[
         win_descent: 495,
         page_number_frame: false,
         line_box: false,
-        top_aligned_text: false,
+        top_aligned_text: true,
         bottom_aligned_text: true,
     },
     VerticalMetric {
@@ -234,6 +235,11 @@ pub(crate) fn font_line_box_em(name: &str, bold: bool, italic: bool) -> Option<(
 pub(crate) fn win_descent_em(name: &str, bold: bool, italic: bool) -> Option<f64> {
     // 문서에 적힌 한글 이름이다. 본문 폭 표에는 별칭으로 넣지 않는다. 문서 #862 41쪽의 인쇄본은
     // 이 글꼴 글의 따옴표를 `HYnamL` 표의 폭으로 놓지 않는다.
+    // KoPub 원 프로그램 여섯의 usWinDescent 는 250/1000 이다. 문서 #685 4쪽의 KoPub돋움체 Medium 9pt
+    // 쪽번호는 한컴 2020 Print 에서 기준선이 103.52px 이다.
+    if !italic && is_kopub_original(name) {
+        return Some(0.25);
+    }
     let name = if name == "HY나무L" { "HYnamL" } else { name };
     let metric = exact_vertical_metric(name, bold, italic).filter(|m| m.page_number_frame)?;
     Some(f64::from(metric.win_descent) / f64::from(metric.units_per_em))

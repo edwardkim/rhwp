@@ -13,7 +13,10 @@ pub(super) fn decode(payload: &[u8]) -> Option<String> {
                 .chunks_exact(2)
                 .map(|pair| u16::from_le_bytes([pair[0], pair[1]]))
                 .collect();
-            return String::from_utf16(&units).ok();
+            // 48바이트를 0으로 채운 글꼴 이름처럼 UTF-16 사본 자리가 비어 있으면 ANSI 사본을 읽는다.
+            if units.iter().any(|unit| *unit != 0) {
+                return String::from_utf16(&units).ok();
+            }
         }
         return decode_ansi(&payload[..split]);
     }

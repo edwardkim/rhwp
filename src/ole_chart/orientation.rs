@@ -115,6 +115,14 @@ fn stored_series_axis(contents: &[u8], grid: &LegacyChartGrid) -> Option<SeriesA
     if presentation.chart_type != 1 || !presentation.automatic_axes {
         return None;
     }
+    // 값 레이블이 하나도 없는 차트는 대조할 값이 없다. 범주 축의 마지막 레이블로 정한다.
+    if presentation
+        .series
+        .iter()
+        .all(|series| series.point_labels.iter().all(Option::is_none))
+    {
+        return stored_label_series_axis(&presentation, grid);
+    }
     let (axis, categories) = if presentation.series.len() == rows {
         (SeriesAxis::Rows, cols)
     } else if presentation.series.len() == cols {

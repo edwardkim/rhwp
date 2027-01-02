@@ -298,6 +298,66 @@ impl LayoutEngine {
             .then_some(frame_bottom)
     }
 
+    /// 칸 선언이 본문을 조금 넘지만 글은 모두 들어간 한 칸 표의 물리 행 높이(px).
+    ///
+    /// 한/글은 쪽 경계에서 나누는 표를 본문 아래 − 바깥 여백 − 100HU 에서 닫고 그 높이를 개체
+    /// 높이로 저장한다. 넘친 몫은 빈 높이뿐이라 이어지는 조각이 없고, 세로 가운데 정렬도 닫힌
+    /// 상자에서 한다(문서 #788 2쪽: 칸 45824HU, 개체 45541HU, 인쇄 상자 607.2px).
+    pub(super) fn body_closed_single_row_height(&self, table: &Table) -> Option<f64> {
+        let [cell] = table.cells.as_slice() else {
+            return None;
+        };
+        let body_height = self.current_body_area.get().3;
+        let declared = i32::try_from(table.common.height).ok()?;
+        let cell_height = i32::try_from(cell.height).ok()?;
+        let outer = i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom);
+        if !self.profile.get().hwp5_stored_pagination_layout()
+            || self.profile.get().session_edited()
+            || cell.dirty_flag
+            || cell.text_direction != 0
+            || table.row_count != 1
+            || table.caption.is_some()
+            || table.layout_page_break() != crate::model::table::TablePageBreak::RowBreak
+            || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+            || table.common.vertical_offset != 0
+            || declared <= 0
+            || declared >= cell_height
+            || body_height <= 0.0
+            || crate::renderer::hwpunit_to_px(cell_height.checked_add(outer)?, self.dpi)
+                <= body_height
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(table)
+        {
+            return None;
+        }
+        let bottom = crate::renderer::float_placement::single_cell_page_fragment_bottom(
+            table,
+            body_height,
+            self.dpi,
+        );
+        let closed = crate::renderer::hwpunit_to_px(
+            i32::from(table.outer_margin_top).checked_add(declared)?,
+            self.dpi,
+        );
+        if (closed - bottom).abs() > crate::renderer::hwpunit_to_px(2, self.dpi) {
+            return None;
+        }
+        let mut end = 0;
+        for line in cell.paragraphs.iter().flat_map(|para| &para.line_segs) {
+            if line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+                || line.line_height <= 0
+                || line.vertical_pos < end
+            {
+                return None;
+            }
+            end = line.vertical_pos.checked_add(line.line_height)?;
+        }
+        (end.checked_add(cell.effective_vertical_padding_hu(&table.padding))? <= declared)
+            .then(|| crate::renderer::hwpunit_to_px(declared, self.dpi))
+    }
+
     /// 한 칸이 소유한 자식 표의 첫 선언 상자가 이 컷의 마지막 행에서 닫힌다.
     /// 자식 행을 추가로 받지 않고, 부모 본문 상자의 남은 공간만 예약한다.
     pub(in crate::renderer) fn row_cut_closes_original_nested_object_frame(

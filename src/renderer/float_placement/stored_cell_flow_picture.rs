@@ -165,20 +165,11 @@ pub(crate) fn stored_cell_flow_picture_frame(
                 .and_then(|top| top.checked_add(height_hu))
                 == Some(next.line_segs[0].vertical_pos)
         });
-    if !first_closed_frame
-        && !closed_by_next_line
-        && !paragraphs[..index].iter().any(|p| {
-            !p.text.trim().is_empty()
-                || p.controls
-                    .iter()
-                    .any(|c| matches!(c, Control::Table(_) | Control::Picture(_)))
-        })
-    {
-        return None;
-    }
     // 앞 글줄의 전진이 칸의 마지막 빈 그림 호스트를 열면, 음수 위치는
     // 앞 글줄이 차지한 흐름을 되감지 않는다. 농촌진흥청 2025 업무계획 21쪽.
-    let opens_after_text = signed_offset < 0
+    // 앞 줄이 글자 없는 빈 줄이어도 저장 줄 상자를 차지하면 같다(문서 #1135 16쪽: 빈 줄 전진
+    // 1920 + 그림 27699 + 안 여백 282 = 행 29901, 네 행의 합 = 표 저장 높이 66123).
+    let opens_after_line = signed_offset < 0
         && top_without_overlap
         && !common.affect_line_spacing
         && common.width_criterion == SizeCriterion::Absolute
@@ -197,7 +188,6 @@ pub(crate) fn stored_cell_flow_picture_frame(
                 return false;
             };
             previous.column_type == ColumnBreakType::None
-                && !previous.text.trim().is_empty()
                 && previous.controls.is_empty()
                 && line.text_start == 0
                 && line.segment_width > 0
@@ -209,7 +199,19 @@ pub(crate) fn stored_cell_flow_picture_frame(
                     .and_then(|end| end.checked_add(line.line_spacing))
                     == Some(host.vertical_pos)
         });
-    let offset = if first_closed_frame || opens_after_text {
+    if !first_closed_frame
+        && !closed_by_next_line
+        && !opens_after_line
+        && !paragraphs[..index].iter().any(|p| {
+            !p.text.trim().is_empty()
+                || p.controls
+                    .iter()
+                    .any(|c| matches!(c, Control::Table(_) | Control::Picture(_)))
+        })
+    {
+        return None;
+    }
+    let offset = if first_closed_frame || opens_after_line {
         super::topbottom_flow_vertical_offset_hu(common)
     } else {
         signed_offset
