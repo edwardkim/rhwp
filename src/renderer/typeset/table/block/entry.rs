@@ -1964,8 +1964,12 @@ impl TypesetEngine {
                 // 저장에서 한 쪽에 있었음)는 편집으로 앞 내용이 밀리면 낡는다 —
                 // 한글은 RowBreak(행 경계 나눔) 표를 잔여에 행 단위로 채우고
                 // 넘친 행만 다음 쪽에 둔다(셀 Enter 재현 오라클: 마지막 행만
-                // 다음 쪽). 분할 스캐너가 경계를 정하게 한다.
-                && !(self.profile.get().session_edited()
+                // 다음 쪽). 분할 스캐너가 경계를 정하게 한다. 편집하지 않았어도 앞 표가 저장
+                // 때의 쪽 끝과 다르게 나뉘어 흐름이 밀린 쪽은 같다(한/글 2020: HPV 코호트
+                // 보고서 108쪽 — 앞 표의 한 행이 더 넘어와 22px 밀렸고, 마지막 행을 본문 아래에서
+                // 닫아 9행을 모두 둔다).
+                && !((self.profile.get().session_edited()
+                    || st.flow_shifted_from_stored_pages.get())
                     && matches!(
                         table.layout_page_break(),
                         crate::model::table::TablePageBreak::RowBreak

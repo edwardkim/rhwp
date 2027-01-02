@@ -62,6 +62,9 @@ pub(in crate::renderer::typeset) struct BlockRowScanVars {
     /// 저장된 첫 조각 프레임이 가장 가깝게 소유하는 행 끝. 프레임 여유로
     /// whole-row를 수용할 때 이 끝을 넘지 않도록 제한한다.
     pub(in crate::renderer::typeset) source_first_fragment_row_end: Option<usize>,
+    /// 표가 저장 때보다 위에서 시작해 저장 첫 조각보다 더 담는 첫 행과, 첫 줄만 들어 쪽 끝에서
+    /// 나눌 행(없으면 행 수).
+    pub(in crate::renderer::typeset) raised_opening_rows: Option<(usize, usize)>,
     pub(in crate::renderer::typeset) start_cut_is_block: bool,
     pub(in crate::renderer::typeset) start_row_height_override: Option<f64>,
     pub(in crate::renderer::typeset) remaining_child_row: Option<(usize, f64)>,

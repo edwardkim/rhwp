@@ -302,6 +302,7 @@ impl TypesetEngine {
             strict_painted_bottom_fit: strict_following_plain_text_fit,
             source_first_fragment_overflow_allowance,
             source_first_fragment_row_end,
+            raised_opening_rows: budget.raised_opening_rows,
             start_cut_is_block: input.start.start_cut_is_block,
             start_row_height_override,
             remaining_child_row: input.start.remaining_child_row,

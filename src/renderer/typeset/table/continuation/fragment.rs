@@ -170,6 +170,8 @@ struct FragmentBudget {
     saved_first_fragment_source_frame: Option<(f64, f64)>,
     stored_partial_frame_height: Option<f64>,
     source_first_fragment_row_end: Option<usize>,
+    /// 위로 올라온 표가 저장 첫 조각보다 더 담는 첫 행과 쪽 끝에서 나눌 행.
+    raised_opening_rows: Option<(usize, usize)>,
     /// Complete source frame: the last row's physical remainder, shared by scan and paint.
     source_complete_frame_last_row: Option<(usize, f64)>,
     /// 저장 근거가 내용과 남은 빈 띠를 두 조각으로 나눈다고 증언한 첫 조각의 행.

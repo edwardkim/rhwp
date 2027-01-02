@@ -579,9 +579,12 @@ impl TypesetEngine {
             .stored_successor_line_origin
             .map(|end| end - origin);
         // 앞 문단의 편집으로 흐름이 저장 줄의 자리에서 벗어났으면 저장 프레임도 이 자리의 것이
-        // 아니다. 글줄을 쌓으며 생기는 반올림 차이만 허용한다.
+        // 아니다. 앞 표가 저장 때의 쪽 끝과 다르게 나뉘어 밀린 흐름도 같다. 글줄을 쌓으며
+        // 생기는 반올림 차이만 허용한다.
         const STORED_ANCHOR_ROUNDING_PX: f64 = 1.0;
-        if (st.profile.session_edited() || para.stored_flow_shifted)
+        if (st.profile.session_edited()
+            || para.stored_flow_shifted
+            || st.flow_shifted_from_stored_pages.get())
             && (st.current_height - placement.anchor_y).abs() > STORED_ANCHOR_ROUNDING_PX
         {
             return None;
