@@ -323,6 +323,27 @@ Git archive의 과거 mtime과 공용 Cargo target을 함께 쓰면 이전 작�
 캐시 적중만으로 source 재빌드를 완료 처리하지 않는다. 표준 release·wasm-opt와 Firefox
 포장까지 완료하고 source SHA·ZIP hash·사용한 도구·실행 명령을 남긴다.
 
+파일별 비교는 ZIP을 새 폴더에 풀어 수행한다. `unzip`으로 심볼릭 링크를 보존하고,
+추출한 소스 루트에서 다음 순서로 빌드한다. Firefox 심사자에게도 해당 릴리즈에서
+사용한 Node·Rust·wasm-pack 버전과 이 명령을 전달한다.
+
+```bash
+set -eu
+test -L rhwp-studio/public/fonts
+test -d rhwp-studio/public/fonts
+cargo metadata --locked --offline --no-deps --format-version 1 >/dev/null
+npm --prefix rhwp-studio ci
+npm --prefix rhwp-firefox ci
+sh scripts/wasm-pack-locked.sh --target web --release
+npm --prefix rhwp-firefox run build
+```
+
+Rust 진단에 쓰는 소스 경로가 WASM에 들어갈 수 있다. WASM 해시가 다르면 원본과
+추출본의 빌드 위치, Cargo·Rust 도구 경로 및 버전을 확인한다. 배포 후보와 같은 경로에서
+재현하려면 격리된 빌드 환경 두 곳에 같은 내부 경로를 사용하거나 전용 임시 빌드 폴더를
+비워 재사용한다. 기존 작업공간에 소스를 덮어쓰지 않는다. 해시 차이는 원인을 확인한 뒤
+추출본에서 만든 확장의 오프라인 문서 열기·PDF 가져오기·인쇄까지 검증한다.
+
 #### 확장 스토어 제출 문서
 
 스토어 제출 문서는 `mydocs/feedback/`에 버전별로 보관한다.
