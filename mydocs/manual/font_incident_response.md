@@ -150,11 +150,14 @@ npm test
 npm run build
 ```
 
-실제 설치 face 검증은 [CDP 가이드](e2e-cdp.md)에 따라 호스트 Chrome에서 실행한다.
+실제 설치 글꼴 검증은 KoPub바탕체 Light가 설치된 호스트의 Chrome에서 실행한다.
+WSL2에서 Windows Chrome을 제어할 때는 [CDP 가이드의 Windows용 Node.js 명령](e2e-cdp.md#21-wsl2에서-windows-chrome에-연결)에서
+테스트 파일만 `e2e/local-font-partial-enumeration-issue4741.test.mjs`로 바꾼다.
+Chrome과 같은 운영체제에서 npm을 실행할 때는 다음 명령을 사용한다.
 
 ```bash
 cd rhwp-studio
-CHROME_CDP=http://localhost:19222 npm run e2e:issue-4741
+CHROME_CDP=http://127.0.0.1:19222 npm run e2e:issue-4741 -- --mode=host
 ```
 
 보고에는 raw/patched effective font, 대표 문자열 폭과 delta, browser/version, snapshot provenance,

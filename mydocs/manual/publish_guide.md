@@ -388,12 +388,10 @@ thread 수의 선택 기준과 이유·실측치는
 [개발환경 가이드](dev_environment_guide.md)의 "macOS 로컬 빌드/테스트 검증"을
 참조한다.
 
-E2E 테스트:
-```bash
-cd rhwp-studio
-CHROME_CDP=http://localhost:19222 node e2e/edit-pipeline.test.mjs --mode=host
-# 16개 테스트 파일 순차 실행
-```
+Studio 편집 동작은 [CDP 가이드](e2e-cdp.md)의 환경별 명령으로
+`e2e/edit-pipeline.test.mjs`를 실행해 확인한다. WSL2에서 Windows Chrome을
+사용하면 [Windows용 Node.js로 연결](e2e-cdp.md#21-wsl2에서-windows-chrome에-연결)한다.
+릴리즈 검증에 필요한 다른 시나리오는 [E2E 목록](../../rhwp-studio/e2e/MANIFEST.md)에서 확인한다.
 
 ### 2단계: 버전 업데이트 + CHANGELOG
 
