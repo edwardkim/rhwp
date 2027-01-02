@@ -18,7 +18,7 @@ use crate::model::paragraph::{normalize_text_newlines, LineSeg, ParaMeta, Paragr
 use crate::model::shape::{ShapeObject, TextWrap, VertRelTo};
 use crate::model::style::Alignment;
 use crate::renderer::composer::{
-    compose_paragraph, control_owns_body_band, layout_picture_band, reflow_line_segs, ParagraphBox,
+    compose_paragraph, control_moves_body_rows, layout_picture_band, reflow_line_segs, ParagraphBox,
 };
 use crate::renderer::page_layout::PageLayoutInfo;
 use crate::renderer::pagination::PageItem;
@@ -1152,7 +1152,7 @@ impl DocumentCore {
             section.paragraphs[index]
                 .controls
                 .iter()
-                .any(control_owns_body_band)
+                .any(control_moves_body_rows)
         })?;
         let column_def = Self::find_column_def_for_paragraph(&section.paragraphs, host_index);
         let layout =
@@ -1363,8 +1363,6 @@ impl DocumentCore {
             .unwrap_or(0);
 
         let section = &self.document.sections[section_idx];
-        let stored_host_end =
-            crate::renderer::composer::paragraph_flow_end(&section.paragraphs[host_index]);
         let mut staged_paragraphs = section.paragraphs.clone();
         edit(&mut staged_paragraphs[para_idx])?;
 
@@ -1431,11 +1429,14 @@ impl DocumentCore {
         }
 
         let affected_end = old_range.end.max(new_range.end);
+        // 띠 바로 뒤 문단이 가진 자리차지 개체의 높이는 편집 전 띠의 끝에서 잰다.
+        let stored_band_end =
+            crate::renderer::composer::paragraph_flow_end(&section.paragraphs[affected_end - 1]);
         crate::renderer::composer::recalculate_section_vpos(
             &mut staged_paragraphs,
             host_index,
             Some(host_index..affected_end),
-            stored_host_end,
+            stored_band_end,
             &self.styles,
             self.dpi,
             self.document.layout_profile().hwp3_layout(),

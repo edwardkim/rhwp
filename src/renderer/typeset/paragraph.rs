@@ -1376,6 +1376,7 @@ fn page_band_absorbed_spacing_before(
     fmt: &FormattedParagraph,
 ) -> f64 {
     if st.profile.hwp5_stored_pagination_layout()
+        || para.layout_float_band
         || crate::renderer::para_has_no_stored_line_segs(para)
     {
         fmt.spacing_before.max(0.0)

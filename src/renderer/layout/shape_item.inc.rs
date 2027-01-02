@@ -454,6 +454,15 @@ impl LayoutEngine {
                                     .map(|hu| hwpunit_to_px(hu, self.dpi))
                                 })
                                 .unwrap_or(0.0);
+                            let own_frame = self.own_object_frame(
+                                col_node,
+                                page_content.section_index,
+                                paragraphs,
+                                para_index,
+                                control_index,
+                                styles,
+                            );
+                            let pic_y = own_frame.as_ref().map_or(pic_y, |frame| frame.origin);
                             // 새 쪽 맨 위로 이월한 그림의 앵커 줄은 앞 쪽에 있다. 그 줄까지의 거리를 이 쪽에서
                             // 다시 더하면 그림이 앞 쪽의 줄 수만큼 내려간다.
                             let pic_y = if deferred_page_start_square { para_base_y } else { pic_y };
@@ -508,6 +517,8 @@ impl LayoutEngine {
                             // 않는다 — 1351000-201500141 pi695 줄 63939 = 문단 시작 27278 + 그림
                             // 36661. 같은 문단의 앞 개체(표)까지 gap 에 든 형상(1490000-200800034
                             // pi1090 표 뒤 그림)은 종전대로 앞 개체가 진행시킨 흐름 뒤에 둔다.
+                            let vpos_accounts_for_height =
+                                vpos_accounts_for_height && own_frame.is_none();
                             let own_line_below_band = vpos_accounts_for_height
                                 && (super::composer::shifted_picture_top(paragraphs, para_index)
                                     .is_some()
@@ -738,6 +749,9 @@ impl LayoutEngine {
                             if let Some(placement) = stored_picture {
                                 result_y = col_area.y
                                     + placement.paragraph_end(saved_y_offset - col_area.y, 0.0);
+                            } else if let Some(frame) = &own_frame {
+                                // 그림이 민 거리는 글줄의 자리에 이미 들어 있다.
+                                result_y = saved_y_offset.max(frame.next_flow);
                             }
                             // layout_body_picture needs the host paragraph y for Para-relative
                             // positioning, but neither InFront nor Behind pictures take part in
@@ -1302,7 +1316,17 @@ impl LayoutEngine {
                                     .then(|| hwpunit_to_px(line - origin, self.dpi))
                             })
                             .flatten();
-                        if let Some(band) = own_line_band {
+                        if let Some(frame) = self.own_object_frame(
+                            col_node,
+                            page_content.section_index,
+                            paragraphs,
+                            para_index,
+                            control_index,
+                            styles,
+                        ) {
+                            // 개체가 민 거리는 글줄과 다음 문단의 줄 자리에 이미 들어 있다.
+                            result_y = result_y.max(frame.next_flow);
+                        } else if let Some(band) = own_line_band {
                             if let Some(host_y) = para_start_y.get_mut(&para_index) {
                                 *host_y -= band;
                             }

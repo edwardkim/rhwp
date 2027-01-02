@@ -99,9 +99,15 @@ pub(crate) use stored_span_opening::{
 mod stored_span_content_frame;
 pub(crate) use stored_span_content_frame::stored_continuous_span_prefixes_hu;
 mod overlay_anchor;
+mod own_object_band;
 mod picture_anchor;
 mod square_lane;
 pub(crate) use overlay_anchor::overlay_anchor_line_offset_hu;
+pub(crate) use own_object_band::{
+    object_band_beyond_paragraph_hu, object_band_rows, object_host_flow, own_object_band_rows,
+    own_object_lead, owns_object_band_rows, row_gaps_below_earlier_object, ObjectColumn,
+    ObjectStack,
+};
 pub(crate) use picture_anchor::stored_picture_anchor_delta;
 pub(crate) use square_lane::{
     flanking_successor_host_advance_hu, square_successor_starts_beside_table,
@@ -12937,22 +12943,13 @@ pub(crate) fn resolve_picture_exclusion(
     // A paragraph-relative, top-aligned block picture reserves the whole
     // column. Its outer margins belong to the reserved height, not to text.
     let common = &picture.common;
-    if is_para_topbottom_float(common)
-        && common.flow_with_text
-        && common.vert_align == VertAlign::Top
-        && picture.caption.is_none()
-    {
-        let (_, height) = picture_flow_frame_size_hu(picture);
-        let top = paragraph_top.saturating_add(topbottom_flow_vertical_offset_hu(common));
-        let bottom = top
-            .saturating_add(height)
-            .saturating_add(i32::from(common.margin.top))
-            .saturating_add(i32::from(common.margin.bottom));
-        return (top < bottom && !column_horizontal.is_empty()).then_some(FrameExclusion {
-            horizontal: column_horizontal,
-            vertical: top..bottom,
-            policy: FrameExclusionPolicy::BothSides,
-        });
+    if is_para_topbottom_float(common) && common.vert_align == VertAlign::Top {
+        return topbottom_exclusion(
+            common,
+            topbottom_picture_height_hu(picture),
+            column_horizontal,
+            paragraph_top,
+        );
     }
     resolve_float_exclusion(
         &picture.common,
@@ -12965,15 +12962,90 @@ pub(crate) fn resolve_picture_exclusion(
     )
 }
 
+/// 자리차지 그림이 차지하는 높이(HWPUNIT). 위·아래 캡션도 든다.
+pub(crate) fn topbottom_picture_height_hu(picture: &Picture) -> i32 {
+    // 배율이 7200이면 px 값이 곧 HWPUNIT이다.
+    crate::renderer::composer::captioned_picture_height_px(
+        picture,
+        crate::renderer::HWPUNIT_PER_INCH,
+    )
+    .round() as i32
+}
+
+/// 자리차지 도형이 차지하는 높이(HWPUNIT). 위·아래 캡션도 든다.
+pub(crate) fn topbottom_shape_height_hu(shape: &crate::model::shape::ShapeObject) -> i32 {
+    let height = i32::try_from(shape.common().height).unwrap_or(i32::MAX);
+    let height = shape
+        .restricted_textbox_table_height_hu()
+        .map_or(height, |content| content.max(height));
+    crate::renderer::composer::captioned_shape_height_px(
+        f64::from(height),
+        &crate::renderer::composer::shape_caption_for_layout(shape),
+        crate::renderer::HWPUNIT_PER_INCH,
+    )
+    .round() as i32
+}
+
+/// 자리차지 개체가 비우는 단 전체 폭의 띠. 바깥 여백도 띠에 든다.
+fn topbottom_exclusion(
+    common: &CommonObjAttr,
+    height: i32,
+    column_horizontal: Range<i32>,
+    anchor_top: i32,
+) -> Option<FrameExclusion> {
+    let top = anchor_top.saturating_add(topbottom_flow_vertical_offset_hu(common));
+    let bottom = top
+        .saturating_add(height)
+        .saturating_add(i32::from(common.margin.top))
+        .saturating_add(i32::from(common.margin.bottom));
+    (top < bottom && !column_horizontal.is_empty()).then_some(FrameExclusion {
+        horizontal: column_horizontal,
+        vertical: top..bottom,
+        policy: FrameExclusionPolicy::BothSides,
+    })
+}
+
+/// 그림이 아닌 자리차지 개체(도형·수식)의 배제 띠. `height`는 캡션까지 잰 높이다.
+fn resolve_topbottom_object_exclusion(
+    common: &CommonObjAttr,
+    height: i32,
+    column_horizontal: Range<i32>,
+    anchor_top: i32,
+) -> Option<FrameExclusion> {
+    if !is_para_topbottom_float(common) || common.vert_align != VertAlign::Top {
+        return None;
+    }
+    topbottom_exclusion(common, height, column_horizontal, anchor_top)
+}
+
+/// 자리차지 수식의 배제 띠.
+pub(crate) fn resolve_equation_exclusion(
+    equation: &crate::model::control::Equation,
+    column_horizontal: Range<i32>,
+    anchor_top: i32,
+) -> Option<FrameExclusion> {
+    let height = i32::try_from(equation.common.height).ok()?;
+    resolve_topbottom_object_exclusion(&equation.common, height, column_horizontal, anchor_top)
+}
+
 /// [#8399] 어울림 비-TAC 도형의 배제 밴드. 오프셋이 바깥 여백 상자의 원점이다
 /// ([`shape_wraps_beside_text`]) — 밴드는 그 상자 전체, 잉크는 여백만큼 안쪽이다.
 pub(crate) fn resolve_shape_exclusion(
-    common: &CommonObjAttr,
+    shape: &crate::model::shape::ShapeObject,
     column_horizontal: Range<i32>,
     paragraph_horizontal: Range<i32>,
     paragraph_top: i32,
     paper: PaperOrigin,
 ) -> Option<FrameExclusion> {
+    let common = shape.common();
+    if is_para_topbottom_float(common) {
+        return resolve_topbottom_object_exclusion(
+            common,
+            topbottom_shape_height_hu(shape),
+            column_horizontal,
+            paragraph_top,
+        );
+    }
     if !shape_wraps_beside_text(common) {
         return None;
     }
@@ -16569,6 +16641,8 @@ mod tests {
 
         picture.common.treat_as_char = false;
         picture.common.text_wrap = TextWrap::TopAndBottom;
+        // 문단 아래쪽에 맞춘 자리차지 그림은 줄 자리를 정하기 전에 놓을 곳을 알 수 없다.
+        picture.common.vert_align = VertAlign::Bottom;
         assert!(
             resolve_picture_exclusion(&picture, 0..1_000, 0..1_000, 0, PaperOrigin::default())
                 .is_none()

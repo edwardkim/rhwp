@@ -6,6 +6,60 @@ use crate::renderer::typeset::{
     TypesetState,
 };
 impl TypesetEngine {
+    /// 다음 문단의 첫 줄보다 아래에 놓인 자리차지 개체의 띠를 뒤 문단의 시작 판정에 싣는다. 이 문단을
+    /// 막 놓은 뒤에 부르며, 흐름은 마지막 줄 끝에 문단 아래 간격을 더한 자리에 있다.
+    fn register_object_bands_below_next(
+        &self,
+        st: &mut TypesetState,
+        paragraphs: &[Paragraph],
+        para_idx: usize,
+        styles: &ResolvedStyleSet,
+    ) {
+        use crate::renderer::{float_placement, px_to_hwpunit};
+        let spacing = |index: usize| {
+            paragraphs
+                .get(index)
+                .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                .map_or((0.0, 0.0), |style| {
+                    (style.spacing_before, style.spacing_after)
+                })
+        };
+        let (before, after) = spacing(para_idx);
+        let previous_gap = para_idx
+            .checked_sub(1)
+            .map_or(0.0, |index| spacing(index).1);
+        let area = st
+            .layout
+            .column_areas
+            .get(st.current_column as usize)
+            .unwrap_or(&st.layout.body_area);
+        let Some(rows) = float_placement::object_band_rows(
+            paragraphs,
+            para_idx,
+            px_to_hwpunit(before, self.dpi),
+            px_to_hwpunit(previous_gap, self.dpi),
+            float_placement::ObjectColumn::from_px(area.x, area.width, self.dpi),
+        ) else {
+            return;
+        };
+        let next_row = paragraphs
+            .get(para_idx + 1)
+            .and_then(|next| next.line_segs.first())
+            .map(|line| {
+                let gap = after + spacing(para_idx + 1).0;
+                (px_to_hwpunit(gap, self.dpi), line.line_height)
+            });
+        let row_end = st.current_height - after;
+        for band in rows.bands_below_next(next_row) {
+            st.add_visible_float_exclusion(crate::renderer::typeset::VisibleFloatExclusion {
+                para_index: para_idx,
+                table_index: None,
+                top: row_end + hwpunit_to_px(band.start, self.dpi),
+                bottom: row_end + hwpunit_to_px(band.end, self.dpi),
+            });
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(super) fn place_paragraph_controls(
         &self,
@@ -473,6 +527,9 @@ impl TypesetEngine {
                                 continue;
                             }
                         }
+                        // 줄을 민 개체는 자기 줄이 있는 쪽에 그린다.
+                        let own_band = self.own_bands_in_lines.get() == Some(para_idx)
+                            && crate::renderer::composer::control_owns_topbottom_band(ctrl);
                         let routed = match ctrl {
                             // 수식의 원시 제어 슬롯을 저장/재조판 줄 경계에 투영한다.
                             // ComposedParagraph.inline_controls의 line_index는 모든
@@ -482,7 +539,9 @@ impl TypesetEngine {
                                     &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
                                 )?
                             }
-                            _ if crate::renderer::pagination::is_routable_anchored_picture_or_shape(ctrl) => {
+                            _ if own_band
+                                || crate::renderer::pagination::is_routable_anchored_picture_or_shape(ctrl) =>
+                            {
                                 crate::renderer::pagination::find_inline_control_target_page_with_storage(
                                     &st.pages, &st.current_items, para_idx, ctrl_idx, para, storage,
                                 )?
@@ -493,6 +552,7 @@ impl TypesetEngine {
                             para_index: para_idx,
                             control_index: ctrl_idx,
                         };
+                        let on_current_page = routed.is_none();
                         match routed {
                             Some((page_idx, col_idx)) => {
                                 st.append_routed_item(page_idx, col_idx, item);
@@ -994,7 +1054,42 @@ impl TypesetEngine {
                             }
                             _ => None,
                         };
-                        if let Some((obj_h, extra, h_left, h_right)) = pushdown_h {
+                        let last_object =
+                            crate::renderer::composer::control_owns_topbottom_band(ctrl)
+                                && !para.controls[ctrl_idx + 1..]
+                                    .iter()
+                                    .any(crate::renderer::composer::control_owns_topbottom_band);
+                        // 다음 문단보다 아래에 놓인 개체는 그 뒤에 닿는 문단을 띠 아래로 민다(배치
+                        // `layout_shape_item` 뒤의 띠와 같은 판정).
+                        if last_object
+                            && on_current_page
+                            && (st.profile.session_edited()
+                                || crate::renderer::float_placement::owns_object_band_rows(para))
+                        {
+                            self.register_object_bands_below_next(st, paragraphs, para_idx, styles);
+                        }
+                        if self.own_bands_in_lines.get() == Some(para_idx) {
+                            // 문단 안에서 민 거리는 줄 높이에 들어 있다. 다음 문단까지 내려온 몫만
+                            // 한 번 예약한다.
+                            if last_object {
+                                let next = paragraphs.get(para_idx + 1);
+                                let next_spacing_before = next
+                                    .and_then(|next| {
+                                        styles.para_styles.get(next.para_shape_id as usize)
+                                    })
+                                    .map_or(0.0, |style| style.spacing_before);
+                                let beyond =
+                                    crate::renderer::float_placement::object_band_beyond_paragraph_hu(
+                                        para,
+                                        next,
+                                        crate::renderer::px_to_hwpunit(
+                                            host_spacing_after + next_spacing_before,
+                                            self.dpi,
+                                        ),
+                                    );
+                                st.advance_flow_by(hwpunit_to_px(beyond, self.dpi));
+                            }
+                        } else if let Some((obj_h, extra, h_left, h_right)) = pushdown_h {
                             // [Task #1079] 파일 vpos 가 이미 그림 공간을 반영(그림 para 줄
                             // 앞 gap ≥ 그림 높이)하면 VPOS_CORR sync 가 그 공간을 따르므로
                             // pushdown 가산은 이중 계상. gap 이 그림 높이 미만(파일 vpos

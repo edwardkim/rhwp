@@ -408,7 +408,8 @@ pub(crate) use line_breaking::{
 pub mod lineseg_compare;
 
 pub(crate) use line_breaking::{
-    control_owns_body_band, is_line_end_forbidden, is_line_start_forbidden,
+    control_moves_body_rows, control_owns_body_band, control_owns_topbottom_band,
+    first_row_origin_after_unlined, is_line_end_forbidden, is_line_start_forbidden,
     layout_container_picture_band, layout_paragraph_in_frame,
     layout_paragraph_in_frame_with_storage, layout_picture_anchor_in_frame, layout_picture_band,
     own_object_lead, page_opening_table_lead, para_topbottom_object_extent, paragraph_flow_end,

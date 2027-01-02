@@ -4514,6 +4514,24 @@ pub(crate) fn control_owns_body_band(control: &Control) -> bool {
     }
 }
 
+/// 본문 줄의 자리를 바꾸는 개체인가. [`control_owns_body_band`]의 개체에, 줄 폭은 그대로 두고
+/// 겹치는 줄을 아래로 내리는 자리차지 도형·수식을 더한다.
+pub(crate) fn control_moves_body_rows(control: &Control) -> bool {
+    control_owns_body_band(control) || control_owns_topbottom_band(control)
+}
+
+/// 단 전체 폭을 비우는 자리차지 그림·도형·수식인가. 이 개체만 있는 문단은 줄 폭이 깎이지 않고
+/// 개체와 겹치는 줄이 개체 아래로 내려간다.
+pub(crate) fn control_owns_topbottom_band(control: &Control) -> bool {
+    let common = match control {
+        Control::Picture(picture) => &picture.common,
+        Control::Shape(shape) => shape.common(),
+        Control::Equation(equation) => &equation.common,
+        _ => return false,
+    };
+    crate::renderer::float_placement::is_para_topbottom_float(common)
+}
+
 /// [#8399] 줄 조각 `(column_start, segment_width)` 가 문단 상자보다 깎였는가(HWPUNIT).
 ///
 /// 밴드 소유자가 낸 줄([`Paragraph::layout_float_band`])도 개체와 겹치지 않는 줄은 문단 상자
@@ -4804,6 +4822,18 @@ pub(crate) fn supports_picture_band_frame_controls(para: &Paragraph) -> bool {
         && (!has_floating_square_equation
             || (crate::renderer::para_has_no_stored_line_segs(para)
                 && para.controls.iter().any(control_is_square_float_object)))
+}
+
+/// 자리차지 그림·도형·수식을 든 저장 줄 없는 host. 이 개체들은 개수와 관계없이 줄 폭에
+/// 중립이므로 글자와 글자처럼 취급한 개체만 실제 폭으로 채운다.
+fn supports_topbottom_object_frame_controls(para: &Paragraph) -> bool {
+    para.line_segs.is_empty()
+        && para.controls.iter().any(control_owns_topbottom_band)
+        && para.controls.iter().all(|control| match control {
+            Control::Picture(picture) if picture.common.treat_as_char => true,
+            Control::Equation(equation) if equation.common.treat_as_char => true,
+            other => control_owns_topbottom_band(other) || control_is_width_neutral_marker(other),
+        })
 }
 
 /// 각주·미주 본문은 별도 영역에 놓고 번호와 인라인 수식은 본문 줄에서 함께 잰다.
@@ -5809,6 +5839,7 @@ fn try_layout_paragraph_in_frame_impl<S: Storage>(
                 || (para.line_segs.is_empty() && supports_tac_table_band_frame_controls(para))
                 || (para.line_segs.is_empty() && supports_overlay_table_frame_controls(para))
                 || supports_overlay_shape_frame_controls(para)
+                || supports_topbottom_object_frame_controls(para)
                 || no_ls_inline_object_host_fill(para)
         }
         FramePurpose::EditedInlineTable => has_inline_table_beside_width_neutral_floats(para),
@@ -7123,14 +7154,45 @@ fn layout_picture_band_impl(
         .controls
         .iter()
         .enumerate()
-        .filter(|(_, control)| control_owns_body_band(control))
+        .filter(|(_, control)| control_moves_body_rows(control))
         .collect();
-    if band_objects.is_empty()
-        || band_objects
+    // 자리차지 개체는 줄 폭을 깎지 않으므로 그림이 여럿이어도 각자 밴드를 더한다.
+    let topbottom_only = !band_objects.is_empty()
+        && band_objects
             .iter()
-            .filter(|(_, control)| matches!(control, Control::Picture(_)))
-            .count()
-            > 1
+            .all(|(_, control)| control_owns_topbottom_band(control));
+    if band_objects.is_empty()
+        || (!topbottom_only
+            && band_objects
+                .iter()
+                .filter(|(_, control)| matches!(control, Control::Picture(_)))
+                .count()
+                > 1)
+    {
+        return None;
+    }
+    let spacing_for = |paragraph: &Paragraph| {
+        styles
+            .para_styles
+            .get(paragraph.para_shape_id as usize)
+            .map_or((0.0, 0.0), |style| {
+                (style.spacing_before, style.spacing_after)
+            })
+    };
+    // 첫 줄의 세로 위치는 문단 위 간격을 이미 지난 자리다. 자리차지 개체의 오프셋은 그 간격 앞,
+    // 곧 문단 상단에서 잰다. 둘째 줄부터는 개체 표식이 든 줄의 위가 기준이다.
+    let host_lead = if topbottom_only {
+        px_to_hwpunit(spacing_for(host).0, dpi)
+    } else {
+        0
+    };
+
+    // Empty block anchors are owned by the existing object-flow path. The band owns rows only
+    // when the host has text to place around the object.
+    if host.text.trim().is_empty()
+        && band_objects
+            .iter()
+            .any(|(_, control)| control_owns_topbottom_band(control))
     {
         return None;
     }
@@ -7155,22 +7217,36 @@ fn layout_picture_band_impl(
             .map(|seg| seg.vertical_pos)
             .unwrap_or(0),
     };
-    let mut exclusions = Vec::with_capacity(band_objects.len());
+    let mut exclusions: Vec<crate::renderer::layout_frame::FrameExclusion> =
+        Vec::with_capacity(band_objects.len());
+    let mut stack = crate::renderer::float_placement::ObjectStack::new(
+        crate::renderer::float_placement::ObjectColumn {
+            left: paper.body_left,
+            width: column_horizontal.end,
+        },
+    );
     for (control_index, control) in band_objects {
         let raw_start = raw_positions.get(control_index).copied()?;
-        let anchor_top = anchor_rows
+        let row = anchor_rows
             .iter()
-            .rfind(|row| row.text_start <= raw_start)
-            .map(|row| row.vertical_pos)?;
+            .rposition(|row| row.text_start <= raw_start)?;
+        let anchor_top = if !topbottom_only {
+            anchor_rows[row].vertical_pos
+        } else if row == 0 {
+            -host_lead
+        } else {
+            // 앞 개체가 밀어낸 뒤의 앞 줄 끝에서 잰다. 줄 폭은 그대로라 줄 나눔은 같다.
+            let mut placed = host_box.frame_with(0, exclusions.clone());
+            layout_paragraph_in_frame(&anchor_input, &mut placed, styles, dpi)?;
+            let rows = placed.project_line_segs_since(0);
+            let previous = rows.get(row - 1)?;
+            previous
+                .vertical_pos
+                .saturating_add(previous.line_height)
+                .saturating_add(previous.line_spacing)
+        };
         let exclusion = match control {
             Control::Picture(picture) => {
-                // Empty block anchors are owned by the existing picture-flow
-                // path. The exclusion band owns rows only when text wraps.
-                if host.text.trim().is_empty()
-                    && crate::renderer::float_placement::is_para_topbottom_float(&picture.common)
-                {
-                    return None;
-                }
                 crate::renderer::float_placement::resolve_picture_exclusion(
                     picture,
                     column_horizontal.clone(),
@@ -7180,15 +7256,26 @@ fn layout_picture_band_impl(
                 )
             }
             Control::Shape(shape) => crate::renderer::float_placement::resolve_shape_exclusion(
-                shape.common(),
+                shape,
                 column_horizontal.clone(),
                 host_paragraph_horizontal.clone(),
                 anchor_top,
                 paper,
             ),
+            Control::Equation(equation) => {
+                crate::renderer::float_placement::resolve_equation_exclusion(
+                    equation,
+                    column_horizontal.clone(),
+                    anchor_top,
+                )
+            }
             _ => None,
         }?;
-        exclusions.push(exclusion);
+        exclusions.push(if topbottom_only {
+            stack.place(control, exclusion)
+        } else {
+            exclusion
+        });
     }
     let exclusion_end = exclusions
         .iter()
@@ -7210,16 +7297,21 @@ fn layout_picture_band_impl(
         let successor = paragraph_index != host_index;
         if (successor && paragraph.column_type != ColumnBreakType::None)
             || paragraph_style.is_some_and(|style| {
-                style.spacing_before.abs() > f64::EPSILON
-                    || style.spacing_after.abs() > f64::EPSILON
+                (!topbottom_only
+                    && (style.spacing_before.abs() > f64::EPSILON
+                        || style.spacing_after.abs() > f64::EPSILON))
                     || (successor && style.page_break_before)
             })
             || box_for(paragraph)?.effective() != host_horizontal
-            || (successor && paragraph.controls.iter().any(control_owns_body_band))
+            || (successor && paragraph.controls.iter().any(control_moves_body_rows))
         {
             return None;
         }
 
+        if successor && topbottom_only {
+            let gap = spacing_for(&paragraphs[paragraph_index - 1]).1 + spacing_for(paragraph).0;
+            frame.top = frame.top.saturating_add(px_to_hwpunit(gap, dpi));
+        }
         let mut input = paragraph.clone();
         // A picture-band projection is freshly computed implementation state,
         // even when the source paragraph had authentic cached rows. Clearing
@@ -7257,7 +7349,9 @@ fn layout_picture_band_impl(
     // 구역의 마지막 문단에서 끝난 밴드는 더 깎을 줄이 없다 — 남은 배제 높이는 흐름에 영향이
     // 없다(#8399: 한/글도 마지막 문단만 깎고 끝낸다). 다만 글이 있는 줄을 하나도 깎지 않았으면 밴드가
     // 흐름을 바꾸지 않는다 — 그 문단들의 줄은 평범한 소유자(빈 그림 문단은 #1151)가 낸다.
+    // 자리차지 개체는 겹치는 줄만 내리므로, 개체에 닿기 전에 구역이 끝나도 줄 자리는 이미 정해졌다.
     let band_closed = frame.top >= exclusion_end
+        || (topbottom_only && host_index + line_segs.len() == paragraphs.len())
         || (host_index + line_segs.len() == paragraphs.len()
             && paragraphs[host_index..]
                 .iter()
@@ -9263,6 +9357,24 @@ pub(crate) fn recalculate_section_vpos_with_start(
                         .saturating_sub(host_lead.unwrap_or(0))
                         .max(0)
                 }
+                // 띠를 다시 낸 편집은 호출자가 띠의 마지막 문단이 끝나던 자리를 준다.
+                Some(band_end)
+                    if !para_modified
+                        && in_start_run
+                        && is_original_lineseg
+                        && is_ignored(start_para)
+                        && paragraphs[start_para].layout_float_band
+                        && hosts_para_topbottom_object(&paragraphs[pi]) =>
+                {
+                    current_start
+                        .saturating_sub(band_end)
+                        .saturating_sub(gap)
+                        .max(0)
+                }
+                // 띠가 낸 줄은 자기 개체가 첫 줄 앞에 비운 거리를 가진다. 앞 문단 끝에 이어도 지킨다.
+                _ if !para_modified => {
+                    crate::renderer::float_placement::own_object_lead(&paragraphs[pi], styles, dpi)
+                }
                 _ => 0,
             };
             // A newly projected block-picture band starts at its own local
@@ -9332,6 +9444,16 @@ pub(crate) fn recalculate_section_vpos_with_start(
         } else {
             delta
         };
+
+        // 같은 띠 안에서 함께 낸 문단들은 서로의 간격까지 정해져 있다. 앞 문단 끝에 다시 이으면
+        // 개체 아래로 내려간 다음 문단이 개체 자리로 올라간다.
+        let same_band = pi > start_para
+            && is_ignored(pi)
+            && prev_idx == Some(pi - 1)
+            && paragraphs[pi].layout_float_band
+            && paragraphs[pi - 1].layout_float_band
+            && orig_prev_end.is_some_and(|end| current_start >= end);
+        let delta = if same_band { prev_delta } else { delta };
 
         // 다음 문단의 리셋 감지 기준은 "이동 전(저장)" first/end 로 기록한다.
         let orig_first = current_start;
@@ -9428,6 +9550,102 @@ pub(crate) fn section_body_height(paragraphs: &[Paragraph]) -> Option<i32> {
             }
             _ => None,
         })
+}
+
+/// 저장 줄이 없는 문단 뒤에 놓인 문단의 첫 줄 자리(본문 누적축). 줄이 있는 가장 가까운 앞
+/// 문단의 끝에서 시작해 그 뒤 문단들의 높이와 문단 사이 간격을 더한다. 바로 앞 문단에 줄이
+/// 있으면 기존 이음이 그 자리를 알므로 `None`이다. 높이를 글줄만으로 정할 수 없는 개체 문단이
+/// 끼어 있어도 `None`이다.
+pub(crate) fn first_row_origin_after_unlined(
+    paragraphs: &[Paragraph],
+    index: usize,
+    column_width_px: f64,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+    is_hwp3_variant: bool,
+) -> Option<i32> {
+    let breaks = |para: &Paragraph| {
+        matches!(
+            para.column_type,
+            ColumnBreakType::Section | ColumnBreakType::Page | ColumnBreakType::Column
+        ) || styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| style.page_break_before)
+    };
+    if !paragraphs[index.checked_sub(1)?].line_segs.is_empty() && !breaks(&paragraphs[index]) {
+        return None;
+    }
+    let lined = paragraphs[..index]
+        .iter()
+        .rposition(|para| !para.line_segs.is_empty());
+    // 쪽이나 단을 새로 여는 문단부터는 그 쪽 맨 위가 0이다.
+    let opening = paragraphs[..=index].iter().rposition(breaks);
+    let spacing = |para: &Paragraph| {
+        styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .map_or((0.0, 0.0), |style| {
+                (
+                    crate::renderer::hwp3_variant_flow_spacing_before(
+                        style.spacing_before,
+                        is_hwp3_variant,
+                    ),
+                    style.spacing_after,
+                )
+            })
+    };
+    let first = lined.map_or(0, |at| at + 1);
+    let opening = opening.filter(|at| *at >= first);
+    let first = opening.unwrap_or(first);
+    // 다단이 바뀌는 자리는 앞 단들의 높이에 달려 있어 글줄만으로 알 수 없다.
+    if paragraphs[first..=index]
+        .iter()
+        .any(|para| para.column_type == ColumnBreakType::MultiColumn)
+    {
+        return None;
+    }
+    let mut end = match (opening, lined) {
+        (None, Some(at)) => paragraph_flow_end(&paragraphs[at])?,
+        _ => 0,
+    };
+    for at in first..=index {
+        let above = at
+            .checked_sub(1)
+            .filter(|_| opening != Some(at))
+            .map_or(0.0, |previous| spacing(&paragraphs[previous]).1);
+        if at > 0 {
+            let gap = above + spacing(&paragraphs[at]).0;
+            end = end.saturating_add(px_to_hwpunit(gap, dpi));
+        }
+        if at == index {
+            break;
+        }
+        let para = &paragraphs[at];
+        if para.controls.iter().any(|control| {
+            matches!(
+                control,
+                Control::Table(_) | Control::Picture(_) | Control::Shape(_) | Control::Equation(_)
+            )
+        }) {
+            return None;
+        }
+        let mut measured = para.clone();
+        reflow_line_segs(
+            &mut measured,
+            ParagraphBox::body_for_style(
+                column_width_px,
+                styles.para_styles.get(para.para_shape_id as usize),
+                dpi,
+            ),
+            styles,
+            dpi,
+        );
+        let height =
+            paragraph_flow_end(&measured)?.saturating_sub(measured.line_segs.first()?.vertical_pos);
+        end = end.saturating_add(height);
+    }
+    Some(end)
 }
 
 /// 자리차지 개체를 소유한 문단을 고쳤을 때, 개체 아래에 저장된 다음 문단의 새 시작 vpos.

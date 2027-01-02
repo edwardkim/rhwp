@@ -5049,6 +5049,7 @@ pub(crate) use note_reference::note_reference_advance;
 mod note_separator;
 pub(crate) mod numbering_flow;
 mod opening_tac_lead;
+mod own_object_frame;
 mod paragraph_border;
 mod paragraph_layout;
 mod picture_border;
@@ -11320,6 +11321,17 @@ impl LayoutEngine {
                     }
                 }
             }
+            // 자기 자리차지 개체가 민 문단은 줄이 그 거리를 가진다. 앞 단계가 저장 위치로 첫 줄까지
+            // 내려 둔 흐름을 문단 상단으로 되돌린다.
+            if item_is_paragraph
+                && paragraphs
+                    .get(item_para)
+                    .is_some_and(super::float_placement::owns_object_band_rows)
+            {
+                if let Some(&start) = col_content.page_band_flow_starts.get(&item_para) {
+                    y_offset = col_area.y + start;
+                }
+            }
             // Empty Square sibling 표 직전의 본문은 같은 물리 페이지의 raw LINE_SEG
             // 좌표를 따른다. 일반 cursor가 앞선 표의 측정 높이만큼 늦어지면 본문이
             // 다음 pair(표 2/그림 9) 위에 그려진다. 다음 항목이 정확히 이 pair이고,
@@ -12145,9 +12157,10 @@ impl LayoutEngine {
                 };
                 let band_absorbed_spacing_before =
                     if self.profile.get().hwp5_stored_pagination_layout()
-                        || paragraphs
-                            .get(item_para)
-                            .is_some_and(crate::renderer::para_has_no_stored_line_segs)
+                        || paragraphs.get(item_para).is_some_and(|para| {
+                            para.layout_float_band
+                                || crate::renderer::para_has_no_stored_line_segs(para)
+                        })
                     {
                         item_spacing_before
                     } else {
@@ -13667,7 +13680,14 @@ impl LayoutEngine {
                 && hcursor
                     .vpos_page_base
                     .is_some_and(|base| base > 0 && base == self.unreset_column_vpos_base_hu.get());
+            // 자기 자리차지 개체가 민 문단은 줄 위치가 개체의 자리를 이미 담는다. 개체를 그린 뒤 기준을
+            // 지우면 다음 문단이 앞 줄의 줄 간격만큼 내려간다.
+            let own_band_keeps_base = matches!(item, PageItem::Shape { .. })
+                && paragraphs
+                    .get(item_para)
+                    .is_some_and(super::float_placement::owns_object_band_rows);
             if !stored_picture_keeps_text_origin
+                && !own_band_keeps_base
                 && !unreset_ladder_keeps_page_base
                 && !heading_shape_keeps_page_base
                 && !page_topbottom_table_keeps_page_base
@@ -15635,6 +15655,35 @@ impl LayoutEngine {
                     &ctx,
                     y_offset,
                 );
+                // 다음 문단보다 아래에 놓인 자리차지 개체는 그 뒤에 닿는 문단을 띠 아래로 민다.
+                // 저장된 줄을 그대로 그리는 화면은 그 줄 위치가 이미 띠를 비켜 있다.
+                if self.profile.get().session_edited()
+                    || ctx
+                        .paragraphs
+                        .get(*para_index)
+                        .is_some_and(super::float_placement::owns_object_band_rows)
+                {
+                    if let Some(frame) = self.own_object_frame(
+                        col_node,
+                        ctx.page_content.section_index,
+                        ctx.paragraphs,
+                        *para_index,
+                        *control_index,
+                        ctx.styles,
+                    ) {
+                        if let Some((top, bottom)) = frame.below_next {
+                            visible_float_exclusions.push(VisibleFloatExclusion {
+                                fixed_textbox: false,
+                                top,
+                                bottom,
+                                owner_para: *para_index,
+                                owner_table: None,
+                                blocks_text: true,
+                                owner_stored_origin: Some(frame.own_row),
+                            });
+                        }
+                    }
+                }
                 // [#5929] 어울림 그림은 흐름 y 를 되돌리므로, 후속 T&B 표가
                 // 그림 페인트 bbox 를 피할 수 있게 exclusion 을 남긴다.
                 if let Some(para) = ctx.paragraphs.get(*para_index) {
@@ -21883,6 +21932,16 @@ impl LayoutEngine {
                             )
                         })
                         .map_or(0.0, |hu| hwpunit_to_px(hu, self.dpi));
+                let para_y = self
+                    .own_object_frame(
+                        col_node,
+                        page_content.section_index,
+                        paragraphs,
+                        *para_index,
+                        *control_index,
+                        styles,
+                    )
+                    .map_or(para_y, |frame| frame.origin);
                 let comp = composed.get(*para_index);
                 let para_style_id = if let Some(para) = paragraphs.get(*para_index) {
                     comp.map(|c| c.para_style_id as usize)

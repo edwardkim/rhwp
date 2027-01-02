@@ -125,6 +125,70 @@ impl FormattedParagraph {
         self.square_host_plan = Some(plan);
     }
 
+    /// 자리차지 개체가 줄 앞에 비운 거리를 줄 높이에 넣어, 쪽 나눔이 배치와 같은 자리를 보게 한다.
+    /// 그 줄에 든 개체의 몫은 줄과 함께 옮겨 가고, 앞 줄까지의 몫은 앞 줄 아래에 남는다. 넣었으면 첫 줄
+    /// 앞에 비운 거리를 돌려준다.
+    pub(in crate::renderer::typeset) fn include_own_object_bands(
+        &mut self,
+        para: &Paragraph,
+        column: crate::renderer::float_placement::ObjectColumn,
+        dpi: f64,
+    ) -> Option<f64> {
+        let spacing_before = crate::renderer::px_to_hwpunit(self.spacing_before, dpi);
+        let rows =
+            crate::renderer::float_placement::own_object_band_rows(para, spacing_before, column)
+                .filter(|_| self.line_count() == para.line_segs.len())?;
+        let mut lead = 0.0;
+        for (index, (before, own)) in rows.gaps(para, spacing_before).enumerate() {
+            let (before, own) = (
+                crate::renderer::hwpunit_to_px(before, dpi),
+                crate::renderer::hwpunit_to_px(own, dpi),
+            );
+            if let Some(previous) = index.checked_sub(1) {
+                self.drop_counted_gap(para, previous, before + own, dpi);
+            }
+            self.line_heights[index] += own;
+            match index.checked_sub(1) {
+                Some(previous) => self.line_spacings[previous] += before,
+                None => lead = own,
+            }
+            self.total_height += before + own;
+            self.height_for_fit += before + own;
+        }
+        Some(lead)
+    }
+
+    /// 저장된 줄 자리에서 읽은 같은 거리가 줄 간격에 이미 들어 있으면 뺀다. 두 번 세지 않기 위해서다.
+    fn drop_counted_gap(&mut self, para: &Paragraph, previous: usize, gap: f64, dpi: f64) {
+        let line = crate::renderer::hwpunit_to_px(para.line_segs[previous].line_spacing, dpi);
+        let counted = self.line_spacings[previous] - line;
+        if counted > 0.0 && (counted - gap).abs() < 0.5 {
+            self.line_spacings[previous] = line;
+            self.total_height -= counted;
+            self.height_for_fit -= counted;
+        }
+    }
+
+    /// 앞 문단의 자리차지 개체가 이 문단의 줄 사이에 비운 거리를 앞 줄 아래에 넣는다.
+    pub(in crate::renderer::typeset) fn include_earlier_object_gaps(
+        &mut self,
+        para: &Paragraph,
+        dpi: f64,
+    ) {
+        let Some(gaps) = crate::renderer::float_placement::row_gaps_below_earlier_object(para)
+            .filter(|gaps| self.line_count() == gaps.len())
+        else {
+            return;
+        };
+        for (previous, gap) in gaps.into_iter().skip(1).enumerate() {
+            let gap = crate::renderer::hwpunit_to_px(gap, dpi);
+            self.drop_counted_gap(para, previous, gap, dpi);
+            self.line_spacings[previous] += gap;
+            self.total_height += gap;
+            self.height_for_fit += gap;
+        }
+    }
+
     /// 특정 줄의 advance 높이 (콘텐츠 + 줄간격)
     ///
     /// Issue #3780: 연속 페이지 재배치에서 기록된 줄 인덱스가 새 레이아웃 줄 수를

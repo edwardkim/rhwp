@@ -457,6 +457,7 @@ impl DocumentCore {
                 cell_para_idx,
             )?
         };
+        let previous_band = super::picture::picture_band_geometry(&eq.common);
         let previous_flow = (
             eq.common.treat_as_char,
             crate::renderer::equation::flow_metrics_hwp(eq),
@@ -496,6 +497,7 @@ impl DocumentCore {
         );
         let inline_flow_changed =
             (previous_flow.0 || current_flow.0) && previous_flow != current_flow;
+        let current_band = super::picture::picture_band_geometry(&eq.common);
 
         // 편집한 슬롯·기준선은 공통 줄 구성에서도 소비해야 한다. paint만
         // 재조판하면 저장 LineSeg의 옛 기준선·점유 높이가 그대로 남는다.
@@ -558,6 +560,10 @@ impl DocumentCore {
         section.raw_stream = None;
         self.recompose_section(section_idx);
         self.paginate_if_needed();
+        // 자리차지 수식도 그림·도형처럼 겹치는 글줄을 아래로 민다.
+        if cell.is_none() && exact_path.is_none() && previous_band != current_band {
+            let _ = self.apply_body_edit_through_picture_band(section_idx, parent_para_idx, |_| {});
+        }
 
         Ok(crate::document_core::helpers::json_ok())
     }
@@ -775,24 +781,38 @@ impl DocumentCore {
         // [#8927] 높아진 수식 줄만큼 뒤 문단의 저장 세로 위치도 다시 잇는다. 글자 입력·
         // 수식 속성 편집과 같은 순서다. 잇지 않으면 저장본을 다시 연 rhwp가 뒤 문단을
         // 옛 위치에 그려 수식 줄과 겹친다(한글은 열 때 다시 계산해 드러나지 않는다).
-        let stored_end = crate::renderer::composer::paragraph_flow_end(
-            &self.document.sections[section_idx].paragraphs[para_idx],
-        );
-        self.reflow_paragraph(section_idx, para_idx);
-        let hwp3_layout = self.document.layout_profile().hwp3_layout();
-        crate::renderer::composer::recalculate_section_vpos(
-            &mut self.document.sections[section_idx].paragraphs,
-            para_idx,
-            None,
-            stored_end,
-            &self.styles,
-            self.dpi,
-            hwp3_layout,
-        );
+        // 자리차지 개체를 비켜 놓인 글줄은 그 개체의 띠가 함께 낸다. 줄 폭을 깎는 어울림 개체 곁의 줄은
+        // 수식을 넣기 전과 같은 경로로 다시 짓는다.
+        let beside_topbottom_object = self
+            .picture_band_owning_body_paragraph(section_idx, para_idx)
+            .is_some_and(|(host, ..)| {
+                self.document.sections[section_idx].paragraphs[host]
+                    .controls
+                    .iter()
+                    .any(crate::renderer::composer::control_owns_topbottom_band)
+            });
+        if !beside_topbottom_object
+            || !self.apply_body_edit_through_picture_band(section_idx, para_idx, |_| {})?
+        {
+            let stored_end = crate::renderer::composer::paragraph_flow_end(
+                &self.document.sections[section_idx].paragraphs[para_idx],
+            );
+            self.reflow_paragraph(section_idx, para_idx);
+            let hwp3_layout = self.document.layout_profile().hwp3_layout();
+            crate::renderer::composer::recalculate_section_vpos(
+                &mut self.document.sections[section_idx].paragraphs,
+                para_idx,
+                None,
+                stored_end,
+                &self.styles,
+                self.dpi,
+                hwp3_layout,
+            );
 
-        self.recompose_section(section_idx);
-        self.paginate_if_needed();
-        self.invalidate_page_tree_cache();
+            self.recompose_section(section_idx);
+            self.paginate_if_needed();
+            self.invalidate_page_tree_cache();
+        }
 
         self.event_log.push(DocumentEvent::PictureInserted {
             section: section_idx,
