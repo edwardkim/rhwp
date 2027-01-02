@@ -30912,6 +30912,19 @@ impl LayoutEngine {
                         })
                     })
                     && self.stored_row_first_restart_is_joint(cell, table, &units[j - 1], u);
+                // 문단마다 같은 원점에 선 칸은 이웃 칸이 이 쪽에서 닫힐 때만 둘째 문단을 다음 조각에 둔다.
+                let equal_origin_restart = current_frame_cut
+                    && start == 0
+                    && j > start
+                    && u.hard_break_before
+                    && u.vis_start == 0
+                    && self.equal_origin_restart_closes_with_row(
+                        table,
+                        cell,
+                        u.para_idx,
+                        avail_height,
+                        styles,
+                    );
                 // 원본 문단이 마지막 두 줄을 함께 넘겼다면 외톨이 줄 보호를
                 // 유지한다. 마지막 줄의 이송 여백을 빼고 두 줄 모두 들어가는
                 // 경우나 편집으로 원본 줄 소속이 바뀐 경우에는 강제하지 않는다.
@@ -30941,6 +30954,7 @@ impl LayoutEngine {
                 let strict_saved_frame_break = strict_saved_frame_break
                     || saved_widow_break
                     || joint_blank_restart
+                    || equal_origin_restart
                     || stored_inline_row_frame_break
                     || hwpx_page_scale_cross_para_reset
                     || hwp5_page_scale_cross_para_reset

@@ -6,6 +6,7 @@ use super::{
 };
 use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::table::{Cell, Table, TablePageBreak};
+use crate::renderer::hwpunit_to_px;
 
 impl LayoutEngine {
     fn original_stored_table_frame_is_usable(&self, table: &Table, frame_reflowed: bool) -> bool {
@@ -260,11 +261,84 @@ impl LayoutEngine {
                     .borrow()
                     .cell_frame_reflowed(table, cell),
             )
-            && stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)
+            && (stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)
+                || equal_origins_follow_row_frame(cell, table, styles, self.dpi))
             && (self.indexed_stored_row_boxes_exceed_object_frame(table)
                 || opening_text_frame_end_hu(cell, table, styles, self.dpi)
                     .is_some_and(|end| (end - i64::from(table.common.height)).abs() <= 2))
     }
+
+    /// 같은 원점에 저장된 `para_idx` 문단이 이 칸의 첫 되감김이고, 같은 행 이웃 칸의 첫 되감김이
+    /// `available` 안에서 닫히며 그 다음 줄은 들어가지 않는가. 짧은 칸의 되감김은 낭비 쪽을 막는
+    /// 흡수 규칙(#1658)에 걸리지만, 이웃 칸이 바로 그 경계에서 나뉘면 흡수할 쪽이 남지 않는다.
+    pub(super) fn equal_origin_restart_closes_with_row(
+        &self,
+        table: &Table,
+        cell: &Cell,
+        para_idx: usize,
+        available: f64,
+        styles: &ResolvedStyleSet,
+    ) -> bool {
+        if para_idx != 1
+            || cell.paragraphs[0].line_segs.len() != 1
+            || cell.paragraphs[1]
+                .line_segs
+                .first()
+                .map(|line| line.vertical_pos)
+                != cell.paragraphs[0]
+                    .line_segs
+                    .first()
+                    .map(|line| line.vertical_pos)
+            || stored_text_paragraphs_share_vpos_frame(cell, styles, self.dpi)
+            || !self.original_stored_text_frame_cell(cell, table, styles)
+        {
+            return false;
+        }
+        table.cells.iter().any(|peer| {
+            if peer.row != cell.row
+                || peer.col == cell.col
+                || !self.original_stored_text_frame_cell(peer, table, styles)
+                || !stored_text_paragraphs_share_vpos_frame(peer, styles, self.dpi)
+            {
+                return false;
+            }
+            let lines: Vec<&LineSeg> = peer
+                .paragraphs
+                .iter()
+                .flat_map(|para| &para.line_segs)
+                .collect();
+            lines
+                .windows(2)
+                .find(|pair| pair[1].vertical_pos < pair[0].vertical_pos)
+                .is_some_and(|pair| {
+                    let end = pair[0].vertical_pos + pair[0].line_height;
+                    let next = end + pair[0].line_spacing.max(0) + pair[1].line_height;
+                    hwpunit_to_px(end, self.dpi) <= available + 0.5
+                        && hwpunit_to_px(next, self.dpi) > available + 0.5
+                })
+        })
+    }
+}
+
+/// 문단마다 한 줄뿐이고 모두 같은 원점에 선 칸은 그 칸만으로는 쪽마다 다시 시작한 것인지 문단별
+/// 지역 원점인지 가를 수 없다. 같은 행의 다른 칸이 글줄을 칸 좌표로 이어 적다가 되감겼으면 이
+/// 행은 쪽 경계에서 나뉘어 저장된 것이므로 이 칸의 같은 원점도 그 경계다(한/글 2020: 1170000-201700002
+/// 257쪽 722×3 표 행 508 — 셋째 칸의 두 문단이 모두 500HU에 저장되고 둘째 문단은 258쪽에 놓인다).
+fn equal_origins_follow_row_frame(
+    cell: &Cell,
+    table: &Table,
+    styles: &ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    super::stored_plain_text_cell_has_frame_reset(cell, styles, dpi)
+        && table.cells.iter().any(|other| {
+            other.row == cell.row
+                && other.col != cell.col
+                && other.row_span == 1
+                && !other.dirty_flag
+                && stored_text_paragraphs_share_vpos_frame(other, styles, dpi)
+                && super::stored_plain_text_cell_has_frame_reset(other, styles, dpi)
+        })
 }
 
 fn source_line_restart(previous: &LineSeg, current: &LineSeg) -> bool {

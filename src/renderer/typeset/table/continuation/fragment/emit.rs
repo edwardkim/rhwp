@@ -2594,6 +2594,66 @@ impl TypesetEngine {
                 }
             }
         }
+        // 앞 쪽에서 시작해 다음 쪽으로 또 이어지는 가운데 조각은 앞 조각이 넘긴 행의 남은 최소
+        // 높이가 이 쪽보다 크면 닫는 선까지 간다(한/글 2020: 1170000-201700002 403쪽 223×3 표 행 37 —
+        // 선언 916.7px 가운데 앞 쪽 75.4px 를 빼고도 841px 가 남아 글줄 끝이 아니라 쪽 끝에서 닫힌다).
+        if let Some(remaining) = start_row_height_override.filter(|_| {
+            is_continuation
+                && end_row == cursor_row + 1
+                && !start_cut.is_empty()
+                && table.cells.len() > 1
+                && split_end_limit > 0.0
+                && split_block_start.is_none()
+                && stored_row_frame.is_none()
+                && table_footnotes.is_empty()
+                && !st.profile.session_edited()
+                && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+                && !self.render_normalization.table_text_reflowed(table)
+                && mt.allows_row_break_split()
+                && super::physical_rows::row_cells_hold_only_text_lines(table, cursor_row)
+        }) {
+            let content = layout_engine.row_cut_content_height(
+                table,
+                cursor_row,
+                start_cut,
+                &split_end_cut,
+                styles,
+            );
+            let reserved = if split_end_reserved > 0.0 {
+                split_end_reserved
+            } else {
+                split_end_limit
+            };
+            let accepted = end_row_height_override.unwrap_or(reserved);
+            let ledger_box = accepted + ledger_page_end_band;
+            // 넘겨받은 몫은 남은 내용으로 자랐을 수 있다. 빈 띠를 낼 수 있는 것은 선언 높이에서 앞
+            // 조각들이 그린 상자를 모두 뺀 몫이다(같은 행의 404쪽: 916.7 − 75.4 − 539.2 = 302.1px 는
+            // 쪽 상자보다 작아 글줄 끝에서 닫힌다).
+            let remaining = continuation
+                .declared_row_rest
+                .filter(|(row, _)| *row == cursor_row)
+                .map_or(remaining, |(_, rest)| remaining.min(rest));
+            // 저장 프레임이 내용보다 큰 상자를 이미 정했으면 그 상자를 따른다.
+            if accepted <= content + 0.5 && remaining >= ledger_box && ledger_page_end_band > 0.5 {
+                end_row_height_override = Some(ledger_box);
+                partial_height += ledger_page_end_band;
+                ledger_end_row_trim = ledger_page_end_band - unreserved_page_end_band;
+                own_row_end_band = true;
+            }
+            let drawn = end_row_height_override.unwrap_or(reserved);
+            continuation.declared_row_rest = Some((cursor_row, remaining - drawn));
+        }
+        // 앞 행들과 끝 행의 선언 높이를 더한 값이 저장 높이와 같으면 끝 행 상자는 저장된 개체 상자다.
+        // 배치가 끝 줄간격으로 다시 접지 않고 칸의 세로 정렬도 그 상자에서 잰다(한/글 2020:
+        // 1351000-201800239 31쪽 5×4 표의 가운데 정렬 그림 행 — 선언 7811HU = 저장 24319HU − 앞 네 행).
+        let object_ends_with_declared_row = end_row.checked_sub(1).is_some_and(|row| {
+            let before = cut_row_h[..row].iter().sum::<f64>()
+                + hwpunit_to_px(table.cell_spacing as i32, self.dpi) * row as f64;
+            let declared = super::physical_rows::declared_row_height(table, row, self.dpi);
+            declared > 0.0
+                && (before + declared - hwpunit_to_px(table.common.height as i32, self.dpi)).abs()
+                    <= hwpunit_to_px(2, self.dpi)
+        });
         // 쪽을 넘는 표의 저장 높이는 첫 조각의 높이다. 첫 조각이 저장된 쪽 경계에서 끝나면 끝 행
         // 상자는 그 높이까지 간다. 저장 높이와 내용의 차이가 남은 띠보다 크면 다른 분할이다.
         // 이어받기 조각의 높이는 저장되지 않으므로 내용에서 닫는다. 칸이 하나인 표의 조각 상자는
@@ -2629,7 +2689,7 @@ impl TypesetEngine {
                 );
                 end_row_height_override = Some(content + band);
                 partial_height += band;
-                own_row_end_band = true;
+                own_row_end_band = !object_ends_with_declared_row;
             }
         }
         // [#8715] 행블록 분할의 머리 조각도 단일 행(#8105)과 같다 — 내용 컷으로 나뉜 끝 행의 칸 선언

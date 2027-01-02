@@ -57,6 +57,9 @@ pub(in crate::renderer::typeset) struct TableContinuationCursor {
     /// 아직 끝내지 않은 일반 행의 앞 조각들이 실제로 차지한 물리 높이의 합.
     /// 다음 행으로 전진한 뒤에만 완전 행 원장에 합산한다.
     pub(in crate::renderer::typeset) pending_row_box: Option<(usize, f64)>,
+    /// 나뉜 행의 선언 높이에서 앞 조각들이 그린 상자를 모두 뺀 몫. 넘긴 시작 상자는 남은 내용으로
+    /// 자랄 수 있어 이 몫을 대신하지 않는다.
+    pub(in crate::renderer::typeset) declared_row_rest: Option<(usize, f64)>,
     /// 원본 쪽 재시작 컷이 실제 수용한 미완료 행 상자. 내용 컷과 별도로
     /// 보존하고 같은 행의 뒤 상자가 수용되면 완료 행 장부에 합산한다.
     pub(in crate::renderer::typeset) stored_restart_row_box: Option<(usize, f64)>,
@@ -102,6 +105,7 @@ impl TableContinuationCursor {
         self.start_cut_is_block = false;
         self.start_row_height_override = None;
         self.pending_row_box = None;
+        self.declared_row_rest = None;
         self.is_continuation = true;
     }
 
@@ -121,6 +125,12 @@ impl TableContinuationCursor {
             self.row = end_row;
             self.start_cut.clear();
             self.start_cut_is_block = false;
+        }
+        if self
+            .declared_row_rest
+            .is_some_and(|(row, _)| row < self.row)
+        {
+            self.declared_row_rest = None;
         }
         if self.pending_row_box.is_some_and(|(row, _)| row < self.row) {
             self.pending_row_box = None;
@@ -143,6 +153,7 @@ impl TableContinuationCursor {
         self.stored_block_frame = None;
         self.opened_block_row_box = None;
         self.pending_row_box = None;
+        self.declared_row_rest = None;
         if emitted_fragment {
             self.fragments_emitted = self.fragments_emitted.saturating_add(1);
         }
