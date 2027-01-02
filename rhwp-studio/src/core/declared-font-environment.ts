@@ -81,6 +81,21 @@ export function clearDeclaredLocalPrograms(): void {
   suppliedAliases.clear();
 }
 
+/** 타이머 스로틀(숨김 탭 ≥1s)·중첩 클램프(4ms) 없이 매크로태스크 한 번을 양보한다. */
+function yieldToEventLoop(): Promise<void> {
+  return new Promise(resolve => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      // Node(테스트 러너)에서는 열린 포트가 이벤트 루프 핸들로 남아 프로세스
+      // 종료를 막는다 — 양보가 끝나면 즉시 닫는다.
+      channel.port1.close();
+      channel.port2.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
 async function loadLocalProgram(query: string, inspect?: FontSymbolInspector): Promise<LoadedProgram | null> {
   // local() can report loaded while the platform supplies LastResort glyphs.
   // Only a face from the already authorized catalog may become a declared
@@ -204,11 +219,15 @@ export async function prepareDeclaredFontPrograms(
   const programs = new Map<string, LoadedProgram>();
   const embedded = new Set(plan.embeddedFamilies ?? []);
   for (const name of names) {
-    // 이름마다 태스크를 양보한다(#11307 R4) — 로컬 바이트 로드·SFNT 파싱·cmap
-    // 체크섬이 한 태스크에 직렬로 쌓여 부트 최대 장기 태스크를 만들던 것을
-    // 이름 단위로 쪼갠다. 각 양보 뒤에는 기존 isCurrent() 가드가 그대로 선다.
-    await new Promise(resolve => setTimeout(resolve, 0));
-    if (!isCurrent()) return empty();
+    // 적재 작업이 실제로 있는 이름 앞에서만 태스크를 양보한다(#11307 R4) —
+    // 로컬 바이트 로드·SFNT 파싱·cmap 체크섬이 한 태스크에 직렬로 쌓여 긴
+    // 블록을 만들던 것을 이름 단위로 쪼갠다. setTimeout 은 숨김 탭에서 1초
+    // 이상으로 스로틀되고 중첩 5회부터 4ms 로 클램프되므로 MessageChannel
+    // 양보를 쓴다(#11354 리뷰). 각 양보 뒤에는 기존 isCurrent() 가드가 선다.
+    if (resolveLocalFontProgramCandidates(name).length > 0) {
+      await yieldToEventLoop();
+      if (!isCurrent()) return empty();
+    }
     const program = await loadLocalProgram(name, inspect);
     if (!isCurrent()) return empty();
     if (program) programs.set(name, program);
