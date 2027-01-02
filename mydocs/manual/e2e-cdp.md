@@ -51,6 +51,18 @@ wsl --shutdown
 
 ### 1.4 Chrome 디버깅 모드 시작 (Windows 호스트)
 
+> **Chrome 159+ 제한 (#11352 실측·조사)**: 최신 Chrome 은
+> `--remote-debugging-address=0.0.0.0` 을 **무시하고 127.0.0.1 에만 바인딩**한다
+> (old headless 전용이던 플래그가 Chromium 에서 제거됨 — 비보호 CDP 원격
+> 노출 차단). 따라서 mirrored 모드라도 WSL2 에서 호스트 Chrome 의 CDP 에
+> 닿지 않으며, portproxy·ssh 터널 등 비직결 경유도 Chrome 이 연결을 끊는다.
+> 또한 Chrome 136+ 는 **기본 사용자 데이터 디렉터리에서 원격 디버깅 자체를
+> 거부**한다(아래 명령의 전용 `--user-data-dir` 유지 필수). 공식 권고와 이
+> 문서의 기본 경로는 **2.3 절의 WSL2 로컬 headless(Chrome for Testing)** 다.
+> 근거: <https://developer.chrome.com/blog/remote-debugging-port>
+>
+> host 모드는 Chrome 158 이하가 남아 있거나 화면을 직접 관찰할 때만 쓴다.
+
 Windows CMD에서 실행:
 
 ```cmd
@@ -92,6 +104,16 @@ npx vite --host 0.0.0.0 --port 7700 &
 
 ### 2.1 기본 실행
 
+Chrome 159+ 에서는 호스트 CDP 에 WSL2 가 닿지 않으므로(1.4 절 제한) **로컬
+headless 가 기본 경로**다:
+
+```bash
+cd rhwp-studio
+CHROME_PATH=~/.cache/puppeteer/chrome/<버전>/chrome-linux64/chrome   node e2e/edit-pipeline.test.mjs --mode=headless
+```
+
+호스트 Chrome(158 이하 또는 화면 관찰용)에 연결하는 레거시 host 모드:
+
 ```bash
 cd rhwp-studio
 CHROME_CDP=http://localhost:19222 node e2e/edit-pipeline.test.mjs --mode=host
@@ -99,9 +121,10 @@ CHROME_CDP=http://localhost:19222 node e2e/edit-pipeline.test.mjs --mode=host
 
 | 환경변수/옵션 | 설명 |
 |-------------|------|
-| `CHROME_CDP` | Chrome CDP 주소 (mirrored 모드에서는 `http://localhost:19222`) |
-| `--mode=host` | 호스트 Chrome에 CDP 연결 (기본값) |
-| `--mode=headless` | WSL2 내부 headless Chrome 사용 (시각 확인 불가) |
+| `CHROME_PATH` | headless 모드에서 쓸 Chrome for Testing 실행 파일(puppeteer 캐시 등) |
+| `CHROME_CDP` | host 모드의 Chrome CDP 주소 (mirrored 모드에서는 `http://localhost:19222`) |
+| `--mode=headless` | WSL2 내부 headless Chrome 사용 — **기본 권장**(시각 확인 불가) |
+| `--mode=host` | 호스트 Chrome에 CDP 연결 — Chrome 159+ 에서는 불가(1.4 절) |
 
 ### 2.2 전체 테스트 목록
 
@@ -416,6 +439,11 @@ runTest('나의 파일 테스트', async ({ page }) => {
 TypeError: Failed to fetch browser webSocket URL
 ```
 
+- **Chrome 159+ 인지 확인** — 최신 Chrome 은 `--remote-debugging-address=0.0.0.0`
+  을 무시하고 127.0.0.1 에만 바인딩하므로 WSL2 에서 호스트 CDP 에 닿지 않는다
+  (Windows `netstat -ano | findstr 19222` 에서 크롬 PID 가 127.0.0.1 에만 보이면
+  이 경우다). portproxy·ssh 터널 경유도 Chrome 이 끊는다 — `--mode=headless`
+  (WSL2 로컬 Chrome for Testing)로 전환한다(2.1/2.3 절).
 - Chrome이 디버깅 모드로 실행 중인지 확인 (`start chrome --remote-debugging-port=19222 ...`)
 - `CHROME_CDP=http://localhost:19222`로 설정되어 있는지 확인
 - 포트 프록시 설정 확인: `netsh interface portproxy show v4tov4`

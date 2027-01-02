@@ -1075,3 +1075,23 @@ html[lang='en'] .sb-field-grid {
     grid-template-columns: 88px 84px 136px 86px 86px;
   }
 }
+
+/* #11352: 터치 환경(포인터 정밀도 낮음)에서만 화살표 버튼의 타깃을 24px 로
+   확장한다 — 데스크톱의 조밀한 상태바 밀도는 그대로 둔다. 기존
+   `.sb-field-grid .sb-size-arrows .sb-arrow`(0,3,0)보다 낮은 특정성이면
+   cascade 에서 지므로 같은 깊이로 스코프하고, 스택 부모의 height 제약(100%/50%)도
+   함께 풀어 두 버튼이 실제 48px 를 차지하게 한다(#11361 리뷰). */
+@media (pointer: coarse) {
+  .sb-field-grid .sb-size-arrows,
+  .sb-field-grid .sb-ls-arrows,
+  #linespacing-group .sb-ls-arrows {
+    height: auto;
+  }
+  .sb-field-grid .sb-size-arrows .sb-arrow,
+  .sb-field-grid .sb-ls-arrows .sb-arrow,
+  #linespacing-group .sb-ls-arrows .sb-arrow {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+}
