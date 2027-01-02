@@ -2471,6 +2471,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rhwp-pdf-wasm"
+version = "0.1.0"
+dependencies = [
+ "rhwp",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "rhwp-qcms"
 version = "0.3.0-rhwp.2"
 dependencies = [

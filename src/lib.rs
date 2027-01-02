@@ -28,6 +28,12 @@ pub mod parser;
 pub use rhwp_password_crypto as password_crypto;
 pub mod pdf_runtime;
 pub mod pdf_support;
+#[cfg(all(
+    target_arch = "wasm32",
+    feature = "pdf-import",
+    any(feature = "wasm-api", feature = "pdf-import-wasm-surface")
+))]
+pub mod pdf_wasm;
 pub mod plan_schema;
 pub mod pq_sign;
 pub use rhwp_contracts::provenance;

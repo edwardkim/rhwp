@@ -73,6 +73,8 @@ export default defineConfig({
       allow: [
         configDir,
         resolve(configDir, '..', 'pkg'),
+        // #11307 R1: PDF 가져오기 분리 변환 모듈 — Worker 가 lazy 로드한다.
+        resolve(configDir, '..', 'pkg-pdf'),
         resolve(configDir, '..', 'rhwp-shared'),
         subsecondWasmDir,
         resolve(configDir, '..', 'samples'),

@@ -1804,12 +1804,21 @@ fn parse_document_inner_unsealed(
                 pdf_metadata: None,
             })
         }
-        #[cfg(feature = "pdf-import")]
+        // wasm 본편 번들은 파서 export 표면(pdf-import-wasm-surface)이 없으면 PDF 를
+        // 직접 파싱하지 않는다 — 자동 감지 분기가 링커 DCE 의 잔존 루트가 되지 않게
+        // 한다(#11307 R1). native 는 pdf-import 만으로 기존 동작을 유지한다.
+        #[cfg(all(
+            feature = "pdf-import",
+            any(not(target_arch = "wasm32"), feature = "pdf-import-wasm-surface")
+        ))]
         FileFormat::Pdf => parse_pdf_unsealed(
             data,
             &pdf::PdfImportOptions::with_password(password).map_err(ParseError::PdfError)?,
         ),
-        #[cfg(not(feature = "pdf-import"))]
+        #[cfg(not(all(
+            feature = "pdf-import",
+            any(not(target_arch = "wasm32"), feature = "pdf-import-wasm-surface")
+        )))]
         FileFormat::Pdf => Err(ParseError::UnsupportedFormat {
             code: "PDF_IMPORT_DISABLED",
             format: "PDF",

@@ -1,0 +1,17 @@
+# PDF→HWPX 중계 변환기 (#11307 R1) — Studio 가 PDF 가져오기 시점에만 lazy 로드하는
+# 독립 wasm 모듈. 메인 rhwp_bg.wasm 에서 pdf-import 기능을 들어내기 위한 짝이다.
+[package]
+name = "rhwp-pdf-wasm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rhwp = { path = "../..", default-features = false, features = ["pdf-import-wasm-surface", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc"] }
+wasm-bindgen = "0.2"
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = ["-Oz"]
