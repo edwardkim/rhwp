@@ -10793,7 +10793,16 @@ impl LayoutEngine {
                 && !has_ole_shape_square_wrap
                 && runs_all_whitespace
                 && !completes_visible_stored_row
-                && !line_has_tac_control(composed, line_idx);
+                && !line_has_tac_control(composed, line_idx)
+                && !para.is_some_and(|p| {
+                    composed.lines.len() == p.line_segs.len()
+                        && crate::renderer::height_measurer::stored_empty_line_occupies_full_row(
+                            p,
+                            line_idx,
+                            col_area.width,
+                            self.dpi,
+                        )
+                });
             // 촘촘한 미주 수식 문단에는 다음 줄과 char_start가 같은 선행
             // 퇴화 LINE_SEG가 들어오는 경우가 있다. 해당 줄 자체에는 TAC가
             // 없으며, 한컴은 첫 수식 앞에 이 안내 줄 높이를 예약하지 않는다.
@@ -14438,7 +14447,25 @@ impl LayoutEngine {
         if !line_tac_offsets.is_empty() {
             if let (Some(p), Some(bdc)) = (para, bin_data_content) {
                 // TAC 이미지 전체 폭 계산 후 문단 정렬 적용
-                let total_tac_width: f64 = line_tac_offsets.iter().map(|(_, w, _)| *w).sum();
+                // 그림자가 있는 그림은 번짐 범위까지가 줄 안의 상자다.
+                let effect_frame = match line_tac_offsets {
+                    [(_, _, ci)] if !self.profile.get().session_edited() => {
+                        match p.controls.get(*ci) {
+                            Some(Control::Picture(picture))
+                                if cell_ctx.is_none() || picture.caption.is_none() =>
+                            {
+                                crate::renderer::float_placement::stored_picture_effect_frame(
+                                    p, *ci, picture,
+                                )
+                                .map(|frame| frame.to_px(self.dpi))
+                            }
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                let total_tac_width: f64 = line_tac_offsets.iter().map(|(_, w, _)| *w).sum::<f64>()
+                    + effect_frame.map_or(0.0, |frame| frame.left + frame.right);
                 let align_offset = match vars.alignment {
                     Alignment::Center | Alignment::Distribute => {
                         (vars.available_width - total_tac_width).max(0.0) / 2.0
@@ -14446,7 +14473,9 @@ impl LayoutEngine {
                     Alignment::Right => (vars.available_width - total_tac_width).max(0.0),
                     _ => 0.0, // Left, Justify
                 };
-                let mut img_x = vars.content_start_x + align_offset;
+                let mut img_x = vars.content_start_x
+                    + align_offset
+                    + effect_frame.map_or(0.0, |frame| frame.left);
                 for &(_, tac_w, tac_ci) in line_tac_offsets {
                     if let Some(ctrl) = p.controls.get(tac_ci) {
                         // [Issue #476] 빈 문단 + 인라인 Shape: inline_pos 등록 후 shape_layout 이 그리도록 위임.
@@ -14640,7 +14669,10 @@ impl LayoutEngine {
                                 vars.max_fs,
                                 vars.line_spacing_px,
                             );
-                            let base_img_y = if label_extra > 0.0 {
+                            let base_img_y = if let Some(frame) = effect_frame {
+                                // 상자가 저장 줄 전체를 채우므로 줄 위끝에서 잰다.
+                                vars.y + frame.top
+                            } else if label_extra > 0.0 {
                                 vars.y + label_extra
                             } else {
                                 // [#6575] baseline 정렬 대상은 그림이 아니라 개체 상자 전체다.

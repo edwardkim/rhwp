@@ -80,6 +80,27 @@ impl LayoutEngine {
         })
     }
 
+    /// 위 캡션을 가진 그림 하나만 든 칸의 저장 띠 높이(캡션 + 간격 + 그림).
+    pub(in crate::renderer::layout) fn stored_captioned_picture_cell_band(
+        &self,
+        cell: &Cell,
+    ) -> Option<f64> {
+        let profile = self.profile.get();
+        let [paragraph] = cell.paragraphs.as_slice() else {
+            return None;
+        };
+        if !paragraph.text.trim().is_empty() {
+            return None;
+        }
+        crate::renderer::float_placement::stored_cell_flow_picture_extent(
+            &cell.paragraphs,
+            !profile.session_edited()
+                && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout()),
+        )
+        .filter(|extent| extent.leading_top_caption)
+        .map(|extent| hwpunit_to_px(extent.content_end_hu, self.dpi))
+    }
+
     /// 앞 조각에 빈 앵커 줄을 이미 수용한 경우, 새 조각의 첫 상자는
     /// 단독 그림이다. 앞 조각의 오프셋과 겹침 공제를 이 상자에 재적용하지 않는다.
     ///
@@ -111,12 +132,22 @@ impl LayoutEngine {
             || table.layout_page_break() != TablePageBreak::RowBreak
             || cell.dirty_flag
             || cell.row_span != 1
-            || cell.col_span != table.col_count
             || self
                 .render_normalization
                 .borrow()
                 .cell_frame_reflowed(table, cell)
         {
+            return None;
+        }
+        // 위 캡션이 앞에 놓인 단독 그림 칸은 캡션·간격·그림 띠 전체를 이어진 조각이 갖는다. 띠는
+        // 자기 칸 안에서 닫히므로 칸이 표의 전체 폭일 필요가 없다(문서 이슈 #632 141쪽: 나란한
+        // 두 칸, 이어진 행 17482 = 캡션 띠 3490 + 그림 13710 + 안 여백 282).
+        if cell.paragraphs.len() == 1 && start + 1 == units.len() {
+            if let Some(band) = self.stored_captioned_picture_cell_band(cell) {
+                return Some((first.para_idx, band));
+            }
+        }
+        if cell.col_span != table.col_count {
             return None;
         }
         let paragraph = cell.paragraphs.get(first.para_idx)?;
@@ -170,7 +201,8 @@ impl LayoutEngine {
         start: usize,
         end: usize,
     ) -> Option<usize> {
-        if start == 0 {
+        // 캡션 띠를 통째로 가진 조각의 그림 원점은 저장 띠 프레임이 정한다.
+        if start == 0 || self.stored_captioned_picture_cell_band(cell).is_some() {
             return None;
         }
         let units = self.cell_units(cell, table, styles);

@@ -3343,7 +3343,7 @@ impl DocumentCore {
                 && !para.line_segs.is_empty()
                 && para.line_segs.iter().all(is_synthetic)
         };
-        let has_stored_anchor = cell.paragraphs.iter().any(|para| {
+        let has_stored_anchor = cell.paragraphs.last().is_some_and(|para| {
             para.text.is_empty()
                 && para.controls.is_empty()
                 && para.line_segs.len() == 1
@@ -3353,6 +3353,7 @@ impl DocumentCore {
         });
         // 선언 셀 높이의 빈 공간은 추가 글줄의 증거가 아니다. 실제 저장
         // anchor가 없는 셀은 재조판한 줄 경계를 그대로 사용한다.
+        // 칸 중간의 빈 문단은 그 앞 줄까지만 증언하고 칸 끝까지 줄이 찼다고 말하지 않는다.
         if !has_stored_anchor {
             return;
         }

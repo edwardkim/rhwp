@@ -255,8 +255,13 @@ pub struct PictureOuterShadow {
     pub opacity: f64,
     pub radius_hu: f64,
     pub offset_hu: (f64, f64),
+    /// 그림 틀 밖으로 자란 테두리의 폭. 테두리도 그림자를 드리운다.
+    pub border_outset_hu: f64,
     pub rgb: [u8; 3],
 }
+
+/// 그림 외곽선이 그림 안쪽에 겹치는 폭(96dpi 한 픽셀). 나머지 굵기는 틀 밖으로 자란다.
+pub(crate) const PICTURE_BORDER_OVERLAP_HU: i32 = 75;
 
 impl PictureOuterShadow {
     fn new(
@@ -280,6 +285,7 @@ impl PictureOuterShadow {
             opacity: 1.0 - transparency,
             radius_hu,
             offset_hu: (distance_hu * cos, distance_hu * sin),
+            border_outset_hu: 0.0,
             rgb,
         })
     }
@@ -352,10 +358,22 @@ impl PictureOuterShadow {
 
 impl Picture {
     pub(crate) fn outer_shadow(&self) -> Option<PictureOuterShadow> {
-        match &self.effects.shadow {
+        let shadow = match &self.effects.shadow {
             Some(shadow) => PictureOuterShadow::from_hwpx(shadow),
             None => PictureOuterShadow::from_hwp(&self.raw_picture_extra),
+        }?;
+        Some(PictureOuterShadow {
+            border_outset_hu: f64::from(self.border_outset_hu()),
+            ..shadow
+        })
+    }
+
+    /// 선 종류가 있는 외곽선이 그림 틀 밖으로 자란 폭(HWPUNIT).
+    pub(crate) fn border_outset_hu(&self) -> i32 {
+        if self.border_attr.attr & 0x3f == 0 {
+            return 0;
         }
+        (self.border_width - PICTURE_BORDER_OVERLAP_HU).max(0)
     }
 }
 
