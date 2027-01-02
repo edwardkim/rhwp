@@ -10791,6 +10791,13 @@ impl LayoutEngine {
                 });
             let skip_advance_empty_wrap = has_picture_shape_square_wrap
                 && !has_ole_shape_square_wrap
+                // 칸 안의 앵커 줄은 칸 배치가 저장 줄 원점으로 이미 띠를 넣는다.
+                && !(cell_ctx.is_none()
+                    && para.is_some_and(|p| {
+                        crate::renderer::height_measurer::stored_blank_wrap_host_line_owns_band(
+                            p, line_idx,
+                        )
+                    }))
                 && runs_all_whitespace
                 && !completes_visible_stored_row
                 && !line_has_tac_control(composed, line_idx);

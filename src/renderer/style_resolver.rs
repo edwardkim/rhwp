@@ -327,7 +327,6 @@ pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut Resolv
             .zip(&document.doc_info.char_shapes)
         {
             if shape.use_font_space
-                && !cs.bold
                 && !cs.italic
                 && [0, 1].into_iter().all(|lang| {
                     cs.source_hft_for_lang(lang)
@@ -336,7 +335,10 @@ pub(crate) fn apply_original_hft_spaces(document: &Document, styles: &mut Resolv
                         && cs.original_glyph_metric_face_for_lang(lang) == Some("한양신명조")
                 })
             {
-                cs.font_space_em = Some(0.36);
+                // 굵은 공백은 한 단계 넓다. 문서 #413 1쪽 제목(16pt, 자간 32%)의 공백
+                // 11.0px과, 자간 0·+32·-10%를 나눈 한컴 2020 Print의 굵은 글자 줄이
+                // 모두 0.39em에 글자 폭 비례 자간을 더한 값이다.
+                cs.font_space_em = Some(if cs.bold { 0.39 } else { 0.36 });
             }
         }
     }
@@ -1868,7 +1870,9 @@ pub fn detect_lang_category(ch: char) -> usize {
 
         // 단독 결합 네모 ⃞ 도 기호 슬롯이다. 한글·기호 슬롯의 장평·자간이 다른 문단(문서 #619
         // 191쪽: 한글 97%·-7%, 기호 85%·-5%, 14px)에서 한컴 2020 Print 는 11.2px 전진한다.
-        0x20DE => 5,
+        // 기호용 결합 글자 블록의 원 ⃝ 과 화살표 ⃗ 도 같다(문서 #622 113쪽: 한글 휴먼명조,
+        // 기호 한양신명조인 문단에서 한양신명조 프로그램으로 그린다).
+        0x20D0..=0x20F0 => 5,
 
         // 전각 ASCII와 통화 기호도 기호 슬롯을 쓴다. 2020/2024 독립
         // 103자 표본에서 슬롯별 상대 크기를 달리해 같은 선택을 확인했다.

@@ -191,6 +191,9 @@ pub(in crate::renderer::typeset) struct BlockTableContinuationPreparedState {
     pub(in crate::renderer::typeset) first_fragment_painted_row_footer_guard: f64,
     pub(in crate::renderer::typeset) caption_is_top: bool,
     pub(in crate::renderer::typeset) caption_overhead: f64,
+    /// `caption_overhead` 중 캡션 아래 host 줄간격. 다음 문단의 원점만 밀고 쪽에 남는
+    /// 상자에는 들지 않는다.
+    pub(in crate::renderer::typeset) caption_trailing_spacing: f64,
     pub(in crate::renderer::typeset) total_rows_height: f64,
     pub(in crate::renderer::typeset) total_footnote_height: f64,
     pub(in crate::renderer::typeset) queue_table_footnotes: bool,

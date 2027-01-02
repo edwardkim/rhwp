@@ -2384,6 +2384,19 @@ pub(crate) fn stored_seg_is_row_fragment(para: &Paragraph, idx: usize) -> bool {
             || crate::renderer::stored_line_ladder::has_declared_fragment_boundary(para, idx))
 }
 
+/// 어울림 그림·도형만 든 문단의 빈 줄이 자기 띠를 차지하는 실제 저장 줄인가.
+///
+/// 한/글은 글자가 없는 앵커 문단에도 줄을 하나 두고 다음 문단을 그 아래에서 시작한다
+/// (문서 이슈 #708 9쪽: 호스트 vpos 2160, 다음 문단 vpos 4140 = 줄 1100 + 줄간격 880).
+/// 그림 좌우로 갈라진 같은 높이의 조각 줄은 앞뒤 조각이 한 띠를 나눠 쓰므로 여기 들지 않는다.
+pub(crate) fn stored_blank_wrap_host_line_owns_band(para: &Paragraph, idx: usize) -> bool {
+    use crate::model::paragraph::LineSeg;
+    para.line_segs.get(idx).is_some_and(|seg| {
+        seg.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0 && seg.line_height > 0
+    }) && !stored_seg_is_row_fragment(para, idx)
+        && !stored_seg_is_row_fragment(para, idx + 1)
+}
+
 /// 그림만 담은 셀에서 서로 겹쳐 기록된 저장 줄의 실제 세로 범위를 반환한다.
 ///
 /// 한/글은 스크린샷을 넣은 1×1 셀에서 같은 그림 높이의 LINE_SEG를 둘 기록할 수

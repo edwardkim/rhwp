@@ -462,6 +462,21 @@ impl TypesetState {
         (top - self.data.current_height).abs() <= dpi / 7200.0
     }
 
+    /// 이 문단이 지금 단을 열었고 저장 첫 줄이 단 원점이면 그 줄을 놓은 자리.
+    /// 단을 여는 문단은 놓이기 전에는 저장 원점이 없어 흐름 펜과 저장 줄을 대조하지 못한다.
+    /// 놓은 뒤에는 그 문단의 첫 줄이 곧 원점이므로 추정 없이 물리 위치를 안다.
+    pub(super) fn column_opening_host_top(&self, para_idx: usize, para: &Paragraph) -> Option<f64> {
+        let line = para.line_segs.first()?;
+        (!self.profile.session_edited()
+            && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && self.data.vpos_page_base == Some(line.vertical_pos)
+            && matches!(
+                self.current_items.first(),
+                Some(PageItem::FullParagraph { para_index }) if *para_index == para_idx
+            ))
+        .then_some(self.data.vpos_col_anchor)
+    }
+
     /// 앞 쪽에서 이월한 왼쪽 그림이 이미 소유한 줄은 자기 그림의 띠로 다시 등록하지 않는다.
     /// 저장 줄의 들어감은 이월한 그림이 만든 것이라 호스트 기준 시작 좌표를 잃으면 안 된다.
     fn register_wrap_anchor(

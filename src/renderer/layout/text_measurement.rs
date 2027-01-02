@@ -2276,6 +2276,19 @@ enum AdvancePurpose {
     GlyphFit,
 }
 
+/// 위·아래첨자 글자의 자간. 한컴 2020·2024 Print는 글꼴 형식과 상관없이 줄어든 글자 크기로
+/// 계산한다(문서 #694 1쪽 한컴바탕 −17%, TTF·HFT 11종 × 자간 ±20% 대조). 첨자 공백은 전진과
+/// 자간 모두 본문 em을 유지한다.
+fn script_letter_spacing(style: &TextStyle, c: char, letter_spacing: f64) -> f64 {
+    if style.script_metrics == super::super::script_metrics::ScriptMetricsContract::Hangul2024
+        && !c.is_whitespace()
+    {
+        style.script_font_size(letter_spacing)
+    } else {
+        letter_spacing
+    }
+}
+
 fn measure_scalar_advance<'a>(
     chars: &[char],
     cluster_len: &[u8],
@@ -2337,21 +2350,21 @@ fn measure_scalar_advance<'a>(
         ) {
         style.script_font_size(letter_spacing)
     } else {
-        letter_spacing
+        script_letter_spacing(style, c, letter_spacing)
     };
     // 한컴 Print는 옛한글 음절 뒤의 U+200B에도 원문 위치를 남기고 전진은
     // 소비하지 않는다. 기호의 폭 대체나 자간을 적용하기 전에 처리한다.
     let zero_width_source = match (cluster_len[i], c) {
         (0, _) => Some("clusterContinuation"),
         (_, '\u{200B}') => Some("zeroWidthSpace"),
-        // 결합 원은 원점 주위에 그린다. 단독 표시는 셀 가운데에 놓인다.
-        (_, '\u{20DD}') => Some("combiningEnclosingCircle"),
-        // 한컴 2020 인쇄에서 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
-        // 이 글자를 독립 글리프로 가진 HFT 는 그 글리프의 칸만큼 전진한다.
-        (_, '\u{20DE}')
-            if super::super::glyph_fit::hft_enclosing_square_advance_em(style).is_none() =>
+        // 기호용 결합 글자는 원점 주위에 그리고 전진하지 않는다. 단독 표시는 셀 가운데에
+        // 놓이고, 줄 머리의 단독 결합 네모 뒤 공백도 같은 원점에서 시작한다.
+        // 문서 #622 113쪽의 연속한 화살표(U+20D7) 네 개는 한 자리에 겹친다.
+        // 둘러싸는 기호를 독립 글리프로 가진 HFT 는 그 글리프의 칸만큼 전진한다.
+        (_, '\u{20D0}'..='\u{20F0}')
+            if super::super::glyph_fit::hft_enclosing_mark_advance_em(style, c).is_none() =>
         {
-            Some("combiningEnclosingMark")
+            Some("combiningSymbolMark")
         }
         // 라틴 결합 발음 기호는 HFT 에 없어 한컴바탕의 전진 0 글리프로 앞 글자 위에
         // 겹친다. 문서 #557 244쪽의 `ä`·`û` 는 뒤 글자가 기본 글자의 끝에서 시작한다.
