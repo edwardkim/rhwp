@@ -128,6 +128,32 @@ Windows PowerShell에서는 같은 명령을 실행하는 동안만 `$env:CARGO_
 설정하고, 종료 후 이전 환경변수 값으로 복원한다. cmd도 WASM 명령 동안만 같은 환경변수를 설정한다.
 설정 변경으로 재컴파일될 수 있으며, 이전 설정으로 시작한 빌드는 새 설정으로 실행한 결과와 구분한다.
 
+### Studio production 확인 환경 (#11365)
+
+개발 환경에서 **production 빌드의 Studio** 를 확인하는 표준 경로다.
+포트 규약: **7700 = dev 서버(HMR·기능 테스트)**, **7701 = production 확인**.
+dev 서버는 비번들이라 성능·실배포 거동(SW·precache·lazy chunk) 확인에
+부적합하다(실측: dev 59점 vs production 95점, 2027-01-02 Desktop Lighthouse).
+Lighthouse 측정은 항상 7701 에서 한다.
+
+```bash
+# 저장소 루트에서 — Rust 변경이 있을 때만 wasm 재빌드 후 dist 갱신·서빙
+CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   python3 scripts/studio_prod_refresh.py --serve
+```
+
+- Linux·Windows(PowerShell)·macOS 공통이다. wasm 빌드는 내부에서 OS 에 맞는
+  `scripts/wasm-pack-locked.sh`/`.ps1` 을 Studio 분리 구성(#11307)으로 호출하고
+  `pkg-pdf` 도 함께 만든다. `--force-wasm`/`--skip-wasm` 으로 감지를 우회할 수 있다.
+- 마지막 wasm 빌드의 source SHA 는 ignored `output/studio-prod-refresh/` 에
+  기록되어, TS·CSS·문서만 바뀐 경우 13분+ 의 wasm 재빌드를 건너뛴다.
+- 이 앱은 PWA 라 7701 의 service worker 가 자산을 캐시한다 — 새 빌드 직후
+  확인은 하드 리로드(Ctrl+Shift+R)를 권장한다(번들은 해시 파일명이라 일반
+  리로드로도 곧 갱신된다).
+- 상시 기동은 선택 사항이다. 원하는 환경에서만 자기 OS 방식으로 등록한다:
+  WSL/Linux 는 systemd user 서비스(+`loginctl enable-linger`), macOS 는
+  launchd, Windows 는 시작 프로그램/작업 스케줄러에
+  `python3 scripts/studio_prod_refresh.py --skip-wasm --serve` 를 건다.
+
 ### Studio 분리 WASM 구성 (#11307)
 
 Studio(Pages)용 본편 번들은 PDF 파서 표면을 뺀 구성으로 빌드하고, PDF 가져오기는
