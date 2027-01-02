@@ -8,6 +8,7 @@ import { execFileSync } from 'child_process';
 import { cpSync, mkdirSync, existsSync, renameSync, rmSync, readdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { requireFullWasm } from '../rhwp-shared/extension-wasm.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -43,6 +44,8 @@ if (existsSync(DIST)) {
   rmSync(DIST, { recursive: true, force: true });
   console.log(`  CLEAN: ${DIST}`);
 }
+
+await requireFullWasm(resolve(ROOT, 'pkg'));
 
 // 1. Vite 빌드 (rhwp-studio → dist/)
 console.log('[1/4] Vite 빌드...');
@@ -114,12 +117,11 @@ copy(resolve(ROOT, 'rhwp-studio', 'public', 'images', 'icon_small_ko.svg'), reso
 copy(resolve(ROOT, 'rhwp-studio', 'public', 'images', 'icon_small_ko_dark.svg'), resolve(DIST, 'images', 'icon_small_ko_dark.svg'));
 copy(resolve(ROOT, 'rhwp-studio', 'public', 'favicon.ico'), resolve(DIST, 'favicon.ico'));
 
-// 3. WASM 복사
-console.log('\n[3/4] WASM 복사...');
+// 3. Vite가 wasm/rhwp_bg.wasm을 내보냈으므로 바인딩만 추가한다.
+console.log('\n[3/4] WASM 바인딩 복사...');
 mkdirSync(resolve(DIST, 'wasm'), { recursive: true });
 copy(resolve(ROOT, 'pkg', 'rhwp.js'), resolve(DIST, 'wasm', 'rhwp.js'));
 copy(resolve(ROOT, 'pkg', 'rhwp.d.ts'), resolve(DIST, 'wasm', 'rhwp.d.ts'));
-copy(resolve(ROOT, 'pkg', 'rhwp_bg.wasm'), resolve(DIST, 'wasm', 'rhwp_bg.wasm'));
 copy(resolve(ROOT, 'pkg', 'rhwp_bg.wasm.d.ts'), resolve(DIST, 'wasm', 'rhwp_bg.wasm.d.ts'));
 
 // 4. 폰트 복사 (assets/fonts 전체 woff2)

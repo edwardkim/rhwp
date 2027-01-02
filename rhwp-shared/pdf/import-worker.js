@@ -1,10 +1,20 @@
 // Repository product Worker: root WASM, common IR, no POC/HWPX roundtrip.
-// #11307 R1: PDF 파서 표면은 분리 모듈(pkg-pdf)이 1차 공급원이다. 분리 모듈이
+// 웹 Studio(#11307)는 분리 모듈(pkg-pdf)을 우선한다. 분리 모듈이
 // 없거나(구성 전환기) 로드에 실패하면 단일 번들(pkg)로 폴백한다 — 폴백 wasm 은
 // 메인 스레드가 이미 받는 자산이라 추가 전송이 없다.
 let product;
 
+async function loadFullBundle() {
+  const module = await import('../../pkg/rhwp.js');
+  await module.default();
+  return module;
+}
+
 async function loadPdfSurface() {
+  // 확장에는 합본만 포함한다. 빌드 폴더에 남은 pkg-pdf도 묶지 않는다.
+  if (typeof __RHWP_EXTENSION_PDF__ !== 'undefined' && __RHWP_EXTENSION_PDF__) {
+    return loadFullBundle();
+  }
   try {
     const module = await import('../../pkg-pdf/rhwp_pdf_wasm.js');
     await module.default();
@@ -13,9 +23,7 @@ async function loadPdfSurface() {
     // 분리 모듈 부재/로드 실패 — 단일 번들로 폴백. 사유는 진단용으로만 남긴다.
     console.warn('[pdf-worker] split module unavailable, falling back:', String(error));
   }
-  const module = await import('../../pkg/rhwp.js');
-  await module.default();
-  return module;
+  return loadFullBundle();
 }
 
 function pdfImportPolicyWithOptions(options) {

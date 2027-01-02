@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 const FONT_FILES = readdirSync(path.join(ROOT, 'assets/fonts'))
@@ -10,9 +10,42 @@ const FONT_FILES = readdirSync(path.join(ROOT, 'assets/fonts'))
   .sort();
 
 for (const browser of ['chrome', 'firefox']) {
+  const sourceDir = path.join(ROOT, `rhwp-${browser}`);
+  const distDir = path.join(sourceDir, 'dist');
+
+  test(`${browser} packages one rhwp engine shared by the viewer and workers`, () => {
+    const files = readdirSync(distDir, { recursive: true }).map(file => file.split(path.sep).join('/'));
+    const wasm = files.filter(file => file.endsWith('.wasm'));
+    const canvasKit = wasm.filter(file => /^assets\/canvaskit-[^/]+\.wasm$/.test(file));
+    assert.equal(canvasKit.length, 1, 'keep the separate CanvasKit renderer');
+    assert.deepEqual(wasm.filter(file => !canvasKit.includes(file)), ['wasm/rhwp_bg.wasm']);
+    assert.ok(readFileSync(path.join(distDir, 'wasm/rhwp_bg.wasm'))
+      .equals(readFileSync(path.join(ROOT, 'pkg/rhwp_bg.wasm'))), 'package the supplied engine unchanged');
+
+    const scripts = files.filter(file => file.startsWith('assets/') && file.endsWith('.js'));
+    const consumers = scripts.filter(file => {
+      const js = readFileSync(path.join(distDir, file), 'utf8');
+      assert.ok(!/pkg-pdf\/|rhwp_pdf_wasm/.test(js), `unexpected split PDF reference in ${file}`);
+      return js.includes('/wasm/rhwp_bg.wasm');
+    });
+    assert.ok(consumers.some(file => file.startsWith('assets/import-worker-')), 'PDF worker');
+    assert.ok(consumers.some(file => file.startsWith('assets/viewport-document.worker-')), 'viewport worker');
+    assert.ok(consumers.some(file => file.startsWith('assets/main-')), 'viewer');
+  });
+
+  test(`${browser} packaged bindings can prepare PDF imports without pkg-pdf`, async () => {
+    const bindings = await import(pathToFileURL(path.join(distDir, 'wasm/rhwp.js')));
+    bindings.initSync({ module: readFileSync(path.join(distDir, 'wasm/rhwp_bg.wasm')) });
+    assert.equal(bindings.HwpDocument.supportsPdfImport(), true);
+    const request = bindings.PdfImportRequest.prepare({});
+    try {
+      assert.ok(JSON.parse(request.getTransferLimits()).outputBytes > 0);
+    } finally {
+      request.free();
+    }
+  });
+
   test(`${browser} extension dist contract`, () => {
-    const sourceDir = path.join(ROOT, `rhwp-${browser}`);
-    const distDir = path.join(sourceDir, 'dist');
     const sourceManifest = readJson(path.join(sourceDir, 'manifest.json'));
     const distManifest = readJson(path.join(distDir, 'manifest.json'));
 
