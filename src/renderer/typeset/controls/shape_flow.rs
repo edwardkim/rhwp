@@ -258,6 +258,80 @@ fn topbottom_pushdown_height(common: &crate::model::shape::CommonObjAttr, dpi: f
     Some(hwpunit_to_px(common.height as i32, dpi) + hwpunit_to_px(common.margin.bottom as i32, dpi))
 }
 
+/// 문단 기준 자리차지 표 뒤에서 마지막 저장 줄을 혼자 차지하는 글자처럼 취급한 도형의 배치.
+///
+/// 앞 줄은 표 띠(세로 오프셋 + 위 여백 + 표 + 아래 여백) 아래로 밀린 빈 줄이고, 도형은 그 다음
+/// 줄에 있다. 저장 쪽 기준에서 첫 줄이 표 띠 끝과 만날 때만 같은 사다리로 도형 줄을 놓는다.
+/// 줄의 점유 끝까지 흐름을 옮겨야 뒤 문단이 도형과 겹치지 않는다.
+pub(super) fn stored_line_below_table_frame(
+    ctrl: &Control,
+    para: &Paragraph,
+    ctrl_idx: usize,
+    para_top: f64,
+    page_base_hu: Option<i32>,
+    dpi: f64,
+) -> Option<crate::renderer::float_placement::ParagraphFloatPlacement> {
+    use crate::model::shape::VertAlign;
+    use crate::renderer::float_placement::{
+        is_para_topbottom_float, signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
+    };
+    let Control::Shape(shape) = ctrl else {
+        return None;
+    };
+    if !shape.common().treat_as_char
+        || !para.text.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || ctrl_idx + 1 != para.controls.len()
+    {
+        return None;
+    }
+    let [Control::Table(table)] = &para.controls[..ctrl_idx] else {
+        return None;
+    };
+    if !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || signed_hwpunit(table.common.vertical_offset) < 0
+        || table.caption.is_some()
+    {
+        return None;
+    }
+    let line_index = crate::renderer::layout::control_line_seg_index(para, ctrl_idx)?;
+    if line_index == 0
+        || line_index + 1 != para.line_segs.len()
+        || para.line_segs.iter().any(|line| {
+            crate::renderer::typeset::is_synthetic_line_seg(line) || line.line_height <= 0
+        })
+        || para
+            .line_segs
+            .windows(2)
+            .any(|pair| pair[1].vertical_pos <= pair[0].vertical_pos)
+    {
+        return None;
+    }
+    let (first, line) = (&para.line_segs[0], &para.line_segs[line_index]);
+    let band = i64::from(signed_hwpunit(table.common.vertical_offset))
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    let px = |hu: i64| hu as f64 * dpi / 7200.0;
+    let first_top = para_top + px(band);
+    if (px(i64::from(first.vertical_pos) - i64::from(page_base_hu?)) - first_top).abs() > 0.5 {
+        return None;
+    }
+    let top = first_top + px(i64::from(line.vertical_pos) - i64::from(first.vertical_pos));
+    Some(ParagraphFloatPlacement {
+        flow: ParagraphFloatFlow::NextLine,
+        anchor_y: top,
+        stored_host_origin: None,
+        stored_successor_line_origin: None,
+        table_left: None,
+        table_top: top,
+        occupied_bottom: top
+            + px(i64::from(line.line_height) + i64::from(line.line_spacing.max(0))),
+    })
+}
+
 /// 개체의 제어 문자가 실린 저장 줄이 앞 줄보다 위(쪽 되감김)에서 시작하는가.
 /// 저장 사다리가 그 줄을 다음 쪽 첫머리에 둔다는 뜻이다. 편집·합성 줄은 판정하지 않는다.
 pub(super) fn anchor_line_rewinds_to_next_page(para: &Paragraph, ctrl_idx: usize) -> bool {

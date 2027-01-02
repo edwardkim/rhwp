@@ -1077,7 +1077,10 @@ impl LayoutEngine {
                                 let para_indent = para_style_ref.map(|s| s.indent).unwrap_or(0.0);
                                 let para_margin_right =
                                     para_style_ref.map(|s| s.margin_right).unwrap_or(0.0);
-                                let effective_margin_left = if para_indent > 0.0 {
+                                // 첫 줄 들여쓰기는 첫 줄에 놓인 개체에만 든다.
+                                let on_first_line = control_line_seg_index(para, control_index)
+                                    .is_none_or(|line| line == 0);
+                                let effective_margin_left = if para_indent > 0.0 && on_first_line {
                                     para_margin_left + para_indent
                                 } else {
                                     para_margin_left

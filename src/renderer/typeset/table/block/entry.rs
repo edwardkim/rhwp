@@ -2527,6 +2527,33 @@ impl TypesetEngine {
         })
         .flatten();
         let source_host_origin = source_host_frame.map(|(_, origin)| origin);
+        // 앞 문단의 표가 앞 쪽에서 이어져 이 단을 연 뒤 끝나면, 그 조각의 띠 아래끝이 이 host 의
+        // 저장 줄이다. 앞 host 의 글줄은 앞 쪽에 있으므로 그 뒤 간격은 이 자리에 오지 않는다.
+        let continued_band_host_origin = (|| {
+            let previous = para_idx.checked_sub(1)?;
+            let [PageItem::PartialTable { para_index, .. }] = st.current_items.as_slice() else {
+                return None;
+            };
+            let [line] = para.line_segs.as_slice() else {
+                return None;
+            };
+            if *para_index != previous
+                || st.col_count != 1
+                || st.profile.session_edited()
+                || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                || is_synthetic_line_seg(line)
+                || st.vpos_page_base.is_some_and(|base| base != 0)
+            {
+                return None;
+            }
+            let previous_after = styles
+                .para_styles
+                .get(paragraphs_all.get(previous)?.para_shape_id as usize)?
+                .spacing_after;
+            let origin = hwpunit_to_px(line.vertical_pos, self.dpi);
+            let past_line = st.current_height - origin;
+            (past_line.abs() <= 0.5 || (past_line - previous_after).abs() <= 0.5).then_some(origin)
+        })();
         // 글줄은 구성 결과와 저장 줄이 같을 때만 이 원점을 소비한다.
         // 글줄이 없는 개체 앵커는 아래에서 같은 저장 프레임 원점을 직접 쓴다.
         let source_text_origin = source_host_origin.filter(|_| {
@@ -2959,7 +2986,7 @@ impl TypesetEngine {
                         table,
                         // 검증된 저장 단의 줄 원점은 앞 간격 뒤에 있다.
                         // 표 프레임은 그 간격 전 원점을 fit·점유·paint가 공유한다.
-                        source_host_origin.map_or_else(
+                        source_host_origin.or(continued_band_host_origin).map_or_else(
                             || {
                                 placement_para_start_height
                                     - crate::renderer::spacing_before_absorbed_by_previous_band_px(
