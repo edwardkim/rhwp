@@ -2,6 +2,7 @@
 
 use super::{CellUnit, LayoutEngine, ResolvedStyleSet};
 use crate::model::{
+    control::Control,
     paragraph::{LineSeg, Paragraph},
     table::{Cell, Table},
 };
@@ -27,8 +28,11 @@ pub(super) fn closed_stored_empty_line_owns_advance(
         return false;
     };
     let next = cell.paragraphs.get(index + 1);
-    if !previous.controls.is_empty()
-        || !paragraph.controls.is_empty()
+    // 글자처럼 취급한 그림은 앞 글줄의 높이로 저장된다. 아래 닫힘 검사가 그 줄을 쓴다.
+    if previous.controls.iter().any(|control| match control {
+        Control::Picture(picture) => !picture.common.treat_as_char,
+        _ => true,
+    }) || !paragraph.controls.is_empty()
         || [Some(previous), Some(paragraph), next]
             .into_iter()
             .flatten()

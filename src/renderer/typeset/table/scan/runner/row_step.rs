@@ -169,6 +169,23 @@ impl TypesetEngine {
                 r, ordinary_row_can_split, v.avail_for_rows, avail_for_rows
             );
         }
+        // 어울림 표의 빈 띠도 비끝 조각을 닫는 선(본문 아래 − 바깥 아래 여백 − 100HU)까지다.
+        // 선 아래 몫은 이어받는 조각이 소유한다(문서 이슈 #786 280쪽: 한/글 2020 아래 괘선
+        // 76929HU = 본문 아래 77158 − 141 − 100, 281쪽 나머지 6180HU).
+        // CellBreak 표와 쪽 전체를 담은 1×1 조각은 예산(budget.rs)이 이 몫을 이미 뺐다.
+        let closing_available =
+            if crate::renderer::float_placement::square_float_outer_margin_top_hu(table).is_some()
+                && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+                && v.unreserved_outer_bottom > 0.0
+            {
+                let inset = crate::renderer::hwpunit_to_px(
+                    crate::renderer::float_placement::rowbreak_fragment_bottom_inset_hu(table),
+                    self.dpi,
+                );
+                avail_for_rows.min(v.avail_for_rows - v.unreserved_outer_bottom - inset)
+            } else {
+                avail_for_rows
+            };
         let keep_scanning = (|| {
             // rowspan 셀이 걸친 행 — 기본은 MeasuredTable 높이로 통째 배치한다.
             //
@@ -2411,7 +2428,7 @@ impl TypesetEngine {
                     row_query.plain_cut_physical_height(
                         &res.end_cut,
                         split_total,
-                        (avail_for_rows - consumed - cs_before).max(0.0),
+                        (closing_available - consumed - cs_before).max(0.0),
                         owns_plain_row_frame,
                         declares_remaining_band
                             && !v.has_table_footnotes
@@ -2484,6 +2501,13 @@ impl TypesetEngine {
                     &res.end_cut,
                     styles,
                 );
+            // 어울림 표의 빈 띠는 조각을 닫는 선에서 끝난다. 다른 표의 선은 남은 높이 그대로다.
+            let closing_band =
+                (closing_available - consumed - cs_before).max(res.consumed_height + padding);
+            let (split_total, source_blank_band) = match source_blank_band {
+                Some(band) if band > closing_band => (closing_band, Some(closing_band)),
+                _ => (split_total, source_blank_band),
+            };
             // 저장된 물리 컷 근거가 없는 다줄 행에서 현재 쪽에 첫 유닛 하나만
             // 남고 행 전체가 새 쪽에 들어가면 행 경계에서 이월한다. 내용 높이가
             // 25px을 조금 넘는다는 이유만으로 첫 줄을 떼면 한컴의 행 시작과
@@ -2962,7 +2986,7 @@ impl TypesetEngine {
         {
             let accepted_height = consumed - consumed_before_row - cs_before;
             if accepted_height > 0.0 {
-                let available = (avail_for_rows - consumed_before_row - cs_before).max(0.0);
+                let available = (closing_available - consumed_before_row - cs_before).max(0.0);
                 // 일반 칸의 독립 최소 또는 계속되는 병합 칸의 최소가 빈 띠를
                 // 소유한다. 내용이 큰 것만으로 쪽 하단까지 늘리지 않는다. 이 조각의
                 // 내용이 병합 칸의 선언을 넘으면 그 칸도 빈 띠를 소유하지 않는다
@@ -3015,7 +3039,7 @@ impl TypesetEngine {
             && (scan_start_row != cursor_row || start_cut.is_empty())
         {
             let accepted_height = consumed - consumed_before_row - cs_before;
-            let available = (avail_for_rows - consumed_before_row - cs_before).max(0.0);
+            let available = (closing_available - consumed_before_row - cs_before).max(0.0);
             if let Some(declared) = layout_engine.row_declared_first_frame(
                 table,
                 scan_start_row,

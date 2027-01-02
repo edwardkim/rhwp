@@ -115,6 +115,38 @@ impl SVGPlayer {
         })
     }
 
+    /// 회전 방향까지 정한 현재 글꼴.
+    ///
+    /// `CLIP_LH_ANGLES` 글꼴의 회전 방향은 좌표계의 손 방향이 정한다([MS-WMF] 2.1.2.1). 각은
+    /// 논리 좌표에서 재므로 세로축이 위로 가는 창(창 범위의 세로가 음수)에서는 화면에서 도는
+    /// 방향이 뒤집힌다(문서 이슈 #786 78쪽: 창 세로 범위 −5946, 각 2700 인 세로축 이름을 한컴은
+    /// 아래에서 위로 쓴다).
+    fn rotated_font(&self) -> Font {
+        let mut font = self.object_selected.font.clone();
+        if font.clip_precision == ClipPrecision::CLIP_LH_ANGLES {
+            let window = &self.context_current.window;
+            let origin = window.to_device(0.0, 0.0);
+            let unit = window.to_device(1.0, 1.0);
+            if (unit.0 - origin.0) * (unit.1 - origin.1) < 0.0 {
+                font.escapement = font.escapement.saturating_neg();
+                font.orientation = font.orientation.saturating_neg();
+            }
+        }
+        font
+    }
+
+    /// 기준점에서 화면 아래 방향으로 잰 세로 이동을 현재 창의 논리 부호로 바꾼다.
+    ///
+    /// 세로축이 위로 가는 창에서는 논리 y 를 줄여야 화면에서 아래로 간다(문서 이슈 #786 78쪽).
+    /// 현재 위치(TA_UPDATECP)는 이미 화면 좌표다.
+    fn with_screen_down(&self, mut point: PointS, reference: i16) -> PointS {
+        let context = &self.context_current;
+        if context.window.y_inverted && !context.text_align_update_cp {
+            point.y = reference.saturating_sub(point.y.saturating_sub(reference));
+        }
+        point
+    }
+
     #[inline]
     fn issue_definition_id(&self) -> String {
         format!("defs{}", self.definitions.len())
@@ -1190,6 +1222,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
                     _ => 0,
                 }),
             };
+            let point = self.with_screen_down(point, record.y);
 
             let point = if self.context_current.text_align_update_cp {
                 point
@@ -1333,7 +1366,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             x: point.x,
             y: self.rotation_pivot(record.y).unwrap_or(point.y),
         };
-        let (mut text, mut styles) = self.object_selected.font.set_props(text, &pivot);
+        let (mut text, mut styles) = self.rotated_font().set_props(text, &pivot);
         text = self.with_device_font_size(text);
 
         if let Some(shape_inside) = shape_inside {
@@ -1943,6 +1976,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
                         _ => 0,
                     }),
             };
+            let point = self.with_screen_down(point, record.y_start);
 
             let point = if self.context_current.text_align_update_cp {
                 self.context_current.point_s_to_relative_point(&point)
@@ -1963,7 +1997,7 @@ impl crate::wmf::converter::Player for SVGPlayer {
             x: point.x,
             y: self.rotation_pivot(record.y_start).unwrap_or(point.y),
         };
-        let (text, styles) = self.object_selected.font.set_props(text, &pivot);
+        let (text, styles) = self.rotated_font().set_props(text, &pivot);
         let text = self.with_device_font_size(text);
         let text = text.set("style", styles.join(""));
 

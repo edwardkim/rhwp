@@ -4834,6 +4834,9 @@ pub struct LayoutEngine {
     current_paper_width: std::cell::Cell<f64>,
     /// 현재 용지 기준 개체 프레임의 원점. 양쪽 바탕쪽은 맞쪽 이동량을 공유한다.
     current_paper_origin_x: std::cell::Cell<f64>,
+    /// 머리말·꼬리말 문단에 세로로 묶인 용지 기준 표의 가로 틀 `(왼쪽, 폭)`.
+    /// 그 표를 배치하는 동안만 값이 있다.
+    header_footer_paper_frame: std::cell::Cell<Option<(f64, f64)>>,
     /// 현재 페이지 본문 영역 (표 HorzRelTo::Page / VertRelTo::Page 위치 계산용)
     /// (x, y, width, height). 미설정 시 (0, 0, 0, 0) — 호출부에서 col_area로 폴백.
     current_body_area: std::cell::Cell<(f64, f64, f64, f64)>,
@@ -5216,6 +5219,7 @@ impl LayoutEngine {
             show_editor_visuals: std::cell::Cell::new(true),
             current_paper_width: std::cell::Cell::new(0.0),
             current_paper_origin_x: std::cell::Cell::new(0.0),
+            header_footer_paper_frame: std::cell::Cell::new(None),
             current_body_area: std::cell::Cell::new((0.0, 0.0, 0.0, 0.0)),
             current_footnote_area_tops: std::cell::RefCell::new(Vec::new()),
             reflow_block_host_anchor: std::cell::Cell::new(None),

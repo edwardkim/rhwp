@@ -1961,6 +1961,15 @@ impl TypesetEngine {
                                             .map(|gap| gap + terminal_flow_outer_bottom)
                                     })
                             })
+                    })
+                    .or_else(|| {
+                        let end = self.stored_square_terminal_end(
+                            st,
+                            &input,
+                            is_continuation,
+                            st.current_height + occupied - terminal_outer_bottom_overhead,
+                        )?;
+                        Some(end - st.current_height - occupied)
                     });
                 let terminal_spacing = terminal_successor_gap
                     .unwrap_or(host_spacing_after_only + terminal_host_spacing);
@@ -4336,6 +4345,37 @@ impl TypesetEngine {
             .get(next.para_shape_id as usize)?
             .spacing_before;
         (top >= before && top <= st.available_height()).then_some((top, top - before))
+    }
+
+    /// 어울림 표의 끝 조각도 바깥 상자에서 닫힌다. 호스트의 문단 아래 간격은 앵커 쪽 글줄의
+    /// 몫이라 뒤 문단의 저장 줄이 바깥 아래끝에 있으면 그 줄이 흐름을 잇는다.
+    fn stored_square_terminal_end(
+        &self,
+        st: &TypesetState,
+        input: &FragmentInput<'_>,
+        is_continuation: bool,
+        box_end: f64,
+    ) -> Option<f64> {
+        let host = input.source.paragraph;
+        if !is_continuation
+            || st.col_count != 1
+            || host.stored_text_partition_is_dirty()
+            || host.cell_format_vpos_dirty
+            || input.source.control_index + 1 != host.controls.len()
+            || crate::renderer::typeset::para_has_visible_text(host)
+        {
+            return None;
+        }
+        let (_, next) =
+            st.table_flow_successor(input.source.para_index, input.source.paragraphs_all)?;
+        crate::renderer::float_placement::stored_square_terminal_successor_end(
+            next,
+            input.source.table,
+            input.source.styles,
+            st.profile,
+            box_end,
+            self.dpi,
+        )
     }
 
     /// 다음 실제 흐름 문단이 증언한 마지막 표 여백만 수용한다.

@@ -7734,7 +7734,10 @@ impl LayoutEngine {
                     .borrow()
                     .nested_table_has_reflowed_host(table)
                 && !table.common.treat_as_char
-                && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
+                && matches!(
+                    table.common.text_wrap,
+                    TextWrap::TopAndBottom | TextWrap::Square
+                )
                 && matches!(table.common.vert_rel_to, VertRelTo::Para)
                 && matches!(
                     table.layout_page_break(),
@@ -8120,7 +8123,10 @@ impl LayoutEngine {
                 .borrow()
                 .nested_table_has_reflowed_host(table)
             && !table.common.treat_as_char
-            && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
+            && matches!(
+                table.common.text_wrap,
+                TextWrap::TopAndBottom | TextWrap::Square
+            )
             && matches!(table.common.vert_rel_to, VertRelTo::Para)
             && matches!(
                 table.layout_page_break(),
@@ -9135,7 +9141,11 @@ impl LayoutEngine {
                             .filter(|_| !topbottom_outer_margin_already_applied)
                             .map(|hu| hwpunit_to_px(hu, self.dpi))
                             .unwrap_or(0.0);
-                    (self.current_paper_origin_x.get() + om_l, paper_w - om_l)
+                    let (paper_x, paper_w) = self
+                        .header_footer_paper_frame
+                        .get()
+                        .unwrap_or((self.current_paper_origin_x.get(), paper_w));
+                    (paper_x + om_l, paper_w - om_l)
                 }
                 HorzRelTo::Page => {
                     // Task #347: 본문 영역(body_area) 기준. 미설정 시 col_area 폴백.
@@ -9574,7 +9584,14 @@ impl LayoutEngine {
             // 앞선 표/텍스트가 차지한 영역(y_start) 아래로 밀어내고, 본문 영역 내로 클램핑
             // Task #347: TopAndBottom 만 y_start 이하로 밀어냄. 글뒤로(BehindText) /
             // 글앞으로(InFrontOfText) 표는 절대 위치 오버레이이므로 push-down 미적용.
-            if matches!(vert_rel_to, crate::model::shape::VertRelTo::Para) {
+            // '쪽 영역 안으로 제한'을 끈 글앞·글뒤 표는 본문 밖에서도 저장 위치를 지킨다.
+            let unrestricted_overlay = !table.common.flow_with_text
+                && matches!(
+                    table_text_wrap,
+                    TextWrap::BehindText | TextWrap::InFrontOfText
+                );
+            if matches!(vert_rel_to, crate::model::shape::VertRelTo::Para) && !unrestricted_overlay
+            {
                 let body_top = col_area.y;
                 let body_bottom = col_area.y + col_area.height - table_height;
                 let declared_height = hwpunit_to_px(table.common.height as i32, self.dpi).max(0.0);
@@ -17187,6 +17204,31 @@ impl LayoutEngine {
         })
     }
 
+    /// 자리차지 표 하나만 든 문단의 바로 다음 저장 줄이 그 표의 바깥 상자 끝에서 시작하는가.
+    /// 그러면 표의 자리는 저장 줄 위치에 모두 들어 있다.
+    fn stored_successor_closes_float_table(paragraph: &Paragraph, next: &Paragraph) -> bool {
+        let ([Control::Table(table)], [line], Some(after)) = (
+            paragraph.controls.as_slice(),
+            paragraph.line_segs.as_slice(),
+            next.line_segs.first(),
+        ) else {
+            return false;
+        };
+        let common = &table.common;
+        let outer_bottom = i64::from(line.vertical_pos)
+            + i64::from(signed_hwpunit(common.vertical_offset))
+            + i64::from(table.outer_margin_top)
+            + i64::from(common.height)
+            + i64::from(table.outer_margin_bottom);
+        !common.treat_as_char
+            && common.text_wrap == TextWrap::TopAndBottom
+            && common.vert_rel_to == VertRelTo::Para
+            && common.vert_align == crate::model::shape::VertAlign::Top
+            && table.caption.is_none()
+            && paragraph.text.trim().is_empty()
+            && (i64::from(after.vertical_pos) - outer_bottom).abs() <= 2
+    }
+
     /// 칸 저장 줄이 쪽 되감김(vpos 감소)으로 다시 시작하면 그 앞 줄 묶음은 한/글이 첫
     /// 쪽 조각에 배치한 내용이다. 되감김 문단 번호와 그 앞 내용의 끝(HU)을 돌려준다.
     /// 저장 줄을 믿을 수 없는 칸(편집·재조판·구현 표지, 줄이 닫지 않는 개체 문단)은 제외한다.
@@ -17230,7 +17272,11 @@ impl LayoutEngine {
                         .flatten()
                         .map(|content| (index, content));
                 }
-                if !Self::stored_line_closes_paragraph_controls(paragraph) {
+                if !Self::stored_line_closes_paragraph_controls(paragraph)
+                    && !cell.paragraphs.get(index + 1).is_some_and(|next| {
+                        Self::stored_successor_closes_float_table(paragraph, next)
+                    })
+                {
                     return None;
                 }
                 bottom = bottom.max(i64::from(line.vertical_pos) + i64::from(line.line_height));
@@ -23808,7 +23854,8 @@ impl LayoutEngine {
                     || preserve_forward_stored_empty_spacer
                     // 마지막 빈 줄은 앞 줄의 전진으로 닫히고, 개체의 첫 물리 상자가
                     // 원본 사다리의 실제 페이지 분할을 입증한다.
-                    || (authenticated_hwpx_frame
+                    || ((authenticated_hwpx_frame
+                        || self.profile.get().hwp5_stored_pagination_layout())
                         && pi + 1 == para_count
                         && cell.height as i64
                             == i64::from(cell.effective_vertical_padding_hu(&table.padding))
@@ -26338,11 +26385,13 @@ impl LayoutEngine {
                 }
                 let mut previous: Option<&LineSeg> = None;
                 for (pi, para) in peer.paragraphs.iter().enumerate() {
-                    if para.controls.iter().any(|control| {
-                        matches!(
-                            control,
-                            Control::Table(_) | Control::Picture(_) | Control::Shape(_)
-                        )
+                    // 글자처럼 취급한 그림(글머리 그림 등)은 글줄의 일부라 저장 줄이 그
+                    // 자리를 이미 담는다. 줄 밖에 놓인 개체만 판정을 막는다.
+                    if para.controls.iter().any(|control| match control {
+                        Control::Table(_) => true,
+                        Control::Picture(picture) => !picture.common.treat_as_char,
+                        Control::Shape(shape) => !shape.common().treat_as_char,
+                        _ => false,
                     }) || para.stored_text_partition_is_dirty()
                         || para.cell_format_vpos_dirty
                         || para.line_segs.is_empty()

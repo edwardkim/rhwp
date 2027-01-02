@@ -26,6 +26,9 @@ pub(super) fn try_defer(
         ctrl_idx,
         ..
     } = input;
+    if defer_filled_square(st, input, dpi) {
+        return true;
+    }
     // 나누지 않는 개체가 현재 글줄 사이에 들어가지 않으면 글줄은 현재 쪽에서
     // 계속 흐르고 개체만 다음 쪽 상단을 소유한다. 저장 좌표 대신 현재 구성을 쓴다.
     let computed_visible_host = fmt.host_composition.is_some()
@@ -190,6 +193,30 @@ pub(super) fn try_defer(
     if computed_visible_host {
         st.record_host_text_fragment(para_idx, 0..fmt.line_count(), para, fmt, dpi);
     }
+    defer_box(st, input, stacked_page, stacked_top, restart_para, dpi);
+    true
+}
+
+/// 호스트 글줄을 현재 쪽에 두고 표 상자만 이월한다.
+fn defer_box(
+    st: &mut TypesetState,
+    input: BlockTableInput<'_>,
+    stacked_page: Option<usize>,
+    stacked_top: f64,
+    restart_para: Option<usize>,
+    dpi: f64,
+) {
+    let BlockTableInput {
+        table,
+        ft,
+        fmt,
+        para_idx,
+        ctrl_idx,
+        ..
+    } = input;
+    let table_top = hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
+    let bottom =
+        table_top + ft.effective_height + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
     st.append_item(PageItem::PartialParagraph {
         para_index: para_idx,
         start_line: 0,
@@ -219,6 +246,53 @@ pub(super) fn try_defer(
         },
         following_body_para_index: restart_para,
     });
+}
+
+/// 단 너비를 채우는 어울림 표도 저장 사다리가 뒤 줄을 호스트 쪽에 남겼으면 상자만 다음 쪽을
+/// 소유한다. 위 캡션은 상자의 일부로 함께 옮긴다(문서 이슈 #786 225·226쪽).
+fn defer_filled_square(st: &mut TypesetState, input: BlockTableInput<'_>, dpi: f64) -> bool {
+    let BlockTableInput {
+        para,
+        table,
+        ft,
+        fmt,
+        para_idx,
+        ..
+    } = input;
+    if st.profile.session_edited()
+        || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+        || !input.is_first_placed
+        || !input.is_last_placed
+        || st.col_count != 1
+        || !(table.layout_page_break() == TablePageBreak::RowBreak
+            || (table.layout_page_break() == TablePageBreak::None && table.common.flow_with_text))
+        || !ft.table_footnotes.is_empty()
+        || fmt.line_count() == 0
+    {
+        return false;
+    }
+    let stays = input.paragraphs_all.get(para_idx + 1).is_some_and(|next| {
+        crate::renderer::float_placement::stored_square_successor_stays_on_host_page(
+            para,
+            next,
+            table,
+            crate::renderer::px_to_hwpunit(st.inline_flow_column().width, dpi),
+            crate::renderer::px_to_hwpunit(st.base_available_height(), dpi),
+        )
+    });
+    let bottom = hwpunit_to_px(i32::from(table.outer_margin_top), dpi)
+        + ft.effective_height
+        + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
+    let available = st.available_height();
+    if !stays
+        || !bottom.is_finite()
+        || bottom > st.base_available_height()
+        || st.current_height + bottom <= available
+        || st.current_height + fmt.height_for_fit > available
+    {
+        return false;
+    }
+    defer_box(st, input, None, 0.0, None, dpi);
     true
 }
 
