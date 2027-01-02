@@ -13761,6 +13761,27 @@ pub(crate) fn computed_inline_line_float_host(para: &Paragraph, table: &Table) -
         && signed_hwpunit(table.common.vertical_offset) >= 0
 }
 
+/// 글도 글자처럼 취급한 개체도 없는 문단에 문단 기준으로 놓인 어울림 표인가.
+pub(crate) fn blank_square_table_host(
+    para: &crate::model::paragraph::Paragraph,
+    table: &crate::model::table::Table,
+) -> bool {
+    !table.common.treat_as_char
+        && matches!(
+            table.common.text_wrap,
+            crate::model::shape::TextWrap::Square
+        )
+        && matches!(
+            table.common.vert_rel_to,
+            crate::model::shape::VertRelTo::Para
+        )
+        && para.text.trim().is_empty()
+        && !para
+            .controls
+            .iter()
+            .any(crate::model::control::Control::is_treat_as_char_object)
+}
+
 /// 계산 줄은 현재 글자·문단 모양에서 구성한다. 캐시에 남은 옛 줄 높이는
 /// 독립 저장 사다리가 아니며, 줄 부재와 같은 재조판 계약으로 처리한다.
 pub(crate) fn computed_empty_table_host(para: &Paragraph, table: &Table) -> bool {

@@ -248,9 +248,13 @@ pub(super) fn resolve(
     let reflow_host_tail = crate::renderer::reflow_float_host_line::trailing_advance(
         para, table, composed, styles, dpi,
     );
+    // 글이 없는 문단의 어울림 표 아래 글은 표의 바깥 상자 아래끝에서 시작한다. 표에 가린 빈 줄의
+    // 줄 간격은 더하지 않는다.
+    let blank_square_host = crate::renderer::float_placement::blank_square_table_host(para, table);
     let host_line_spacing = if let Some(advance) = reflow_host_tail {
         advance
     } else if suppress_empty_anchor_spacing
+        || blank_square_host
         || absolute_table_with_post_text
         || has_following_host_float
     {

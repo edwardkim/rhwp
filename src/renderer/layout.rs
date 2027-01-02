@@ -19658,7 +19658,14 @@ impl LayoutEngine {
                                         && (y_offset - band_bottom).abs() <= 0.5
                                 })
                         );
+                    // 글이 없는 문단의 어울림 표 아래에는 그 빈 줄의 줄 간격이 없다(조판 `host_spacing`과 같다).
+                    let blank_square_host = matches!(
+                        para.controls.get(control_index),
+                        Some(Control::Table(table))
+                            if crate::renderer::float_placement::blank_square_table_host(para, table)
+                    );
                     let gap = if stack_closes_at_outer_box
+                        || blank_square_host
                         || host_line_above_absolute_band
                         || absolute_host_line_follows
                     {
