@@ -596,6 +596,15 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
                 // 같은 문자 위치 때문에 귀속 범위가 비어도 개체 소유 줄은 안내 줄이 아니다.
                 && !line_owns_tac_object
                 && !line_owns_tac_table
+                && !(comp.lines.len() == para.line_segs.len()
+                    && column_width_px.is_some_and(|width| {
+                        crate::renderer::height_measurer::stored_empty_line_occupies_full_row(
+                            para,
+                            line_idx,
+                            width,
+                            ctx.dpi(),
+                        )
+                    }))
             {
                 storage.push(&mut pairs, (0.0, 0.0))?;
                 prev_line_reserved_tac_picture_height = None;

@@ -244,6 +244,9 @@ pub struct RenderNode {
     /// 본문 문단의 후행 채움 소유 글줄과 원본 밴드 끝. 독립 도형의 넘침과 구분한다.
     #[serde(skip)]
     pub(crate) paragraph_fill_owner: Option<(NodeId, f64)>,
+    /// 나뉜 칸의 문단 테두리·배경. 칸 상자가 잘라 그리며 표의 흐름 높이에는 들지 않는다.
+    #[serde(skip)]
+    pub(crate) cell_paragraph_paint: bool,
     /// Source text clipping in absolute page pixels; not a layout height/cut.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paint_clip: Option<Vec<crate::model::text_clip::TextClipPath>>,
@@ -348,6 +351,7 @@ impl RenderNode {
             source_inline_picture: false,
             table_background_paint: false,
             paragraph_fill_owner: None,
+            cell_paragraph_paint: false,
             id,
             node_type,
             bbox,

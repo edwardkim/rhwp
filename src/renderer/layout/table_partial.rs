@@ -3375,7 +3375,7 @@ impl LayoutEngine {
                 .flatten()
             {
                 pctx.cell_y + pad_top + offset
-            } else if let Some(frame) = (!cell_was_split && !is_rowbreak_straddle)
+            } else if let Some(frame) = (!is_rowbreak_straddle)
                 .then(|| {
                     crate::renderer::float_placement::stored_cell_flow_picture_frame(
                         &cell.paragraphs,
@@ -3387,7 +3387,13 @@ impl LayoutEngine {
                     )
                 })
                 .flatten()
-                .filter(|frame| frame.closed_by_next_line)
+                .filter(|frame| {
+                    // 캡션과 그림뿐인 칸은 띠 전체를 한 조각이 소유하므로, 앞 쪽에 빈 칸만
+                    // 남기고 넘어온 조각에서도 같은 원점을 쓴다.
+                    frame.closed_by_next_line
+                        && (!cell_was_split
+                            || (frame.leading_top_caption && cell.paragraphs.len() == 1))
+                })
             {
                 // 뒤 문단의 저장 줄이 닫은 그림 띠는 칸 내용 흐름의 일부다.
                 // 정렬이 옮긴 내용 원점에서 저장 그림 상자 위끝을 쓴다
@@ -3699,15 +3705,21 @@ impl LayoutEngine {
         // entry-only owner 규칙을 Shape에 적용하면 뒤 fragment의
         // 잔여 TextBox가 통째로 사라진다(rowbreak p17).
         // 종이·쪽 기준 개체도 흐름을 전진시키지 않는 겹침 개체다.
+        // 저장 줄이 그대로 지나간 어울림 개체도 같다.
+        let passed_by_lines = self
+            .cell_passed_float_overhang(&cell.paragraphs, cp_idx, pctx.inner_area.width)
+            .is_some();
         let owns_overlay_anchor = pctx.start_line == 0
             && pctx.end_line > pctx.start_line
-            && (matches!(
-                shape.common().text_wrap,
-                crate::model::shape::TextWrap::InFrontOfText
-                    | crate::model::shape::TextWrap::BehindText
-            ) || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
-                shape.common(),
-            ));
+            && (passed_by_lines
+                || matches!(
+                    shape.common().text_wrap,
+                    crate::model::shape::TextWrap::InFrontOfText
+                        | crate::model::shape::TextWrap::BehindText
+                )
+                || crate::renderer::float_placement::cell_object_detached_from_cell_flow(
+                    shape.common(),
+                ));
         // 흐름을 전진시키지 않는 겹침 개체는 첫 원본 줄에 속한다.
         // 존재하지 않는 높이 예약에 속한 것으로 처리하지 않는다.
         if !shape.common().treat_as_char
@@ -3890,7 +3902,11 @@ impl LayoutEngine {
                 shape.common().text_wrap,
                 crate::model::shape::TextWrap::TopAndBottom
             );
-            let mut shape_flow_h = self.cell_non_inline_control_flow_height(shape.common());
+            let mut shape_flow_h = if passed_by_lines {
+                0.0
+            } else {
+                self.cell_non_inline_control_flow_height(shape.common())
+            };
             if is_top_and_bottom_shape {
                 (*cursors.rendered_top_and_bottom_non_inline) = true;
                 shape_flow_h = 0.0;
@@ -4637,8 +4653,23 @@ impl LayoutEngine {
                     total += spacing_after;
                 }
                 if start < end {
-                    total += self.paragraph_cell_non_inline_controls_flow_height(&para.controls);
+                    total += if self
+                        .cell_passed_float_overhang(&cell.paragraphs, pi, inner_width)
+                        .is_some()
+                    {
+                        self.paragraph_top_and_bottom_non_inline_flow_height(&para.controls)
+                    } else {
+                        self.paragraph_cell_non_inline_controls_flow_height(&para.controls)
+                    };
                 }
+            }
+            // 줄을 밀지 않은 어울림 개체가 마지막 줄 아래로 내려간 몫은 칸의 끝을 가진 조각의 내용이다.
+            if last_visible_line.is_some_and(|(last_pi, _)| last_pi + 1 == cell.paragraphs.len()) {
+                total += (0..cell.paragraphs.len())
+                    .filter_map(|pi| {
+                        self.cell_passed_float_overhang(&cell.paragraphs, pi, inner_width)
+                    })
+                    .fold(0.0, f64::max);
             }
             // 문단 줄 범위는 mixed 자식 표의 유닛을 표현하지 않는다.
             // 예약한 같은 컷의 내용 높이를 세로 정렬에서도 소비해야 온전한
@@ -8095,6 +8126,16 @@ impl LayoutEngine {
             } else {
                 (total_content_height, centered_content_height)
             };
+            // 앞 조각에 빈 호스트 줄만 남기고 넘어온 캡션 그림 칸은 캡션 띠 전체가 이 조각의
+            // 내용이다. 컷 유닛의 합(호스트 줄을 뺀 그림 몫)으로 정렬하면 그 절반만큼 내려간다.
+            let (total_content_height, centered_content_height) = cut_units
+                .filter(|&(start, end)| {
+                    start > 0 && end >= self.cell_units(cell, table, styles).len()
+                })
+                .and_then(|_| self.stored_captioned_picture_cell_band(cell))
+                .map_or((total_content_height, centered_content_height), |band| {
+                    (band, band)
+                });
             let text_y_start = match effective_align {
                 VerticalAlign::Top => cell_y + pad_top,
                 VerticalAlign::Center => {
@@ -8542,6 +8583,12 @@ impl LayoutEngine {
             let carried_child_host = cut_units.and_then(|(start, end)| {
                 self.stored_carried_child_host(table, cell, start, end, styles)
             });
+            // 문단 테두리·배경은 온전한 칸과 같이 이 칸 조각 안에서만 모아 그린다. 부모 칸과
+            // 본문의 묶음에 섞이지 않도록 따로 모으고 되돌린다.
+            let paragraph_background_index = cell_node.children.len();
+            let parent_border_ranges = std::mem::take(&mut *self.para_border_ranges.borrow_mut());
+            let parent_border_scope = self.collect_cell_para_borders.replace(true);
+            let parent_border_override = self.border_box_override.replace(None);
             for cp_idx in loop_start..loop_end_excl {
                 let para = &cell.paragraphs[cp_idx];
                 // 여러 단으로 나눈 띠의 문단은 자기 단 상자 안에 놓는다(온전한 칸과 같은 규칙).
@@ -10271,6 +10318,29 @@ impl LayoutEngine {
                 }
             }
 
+            // 위에서 줄을 옮겼어도 배경은 각 줄의 최종 원점을 따라간다. 상자 접기와 조각 정렬은
+            // 줄과 개체만 재므로 배경은 그 뒤에 그린다. 쪽 일부만 조판하는 위치 조회(Lazy)는
+            // 칸 전체 조판을 쓰지 않으므로 배경을 만들지 않는다.
+            if let CellComposedStore::Eager(composed_paras) = &composed_store {
+                let before = cell_node.children.len();
+                self.render_para_border_groups(
+                    tree,
+                    composed_paras,
+                    &mut cell_node,
+                    styles,
+                    &inner_area,
+                    bin_data_content,
+                    paragraph_background_index,
+                );
+                let painted = cell_node.children.len() - before;
+                for node in &mut cell_node.children[paragraph_background_index..][..painted] {
+                    node.cell_paragraph_paint = true;
+                }
+            }
+            *self.para_border_ranges.borrow_mut() = parent_border_ranges;
+            self.collect_cell_para_borders.set(parent_border_scope);
+            self.border_box_override.set(parent_border_override);
+
             table_node.children.push(cell_node);
             table_node.children.extend(cell_diagonals);
         }
@@ -10831,6 +10901,13 @@ impl LayoutEngine {
                 self.dpi,
             );
             let pinned_height = (box_bottom - row_top).max(0.0);
+            // 칸 높이는 부호 있는 값으로 저장된다. 음수로 적힌 칸은 상자 높이를 알려 주지 않으므로
+            // 쪽 끝까지 늘릴 근거가 아니다(문서 #769 82쪽 끝 행 −1482HU: 한/글 2020 Print 는 내용에서
+            // 닫는다).
+            let stored_cell_reaches = |cell: &crate::model::table::Cell| {
+                i32::try_from(cell.height)
+                    .is_ok_and(|height| hwpunit_to_px(height, self.dpi) + 0.5 >= pinned_height)
+            };
             // 여러 열이면 이 쪽에서 시작한 끝 행의 나뉜 칸이 모두 한/글의 쪽 되감김에서 잘려야
             // 한다. 그 되감김이 행 상자를 쪽 끝까지 썼다는 저장 증거이고, 다 담긴 형제 칸은
             // 행 높이를 바꾸지 않는다.
@@ -10854,11 +10931,7 @@ impl LayoutEngine {
                             && (!is_cut(cell, end)
                                 || (self
                                     .cell_unit_opens_stored_page_frame(cell, table, styles, end)
-                                    && hwpunit_to_px(
-                                        cell.height.min(i32::MAX as u32) as i32,
-                                        self.dpi,
-                                    ) + 0.5
-                                        >= pinned_height))
+                                    && stored_cell_reaches(cell)))
                     })
             } else {
                 table
@@ -10869,8 +10942,7 @@ impl LayoutEngine {
                         matches!(
                             cell.vertical_align,
                             crate::model::table::VerticalAlign::Center
-                        ) && hwpunit_to_px(cell.height.min(i32::MAX as u32) as i32, self.dpi) + 0.5
-                            >= pinned_height
+                        ) && stored_cell_reaches(cell)
                             && !self.cell_cut_has_projected_lines(
                                 cell,
                                 table,
@@ -11419,7 +11491,8 @@ impl LayoutEngine {
                     flow_bottom
                 };
                 if clipped_cell {
-                    for child in &node.children {
+                    // 문단 배경은 칸이 잘라 그리는 장식이라 표 상자를 넓히지 않는다.
+                    for child in node.children.iter().filter(|c| !c.cell_paragraph_paint) {
                         let is_direct_drawing = matches!(
                             child.node_type,
                             RenderNodeType::Rectangle(_)
