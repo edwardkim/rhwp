@@ -3881,7 +3881,11 @@ impl TypesetEngine {
                 ft.strict_following_plain_text_fit,
                 styles,
             );
-            if unreserved_flow_tail > 0.0 {
+            // 글이 없는 호스트의 표는 그리기가 표 상자의 끝밖에 모른다. 바깥 여백과 캡션까지 센 끝을 넘겨야
+            // 다음 문단이 한/글과 같은 자리에서 시작한다.
+            if unreserved_flow_tail > 0.0
+                || crate::renderer::float_placement::computed_empty_table_host(para, table)
+            {
                 st.record_stored_paragraph_flow_end(para_idx, st.current_height);
             }
             return None;
