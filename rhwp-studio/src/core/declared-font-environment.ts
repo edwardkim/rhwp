@@ -204,6 +204,11 @@ export async function prepareDeclaredFontPrograms(
   const programs = new Map<string, LoadedProgram>();
   const embedded = new Set(plan.embeddedFamilies ?? []);
   for (const name of names) {
+    // 이름마다 태스크를 양보한다(#11307 R4) — 로컬 바이트 로드·SFNT 파싱·cmap
+    // 체크섬이 한 태스크에 직렬로 쌓여 부트 최대 장기 태스크를 만들던 것을
+    // 이름 단위로 쪼갠다. 각 양보 뒤에는 기존 isCurrent() 가드가 그대로 선다.
+    await new Promise(resolve => setTimeout(resolve, 0));
+    if (!isCurrent()) return empty();
     const program = await loadLocalProgram(name, inspect);
     if (!isCurrent()) return empty();
     if (program) programs.set(name, program);

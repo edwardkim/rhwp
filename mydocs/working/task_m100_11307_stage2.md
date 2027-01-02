@@ -29,3 +29,29 @@ wasm 컴파일·인스턴스화와 초기 문서 준비의 동기 구간으로 �
 
 - 분리 모듈 경량화(후보 B)·본체 크기 추가 절감(후보 C)은 보류 기록만 유지.
 - Lighthouse 비성능 수선은 #11352 로 분리.
+
+## 4. S1 실측 결과 (2027-01-02)
+
+부트 장기 태스크 3블록 귀속 완료(production preview, 실머신·Lighthouse 4×
+스로틀 환산):
+
+| 블록 | 실머신 | 4× 환산 | 정체 |
+| --- | --- | --- | --- |
+| ① ~110ms | ×4≈440 | main chunk 평가(JS 파싱·top-level 실행) |
+| ② ~55ms | ×4≈220 | wasm instantiateStreaming(인스턴스화+start) — `rhwp:wasm-init` mark 로 측정 |
+| ③ ~135ms | ×4≈540 | `createNewDocument` 직후 빈 문서 첫 조판·배치(wasm 동기, engine 호출 자체는 7~12ms) |
+
+- 폰트 로컬 프로그램 적재(`loadLocalProgram`: 바이트 로드+SFNT 파싱+cmap
+  체크섬)는 dev 프로파일 누적 603+228ms — **문서 열기 경로**의 직렬 블록.
+  이름 단위 yield 를 삽입해 분할(S2-a, 기존 isCurrent 가드 패턴 유지).
+- 관측 마크 신설(상시 무해): `rhwp:wasm-init`, `rhwp:boot:webfonts`,
+  `rhwp:boot:new-doc(-engine)`.
+- Lighthouse 실증: 70→71, TBT 1,360→1,320ms, Max FID 990→950 — 부트(빈
+  문서) 경로의 ①②③은 JS yield 로 쪼갤 수 없는 구간이라 효과는 문서 열기
+  경로에 있음. 잔여 947ms(4×)는 ①+② 인접 구간.
+
+## 5. 판단 대기
+
+- 남은 카드: (i) 빈 문서 생성을 idle 뒤로 지연(TTI 창 밖 이동 — 효과 불확실,
+  초기화 경합 리스크), (ii) main chunk 코드 스플리팅(중규모), (iii) 엔진
+  paginate 분할(대수술·별도 이슈감). JS 측 저위험 보정은 소진.

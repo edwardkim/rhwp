@@ -624,7 +624,10 @@ async function initialize(): Promise<void> {
     msg.textContent = extensionViewerSettings.disableExternalWebFonts
       ? t('ui.main.xa9387159b')
       : t('ui.main.xc5775c3b8');
+    performance.mark('rhwp:boot:webfonts:start');
     await loadWebFonts([], undefined, extensionViewerSettings);  // CSS @font-face 등록 + CRITICAL 폰트만 로드
+    performance.mark('rhwp:boot:webfonts:done');
+    performance.measure('rhwp:boot:webfonts', 'rhwp:boot:webfonts:start', 'rhwp:boot:webfonts:done');
     msg.textContent = t('ui.main.x87d5df281');
     await wasm.initialize();
     if (import.meta.env.DEV) {
@@ -2227,6 +2230,7 @@ async function restoreAutosaveDraft(draft: AutosaveDraft): Promise<void> {
 
 
 async function createNewDocument(): Promise<void> {
+  performance.mark('rhwp:boot:new-doc:start');
   const signal = beginDocumentOpen();
   cancelPdfImport();
   const msg = sbMessage();
@@ -2234,6 +2238,8 @@ async function createNewDocument(): Promise<void> {
     await withBusyCursor(document.documentElement, async () => {
       msg.textContent = t('ui.main.x3fd6c0908');
       const docInfo = wasm.createNewDocument();
+      performance.mark('rhwp:boot:new-doc:engine');
+      performance.measure('rhwp:boot:new-doc-engine', 'rhwp:boot:new-doc:start', 'rhwp:boot:new-doc:engine');
       eventBus.emit('document-swapped');
       prepareCanvasRendererDocument(signal);
       plugins.notifyDocumentSwap();

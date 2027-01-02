@@ -517,7 +517,11 @@ export class WasmBridge {
     this.installMeasureTextWidth();
     // @wasm path alias는 개발 glue를 가리킬 수 있어 init 반환값을 unknown으로 추론한다.
     // wasm-bindgen의 InitOutput memory만 선택적으로 읽고, 개발 glue의 memory 부재는 허용한다.
+    // 부트 장기 태스크 분해용 고정 마크(#11307 R4) — 관측 전용이라 게이트 없이 남긴다.
+    performance.mark('rhwp:wasm-init:start');
     const wasmModule = await init() as { memory?: WebAssembly.Memory };
+    performance.mark('rhwp:wasm-init:done');
+    performance.measure('rhwp:wasm-init', 'rhwp:wasm-init:start', 'rhwp:wasm-init:done');
     this.wasmLinearMemory = wasmModule.memory ?? null;
     this.initialized = true;
     log.info(`[WasmBridge] WASM 초기화 완료 (rhwp ${version()})`);
