@@ -101,7 +101,11 @@ fn emit_tab_properties(m: &Model) -> String {
         if tab_items.is_empty() {
             body.push_str(&format!("<hh:tabPr {head}/>"));
         } else {
-            body.push_str(&format!("<hh:tabPr {head}>{tab_items}</hh:tabPr>"));
+            // `po` 는 이미 두 배 단위다. 바로 적으면 HWPUNIT 으로 읽혀 한 번 더 두 배가 되므로
+            // 두 배 단위 값을 두는 `hp:default` 에 적는다(#11373).
+            body.push_str(&format!(
+                "<hh:tabPr {head}><hp:switch><hp:default>{tab_items}</hp:default></hp:switch></hh:tabPr>"
+            ));
         }
     }
     format!("<hh:tabProperties itemCnt=\"{n}\">{body}</hh:tabProperties>")
