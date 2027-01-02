@@ -128,6 +128,7 @@ e2e 스크립트의 **단일 권위 목록**이다. 파일 추가/변경/폐기 
 | `footnote-delete-confirm.test.mjs` | 상시 | active | #598 본문 각주 삭제 확인창/취소/Undo | footnote-01.hwp | 수동 |  |
 | `footnote-insert.test.mjs` | 상시 | active | footnote-01.hwp 각주 삽입 시 문단 위치 이상 확인 | footnote-01.hwp | 수동 |  |
 | `footnote-marker-replay-contract.mjs` | 유틸 | active | 각주 표식의 줄 내부 기준선과 fallback 계약 | — | 수동 | `renderer-contract.test.mjs`에서 import |
+| `note-caret-issue11328.test.mjs` | 상시 | active | #11328 각주·미주를 닫은 뒤 커서가 번호 뒤에 놓이고 잇달아 넣는 노트와 되돌리기가 맞는지 확인 | 합성 새 문서 | npm e2e:issue-11328 | 실제 명령·키 입력 |
 | `footnote-vpos.test.mjs` | 상시 | active | footnote-01.hwp "원료를" 뒤 스페이스 입력 시 문단 위치 이상 / WASM API 직접 호출로 정확한 재 | footnote-01.hwp | 수동 |  |
 | `form-control.test.mjs` | 상시 | active | 양식 컨트롤 — 셀 커서 진입(#111) + 체크박스 클릭 토글(#112) | form-002.hwpx | 수동 |  |
 | `find-count-edit-refresh.test.mjs` | 상시 | active | #7485 일반 입력·삭제·undo/redo 개수 갱신 1회, 커서 보존과 닫힌 창 검색 0회 | 합성 새 문서 foo foo | 수동 | 실제 Studio 키 이벤트·최적화 WASM |
