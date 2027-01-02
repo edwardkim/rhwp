@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/e2e_verification_guide.md
-last_verified: 2026-07-17
+last_verified: 2027-01-02
 ---
 
 # E2E 조판 자동 검증 가이드
@@ -17,19 +17,18 @@ last_verified: 2026-07-17
 
 ## 사전 조건
 
-1. WASM 빌드 완료 (`wasm-pack build --target web --out-dir pkg`)
-2. Vite dev server 실행 중 (`cd rhwp-studio && npx vite --host 0.0.0.0 --port 7700`)
-3. Chrome CDP 연결 가능 (호스트 또는 headless)
+[CDP 가이드의 사전 준비](e2e-cdp.md#1-사전-준비)에 따라 Studio WASM을 빌드하고
+7700 포트에서 Vite 개발 서버를 실행합니다.
 
 ## 실행 방법
 
+Windows Chrome 창에서 조판 과정을 보려면 [WSL2에서 Windows Chrome에 연결](e2e-cdp.md#21-wsl2에서-windows-chrome에-연결)의
+`node.exe` 명령에서 테스트 파일만 `e2e/tac-verify.test.mjs`로 바꿉니다.
+
+WSL2 내부에서 화면 없이 검사할 때는 저장소 루트에서 다음 명령을 실행합니다.
+
 ```bash
 cd rhwp-studio
-
-# 호스트 Chrome CDP
-CHROME_CDP=http://localhost:19222 node e2e/tac-verify.test.mjs --mode=host
-
-# headless Chrome
 node e2e/tac-verify.test.mjs --mode=headless
 ```
 

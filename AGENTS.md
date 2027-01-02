@@ -25,6 +25,21 @@
 
 더 구체적인 문서가 이 요약과 다르면 그 문서를 따른다.
 
+## Studio 브라우저 검증
+
+- 작업지시자가 Windows Chrome을 열어 두었거나 화면 확인을 요청하면
+  [CDP 가이드](mydocs/manual/e2e-cdp.md#21-wsl2에서-windows-chrome에-연결)를 따른다.
+  WSL2에서는 먼저 `curl.exe`로 Windows의 `/json/version`을 확인한다.
+  Windows에서만 응답이 오면 Windows용 `node.exe`로 연결한다.
+  `WSLENV`로 `CHROME_CDP`와 `VITE_URL`을 전달하고 `--mode=host`를 명시한다.
+  테스트 전용 프로필과 루프백 주소를 사용하고, 검사가 연 탭만 닫는다.
+- 화면 확인이 필요 없는 자동 검사는 [로컬 headless 모드](mydocs/manual/e2e-cdp.md#23-headless-모드-ci용)로 실행한다.
+  호스트 연결이 실패하면 [연결 진단 결과](mydocs/manual/e2e-cdp.md#cdp-연결-실패)를 남긴다.
+  실행 모드별로 통과·실패·건너뛴 항목을 구분하고, 호스트에서 확인하지 못한 동작을 명시한다.
+- 기능 검사는 개발 서버(기본 7700), Lighthouse 측정은
+  [배포 빌드 확인 서버](mydocs/manual/dev_environment_guide.md#studio-production-확인-환경-11365)(7701)를 사용한다.
+  커밋 전에 `git diff --cached --name-only`로 Chrome 프로필과 임시 산출물이 섞이지 않았는지 확인한다.
+
 ## 공통 원칙
 
 - 한국어 문서와 작업 기록은 올바른 띄어쓰기로 작성한다. 영문 용어·수치 주변의 단어 경계도

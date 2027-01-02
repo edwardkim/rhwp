@@ -2,13 +2,15 @@
 kind: guide
 status: active
 canonical: mydocs/manual/e2e_verification_guide.md
-last_verified: 2026-07-17
+last_verified: 2027-01-02
 ---
 
 # CDP를 사용한 E2E 테스트 가이드
 
-> Chrome DevTools Protocol(CDP)을 통해 rhwp-studio 편집기의 E2E 테스트를 자동 실행하고,
-> 작업지시자가 Chrome 브라우저에서 테스트 과정을 실시간으로 시각적 확인할 수 있다.
+Chrome DevTools Protocol(CDP)을 통해 rhwp-studio의 편집 동작을 검사한다.
+
+- Windows Chrome 창에서 편집 과정을 보려면 [Windows Node.js로 연결](#21-wsl2에서-windows-chrome에-연결)한다.
+- 화면 없이 검사할 때는 1.1절과 1.3절을 준비한 뒤 [WSL2 로컬 headless 모드](#23-headless-모드-ci용)를 사용한다.
 
 ---
 
@@ -16,132 +18,113 @@ last_verified: 2026-07-17
 
 ### 1.1 WASM 빌드
 
-저장소 루트에서 [개발 환경 가이드](dev_environment_guide.md)의 WASM 빌드 절차를 따른다.
+저장소 루트에서 [개발 환경 가이드의 Studio 분리 WASM 구성](dev_environment_guide.md#studio-분리-wasm-구성-11307)에
+따라 `pkg/`와 `pkg-pdf/`를 준비한다.
+
+### 1.2 WSL2에서 실행 환경 확인
+
+Windows Chrome을 제어할 때는 WSL2 셸에서 **Windows용 `node.exe`**를 호출한다.
+Chrome과 CDP 클라이언트가 모두 Windows에서 실행되므로 WSL2에서 Windows의
+디버깅 포트로 직접 연결할 필요가 없다. Windows에 Node.js가 설치되어 있고
+WSL2에서 다음 명령이 동작하는지 확인한다.
 
 ```bash
-wasm-pack build --target web --out-dir pkg
+node.exe -p "process.platform"  # win32
 ```
 
-빌드 결과물은 `pkg/` 폴더에 생성된다.
+### 1.3 Vite 개발 서버 시작 (WSL2)
 
-### 1.2 WSL2 네트워크 설정 (mirrored 모드)
-
-WSL2에서 Windows 호스트의 Chrome CDP에 접속하려면, mirrored 네트워크 모드를 사용한다.
-mirrored 모드에서는 Windows와 WSL2가 동일한 네트워크 스택을 공유하므로 `localhost`로 직접 통신할 수 있다.
-
-**Windows 측 설정** — `C:\Users\<사용자>\.wslconfig` 파일 생성 또는 편집:
-
-```ini
-[wsl2]
-networkingMode=mirrored
-memory=20GB
-processors=8
-swap=4GB
-dnsTunneling=true
-```
-
-> `networkingMode=mirrored`는 WSL 2.0.0 이상 + Windows 11 22H2 이상에서 지원된다.
-> `wsl --version`으로 WSL 버전을 확인할 수 있다.
-
-설정 후 PowerShell에서 WSL 재시작:
-
-```powershell
-wsl --shutdown
-```
-
-### 1.4 Chrome 디버깅 모드 시작 (Windows 호스트)
-
-> **Chrome 159+ 제한 (#11352 실측·조사)**: 최신 Chrome 은
-> `--remote-debugging-address=0.0.0.0` 을 **무시하고 127.0.0.1 에만 바인딩**한다
-> (old headless 전용이던 플래그가 Chromium 에서 제거됨 — 비보호 CDP 원격
-> 노출 차단). 따라서 mirrored 모드라도 WSL2 에서 호스트 Chrome 의 CDP 에
-> 닿지 않으며, portproxy·ssh 터널 등 비직결 경유도 Chrome 이 연결을 끊는다.
-> 또한 Chrome 136+ 는 **기본 사용자 데이터 디렉터리에서 원격 디버깅 자체를
-> 거부**한다(아래 명령의 전용 `--user-data-dir` 유지 필수). 공식 권고와 이
-> 문서의 기본 경로는 **2.3 절의 WSL2 로컬 headless(Chrome for Testing)** 다.
-> 근거: <https://developer.chrome.com/blog/remote-debugging-port>
->
-> host 모드는 Chrome 158 이하가 남아 있거나 화면을 직접 관찰할 때만 쓴다.
-
-Windows CMD에서 실행:
-
-```cmd
-start chrome --remote-debugging-port=19222 --remote-debugging-address=0.0.0.0 --user-data-dir="C:\temp\chrome-debug1"
-```
-
-```osx
-arch -arm64 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --remote-debugging-port=19222 --remote-debugging-address=0.0.0.0 --user-data-dir="~/tmp/chrome-debug1"
-```
-
-| 옵션 | 설명 |
-|------|------|
-| `--remote-debugging-port=19222` | CDP 포트 (Puppeteer가 연결) |
-| `--remote-debugging-address=0.0.0.0` | WSL2에서 접근 가능하도록 모든 인터페이스 바인딩 |
-| `--user-data-dir` | 별도 프로필 (기존 Chrome과 충돌 방지) |
-
-Chrome이 시작되면 빈 탭이 열린다. 테스트 실행 시 새 탭이 자동으로 열리고, 테스트 완료 후 자동으로 닫힌다.
-
-#### CDP 연결 확인 (WSL2에서)
-
-```bash
-curl -s http://localhost:19222/json/version
-```
-
-정상이면 Chrome 버전 정보가 JSON으로 출력된다.
-
-### 1.5 Vite 개발 서버 시작 (WSL2)
+각 실행 예시는 저장소 루트에서 시작한다. 이미 7700 포트에 Studio가 떠 있으면
+검증할 작업 트리와 WASM을 제공하는지 먼저 확인한다. 다른 작업이 사용 중이면
+기존 서버를 유지하고 빈 포트에서 별도 서버를 시작해 `VITE_URL`도 같은 포트로 맞춘다.
+새로 시작할 때는 별도 WSL2 터미널에서 실행한다.
 
 ```bash
 cd rhwp-studio
-npx vite --host 0.0.0.0 --port 7700 &
+npx vite --host 127.0.0.1 --port 7700 --strictPort
 ```
 
-브라우저에서 `http://localhost:7700`으로 접속 가능한지 확인한다.
+테스트할 Chrome에서 `http://127.0.0.1:7700/`에 접속할 수 있어야 한다.
+
+### 1.4 Chrome 디버깅 모드 시작 (Windows 호스트)
+
+[Chrome 136부터](https://developer.chrome.com/blog/remote-debugging-port) 기본 사용자 데이터
+디렉터리에서는 원격 디버깅 옵션이 무시된다. Windows CMD에서 테스트 전용
+`--user-data-dir`를 지정해 Chrome을 실행하고, 테스트하는 동안 이 창을 열어 둔다.
+CDP 포트는 Windows의 `127.0.0.1`에서만 사용한다.
+
+```cmd
+start chrome --remote-debugging-port=19222 --user-data-dir="C:\temp\chrome-debug1"
+```
+
+WSL2 셸에서 Windows용 `curl.exe`를 실행한다. 응답 JSON에서 `Browser`와
+`webSocketDebuggerUrl`을 확인한다.
+
+```bash
+curl.exe --noproxy "*" -fsS --max-time 5 http://127.0.0.1:19222/json/version
+```
+
+### 1.5 macOS에서 Chrome을 사용할 때
+
+```bash
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --remote-debugging-port=19222 --user-data-dir="$HOME/tmp/chrome-debug1"
+```
+
+이 경우 2.1절의 로컬 `node` 명령을 사용한다.
 
 ---
 
 ## 2. 테스트 실행
 
-### 2.1 기본 실행
+### 2.1 WSL2에서 Windows Chrome에 연결
 
-Chrome 159+ 에서는 호스트 CDP 에 WSL2 가 닿지 않으므로(1.4 절 제한) **로컬
-headless 가 기본 경로**다:
-
-```bash
-cd rhwp-studio
-CHROME_PATH=~/.cache/puppeteer/chrome/<버전>/chrome-linux64/chrome   node e2e/edit-pipeline.test.mjs --mode=headless
-```
-
-호스트 Chrome(158 이하 또는 화면 관찰용)에 연결하는 레거시 host 모드:
+Windows CMD에서 1.4절의 Chrome을 실행한 뒤 WSL2 Bash에서 다음 명령을 실행한다.
+Windows Chrome에 테스트 탭이 열리고, 검사가 끝나면 테스트가 연 탭만 닫힌다.
 
 ```bash
 cd rhwp-studio
-CHROME_CDP=http://localhost:19222 node e2e/edit-pipeline.test.mjs --mode=host
+CHROME_CDP=http://127.0.0.1:19222 \
+VITE_URL=http://127.0.0.1:7700 \
+WSLENV="${WSLENV:+$WSLENV:}CHROME_CDP/w:VITE_URL/w" \
+node.exe e2e/edit-pipeline.test.mjs --mode=host
 ```
 
-| 환경변수/옵션 | 설명 |
-|-------------|------|
-| `CHROME_PATH` | headless 모드에서 쓸 Chrome for Testing 실행 파일(puppeteer 캐시 등) |
-| `CHROME_CDP` | host 모드의 Chrome CDP 주소 (mirrored 모드에서는 `http://localhost:19222`) |
-| `--mode=headless` | WSL2 내부 headless Chrome 사용 — **기본 권장**(시각 확인 불가) |
-| `--mode=host` | 호스트 Chrome에 CDP 연결 — Chrome 159+ 에서는 불가(1.4 절) |
+[`WSLENV`의 `/w` 옵션](https://learn.microsoft.com/en-us/windows/wsl/filesystems#wslenv-flags)은
+WSL2에서 Windows 프로그램을 시작할 때 지정한 환경 변수를 전달한다. 위 명령은 기존
+`WSLENV` 항목을 유지하고 이번 실행에만 두 변수를 추가한다. `CHROME_CDP`는
+Windows Node.js가 연결할 디버깅 주소이고 `VITE_URL`은 Chrome이 열 Studio 주소다.
+
+#### 로컬 Node.js에서 직접 연결하는 경우
+
+macOS에서 Chrome과 Node.js를 함께 실행하거나 WSL2의 [mirrored 모드](https://learn.microsoft.com/en-us/windows/wsl/networking#mirrored-mode-networking)에서
+Linux용 `curl`로도 [CDP 응답을 확인](#cdp-연결-실패)했다면 로컬 `node`를 사용할 수 있다.
+
+```bash
+cd rhwp-studio
+CHROME_CDP=http://127.0.0.1:19222 VITE_URL=http://127.0.0.1:7700 \
+node e2e/edit-pipeline.test.mjs --mode=host
+```
+
+[공통 헬퍼](../../rhwp-studio/e2e/helpers.mjs)는 `--mode`를 생략하면 `host`로 실행한다.
+`CHROME_CDP`의 기본값은 `http://172.21.192.1:19222`이므로 위 명령처럼 주소를 명시한다.
 
 ### 2.2 전체 테스트 목록
 
-테스트 스크립트의 단일 권위 목록은 [`rhwp-studio/e2e/MANIFEST.md`](../../rhwp-studio/e2e/MANIFEST.md)다
-(#2353 — 분류·상태·용도·샘플·배선 전수). 파일 추가/변경/폐기 시 MANIFEST 를 함께 갱신하고,
-`python3 scripts/check_e2e_manifest.py` 로 대조를 확인한다 (양방향 대조 + 명명 정합 + 배선 실재).
+[`rhwp-studio/e2e/MANIFEST.md`](../../rhwp-studio/e2e/MANIFEST.md)에서 검사별 용도와
+샘플, 실행 방법을 확인한다. 스크립트를 추가·변경·삭제할 때는 목록도 갱신하고 저장소 루트에서
+`python3 scripts/check_e2e_manifest.py`로 실제 파일과 대조한다.
 
 ### 2.3 headless 모드 (CI용)
 
-시각적 확인 없이 자동 실행:
+WSL2의 `node`로 로컬 Chrome을 실행한다. Windows Chrome이나 19222 포트는 필요 없다.
 
 ```bash
 cd rhwp-studio
 node e2e/edit-pipeline.test.mjs --mode=headless
 ```
 
-headless 모드에서는 WSL2 내부의 Chromium을 사용하므로 Windows Chrome이 필요 없다.
+특정 Chrome for Testing 버전을 쓰려면 `CHROME_PATH`에 WSL2의 Chrome 실행 파일 경로를 지정한다.
 
 ---
 
@@ -325,13 +308,11 @@ output/e2e/
 
 ### 4.3 보고서 확인
 
-```bash
-# 테스트 실행 (보고서 자동 생성)
-cd rhwp-studio
-CHROME_CDP=http://localhost:19222 node e2e/copy-paste.test.mjs --mode=host
+2.1절 또는 2.3절의 편집 테스트를 마친 뒤 같은 WSL2 셸의 `rhwp-studio` 디렉터리에서
+보고서를 연다. 콘솔의 `SKIP:` 항목도 함께 확인한다.
 
-# 보고서 열기 (Windows — WSL2에서 실행)
-explorer.exe "$(wslpath -w ../output/e2e/copy-paste-report.html)"
+```bash
+explorer.exe "$(wslpath -w ../output/e2e/edit-pipeline-report.html)"
 ```
 
 ### 4.4 assert와 screenshot의 리포터 연동
@@ -439,15 +420,23 @@ runTest('나의 파일 테스트', async ({ page }) => {
 TypeError: Failed to fetch browser webSocket URL
 ```
 
-- **Chrome 159+ 인지 확인** — 최신 Chrome 은 `--remote-debugging-address=0.0.0.0`
-  을 무시하고 127.0.0.1 에만 바인딩하므로 WSL2 에서 호스트 CDP 에 닿지 않는다
-  (Windows `netstat -ano | findstr 19222` 에서 크롬 PID 가 127.0.0.1 에만 보이면
-  이 경우다). portproxy·ssh 터널 경유도 Chrome 이 끊는다 — `--mode=headless`
-  (WSL2 로컬 Chrome for Testing)로 전환한다(2.1/2.3 절).
-- Chrome이 디버깅 모드로 실행 중인지 확인 (`start chrome --remote-debugging-port=19222 ...`)
-- `CHROME_CDP=http://localhost:19222`로 설정되어 있는지 확인
-- 포트 프록시 설정 확인: `netsh interface portproxy show v4tov4`
-- WSL2에서 연결 테스트: `curl -s http://localhost:19222/json/version`
+WSL2에서 같은 주소를 Windows용 `curl.exe`와 Linux용 `curl`로 각각 확인한다.
+
+```bash
+curl.exe --noproxy "*" -fsS --max-time 5 http://127.0.0.1:19222/json/version
+curl     --noproxy "*" -fsS --max-time 5 http://127.0.0.1:19222/json/version
+```
+
+| 결과 | 확인할 항목 |
+|---|---|
+| `curl.exe` 실패 | Windows CMD에서 `netstat -ano \| findstr 19222`로 수신 포트를 확인하고 1.4절의 전용 프로필과 실행 옵션을 점검한다. |
+| `curl.exe`만 성공 | [2.1절](#21-wsl2에서-windows-chrome에-연결)의 `node.exe` 경로를 사용한다. |
+| 둘 다 성공하지만 테스트 연결 실패 | `--mode=host`와 `CHROME_CDP`를 확인한다. `node.exe`를 쓰면 `WSLENV`에도 `CHROME_CDP/w`가 있어야 한다. |
+| CDP 연결 후 Studio 로드 실패 | Windows Chrome에서 `VITE_URL`을 직접 열어 7700 포트와 Vite 서버를 확인한다. |
+
+Chrome `159.0.8154.113`을 사용한 개발 PC에서는 WSL2가 `mirrored` 모드여도
+Linux의 `curl`은 시간 초과됐고 Windows의 `curl.exe`와 `node.exe`는 연결에 성공했다.
+WSL2에서 Windows의 일반 HTTP 서버에 접속해도 시간 초과가 재현되어 Chrome 버전만으로 원인을 단정할 수 없다.
 
 ### 캔버스를 찾을 수 없음
 
@@ -455,7 +444,7 @@ TypeError: Failed to fetch browser webSocket URL
 Error: 편집 영역 캔버스를 찾을 수 없습니다
 ```
 
-- Vite 개발 서버가 `0.0.0.0:7700`에서 실행 중인지 확인
+- `VITE_URL`로 지정한 주소에서 Studio가 열리는지 확인
 - WASM 빌드(`pkg/`)가 최신인지 확인
 - 새 문서 생성 또는 파일 로드 후 캔버스가 생성되었는지 확인
 
