@@ -454,6 +454,29 @@ pub(crate) fn fit_measured_for_host_with_storage<S: crate::storage::Storage>(
                 fitted
             })
         })
+        } else if !profile().session_edited()
+            && (profile().hwp5_stored_pagination_layout() || profile().hwpx_stored_layout())
+            && !table.common.treat_as_char
+            && matches!(
+                table.common.text_wrap,
+                crate::model::shape::TextWrap::Square
+            )
+            && matches!(
+                table.common.vert_rel_to,
+                crate::model::shape::VertRelTo::Para
+            )
+            && matches!(
+                table.layout_page_break(),
+                crate::model::table::TablePageBreak::RowBreak
+                    | crate::model::table::TablePageBreak::CellBreak
+            )
+            && table.row_count > 1
+        {
+            // 어울림 표도 자리차지 표와 같은 끝 행 선언으로 닫힌다. 예약이 이 회수를
+            // 빼면 한 쪽에 드는 표가 나뉜다. 배치는 같은 조건으로 같은 행을 쓴다.
+            mt.and_then(|measured| {
+                crate::storage::optional(crate::renderer::height_measurer::fit_measured_table_declared_tail_to_declared_height_with_storage(measured, table, dpi, storage), failure)?
+            })
         } else {
             None
         }

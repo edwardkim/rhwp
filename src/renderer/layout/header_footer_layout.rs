@@ -362,6 +362,12 @@ impl LayoutEngine {
                             paragraph_origin_y,
                         );
                         let first_new_child = area_node.children.len();
+                        // 세로를 문단에 묶은 표도 용지 기준 가로 오프셋은 용지·쪽 기준 표와
+                        // 같은 머리말·꼬리말 틀에서 잰다.
+                        self.header_footer_paper_frame.set(
+                            (t.common.vert_rel_to == VertRelTo::Para)
+                                .then_some((frame.x, frame.width)),
+                        );
                         y_offset = self.layout_table(
                             tree,
                             area_node,
@@ -389,6 +395,7 @@ impl LayoutEngine {
                             frame_origin,
                             Self::standalone_table_char_border_fill(Some(para), t.as_ref(), styles),
                         );
+                        self.header_footer_paper_frame.set(None);
                         // 문단에 놓인 부동 표는 아래 바깥여백까지 꼬리말 내용이다. 표 테두리의
                         // 아래끝만 재면 아래 정렬한 꼬리말이 그 여백만큼 내려간다.
                         if !is_header

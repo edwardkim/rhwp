@@ -2007,6 +2007,9 @@ impl LayoutEngine {
                 && !self.profile.get().session_edited()
                 && para.controls.iter().all(|control| {
                     matches!(control, Control::AutoNumber(_))
+                        // 글자처럼 취급한 표는 저장된 마지막 줄 상자를 채운다. 글만 있는
+                        // 마지막 문단처럼 그 줄에서 각주가 닫힌다.
+                        || matches!(control, Control::Table(table) if table.common.treat_as_char)
                         || crate::renderer::cell_control_is_text_metadata(control)
                 })
                 && (selected.start > 0 || stored_lines_are_whole);

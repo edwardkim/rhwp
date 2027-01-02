@@ -7531,6 +7531,81 @@ pub(crate) fn stored_terminal_empty_line_gap(
     (delta.abs() <= 1).then(|| hwpunit_to_px(margin_hu, dpi))
 }
 
+/// 나뉜 어울림 표의 끝 조각 아래끝 + 바깥 아래 여백에서 뒤 문단의 저장 줄이 시작하면 그 흐름 끝.
+///
+/// 조각 상자의 반올림(행마다 1HU 이내)만 허용한다. 문서 이슈 #786 281쪽: 문단 251 의 저장 줄
+/// 35906 = 여백 141 + 머리행 1848 + 나머지 6179 + 11448 + 16148 + 여백 141 (합 35905).
+pub(crate) fn stored_square_terminal_successor_end(
+    next: &Paragraph,
+    table: &Table,
+    styles: &super::style_resolver::ResolvedStyleSet,
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    fragment_end: f64,
+    dpi: f64,
+) -> Option<f64> {
+    use crate::model::paragraph::LineSeg;
+    let line = next.line_segs.first()?;
+    if profile.session_edited()
+        || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        || square_float_outer_margin_top_hu(table).is_none()
+        || next.stored_text_partition_is_dirty()
+        || next.cell_format_vpos_dirty
+        || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+        || line.line_height <= 0
+        || !fragment_end.is_finite()
+    {
+        return None;
+    }
+    let before = styles
+        .para_styles
+        .get(next.para_shape_id as usize)?
+        .spacing_before;
+    let end = fragment_end + hwpunit_to_px(i32::from(table.outer_margin_bottom), dpi);
+    let stored = hwpunit_to_px(line.vertical_pos, dpi) - before;
+    ((stored - end).abs() <= hwpunit_to_px(i32::from(table.row_count), dpi)).then_some(stored)
+}
+
+/// 빈 호스트의 어울림 표가 뒤 저장 줄을 밀지 않았는가.
+///
+/// 단 너비를 채우는 표 옆에는 글줄이 놓일 수 없다. 뒤 문단의 저장 줄이 호스트 줄과 표 바깥
+/// 높이 사이에 있으면 그 줄들은 호스트 쪽에 남고 표 상자만 다음 쪽으로 갔다(문서 이슈 #786
+/// 225·226쪽: 호스트 63760, 뒤 줄 65680, 표 높이 64911).
+pub(crate) fn stored_square_successor_stays_on_host_page(
+    host: &Paragraph,
+    next: &Paragraph,
+    table: &Table,
+    column_width_hu: i32,
+    column_height_hu: i32,
+) -> bool {
+    use crate::model::paragraph::{ColumnBreakType, LineSeg};
+    let ([anchor], Some(line)) = (host.line_segs.as_slice(), next.line_segs.first()) else {
+        return false;
+    };
+    let real = |line: &LineSeg| {
+        line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+            && line.vertical_pos >= 0
+            && line.line_height > 0
+    };
+    let margins = i64::from(table.outer_margin_top) + i64::from(table.outer_margin_bottom);
+    square_float_outer_margin_top_hu(table).is_some()
+        && signed_hwpunit(table.common.vertical_offset) == 0
+        && i64::from(table.common.width) + 2 >= i64::from(column_width_hu)
+        && !para_has_non_whitespace_text(host)
+        && matches!(host.controls.as_slice(), [Control::Table(_)])
+        && !host.stored_text_partition_is_dirty()
+        && !host.cell_format_vpos_dirty
+        && !next.stored_text_partition_is_dirty()
+        && !next.cell_format_vpos_dirty
+        && next.controls.is_empty()
+        && next.column_type == ColumnBreakType::None
+        && real(anchor)
+        && real(line)
+        && line.vertical_pos >= anchor.vertical_pos.saturating_add(anchor.line_height)
+        && i64::from(line.vertical_pos)
+            < i64::from(anchor.vertical_pos) + i64::from(table.common.height) + margins
+        && line.vertical_pos.saturating_add(line.line_height) <= column_height_hu
+}
+
 /// The first whole table and any host line share one stored column origin.
 /// Source coordinates remain separate from the accepted relative placement.
 ///
