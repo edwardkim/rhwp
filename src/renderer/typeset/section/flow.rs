@@ -467,7 +467,7 @@ impl TypesetEngine {
                 }) {
                     let origin = st.current_height - (plan.end - plan.start);
                     plan.relative_to(0.0, -origin);
-                    st.record_square_host_flow(para_idx, plan);
+                    st.record_square_host_flow(para_idx, para, plan);
                 }
             }
             // HWPX가 수식 인라인 개체를 포함한 문단의 line_seg 높이를 실제
