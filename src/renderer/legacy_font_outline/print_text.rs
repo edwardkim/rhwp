@@ -120,7 +120,7 @@ impl HftOutlineFonts {
                 }
                 let source = &primary.source;
                 let face = Face::parse(&source.bytes, source.face_index).ok()?;
-                if let Some(glyph) = face.glyph_index(character) {
+                if let Some(glyph) = crate::renderer::font_cmap::glyph_index(&face, character) {
                     // 빈 glyph나 지원하지 않는 윤곽도 현재 face가 소유한다.
                     // 윤곽 재생에 실패했다고 다음 family를 대신 그리지 않는다.
                     return self
@@ -138,7 +138,7 @@ impl HftOutlineFonts {
                 let faces = self.faces.get(&family)?;
                 for source in faces {
                     let face = Face::parse(&source.bytes, source.face_index).ok()?;
-                    if face.glyph_index(character).is_some() {
+                    if crate::renderer::font_cmap::glyph_index(&face, character).is_some() {
                         return None;
                     }
                 }

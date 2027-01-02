@@ -40,12 +40,9 @@ pub(super) fn append_missing_serif_font_css(
         let Ok(face) = ttf_parser::Face::parse(&bytes, 0) else {
             continue;
         };
-        missing.extend(
-            chars
-                .iter()
-                .copied()
-                .filter(|ch| !ch.is_whitespace() && face.glyph_index(*ch).is_none()),
-        );
+        missing.extend(chars.iter().copied().filter(|ch| {
+            !ch.is_whitespace() && crate::renderer::font_cmap::glyph_index(&face, *ch).is_none()
+        }));
     }
     if missing.is_empty() {
         return;
@@ -59,7 +56,7 @@ pub(super) fn append_missing_serif_font_css(
     let Ok(face) = ttf_parser::Face::parse(&bytes, 0) else {
         return;
     };
-    missing.retain(|ch| face.glyph_index(*ch).is_some());
+    missing.retain(|ch| crate::renderer::font_cmap::glyph_index(&face, *ch).is_some());
     if missing.is_empty() {
         return;
     }

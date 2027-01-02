@@ -235,7 +235,12 @@ fn character_ranges(face: &ttf_parser::Face<'_>) -> Option<Vec<(u32, u32)>> {
                 overflow = true;
                 return;
             }
-            if char::from_u32(cp).is_some() && table.glyph_index(cp).is_some_and(|id| id.0 != 0) {
+            if char::from_u32(cp).is_some()
+                && table
+                    .glyph_index(cp)
+                    .or_else(|| crate::renderer::font_cmap::high_glyph(face, cp))
+                    .is_some_and(|id| id.0 != 0)
+            {
                 points.push(cp);
             }
         });

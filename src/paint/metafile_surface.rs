@@ -318,6 +318,10 @@ fn render_payload(
         let options = usvg::Options {
             resources_dir: None,
             fontdb: fonts.database(),
+            font_resolver: usvg::FontResolver {
+                select_fallback: crate::renderer::svg_font_fallback::fallback_selector(),
+                ..Default::default()
+            },
             shape_rendering: usvg::ShapeRendering::CrispEdges,
             text_rendering: usvg::TextRendering::OptimizeSpeed,
             image_href_resolver: usvg::ImageHrefResolver {

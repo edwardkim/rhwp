@@ -7,6 +7,7 @@ use super::composer::{
     char_overlap_display_text, char_overlap_size_ratio, decode_pua_overlap_number,
     expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
 };
+use super::font_cmap;
 pub(crate) use super::image_resolver::{
     bmp_bytes_to_png_bytes, convert_wmf_to_svg, detect_image_mime_type, pcx_bytes_to_png_bytes,
     real_picture_watermark_bytes_to_hancom_tone_png_bytes,
@@ -5398,7 +5399,7 @@ fn svg_outline_font_face_data_impl<'a>(
     for ch in chars.iter().filter(|ch| !ch.is_whitespace()) {
         // cmap 부재 문자는 기존 CSS fallback이 담당한다. 비트맵 전용 글리프는
         // 제거할 수 없으며, 윤곽선 없는 글꼴 전체를 바꾸지도 않는다.
-        if let Some(glyph) = face.glyph_index(*ch) {
+        if let Some(glyph) = font_cmap::glyph_index(&face, *ch) {
             if face.glyph_bounding_box(glyph).is_none() {
                 return original();
             }

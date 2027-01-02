@@ -151,7 +151,10 @@ pub(super) fn prepare(
                 || text
                     .chars()
                     .filter(|ch| !ch.is_control() && !ch.is_whitespace())
-                    .any(|ch| !face.glyph_index(ch).is_some_and(|glyph| glyph.0 != 0))
+                    .any(|ch| {
+                        !crate::renderer::font_cmap::glyph_index(&face, ch)
+                            .is_some_and(|glyph| glyph.0 != 0)
+                    })
             {
                 return None;
             }
@@ -170,12 +173,13 @@ pub(super) fn prepare(
                     && !text.is_empty()
                     && text.chars().all(|ch| {
                         ('가'..='힣').contains(&ch)
-                            && face.glyph_index(ch).and_then(|g| face.glyph_hor_advance(g))
+                            && crate::renderer::font_cmap::glyph_index(&face, ch)
+                                .and_then(|g| face.glyph_hor_advance(g))
                                 == Some(face.units_per_em())
                     })
                     && *half_width_ascii.entry(face_id).or_insert_with(|| {
                         (' '..='~').all(|ch| {
-                            face.glyph_index(ch)
+                            crate::renderer::font_cmap::glyph_index(&face, ch)
                                 .filter(|g| g.0 != 0)
                                 .and_then(|g| face.glyph_hor_advance(g))
                                 .and_then(|width| width.checked_mul(2))
@@ -282,6 +286,10 @@ pub(super) fn prepare(
     fonts.coverage_fingerprint(&requests(measured.as_bytes())?)?;
     let options = usvg::Options {
         fontdb: database,
+        font_resolver: usvg::FontResolver {
+            select_fallback: crate::renderer::svg_font_fallback::fallback_selector(),
+            ..Default::default()
+        },
         resources_dir: None,
         image_href_resolver: usvg::ImageHrefResolver {
             resolve_data: usvg::ImageHrefResolver::default_data_resolver(),

@@ -124,7 +124,10 @@ fn family_file_from_database_with_style(
                             chars
                                 .iter()
                                 .filter(|ch| !ch.is_whitespace() && !ch.is_control())
-                                .all(|ch| parsed.glyph_index(*ch).is_some_and(|glyph| glyph.0 != 0))
+                                .all(|ch| {
+                                    super::font_cmap::glyph_index(&parsed, *ch)
+                                        .is_some_and(|glyph| glyph.0 != 0)
+                                })
                         })
                     })
                     .unwrap_or(false);

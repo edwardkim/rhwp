@@ -200,7 +200,10 @@ pub(super) fn find_font_file_for_chars(
             chars
                 .iter()
                 .filter(|ch| !ch.is_whitespace() && !ch.is_control())
-                .all(|ch| face.glyph_index(*ch).is_some_and(|glyph| glyph.0 != 0))
+                .all(|ch| {
+                    crate::renderer::font_cmap::glyph_index(&face, *ch)
+                        .is_some_and(|glyph| glyph.0 != 0)
+                })
         })
     });
     if covered {

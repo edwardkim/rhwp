@@ -1,6 +1,9 @@
 //! 동일 face의 부분 cmap가 실제 표시 글자를 대체 글꼴로 넘기지 않게 검사한다.
 #![cfg(not(target_arch = "wasm32"))]
 
+#[path = "../../src/renderer/font_cmap.rs"]
+#[allow(dead_code)]
+mod font_cmap;
 #[path = "../../src/renderer/svg/system_fonts.rs"]
 #[allow(dead_code)]
 mod system_fonts;
