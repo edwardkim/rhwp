@@ -4696,6 +4696,28 @@ impl LayoutEngine {
             .collect()
     }
 
+    /// 원본 저장 줄이 이 칸 문단의 어울림 개체를 그대로 지나갔으면 개체가 마지막 줄 아래로
+    /// 내려간 길이(px). 행 나눔 장부, 정렬 높이, 배치가 같은 답을 쓴다.
+    pub(crate) fn cell_passed_float_overhang(
+        &self,
+        paragraphs: &[Paragraph],
+        para_index: usize,
+        inner_width: f64,
+    ) -> Option<f64> {
+        let profile = self.profile.get();
+        if profile.session_edited()
+            || !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+        {
+            return None;
+        }
+        crate::renderer::float_placement::stored_cell_passed_float_overhang_hu(
+            paragraphs,
+            para_index,
+            crate::renderer::px_to_hwpunit(inner_width, self.dpi),
+        )
+        .map(|overhang| hwpunit_to_px(overhang, self.dpi))
+    }
+
     fn cell_has_top_and_bottom_non_inline_flow(&self, cell: &crate::model::table::Cell) -> bool {
         cell.paragraphs
             .iter()
@@ -7830,8 +7852,14 @@ impl LayoutEngine {
                     ) + pad_top
                         + pad_bottom
                 } else {
-                    let cell_w_px = hwpunit_to_px(cell.width as i32, self.dpi)
-                        * self.render_table_width_scale(table);
+                    // 저장 칸 폭이 짧은 행도 실제 열 폭에서 줄을 나눈다. 측정과 배치가
+                    // 쓰는 문단 프레임 폭과 다르면 행만 세로로 길어진다.
+                    let cell_w_px = self
+                        .paragraph_frame_width_override(cell, table)
+                        .unwrap_or_else(|| {
+                            hwpunit_to_px(cell.width as i32, self.dpi)
+                                * self.render_table_width_scale(table)
+                        });
                     let inner_width = crate::renderer::composer::cell_inner_text_width(
                         cell_w_px, pad_left, pad_right, self.dpi,
                     );
@@ -7984,8 +8012,12 @@ impl LayoutEngine {
             if span > 1 && r + span <= row_count {
                 let (pad_left, pad_right, pad_top, pad_bottom) =
                     self.resolve_cell_padding(cell, table);
-                let cell_w_px = hwpunit_to_px(cell.width as i32, self.dpi)
-                    * self.render_table_width_scale(table);
+                let cell_w_px = self
+                    .paragraph_frame_width_override(cell, table)
+                    .unwrap_or_else(|| {
+                        hwpunit_to_px(cell.width as i32, self.dpi)
+                            * self.render_table_width_scale(table)
+                    });
                 let inner_width = crate::renderer::composer::cell_inner_text_width(
                     cell_w_px, pad_left, pad_right, self.dpi,
                 );
@@ -23551,10 +23583,14 @@ impl LayoutEngine {
         let other_non_inline_flow_paragraph: Vec<bool> = cell
             .paragraphs
             .iter()
-            .map(|p| {
-                self.paragraph_cell_other_non_inline_control_heights(&p.controls)
-                    .iter()
-                    .any(|(_, height)| *height > 0.5)
+            .enumerate()
+            .map(|(pi, p)| {
+                self.cell_passed_float_overhang(&cell.paragraphs, pi, inner_width)
+                    .is_none()
+                    && self
+                        .paragraph_cell_other_non_inline_control_heights(&p.controls)
+                        .iter()
+                        .any(|(_, height)| *height > 0.5)
             })
             .collect();
         let cell_has_stored_square_picture_flow =
@@ -23565,6 +23601,8 @@ impl LayoutEngine {
                     })
                 });
         let mut units: Vec<CellUnit> = Vec::new();
+        // 줄을 밀지 않은 어울림 개체가 칸의 마지막 줄 아래로 내려간 길이.
+        let mut passed_floats_tail = 0.0f64;
         for (pi, p) in cell.paragraphs.iter().enumerate() {
             let text_reflowed = !probe.stored_line_at(pi);
             let cell_has_local_vpos_origin = cell_has_local_vpos_origin && !text_reflowed;
@@ -23687,16 +23725,26 @@ impl LayoutEngine {
                 )
                 .map(|stack| stack.bottom)
             });
-            let para_other_non_inline_h = (parallel_other_band
-                .or(no_overlap_stack_band.flatten())
-                .unwrap_or(summed_para_other_non_inline_h)
-                - stored_square_picture_flow_h)
-                .max(0.0);
+            let passed_float_overhang =
+                self.cell_passed_float_overhang(&cell.paragraphs, pi, inner_width);
+            let lines_pass_floats = passed_float_overhang.is_some();
+            passed_floats_tail = passed_floats_tail.max(passed_float_overhang.unwrap_or(0.0));
+            let para_other_non_inline_h = if lines_pass_floats {
+                0.0
+            } else {
+                (parallel_other_band
+                    .or(no_overlap_stack_band.flatten())
+                    .unwrap_or(summed_para_other_non_inline_h)
+                    - stored_square_picture_flow_h)
+                    .max(0.0)
+            };
             let para_other_non_inline_controls =
                 self.paragraph_cell_other_non_inline_control_heights(&p.controls);
             let para_other_non_inline_controls: Vec<(usize, f64)> = para_other_non_inline_controls
                 .into_iter()
-                .filter(|(control_idx, _)| !stored_square_picture_controls.contains(control_idx))
+                .filter(|(control_idx, _)| {
+                    !lines_pass_floats && !stored_square_picture_controls.contains(control_idx)
+                })
                 .collect();
             let para_non_inline_h = para_top_and_bottom_h + para_other_non_inline_h;
             let comp = self.compose_cell_unit_paragraph(
@@ -24694,6 +24742,22 @@ impl LayoutEngine {
                 units.truncate(para_unit_start + 1);
                 units.push(band);
             }
+            // 위 캡션이 앞에 놓인 단독 그림 칸의 빈 호스트 줄은 캡션 띠 안에 있다. 줄이 이미
+            // 점유한 높이를 뺀 나머지를 나눌 수 없는 그림 유닛이 소유해 합이 띠와 같다.
+            // 그 사이에서 나뉘면 이어진 조각은 띠 전체를 다시 갖는다(`stored_continued_square_picture`).
+            if cell.paragraphs.len() == 1
+                && units.len() == para_unit_start + 2
+                && units[para_unit_start].vis_end == 1
+                && p.text.trim().is_empty()
+            {
+                if let Some(band) = self.stored_captioned_picture_cell_band(cell) {
+                    units[para_unit_start + 1].height =
+                        (band - units[para_unit_start].height).max(0.0);
+                }
+            }
+        }
+        if let Some(last) = units.last_mut() {
+            last.height += passed_floats_tail;
         }
         self.finalize_cell_units(
             cell,

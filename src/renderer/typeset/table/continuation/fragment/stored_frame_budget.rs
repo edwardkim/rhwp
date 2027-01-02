@@ -623,7 +623,7 @@ fn stored_successor_origin(
         .map(|line| hwpunit_to_px(line.vertical_pos, dpi))
 }
 
-/// 표 뒤 문단의 저장 원점이 «`row` 부터 끝까지의 온전한 행 + 바깥 위·아래 여백»과 같으면
+/// 표 뒤 문단의 저장 원점이 «반복 머리행 + `row` 부터 끝까지의 온전한 행 + 바깥 위·아래 여백»과 같으면
 /// 한/글은 마지막 조각을 `row` 에서 시작했다. 첫 행이면 표가 한 쪽에 든 배치라 제외한다.
 pub(super) fn stored_successor_last_fragment_row(
     paragraphs: &[crate::model::paragraph::Paragraph],
@@ -631,6 +631,7 @@ pub(super) fn stored_successor_last_fragment_row(
     table: &crate::model::table::Table,
     row_heights: &[f64],
     cell_spacing: f64,
+    repeated_header: f64,
     dpi: f64,
 ) -> Option<usize> {
     let origin = stored_successor_origin(paragraphs, para_idx, dpi)?;
@@ -638,7 +639,7 @@ pub(super) fn stored_successor_last_fragment_row(
         i32::from(table.outer_margin_top) + i32::from(table.outer_margin_bottom),
         dpi,
     );
-    let mut tail = 0.0;
+    let mut tail = repeated_header;
     for row in (1..row_heights.len()).rev() {
         tail += row_heights[row];
         if (origin - (tail + margins)).abs() <= 0.5 {
@@ -650,4 +651,71 @@ pub(super) fn stored_successor_last_fragment_row(
         tail += cell_spacing;
     }
     None
+}
+
+/// 이어받은 조각이 행을 담는 자리. 닫는 선까지와 본문 아래까지를 따로 잰다.
+pub(super) struct FragmentRooms {
+    /// 이 조각의 닫는 선까지.
+    pub(super) closing: f64,
+    /// 뒤 쪽을 통째로 쓰는 조각의 닫는 선까지.
+    pub(super) page_closing: f64,
+    /// 닫는 선에서 본문 아래(바깥 아래 여백 위)까지.
+    pub(super) inset: f64,
+}
+
+/// 저장 원점이 증언하는 마지막 조각에서 거슬러, 이 조각을 닫아야 하는 행.
+///
+/// 닫는 선에 닿는 행을 다음 쪽으로 넘기며 온전한 행을 채워 가면 마지막 조각이 저장본과 같은
+/// 행에서 시작하고, 그 행들을 본문 아래까지 받아서는 그렇지 않을 때만 답한다. 두 셈이 같은
+/// 행에 이르면 저장 원점은 이 조각의 끝을 가리지 못한다.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn stored_successor_fragment_closing_row(
+    paragraphs: &[crate::model::paragraph::Paragraph],
+    para_idx: usize,
+    table: &crate::model::table::Table,
+    row_heights: &[f64],
+    cursor_row: usize,
+    rooms: FragmentRooms,
+    cell_spacing: f64,
+    header_overhead: f64,
+    dpi: f64,
+) -> Option<usize> {
+    let last = stored_successor_last_fragment_row(
+        paragraphs,
+        para_idx,
+        table,
+        row_heights,
+        cell_spacing,
+        header_overhead,
+        dpi,
+    )?;
+    // 조각을 차례로 채워 `last` 이상에서 시작하는 첫 조각까지 간다. (이 조각의 끝, 그 시작 행)
+    let fill = |limit: &dyn Fn(f64) -> f64| -> Option<(usize, usize)> {
+        let (mut start, mut first_end) = (cursor_row, None);
+        while start < last {
+            let room = limit(if first_end.is_none() {
+                rooms.closing
+            } else {
+                rooms.page_closing
+            });
+            let (mut end, mut used) = (start, 0.0);
+            while let Some(height) = row_heights.get(end) {
+                let gap = if end > start { cell_spacing } else { 0.0 };
+                if used + gap + height >= room {
+                    break;
+                }
+                used += gap + height;
+                end += 1;
+            }
+            if end == start {
+                return None;
+            }
+            first_end.get_or_insert(end);
+            start = end;
+        }
+        first_end.map(|end| (end, start))
+    };
+    let (closed, reached) = fill(&|room| room - 0.05)?;
+    let (_, overfilled) = fill(&|room| room + rooms.inset + 0.05)?;
+    (reached == last && overfilled != last).then_some(closed)
 }

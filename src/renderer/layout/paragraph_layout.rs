@@ -3932,6 +3932,51 @@ impl LayoutEngine {
         (i64::from(ls.line_height) - (om_top_hu + body_height_hu + om_bottom_hu)).abs() <= 8
     }
 
+    /// 공통 줄 계획의 첫 줄 앞에 일반 문단과 같은 글머리표·번호를 둔다. 계획은 이미 그 칸만큼
+    /// 줄을 들여 놓았다.
+    #[allow(clippy::too_many_arguments)]
+    fn inline_flow_marker(
+        &self,
+        tree: &mut PageLayoutContext,
+        para: &Paragraph,
+        styles: &ResolvedStyleSet,
+        bin_data_content: &[BinDataContent],
+        source: (usize, usize),
+        (x, y): (f64, f64),
+        row: &crate::renderer::inline_flow::InlineFlowRow,
+    ) -> Option<RenderNode> {
+        let geometry = list_marker_geometry(para, styles).filter(|g| g.marker_visible)?;
+        let para_style = styles.para_styles.get(para.para_shape_id as usize)?;
+        let bullet = para_style.head_type == HeadType::Bullet;
+        let (text, head) = match &para.numbering_marker {
+            _ if bullet => bullet_marker_text(para_style, styles)?,
+            NumberingMarker::Text(text, head) => (text.clone(), *head),
+            _ => return None,
+        };
+        let end_id = paragraph_end_char_shape_id(para)
+            .or_else(|| para.char_shapes.first().map(|shape| shape.char_shape_id))
+            .unwrap_or(0);
+        let style = marker_char_style(styles, head, &text, end_id, bullet)
+            .unwrap_or_else(|| marker_text_style(styles, end_id, &text));
+        list_marker_paint::node(
+            tree,
+            styles,
+            Some(bin_data_content),
+            list_marker_paint::MarkerPaint {
+                text: &text,
+                style,
+                para_style_id: para.para_shape_id,
+                source,
+                cell_context: None,
+                x: x + geometry.marker_dx_px,
+                text_y: y,
+                line_height: row.height,
+                baseline: row.baseline,
+                picture_line_bottom: y + row.height,
+            },
+        )
+    }
+
     /// #6812: 측정/fit 소유자가 확정한 줄 결과를 그린다. 여기서 회피·줄바꿈을 재판정하지 않는다.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn layout_inline_flow_plan(
@@ -4023,6 +4068,18 @@ impl LayoutEngine {
                     row.height,
                 ),
             );
+            if first_row + line_index == 0 {
+                let marker = self.inline_flow_marker(
+                    tree,
+                    para,
+                    styles,
+                    bin_data_content,
+                    (section_index, para_index),
+                    (col_area.x + row.x, col_area.y + row.y),
+                    row,
+                );
+                line.children.extend(marker);
+            }
             for item in &plan.boxes[row.boxes.clone()] {
                 if let InlineFlowContent::Picture {
                     control,
@@ -10793,7 +10850,16 @@ impl LayoutEngine {
                 && !has_ole_shape_square_wrap
                 && runs_all_whitespace
                 && !completes_visible_stored_row
-                && !line_has_tac_control(composed, line_idx);
+                && !line_has_tac_control(composed, line_idx)
+                && !para.is_some_and(|p| {
+                    composed.lines.len() == p.line_segs.len()
+                        && crate::renderer::height_measurer::stored_empty_line_occupies_full_row(
+                            p,
+                            line_idx,
+                            col_area.width,
+                            self.dpi,
+                        )
+                });
             // 촘촘한 미주 수식 문단에는 다음 줄과 char_start가 같은 선행
             // 퇴화 LINE_SEG가 들어오는 경우가 있다. 해당 줄 자체에는 TAC가
             // 없으며, 한컴은 첫 수식 앞에 이 안내 줄 높이를 예약하지 않는다.
@@ -14438,7 +14504,25 @@ impl LayoutEngine {
         if !line_tac_offsets.is_empty() {
             if let (Some(p), Some(bdc)) = (para, bin_data_content) {
                 // TAC 이미지 전체 폭 계산 후 문단 정렬 적용
-                let total_tac_width: f64 = line_tac_offsets.iter().map(|(_, w, _)| *w).sum();
+                // 그림자가 있는 그림은 번짐 범위까지가 줄 안의 상자다.
+                let effect_frame = match line_tac_offsets {
+                    [(_, _, ci)] if !self.profile.get().session_edited() => {
+                        match p.controls.get(*ci) {
+                            Some(Control::Picture(picture))
+                                if cell_ctx.is_none() || picture.caption.is_none() =>
+                            {
+                                crate::renderer::float_placement::stored_picture_effect_frame(
+                                    p, *ci, picture,
+                                )
+                                .map(|frame| frame.to_px(self.dpi))
+                            }
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                let total_tac_width: f64 = line_tac_offsets.iter().map(|(_, w, _)| *w).sum::<f64>()
+                    + effect_frame.map_or(0.0, |frame| frame.left + frame.right);
                 let align_offset = match vars.alignment {
                     Alignment::Center | Alignment::Distribute => {
                         (vars.available_width - total_tac_width).max(0.0) / 2.0
@@ -14446,7 +14530,9 @@ impl LayoutEngine {
                     Alignment::Right => (vars.available_width - total_tac_width).max(0.0),
                     _ => 0.0, // Left, Justify
                 };
-                let mut img_x = vars.content_start_x + align_offset;
+                let mut img_x = vars.content_start_x
+                    + align_offset
+                    + effect_frame.map_or(0.0, |frame| frame.left);
                 for &(_, tac_w, tac_ci) in line_tac_offsets {
                     if let Some(ctrl) = p.controls.get(tac_ci) {
                         // [Issue #476] 빈 문단 + 인라인 Shape: inline_pos 등록 후 shape_layout 이 그리도록 위임.
@@ -14640,7 +14726,10 @@ impl LayoutEngine {
                                 vars.max_fs,
                                 vars.line_spacing_px,
                             );
-                            let base_img_y = if label_extra > 0.0 {
+                            let base_img_y = if let Some(frame) = effect_frame {
+                                // 상자가 저장 줄 전체를 채우므로 줄 위끝에서 잰다.
+                                vars.y + frame.top
+                            } else if label_extra > 0.0 {
                                 vars.y + label_extra
                             } else {
                                 // [#6575] baseline 정렬 대상은 그림이 아니라 개체 상자 전체다.
