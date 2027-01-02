@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -36,6 +37,15 @@ def capture(*command: str) -> str:
     return subprocess.check_output(command, cwd=ROOT, text=True).strip()
 
 
+def npx() -> str:
+    # Windows 의 npx 는 npx.cmd 라 list 형 subprocess 가 PATHEXT 를 적용하지
+    # 않으면 찾지 못한다(#11367 리뷰) — shutil.which 로 해석한다.
+    resolved = shutil.which("npx")
+    if not resolved:
+        raise SystemExit("npx 를 찾지 못했습니다 — Node.js 가 PATH 에 있어야 합니다.")
+    return resolved
+
+
 def wasm_wrapper() -> list[str]:
     if os.name == "nt":
         return ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass",
@@ -58,7 +68,8 @@ def rust_changed(previous_sha: str | None, head: str) -> bool:
 
 
 def dirty_engine_tree() -> bool:
-    status = capture("git", "status", "--porcelain", "--untracked-files=no", "--", *WASM_SOURCES)
+    # 미커밋 엔진 변경(신규 .rs 포함)도 production 확인 대상이다(#11367 리뷰).
+    status = capture("git", "status", "--porcelain", "--untracked-files=all", "--", *WASM_SOURCES)
     return bool(status)
 
 
@@ -103,23 +114,29 @@ def main() -> int:
     if STATE.is_file():
         previous = json.loads(STATE.read_text(encoding="utf-8")).get("wasm_source_sha")
 
-    need_wasm = args.force_wasm or (not args.skip_wasm and rust_changed(previous, head))
+    dirty = dirty_engine_tree()
+    if dirty and not args.skip_wasm:
+        print("[wasm] 커밋되지 않은 엔진 변경 감지 — 재빌드한다(작업 트리 기준).")
+    need_wasm = args.force_wasm or (not args.skip_wasm and (dirty or rust_changed(previous, head)))
     if args.skip_wasm:
         need_wasm = False
     if need_wasm:
-        if dirty_engine_tree():
-            print("[경고] 엔진 소스에 커밋되지 않은 변경이 있습니다 — 기록 SHA 는 HEAD 기준입니다.")
         build_wasm()
-        STATE.parent.mkdir(parents=True, exist_ok=True)
-        STATE.write_text(json.dumps({"wasm_source_sha": head}), encoding="utf-8")
+        if dirty:
+            # 작업 트리 내용은 SHA 로 고정되지 않는다 — 기록을 남기지 않아
+            # 다음 실행도 더티가 해소될 때까지 재빌드하게 한다.
+            print("[wasm] 더티 트리 빌드 — source SHA 기록은 생략한다.")
+        else:
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            STATE.write_text(json.dumps({"wasm_source_sha": head}), encoding="utf-8")
     else:
         print(f"[wasm] 엔진 변경 없음(기록 {str(previous)[:10]}) — 재빌드 생략")
 
-    run(["npx", "vite", "build"], cwd=ROOT / "rhwp-studio")
+    run([npx(), "vite", "build"], cwd=ROOT / "rhwp-studio")
     summarize()
 
     if args.serve:
-        run(["npx", "vite", "preview", "--port", "7701", "--host", "0.0.0.0"],
+        run([npx(), "vite", "preview", "--port", "7701", "--host", "0.0.0.0"],
             cwd=ROOT / "rhwp-studio")
     return 0
 
