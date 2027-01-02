@@ -8653,6 +8653,7 @@ pub(crate) fn recalculate_section_vpos(
             retained_origin: None,
             edited,
             successor_lead: None,
+            split_lead: None,
             previous_shape: None,
         },
         styles,
@@ -8681,6 +8682,7 @@ pub(crate) fn recalculate_section_vpos_after_shape_change(
             retained_origin: None,
             edited: stored_end.is_some(),
             successor_lead: None,
+            split_lead: None,
             previous_shape: Some(previous_shape),
         },
         styles,
@@ -8803,6 +8805,10 @@ pub(crate) struct SectionReflowStart {
     pub(crate) edited: bool,
     /// 문단을 끼우거나 지우기 전에 [`stored_object_lead`]로 읽은, 바뀐 구간 바로 뒤 문단의 개체 높이.
     pub(crate) successor_lead: Option<i32>,
+    /// 개체를 가진 문단을 맨 앞에서 나누거나 빈 문단에 이어 붙이기 전에 [`stored_object_lead`]로 읽은 그 문단의
+    /// 개체 높이. 개체와 글줄은 나뉜 뒤쪽 문단이나 이어 붙인 앞 문단이 가져간다. 글줄이 개체 위에 있던 문단은
+    /// 0이다.
+    pub(crate) split_lead: Option<i32>,
     /// 문단 모양을 바꾼 편집이면 바꾸기 전 모양. 편집 전 저장 간격을 이 모양으로 센다.
     pub(crate) previous_shape: Option<u16>,
 }
@@ -8815,6 +8821,7 @@ impl SectionReflowStart {
             retained_origin: None,
             edited: true,
             successor_lead,
+            split_lead: None,
             previous_shape: None,
         }
     }
@@ -9193,9 +9200,13 @@ pub(crate) fn recalculate_section_vpos_with_start(
             && prev_idx.is_some_and(|owner| {
                 current_start > next_vpos.saturating_add(stored_gap_before(&paragraphs[owner]))
             });
+        // 이어 붙이거나 쪽을 나눠 개체와 글줄을 함께 받은 문단은 글줄이 개체 아래로 간다.
+        let merged_lead = start
+            .split_lead
+            .filter(|_| pi == start_para && hosts_para_topbottom_object(&paragraphs[pi]));
         let delta = if is_reset || follows_stored_float || retained_start {
             // 단/쪽 리셋 또는 편집한 글줄의 표 끝 원점은 저장 좌표를 유지한다.
-            0
+            merged_lead.unwrap_or(0)
         } else if below_own_object {
             // 위 간격을 바꿨으면 개체와 글줄이 함께 그만큼 움직인다.
             prev_idx.map_or(0, |owner| {
@@ -9219,7 +9230,10 @@ pub(crate) fn recalculate_section_vpos_with_start(
             // [#8440] 변조 구간 바로 뒤 원본 문단: 편집 전 저장 경계에서 스타일 gap 을
             // 넘는 점유(자리차지 개체 높이)를 보존한다.
             let occupied = match start_stored_end {
-                _ if pi == start_para + 1 && is_ignored(pi) => host_lead.unwrap_or(0),
+                _ if merged_lead.is_some() => merged_lead.unwrap_or(0),
+                _ if pi == start_para + 1 && is_ignored(pi) => {
+                    start.split_lead.or(host_lead).unwrap_or(0)
+                }
                 _ if !para_modified && in_start_run && start.successor_lead.is_some() => start
                     .successor_lead
                     .unwrap_or(0)
@@ -9329,9 +9343,11 @@ pub(crate) fn recalculate_section_vpos_with_start(
             // Saving can then publish a new page origin from actual pagination.
             // 나눈 문단이 가져간 글자처럼 취급한 개체의 줄도 앞 문단에 이어 매긴 값이라 같은 표시를 남긴다.
             // 표시가 없으면 개체가 쪽 아래로 넘쳐도 저장된 자리로 보고 앞 쪽에 둔다.
-            let carries_object = is_ignored(pi)
+            // 자리차지 개체를 가져간 글줄은 개체가 다음 쪽으로 넘어가거나 돌아올 때 다시 이어야 하므로 표시를 남긴다.
+            let carries_object = (is_ignored(pi) || merged_lead.is_some())
                 && !paragraphs[pi].controls.is_empty()
-                && para_topbottom_object_extent(&paragraphs[pi]).is_none();
+                && (para_topbottom_object_extent(&paragraphs[pi]).is_none()
+                    || start.split_lead.is_some());
             if start.edited && is_original_lineseg && (!para_modified || carries_object) {
                 paragraphs[pi].stored_flow_shifted = true;
             }
@@ -9362,7 +9378,12 @@ pub(crate) fn recalculate_section_vpos_with_start(
         }
         // 새로 끼운 빈 호스트의 줄은 자리차지 개체 옆이 아니라 개체 윗변에 놓인다. 다음 문단은
         // 줄 끝이 아니라 개체 바깥 상자 끝에서 이어야 화면의 자리와 저장 좌표가 같다.
-        if (is_ignored(pi) || unplaced_lines) && paragraphs[pi].text.trim().is_empty() {
+        // 나눈 그림 문단은 쪽을 나눈 뒤 그림이 놓인 쪽을 보고 정하므로 글줄에 잇는다.
+        let split_host = start.split_lead.is_some() && is_ignored(pi);
+        if (is_ignored(pi) || unplaced_lines)
+            && !split_host
+            && paragraphs[pi].text.trim().is_empty()
+        {
             if let Some(object_end) = para_topbottom_object_extent(&paragraphs[pi]).map(|extent| {
                 paragraphs[pi].line_segs[0]
                     .vertical_pos

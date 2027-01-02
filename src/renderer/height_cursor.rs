@@ -1804,7 +1804,7 @@ impl HeightCursor {
                     Some(v) if v >= prev_vpos_end && v <= prev_vpos_end.saturating_add(curr_sb_hu));
             // 실제 직전 점유 끝과 순차 커서가 저장 줄간격만큼 떨어져 있으면
             // 그 간격은 이미 소비됐다. 빈 글줄도 공간을 소유하므로 텍스트 유무로
-            // 이 소비를 부정하지 않는다. 비연속·합성·편집 경로는 기존 bridge를 쓴다.
+            // 이 소비를 부정하지 않는다. 비연속·합성 경로와 옮기지 않은 편집 문단은 기존 bridge를 쓴다.
             // 다음 문단의 앞 간격은 줄을 놓을 때 한 번 더하므로 저장 경계가 꼭 그만큼 벌어져도
             // 연속이다(문서 #851 26쪽: 7332 + 1050 + 860 + 앞 간격 200 = 9442).
             let before_hu = paragraphs
@@ -1819,8 +1819,13 @@ impl HeightCursor {
                     (style.spacing_before * 7200.0 / self.dpi).round() as i32
                 })
                 .max(0);
-            let rendered_spent_trailing = !self.session_edited
-                && !synthetic_prev_seg
+            // 편집으로 옮긴 글줄의 저장 위치는 앞 문단 끝에 이어 다시 적은 값이라, 앞 글줄이 새로 만든 것이어도
+            // 같은 축에 있다.
+            let moved_line = paragraphs
+                .get(item_para)
+                .is_some_and(|para| para.stored_flow_shifted);
+            let rendered_spent_trailing = (moved_line
+                || (!self.session_edited && !synthetic_prev_seg))
                 && curr_first_vpos.is_some_and(|first| {
                     first == prev_vpos_end || first == prev_vpos_end.saturating_add(before_hu)
                 })
@@ -3539,8 +3544,7 @@ impl HeightCursor {
         let same_as_previous = self
             .accepted_forward
             .is_some_and(|(para, accepted)| para == prev_pi && (forward - accepted).abs() <= 0.5);
-        let continues_previous = (moved_together || trailing_only || same_as_previous)
-            && item_para == prev_pi + 1
+        let continues_previous = item_para == prev_pi + 1
             && curr_first_vpos.is_some_and(|start| {
                 let spacing = |index: usize| {
                     paragraphs
@@ -3554,10 +3558,15 @@ impl HeightCursor {
                 let below_own_object = paragraphs
                     .get(item_para)
                     .and_then(crate::renderer::composer::para_topbottom_object_extent)
-                    .filter(|&extent| extent > gap);
-                (start - prev_vpos_end - gap).abs() <= 2
-                    || below_own_object
-                        .is_some_and(|extent| (start - prev_vpos_end - extent).abs() <= 2)
+                    .filter(|&extent| extent > gap)
+                    .is_some_and(|extent| (start - prev_vpos_end - extent).abs() <= 2);
+                // 편집으로 옮긴 글줄이 꼭 그림 아래에 있으면 앞 문단이 옮겨지지 않았어도 지금 자리다.
+                let moved = paragraphs
+                    .get(item_para)
+                    .is_some_and(|para| para.stored_flow_shifted);
+                (moved && below_own_object)
+                    || (moved_together || trailing_only || same_as_previous)
+                        && (below_own_object || (start - prev_vpos_end - gap).abs() <= 2)
             });
         if self.session_edited
             && !continues_previous

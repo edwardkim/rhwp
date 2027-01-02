@@ -1369,7 +1369,7 @@ fn page_item_first_line(item: &PageItem) -> usize {
 }
 
 /// 앞 쪽에서 넘어온 그림으로 시작한 단에서 첫 문단과 그 글줄의 저장 위치·화면 위치. 그 줄은
-/// 문단 위 간격 없이 그림 바로 아래에 놓인다. 옮기지 않은 문단은 글줄이 그 자리에 저장돼 있을 때만 센다.
+/// 문단 위 간격 없이 그림 바로 아래에 놓인다.
 fn carried_picture_column_origin(
     column: &ColumnContent,
     paragraphs: &[Paragraph],
@@ -1403,17 +1403,12 @@ fn carried_picture_column_origin(
     else {
         return None;
     };
-    let para = paragraphs.get(*para_index)?;
-    let line = para.line_segs.first()?;
-    let stored_there = || {
-        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
-            && (hwpunit_to_px(line.vertical_pos, dpi) - bottom).abs() <= 0.5
-    };
-    (para.stored_flow_shifted || stored_there()).then_some((
-        *para_index,
-        line.vertical_pos,
-        anchor + bottom,
-    ))
+    crate::renderer::float_placement::line_below_carried_picture(
+        paragraphs.get(*para_index)?,
+        bottom,
+        dpi,
+    )
+    .map(|line| (*para_index, line, anchor + bottom))
 }
 
 /// [#6778] 저장 사다리가 이 문단을 **개체 오른쪽 레인**에 두었는가.

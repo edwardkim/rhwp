@@ -1686,15 +1686,35 @@ impl DocumentCore {
                         && para.controls.iter().all(|control| {
                             matches!(control, Control::Picture(picture) if picture.common.treat_as_char)
                         });
-                    // 저장된 글자취급 표의 첫 줄이 앞 본문 끝보다 뒤에 있으면
-                    // 그 차이는 표 문단의 원본 간격이다. 현 문단의 개체 때문에
-                    // 앞 앵커를 먼저 끊으면 이 간격이 재계산에서 사라진다.
-                    let inline_saved_table = !was_reflowed
+                    // 저장된 표 문단의 첫 줄이 앞 본문 끝보다 문단 간격만큼 뒤에 있으면 그 차이는
+                    // 원본 간격이다. 현 문단의 개체 때문에 앞 앵커를 먼저 끊으면 이 간격이 재계산에서
+                    // 사라진다. 첫 줄 아래에 놓이는 자리차지 개체도 첫 줄을 밀지 않으므로 같다.
+                    let hosts_only_inline_tables = para.controls.iter().all(|control| {
+                        matches!(control, Control::Table(table) if table.common.treat_as_char)
+                    });
+                    // 책갈피나 쪽 기준 개체가 함께 달려 있어도 첫 줄의 자리는 달라지지 않는다.
+                    let floats_below_text = |control: &Control| {
+                        let common = match control {
+                            Control::Table(table) => &table.common,
+                            Control::Picture(picture) => &picture.common,
+                            Control::Shape(shape) => shape.common(),
+                            _ => return false,
+                        };
+                        crate::renderer::float_placement::is_para_topbottom_float(common)
+                    };
+                    // 글이 없으면 다음 글줄은 저장 간격이 아니라 다시 잰 개체 높이를 따른다.
+                    let hosts_only_floats_below_text = !para.text.trim().is_empty()
+                        && para.controls.iter().any(floats_below_text)
+                        && para.controls.iter().all(|control| {
+                            floats_below_text(control)
+                                || crate::renderer::float_placement::control_leaves_table_anchor_empty(
+                                    control,
+                                )
+                        });
+                    let saved_boundary_spacing = !was_reflowed
                         && orig_span[pi].is_some()
                         && !para.controls.is_empty()
-                        && para.controls.iter().all(|control| {
-                            matches!(control, Control::Table(table) if table.common.treat_as_char)
-                        })
+                        && (hosts_only_inline_tables || hosts_only_floats_below_text)
                         && pi
                             .checked_sub(1)
                             .and_then(|prev| {
@@ -1716,7 +1736,7 @@ impl DocumentCore {
                     if !text_only_controls
                         && !saved_object_line
                         && !inline_reflowed_picture
-                        && !inline_saved_table
+                        && !saved_boundary_spacing
                     {
                         source_anchor_end = None;
                     }
@@ -1865,7 +1885,8 @@ impl DocumentCore {
                     }
                     // [#7824] 저장 쪽 리셋이 원점을 정하지 않았으면 문단 간격을 더한다.
                     // 원본 앵커(아래)는 저장 간격을 그대로 옮기므로 큰 쪽을 쓴다.
-                    if running_vpos != accumulated_vpos {
+                    let restarted = running_vpos != accumulated_vpos;
+                    if restarted {
                         // 저장 쪽·단 리셋 뒤에는 앞 프레임의 개체 띠가 없다.
                         pending_float_band = None;
                     }
@@ -2072,6 +2093,8 @@ impl DocumentCore {
                             body_height_hu,
                             dpi,
                         );
+                    // 개체를 더하기 전의 마지막 글줄 끝. 저장 간격의 다음 기준점이다.
+                    let mut text_end = Some(inner_vpos);
                     for ctrl in para.controls.iter() {
                         if owns_float_bands || uses_laid_out_height {
                             // 저장 줄 사이나 실제 조판에서 예약한 높이를 중복해서 더하지 않는다.
@@ -2181,6 +2204,7 @@ impl DocumentCore {
                                         .any(|end| (next - end).abs() <= 60)
                                 });
                         if object_precedes_host_line {
+                            text_end = None;
                             // 원본에서 표 아래에 있던 글줄은 다시 쌓아도 표 아래에 둔다.
                             // 표 앞 자리에 두면 뒤 표의 줄로 읽혀 글이 그 표와 겹친다.
                             // 글이 없는 문단의 줄은 그려지지 않으므로 옮기지 않는다.
@@ -2199,17 +2223,39 @@ impl DocumentCore {
                                 // 문단 기준 개체의 띠는 host 첫 줄에서 오프셋만큼 아래에서
                                 // 시작해 종전 가산과 같은 아래끝(host 첫 줄 + 오프셋 + 높이 +
                                 // 바깥 여백)에서 끝난다. 밀기는 그 띠와 겹치는 후속 줄로 미룬다.
-                                let band_top = host_first_vpos.saturating_add(obj_v_offset);
-                                let band_bottom = host_first_vpos.saturating_add(obj_total);
+                                // 오프셋은 문단 위 간격 앞에서 잰다. 저장 첫 줄에 그 간격이 들어
+                                // 있거나, 앞 문단에 저장 줄이 없어 간격을 새로 더했으면 뺀다. 쪽
+                                // 맨 위에 저장된 첫 줄의 위치는 그 간격 자체다.
+                                let spacing_before = if saved_boundary_spacing
+                                    || (hosts_only_floats_below_text
+                                        && (boundary_spacing_in_ladder || restarted))
+                                {
+                                    let spacing = styles
+                                        .para_styles
+                                        .get(para.para_shape_id as usize)
+                                        .map_or(0, |style| {
+                                            (style.spacing_before * 7200.0 / dpi).round() as i32
+                                        });
+                                    if restarted {
+                                        spacing.min(host_first_vpos.max(0))
+                                    } else {
+                                        spacing
+                                    }
+                                } else {
+                                    0
+                                };
+                                let object_origin = host_first_vpos.saturating_sub(spacing_before);
+                                let band_top = object_origin.saturating_add(obj_v_offset);
+                                let band_bottom = object_origin.saturating_add(obj_total);
                                 // 저장 줄이 없는 host 는 앞 문단의 저장 끝에서 시작한다.
                                 let source_band_bottom = orig_span[pi]
-                                    .map(|(first, _)| first)
+                                    .map(|(first, _)| first.saturating_sub(spacing_before))
                                     .or_else(|| {
                                         pi.checked_sub(1)
                                             .and_then(|prev| orig_span[prev])
                                             .map(|(_, end)| end)
                                     })
-                                    .map(|host_first| host_first.saturating_add(obj_total));
+                                    .map(|object_top| object_top.saturating_add(obj_total));
                                 pending_float_band = Some(match pending_float_band {
                                     Some((top, bottom, source_bottom)) => (
                                         top.min(band_top),
@@ -2238,7 +2284,13 @@ impl DocumentCore {
                         orig_span[pi].filter(|_| text_only_controls || saved_object_line)
                     {
                         source_anchor_end = Some((original_end, running_vpos));
-                    } else if inline_saved_table {
+                    } else if hosts_only_floats_below_text {
+                        // 다음 글줄의 저장 간격은 표를 더하기 전의 줄 끝에서 잰다. 그 간격에 표
+                        // 높이가 이미 들어 있어도 아래 재계산은 둘 중 큰 쪽만 쓴다.
+                        source_anchor_end = orig_span[pi]
+                            .zip(text_end)
+                            .map(|((_, original_end), rebuilt_end)| (original_end, rebuilt_end));
+                    } else if saved_boundary_spacing {
                         // 표 높이는 다음 일반 글줄의 저장 간격으로 재가산하지 않는다.
                         source_anchor_end = None;
                     }
@@ -2988,6 +3040,7 @@ impl DocumentCore {
                                 retained_origin: None,
                                 edited: false,
                                 successor_lead: None,
+                                split_lead: None,
                                 previous_shape: None,
                             },
                             styles,

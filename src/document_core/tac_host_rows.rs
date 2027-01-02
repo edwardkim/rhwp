@@ -437,7 +437,9 @@ impl DocumentCore {
                     .get(para_idx)
                     .is_some_and(|para| para.stored_flow_shifted);
                 let start_moved = displaced[page_idx - 1] || shifted;
-                if !start_moved && next_rewinds(paragraphs, para_idx) {
+                if next_rewinds(paragraphs, para_idx)
+                    && (!start_moved || page_opens_with_detached_table(page, paragraphs, self.dpi))
+                {
                     continue;
                 }
                 // 앞 쪽에 이어 있지 않아도, 이제 이 쪽에 없는 그림 아래에 적힌 채면 쪽 위로 고친다.
@@ -713,9 +715,15 @@ impl DocumentCore {
         if starts.rows {
             self.write_page_row_starts(document, starts, &opened);
         }
+        let mut previous_follower = None;
         for follower in &starts.table_followers {
             if let Some(section) = document.sections.get_mut(follower.section) {
-                write_table_follower(&mut section.paragraphs, follower);
+                // 앞 표의 마지막 조각 아래에 다음 표의 첫 조각이 놓이면 그 줄은 이미
+                // 앞 조각의 쪽에 속한다. 다시 기록한 좌표의 역전은 이월의 근거가 아니다.
+                let host_on_previous_page =
+                    previous_follower == Some((follower.section, follower.host));
+                write_table_follower(&mut section.paragraphs, follower, host_on_previous_page);
+                previous_follower = Some((follower.section, follower.para));
             }
         }
     }
@@ -928,6 +936,18 @@ impl DocumentCore {
                     break;
                 }
             }
+            if moved.is_empty() {
+                for (pair, _) in pages
+                    .windows(2)
+                    .zip(&displaced)
+                    .filter(|(_, moved)| **moved)
+                {
+                    moved = self.return_text_above_object(&pair[0], &pair[1], &mut paragraphs);
+                    if !moved.is_empty() {
+                        break;
+                    }
+                }
+            }
             let settled = moved.is_empty();
             for (page, displaced) in pages.iter().zip(displaced).filter(|_| settled) {
                 if page.column_contents.len() == 1 {
@@ -1084,6 +1104,24 @@ impl DocumentCore {
         }
     }
 
+    /// 그림이나 도형 하나만 든 한 줄 문단이 한 단짜리 쪽에 있는가. 이런 문단의 뒤 글은
+    /// [`Self::follow_carried_object`]가 개체가 놓인 쪽을 보고 정한다.
+    pub(crate) fn carries_lone_object(&self, section: usize, para: usize) -> bool {
+        let host = &self.document.sections[section].paragraphs[para];
+        host.line_segs.len() == 1
+            && matches!(
+                host.controls.as_slice(),
+                [Control::Picture(_) | Control::Shape(_)]
+            )
+            && self.pagination.get(section).is_some_and(|result| {
+                result
+                    .pages
+                    .iter()
+                    .filter(|page| holds_paragraph(page, para))
+                    .all(|page| page.column_contents.len() == 1)
+            })
+    }
+
     /// 편집으로 밀린 문단의 자리차지 그림이 다음 쪽으로 넘어갔으면 그 그림만큼 내려가 있던 뒤 글을
     /// 문단의 글줄에 잇고, 넘어갔던 그림이 돌아왔으면 뒤 글을 다시 그림 아래에 둔다. 한글은 글줄과 뒤
     /// 글을 앞 쪽에 두고 그림만 넘기며, 뒤 글의 저장 위치도 그림이 놓인 쪽에서만 그림 높이를 센다.
@@ -1152,8 +1190,9 @@ impl DocumentCore {
                     && column.items.iter().any(|item| {
                         matches!(item, PageItem::FullParagraph { para_index } if *para_index == host + 1)
                     });
-                ((at(below_object) >= -ROUNDING_HU || holds_old_page) && below_object > joined)
-                    .then_some(joined)
+                // 그림은 위 간격을 뺀 문단 위끝에서 재므로, 돌아온 그림 아래에 둔 글도 그만큼 위에 있다.
+                let below = below_object.saturating_sub(self.gap_above(paragraphs, host));
+                ((at(below) >= -ROUNDING_HU || holds_old_page) && below > joined).then_some(joined)
             } else {
                 // 그림만 넘어온 옛 쪽에서는 뒤 글이 쪽 맨 위에 놓인 그림 바로 아래 자리를 지녔다.
                 let below_carried = at(below_object
@@ -1235,6 +1274,82 @@ impl DocumentCore {
             .unwrap_or(0);
         extent > self.gap_above(paragraphs, index)
             && i64::from(top) - i64::from(origin) >= i64::from(extent) - i64::from(ROUNDING_HU)
+    }
+
+    /// 자리차지 개체 아래에 있던 글줄이 그 자리 그대로 밀려 개체와 함께 다음 쪽을 열었으면, 글줄을 앞 쪽의
+    /// 앞 문단 바로 아래로 되돌린다. 한글은 앞 쪽에 남은 자리에 개체가 들어가지 않으면 개체만 넘기고 글줄은
+    /// 앞 글에 잇는다. 개체는 들어가고 그 아래 글줄만 들어가지 않으면 함께 넘긴다.
+    fn return_text_above_object(
+        &self,
+        previous: &PageContent,
+        page: &PageContent,
+        paragraphs: &mut [Paragraph],
+    ) -> Vec<usize> {
+        let ([before], [column]) = (
+            previous.column_contents.as_slice(),
+            page.column_contents.as_slice(),
+        ) else {
+            return Vec::new();
+        };
+        let Some(&PageItem::FullParagraph { para_index: host }) = column.items.first() else {
+            return Vec::new();
+        };
+        let Some(end) = host
+            .checked_sub(1)
+            .filter(|&last| holds_paragraph(previous, last))
+            .and_then(|last| paragraph_flow_end(&paragraphs[last]))
+        else {
+            return Vec::new();
+        };
+        let Some(para) = paragraphs.get(host) else {
+            return Vec::new();
+        };
+        let ([line], [control]) = (para.line_segs.as_slice(), para.controls.as_slice()) else {
+            return Vec::new();
+        };
+        let common = match control {
+            Control::Picture(picture) => &picture.common,
+            Control::Shape(shape) => shape.common(),
+            _ => return Vec::new(),
+        };
+        let extent = (common.vertical_offset as i32)
+            .max(0)
+            .saturating_add(common.height as i32)
+            .saturating_add(i32::from(common.margin.top) + i32::from(common.margin.bottom));
+        // 쪽이 쓴 높이에는 옮긴 글줄이 지나간 개체 자리가 들어 있으므로 앞 문단의 끝을 글줄에서 잰다.
+        let height = i64::from(px_to_hwpunit(previous.layout.body_area.height, self.dpi));
+        let Some(flow) = page_flow_extent(before, paragraphs, height, self.dpi) else {
+            return Vec::new();
+        };
+        let style = |index: usize| {
+            self.styles
+                .para_styles
+                .get(paragraphs[index].para_shape_id as usize)
+        };
+        let first_gap = page_start_paragraph(previous, paragraphs)
+            .and_then(style)
+            .map_or(0.0, |style| style.spacing_before);
+        let after = style(host - 1).map_or(0.0, |style| style.spacing_after);
+        let flow_end = hwpunit_to_px(flow.end as i32, self.dpi) + first_gap + after;
+        let gap = self.gap_above(paragraphs, host);
+        let line_end = flow_end - after + hwpunit_to_px(gap + line.line_height, self.dpi);
+        let body = previous.layout.body_area.height;
+        if !para.stored_flow_shifted
+            || para.column_type != crate::model::paragraph::ColumnBreakType::None
+            || !crate::renderer::float_placement::is_para_topbottom_float(common)
+            || line.vertical_pos <= end
+            || !self.line_starts_below(paragraphs, host, extent)
+            || line_end > body
+            || crate::renderer::float_placement::overflow_para_object_next_page_placement(
+                control, flow_end, false, body, self.dpi,
+            )
+            .is_none()
+        {
+            return Vec::new();
+        }
+        let delta = end + gap - line.vertical_pos;
+        let shift = FlowShift::to_previous_paragraph(paragraphs, host - 1, host, delta);
+        shift_following(paragraphs, host, None, shift)
     }
 
     /// 한 쪽 안에서 옛 쪽 원점이 남은 문단을 앞 문단 끝에 잇고, 옮긴 문단을 돌려준다. `edited`는 편집
@@ -2563,7 +2678,11 @@ fn shorten_first_piece(host: &mut Paragraph, delta: i32) {
 
 /// 나뉜 표의 마지막 조각 뒤에 놓인 글을 그 조각의 끝에 맞춰 적는다. 표가 밀려 마지막 조각의 높이가
 /// 달라졌는데 옛 자리가 남으면, 다시 열 때 그 자리에 맞춰 표를 다른 행에서 나눈다.
-fn write_table_follower(paragraphs: &mut [Paragraph], follower: &TableFollower) {
+fn write_table_follower(
+    paragraphs: &mut [Paragraph],
+    follower: &TableFollower,
+    host_on_previous_page: bool,
+) {
     let first = |index: usize| {
         paragraphs
             .get(index)
@@ -2580,11 +2699,12 @@ fn write_table_follower(paragraphs: &mut [Paragraph], follower: &TableFollower) 
     }
     // 표가 달린 문단의 줄도 마지막 조각 아래에 저장돼 있으면 앞 문단보다 위로 되돌아가 있다.
     let host_follows = follower.para == follower.host
-        || follower.host.checked_sub(1).is_some_and(|previous| {
-            first(follower.host)
-                .zip(first(previous))
-                .is_some_and(|(host, previous)| host < previous && host <= current)
-        });
+        || !host_on_previous_page
+            && follower.host.checked_sub(1).is_some_and(|previous| {
+                first(follower.host)
+                    .zip(first(previous))
+                    .is_some_and(|(host, previous)| host < previous && host <= current)
+            });
     let from = if host_follows {
         shorten_first_piece(&mut paragraphs[follower.host], delta);
         follower.host
@@ -3019,6 +3139,36 @@ fn stored_below_departed_picture(
                     .is_some_and(|height| i64::from(height - line).abs() <= ROUNDING_HU))
         })
         .then_some(line)
+}
+
+/// 문단의 세로 오프셋을 떼고 쪽 위에 놓은 표는 표만 이월된 것이다.
+/// 그 표의 문단 줄을 쪽 위로 옮겨 적으면 재열기 때 오프셋이 다시 붙는다.
+fn page_opens_with_detached_table(page: &PageContent, paragraphs: &[Paragraph], dpi: f64) -> bool {
+    let [column] = page.column_contents.as_slice() else {
+        return false;
+    };
+    let Some(PageItem::Table {
+        para_index,
+        control_index,
+        ..
+    }) = column.items.first()
+    else {
+        return false;
+    };
+    let Some(para) = paragraphs.get(*para_index) else {
+        return false;
+    };
+    let Some(Control::Table(table)) = para.controls.get(*control_index) else {
+        return false;
+    };
+    let offset = table.common.vertical_offset as i32;
+    offset > 0
+        && para.text.is_empty()
+        && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        && column
+            .paragraph_float_placements
+            .get(&(*para_index, *control_index))
+            .is_some_and(|placed| placed.table_top < hwpunit_to_px(offset, dpi))
 }
 
 /// 다음 문단의 첫 줄이 이 문단보다 위에 적혀 있는가. 표만 다음 쪽으로 넘어간 자리가 그렇게 적힌다.

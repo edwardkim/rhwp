@@ -3842,6 +3842,24 @@ impl TypesetEngine {
             && !st.current_items.is_empty()
             && st.current_height + table_total > available
             && table_total <= available
+            // 글이 남은 자리에 다 들어가면 한/글은 넘기지 않고 쪽 끝에서 자른다.
+            && !{
+                let rest = (available - st.current_height - ft.host_spacing.before).max(0.0);
+                let engine = crate::renderer::layout::LayoutEngine::new(self.dpi);
+                self.prime_section_cell_context(&engine);
+                engine.set_layout_profile(st.profile);
+                engine.set_render_normalization_overlay(std::sync::Arc::clone(
+                    &self.render_normalization,
+                ));
+                let (cut, _) =
+                    engine.advance_row_cut_for_physical_band(table, 0, &[], rest, styles);
+                cut.fully_consumed
+                    && !cut.end_cut.is_empty()
+                    && engine.row_content_fits_page_rest(
+                        cut.consumed_height + mt.max_padding_for_row(0),
+                        rest,
+                    )
+            }
         {
             st.advance_column_or_new_page();
             // 통째 이월해도 fit에서 면제한 아래 바깥여백·뒤 간격은 뒤 흐름에

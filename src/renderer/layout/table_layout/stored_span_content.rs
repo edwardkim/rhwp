@@ -747,7 +747,7 @@ impl LayoutEngine {
     fn stored_cell_content_frame(&self, table: &Table, cell: &Cell, inline_objects: bool) -> bool {
         self.stored_cell_content_is_intact(table, cell, inline_objects)
             && (!self.profile.get().session_edited()
-                || (cell.row_span == 1 && self.original_rowbreak_source(table)))
+                || (cell.row_span == 1 && self.original_rowbreak_cells(table)))
     }
 
     /// 끝 행을 닫는 호출자가 편집 중인 표의 원본 여부와 끝 행 높이를 먼저 확인한다.

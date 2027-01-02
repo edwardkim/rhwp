@@ -30,7 +30,7 @@ pub(crate) use stored_opening_row_frame::{stored_plain_opening_row_frame, Stored
 pub(crate) use stored_table_source::unchanged_split_source;
 pub(crate) use stored_table_source::{
     stored_complete_table_source_is_current, stored_line_origins_are_current,
-    stored_plain_table_source_is_current,
+    stored_plain_table_source_is_current, stored_row_content_is_current,
 };
 mod overlay_outer_frame;
 pub(crate) use overlay_outer_frame::overlay_table_outer_margin_left_hu;
@@ -9705,6 +9705,17 @@ pub fn stored_cellbreak_fragment_row_end(
     };
     let tail: i64 = heights[end..].iter().sum::<i64>() + header_height;
     (tail == i64::from(next.vertical_pos)).then_some(end)
+}
+
+/// 앞 쪽에서 넘어온 그림 바로 아래에서 쪽을 연 문단의 첫 글줄이 저장된 위치. 그 줄은 문단 위 간격 없이 그림
+/// 아래끝(`bottom`, 쪽 위 기준)에 놓이고 뒤 글도 이 값에서 잰다. 옮기지도 새로 만들지도 않은 문단은 글줄이 그
+/// 자리에 저장돼 있을 때만 센다.
+pub(crate) fn line_below_carried_picture(para: &Paragraph, bottom: f64, dpi: f64) -> Option<i32> {
+    let line = para.line_segs.first()?;
+    let computed = line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0;
+    let inserted = computed && !para.layout_lines_from_load;
+    let stored_there = !computed && (hwpunit_to_px(line.vertical_pos, dpi) - bottom).abs() <= 0.5;
+    (para.stored_flow_shifted || inserted || stored_there).then_some(line.vertical_pos)
 }
 
 /// 앞 쪽에서 넘어와 자기 흐름 끝을 따로 정한 그림 항목. 이 항목은 앞뒤 본문의 순서를 끊지 않는다.
