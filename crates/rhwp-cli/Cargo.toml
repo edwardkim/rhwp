@@ -61,7 +61,7 @@ zip = { version = "9.0", default-features = false, features = ["deflate"] }
 tempfile = "3.27"
 
 [features]
-default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "wasm-api", "native-webfont-download"]
+default = ["console_error_panic_hook", "pdf-import", "pdf-jbig2", "pdf-jpeg2000", "pdf-icc", "pdf-import-wasm-surface", "pdf-import-wasm-preview", "wasm-api", "native-webfont-download"]
 console_error_panic_hook = ["rhwp/console_error_panic_hook"]
 native-skia = ["rhwp/native-skia"]
 native-skia-d3d = ["native-skia", "rhwp/native-skia-d3d"]
@@ -71,6 +71,8 @@ native-skia-vulkan = ["native-skia", "rhwp/native-skia-vulkan"]
 native-webfont-download = ["rhwp/native-webfont-download"]
 pdf-icc = ["pdf-import", "rhwp/pdf-icc"]
 pdf-import = ["rhwp/pdf-import"]
+pdf-import-wasm-surface = ["pdf-import", "rhwp/pdf-import-wasm-surface"]
+pdf-import-wasm-preview = ["pdf-import-wasm-surface", "rhwp/pdf-import-wasm-preview"]
 pdf-jbig2 = ["pdf-import", "rhwp/pdf-jbig2"]
 pdf-jpeg2000 = ["pdf-import", "rhwp/pdf-jpeg2000"]
 wasm-api = ["rhwp/wasm-api"]
