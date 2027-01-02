@@ -48,6 +48,24 @@ fn stored_row_owns_only_text_lines(table: &crate::model::table::Table, row: usiz
         })
 }
 
+/// 첫 줄을 이 쪽에 두고도 다음 쪽에 이을 글줄이 남는 행인지 본다.
+///
+/// 그런 행은 행 안에서 나뉘므로 첫 줄이 드는 높이면 이 쪽에서 열린다. 칸마다 한 줄뿐인 행은
+/// 나눌 것이 없어 통째로 드는지로 정한다.
+fn stored_row_continues_after_first_line(table: &crate::model::table::Table, row: usize) -> bool {
+    table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row)
+        .any(|cell| {
+            cell.paragraphs
+                .iter()
+                .map(|para| para.line_segs.len())
+                .sum::<usize>()
+                > 1
+        })
+}
+
 impl TypesetEngine {
     fn stored_baseline_caption_placement(
         &self,
@@ -2144,6 +2162,9 @@ impl TypesetEngine {
         // 한계(`CELLBREAK_FRAGMENT_BOTTOM_RESERVE_HU` 실측 구간 (99, 102])에 못 미치면 한/글 2020은
         // 그 행을 통째로 다음 쪽에서 연다(HPV 코호트 보고서 102쪽 표 38 행 28: 첫 줄 상자 1082HU 뒤
         // 101HU가 남는다). 저장 상자에 들기만 하는 1~2HU 차이라 저장본과 인쇄본의 소속이 갈린다.
+        // 첫 줄 뒤에 이을 글줄이 남은 행은 여기에 들지 않는다. 문서 #694 39쪽 31×4 표의 행 21은
+        // 첫 줄 상자 1132HU 뒤 11HU만 남지만, 한/글 2020은 첫 문단을 그 쪽에 두고 둘째 문단을
+        // 다음 쪽에 잇는다.
         let source_frame_tail_row =
             saved_first_fragment_source_frame.and_then(|(frame_height, _)| {
                 if is_continuation || cursor_row != 0 || !start_cut.is_empty() || cs > 0.0 {
@@ -2158,7 +2179,10 @@ impl TypesetEngine {
                     }
                     holds
                 })?;
-                if row == 0 || !stored_row_owns_only_text_lines(table, row) {
+                if row == 0
+                    || !stored_row_owns_only_text_lines(table, row)
+                    || stored_row_continues_after_first_line(table, row)
+                {
                     return None;
                 }
                 let line =
