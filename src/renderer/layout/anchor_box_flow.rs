@@ -202,6 +202,34 @@ pub(super) fn rewound_successor_proves_outer_box(
     table: &Table,
     next: Option<&Paragraph>,
 ) -> bool {
+    rewound_successor_vpos_hu(para, table, next).is_some_and(|next| {
+        next == i64::from(signed_hwpunit(table.common.height))
+            + i64::from(table.outer_margin_top)
+            + i64::from(table.outer_margin_bottom)
+    })
+}
+
+/// 저장할 때 행 사이에서 나뉜 여러 행 표는 다음 문단이 끝 조각 아래에서 시작하고 개체 높이도 한
+/// 조각의 높이만 적힌다. 표가 호스트와 같은 쪽에서 시작했다는 증거이며, 지금 통째로 들어가도 첫
+/// 조각의 위 여백은 그대로 있다(문서 #652 40쪽: 호스트 54000, 다음 문단 18647, 한/글 괘선 =
+/// 앞 문단 끝 + 141HU).
+pub(super) fn row_split_successor_proves_top_margin(
+    para: &Paragraph,
+    table: &Table,
+    next: Option<&Paragraph>,
+) -> bool {
+    table.row_count > 1
+        && table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+        && rewound_successor_vpos_hu(para, table, next)
+            .is_some_and(|next| next > i64::from(table.outer_margin_bottom))
+}
+
+/// 오프셋과 캡션이 없는 빈 호스트 자리차지 표 뒤에서 되감긴 다음 문단의 저장 첫 줄 위치.
+fn rewound_successor_vpos_hu(
+    para: &Paragraph,
+    table: &Table,
+    next: Option<&Paragraph>,
+) -> Option<i64> {
     let common = &table.common;
     let stored_first = |paragraph: &Paragraph| {
         (!paragraph.stored_text_partition_is_dirty() && !paragraph.cell_format_vpos_dirty)
@@ -212,10 +240,8 @@ pub(super) fn rewound_successor_proves_outer_box(
             })
             .map(|line| i64::from(line.vertical_pos))
     };
-    let (Some(host), Some(next)) = (stored_first(para), next.and_then(stored_first)) else {
-        return false;
-    };
-    !para_has_non_whitespace_text(para)
+    let (host, next) = (stored_first(para)?, next.and_then(stored_first)?);
+    (!para_has_non_whitespace_text(para)
         && matches!(para.controls.as_slice(), [Control::Table(only)] if std::ptr::eq(only.as_ref(), table))
         && !common.treat_as_char
         && matches!(common.text_wrap, TextWrap::TopAndBottom)
@@ -225,9 +251,45 @@ pub(super) fn rewound_successor_proves_outer_box(
         && signed_hwpunit(common.height) > 0
         && table.caption.is_none()
         && table.outer_margin_top > 0
-        && next < host
-        && next
-            == i64::from(signed_hwpunit(common.height))
-                + i64::from(table.outer_margin_top)
-                + i64::from(table.outer_margin_bottom)
+        && next < host)
+        .then_some(next)
+}
+
+/// 용지·쪽 기준 어울림 그림만 든 빈 문단 뒤에서, 다음 문단의 첫 저장 줄이 그림의 바깥 아래끝이다.
+/// 저장 좌표가 이미 그림 높이를 담으므로 쪽 원점을 흐름 위치에서 다시 구하지 않는다(문서 #542).
+pub(super) fn page_square_successor_starts_at_outer_bottom(
+    para: &Paragraph,
+    control_index: usize,
+    next_para: Option<&Paragraph>,
+    body_top_hu: i32,
+) -> bool {
+    const TOLERANCE_HU: i32 = 2;
+    if para_has_non_whitespace_text(para) || para.controls.len() != 1 {
+        return false;
+    }
+    let Some(Control::Picture(picture)) = para.controls.get(control_index) else {
+        return false;
+    };
+    let common = &picture.common;
+    if common.treat_as_char
+        || !matches!(common.text_wrap, TextWrap::Square)
+        || !matches!(common.vert_align, VertAlign::Top)
+    {
+        return false;
+    }
+    let reference = match common.vert_rel_to {
+        VertRelTo::Paper => body_top_hu,
+        VertRelTo::Page => 0,
+        VertRelTo::Para => return false,
+    };
+    let bottom = signed_hwpunit(common.vertical_offset)
+        .saturating_add(signed_hwpunit(common.height))
+        .saturating_add(i32::from(common.margin.bottom))
+        .saturating_sub(reference);
+    let own_start = para.line_segs.first().map(|line| line.vertical_pos);
+    next_para
+        .and_then(|next| next.line_segs.first())
+        .map(|line| line.vertical_pos)
+        .zip(own_start)
+        .is_some_and(|(next, own)| next > own && (next - bottom).abs() <= TOLERANCE_HU)
 }

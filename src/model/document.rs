@@ -361,6 +361,10 @@ impl LinkInheritance {
 /// 인덱스가 아니라 키로 찾아야 한다(156458354 는 3번째, 156543798 은 3번째지만
 /// 뒤쪽 항목들의 순서가 서로 다르다).
 pub const HWP5_DOC_DATA_KEY_PRINT_METHOD: u32 = 0x0006_4006;
+/// `HWPTAG_DOC_DATA` 안의 인쇄 가로 배율(백분율) 키.
+pub const HWP5_DOC_DATA_KEY_ZOOM_X: u32 = 0x0007_401f;
+/// `HWPTAG_DOC_DATA` 안의 인쇄 세로 배율(백분율) 키.
+pub const HWP5_DOC_DATA_KEY_ZOOM_Y: u32 = 0x0007_4020;
 
 /// 이 인쇄 방식이 **모아 찍기**(한 장에 여러 쪽)인지.
 ///
@@ -536,6 +540,39 @@ impl Document {
                         && u32::from_le_bytes(pair[4..].try_into().unwrap()) == 1
                 })
         })
+    }
+
+    /// 문서에 저장된 인쇄 배율(가로, 세로). 100%이거나 값이 없으면 `None`.
+    ///
+    /// 한/글 인쇄 대화상자의 확대/축소 값이다. HWP5는 `HWPTAG_DOC_DATA`의 키 `0x0007_401f`
+    /// (`ZoomX`)와 `0x0007_4020`(`ZoomY`), HWPX는 `settings.xml`의 `ZoomX`·`ZoomY`에
+    /// 백분율로 싣는다. 한쪽만 있거나 0이면 그 축은 줄이지 않는다.
+    pub(crate) fn print_zoom(&self) -> Option<(f64, f64)> {
+        let (x, y) = if let Some(settings) = self.hwpx_aux_entry("settings.xml") {
+            let xml = std::str::from_utf8(settings).ok()?;
+            let read = |name: &str| -> Option<u32> {
+                let at = xml.find(name)?;
+                let start = at + xml[at..].find('>')? + 1;
+                let end = start + xml[start..].find('<')?;
+                xml[start..end].trim().parse().ok()
+            };
+            (read(r#"name="ZoomX""#), read(r#"name="ZoomY""#))
+        } else {
+            let read = |key: u32| {
+                self.doc_info
+                    .extra_records
+                    .iter()
+                    .filter(|record| record.tag_id == crate::parser::tags::HWPTAG_DOC_DATA)
+                    .find_map(|record| crate::parser::doc_info::doc_data_value(&record.data, key))
+            };
+            (
+                read(HWP5_DOC_DATA_KEY_ZOOM_X),
+                read(HWP5_DOC_DATA_KEY_ZOOM_Y),
+            )
+        };
+        let percent = |value: Option<u32>| value.filter(|value| *value != 0).unwrap_or(100);
+        let (x, y) = (percent(x), percent(y));
+        ((x, y) != (100, 100)).then(|| (f64::from(x) / 100.0, f64::from(y) / 100.0))
     }
 
     /// 문서에 저장된 인쇄 작업 바닥글 설정을 읽는다.

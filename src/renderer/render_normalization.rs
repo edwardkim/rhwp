@@ -5,6 +5,8 @@
 //! and exist only as a fast lookup surface for renderer hot paths.
 
 pub(crate) mod cached_frame_owner;
+pub(crate) mod negative_margin_line;
+pub(crate) mod page_top_picture;
 pub(crate) mod paper_relative_tables;
 mod source_memory;
 mod stored_nested_text_frames;
@@ -541,14 +543,40 @@ impl RenderNormalizationOverlay {
         let mut changed = source.len() != rendered.len();
         let mut flow_changed = changed;
         let mut upstream_flow_changed = false;
+        // 앞 흐름에서 줄 수가 바뀌었으면 뒤 쪽의 줄이 앞쪽으로 당겨질 수 있다.
+        let mut upstream_lines_changed = false;
+        // 앞 문단 첫 줄의 (저장 세로 위치, 투영이 옮긴 양)
+        let mut previous_ladder: Option<(i32, i32)> = None;
         for (original, current) in source.iter().zip(rendered) {
-            if original.column_type != crate::model::paragraph::ColumnBreakType::None
+            let ladder = original
+                .line_segs
+                .first()
+                .zip(current.line_segs.first())
+                .map(|(old, new)| {
+                    (
+                        old.vertical_pos,
+                        new.vertical_pos.saturating_sub(old.vertical_pos),
+                    )
+                });
+            // 투영이 앞 간격의 변화만큼 옮긴 줄 원점을 새 저장 쪽에서 원래 값으로 돌려놓았으면,
+            // 그 쪽부터의 표는 앞 쪽의 변화와 무관하다(문서 #725 183쪽 그림 뒤 206쪽 표).
+            // 줄 수가 달라진 흐름은 저장 쪽 경계를 넘어 이어지므로 대상이 아니다(#11188: 제목이
+            // 한 줄로 줄어 뒤 쪽마다 앞쪽이 한 줄 이상 더 받는다).
+            let ladder_restored = !upstream_lines_changed
+                && matches!(
+                    (previous_ladder, ladder),
+                    (Some((before, moved)), Some((at, 0))) if moved != 0 && at < before
+                );
+            previous_ladder = ladder.or(previous_ladder);
+            if ladder_restored
+                || original.column_type != crate::model::paragraph::ColumnBreakType::None
                 || styles
                     .para_styles
                     .get(original.para_shape_id as usize)
                     .is_some_and(|style| style.page_break_before)
             {
                 upstream_flow_changed = false;
+                upstream_lines_changed = false;
             }
             let partition_changed = original.line_segs.len() != current.line_segs.len()
                 || (0..original.line_segs.len()).any(|index| {
@@ -683,6 +711,7 @@ impl RenderNormalizationOverlay {
             }
             flow_changed |= paragraph_flow_changed;
             upstream_flow_changed |= paragraph_flow_changed;
+            upstream_lines_changed |= original.line_segs.len() != current.line_segs.len();
         }
         Ok((changed, flow_changed))
     }
@@ -753,6 +782,16 @@ impl RenderNormalizationOverlay {
     pub(crate) fn table_text_reflowed(&self, table: &Table) -> bool {
         self.text_reflowed_tables_by_pointer
             .contains(&(table as *const Table as usize))
+    }
+
+    /// 표 안의 글줄이 실제로 바뀌었는가. 앞 흐름이 옮긴 표는 쪽 프레임만 무효일 뿐, 기준 줄·표
+    /// 상자·뒤 문단 사이의 저장 거리는 그대로이므로 여기에 들지 않는다.
+    pub(crate) fn table_lines_reflowed(&self, table: &Table) -> bool {
+        self.table_text_reflowed(table)
+            && self
+                .rendered_cell_frame_changes
+                .get(&(table as *const Table as usize))
+                .is_none_or(|cells| !cells.is_empty())
     }
 
     /// 실제 표 상자로 확장한 줄 뒤에서는 옛 저장 줄의 spill 허용을 재사용하지 않는다.
@@ -902,7 +941,11 @@ fn stored_first_cell_line_says_shrunk(
     else {
         return false;
     };
-    if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
+    // 폭이 0인 줄은 칸을 채운 자리차지 그림에 밀린 줄이라 칸 폭을 말하지 않는다(문서 #1141 9쪽:
+    // 선언 폭 49890HU의 표가 본문 48188HU보다 넓은 채로 인쇄된다).
+    if seg.segment_width <= 0
+        || seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+    {
         return false;
     }
     let padding = cell.effective_padding(&table.padding);

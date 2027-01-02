@@ -106,7 +106,10 @@ pub(crate) fn rasterize(
                 .attribute("stroke")
                 .is_some_and(|stroke| stroke != "none")
             && !node.ancestors().any(|parent| {
-                parent.has_attribute("transform") || parent.has_attribute(text::ATTRIBUTE)
+                parent.has_attribute("transform")
+                    || parent.has_attribute(text::ATTRIBUTE)
+                    // 무늬 타일은 `patternTransform`이 따로 있는 자기 좌표계를 쓴다.
+                    || parent.has_tag_name("pattern")
             })
         {
             let unit = 2.0 / (root_matrix[0] + root_matrix[1]);

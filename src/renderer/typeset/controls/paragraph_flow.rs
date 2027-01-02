@@ -738,6 +738,7 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                     measured_tables,
                     has_tac,
                     host_col_w,
+                    fmt.spacing_before,
                     engine.dpi,
                     || !engine.profile.get().hwp5_stored_pagination_layout(),
                     storage,
@@ -808,6 +809,16 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                 } else {
                     para_start_height
                 };
+                let band_above_inline_table = ctrl_idx == 0
+                    && engine
+                        .stored_float_band_above_inline_table(
+                            st,
+                            paragraphs_all,
+                            para_idx,
+                            &fmt,
+                            styles,
+                        )
+                        .is_some();
                 let break_after_current_table = controls::flow_table::place(
                     engine,
                     st,
@@ -834,6 +845,10 @@ pub(in crate::renderer::typeset) fn place_with_storage<S: crate::storage::Storag
                 );
                 if engine.table_call_suspended() {
                     return Ok(());
+                }
+                if band_above_inline_table {
+                    // 뒤의 높이 상한은 띠 아래 글자처럼 취급 표 줄에만 적용한다.
+                    height_before = st.current_height;
                 }
                 if !table.common.treat_as_char
                     && st.flow_table_page_count() == page_count_before

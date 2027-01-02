@@ -83,3 +83,36 @@ impl<'a> FontMetrics<'a> {
         Some(self.em * (intrinsic - adjustment) / 1000.0)
     }
 }
+
+/// 글자 간격을 적지 않은 글의 글자별 전진(창 단위). 기준 장치의 정수 픽셀 글꼴로 잰다.
+pub(super) fn reference_advances(
+    face: &Face<'_>,
+    text: &str,
+    em: f64,
+    window: (f64, f64),
+    extent: (f64, f64),
+) -> Option<Vec<f64>> {
+    let ppem = (em * extent.1 / window.1).round();
+    let unit = window.0 / extent.0;
+    let units_per_em = f64::from(face.units_per_em());
+    let width = |ch: char| {
+        face.glyph_index(ch)
+            .and_then(|glyph| face.glyph_hor_advance(glyph))
+            .map(f64::from)
+    };
+    if ppem < 1.0 || !unit.is_finite() || unit <= 0.0 {
+        return None;
+    }
+    // 반각 고정폭 글꼴의 전각 글자는 반각 픽셀 폭의 두 배다.
+    let half = width(' ').filter(|half| half * 2.0 == units_per_em && width('W') == Some(*half));
+    text.chars()
+        .map(|ch| {
+            let advance = width(ch)?;
+            let pixels = match half {
+                Some(half) => (half * ppem / units_per_em).round() * (advance / half).round(),
+                None => (advance * ppem / units_per_em).round(),
+            };
+            Some(pixels * unit)
+        })
+        .collect()
+}

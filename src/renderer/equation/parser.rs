@@ -72,6 +72,9 @@ pub struct EqParser {
     document_terms: bool,
     /// 구형 표시 세대의 잘못된 열 인자는 앞 항도 포함해 수식을 무효화한다.
     legacy_display: bool,
+    /// 선택 문자열을 생략한 구형 수식의 `root`는 지수를 받지 않는다. 한글 2020 은
+    /// `root {2} of {P}` 를 `√2` 와 글자 `ofP` 로 그린다(문서 이슈 #785 161쪽).
+    root_takes_no_index: bool,
     /// 현대 한컴 문서의 PILE은 마지막 # 뒤 빈 행도 예약한다.
     retain_trailing_pile_row: bool,
     term_limit: usize,
@@ -102,6 +105,7 @@ impl EqParser {
             paren_match,
             document_terms: false,
             legacy_display: false,
+            root_takes_no_index: false,
             retain_trailing_pile_row: false,
             term_limit,
             invalid_document_script: false,
@@ -142,6 +146,7 @@ impl EqParser {
             super::document_script::tokenize_with_display(&equation.script, legacy_display);
         Self {
             legacy_display,
+            root_takes_no_index: equation.uses_implicit_legacy_font(),
             retain_trailing_pile_row: equation.reserves_empty_pile_rows(),
             ..Self::for_document(tokens)
         }

@@ -297,3 +297,71 @@ impl ParagraphFloatPlacement {
         .then_some(position)
     }
 }
+
+/// 저장 사다리가 표 띠 바로 아래에서 다시 시작한다고 적은 호스트 글줄의 번호.
+///
+/// 앞 글줄은 모두 표 위에 있고, 그 줄의 저장 vpos 는 `문단 위끝 + 세로 오프셋 + 바깥 여백 +
+/// 캡션 + 표 높이` 와 같다(문서 이슈 #714 16쪽 문단 242: 오프셋 2240 + 여백 282 + 캡션 1080 +
+/// 표 35914 = 둘째 줄 39516, 다음 문단 41616).
+pub(crate) fn stored_host_line_below_table(
+    para: &Paragraph,
+    table: &Table,
+    spacing_before_px: f64,
+    dpi: f64,
+) -> Option<usize> {
+    use crate::model::{
+        control::Control,
+        paragraph::LineSeg,
+        shape::{Caption, CaptionDirection},
+    };
+    let lines = para.line_segs.as_slice();
+    let first = lines.first()?;
+    let offset = signed_hwpunit(table.common.vertical_offset);
+    if !matches!(para.controls.as_slice(), [Control::Table(_)])
+        || lines.len() < 2
+        || lines
+            .iter()
+            .any(|line| line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0)
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || !is_para_topbottom_float(&table.common)
+        || table.common.vert_align != VertAlign::Top
+        || table.common.allow_overlap
+        || offset < first.line_height
+    {
+        return None;
+    }
+    let stacked = |caption: &Caption| {
+        matches!(
+            caption.direction,
+            CaptionDirection::Top | CaptionDirection::Bottom
+        )
+    };
+    let caption = match table.caption.as_ref() {
+        Some(caption) if stacked(caption) => {
+            crate::renderer::composer::caption_height_px(&table.caption, dpi)
+                + hwpunit_to_px(i32::from(caption.spacing), dpi)
+        }
+        Some(_) => return None,
+        None => 0.0,
+    };
+    let top = hwpunit_to_px(first.vertical_pos, dpi) - spacing_before_px;
+    let band_top = top + hwpunit_to_px(offset, dpi);
+    let band_bottom = band_top
+        + caption
+        + hwpunit_to_px(
+            signed_hwpunit(table.common.height)
+                + i32::from(table.outer_margin_top)
+                + i32::from(table.outer_margin_bottom),
+            dpi,
+        );
+    let unit = 2.0 * dpi / 7200.0;
+    let tail = lines
+        .iter()
+        .position(|line| (hwpunit_to_px(line.vertical_pos, dpi) - band_bottom).abs() <= unit)?;
+    (tail > 0
+        && lines[..tail].iter().all(|line| {
+            hwpunit_to_px(line.vertical_pos + line.line_height, dpi) <= band_top + unit
+        }))
+    .then_some(tail)
+}

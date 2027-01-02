@@ -31,6 +31,8 @@ pub(crate) fn is_relation_symbol(symbol: &str) -> bool {
             | "≠"
             | "≈"
             | "≡"
+            | "≺"
+            | "≻"
             | "∼"
             | "∝"
             | "⊂"

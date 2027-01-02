@@ -67,9 +67,13 @@ pub struct EqLayout {
     latin_italic: bool,
     hancom_math_face: bool,
     hancom_eqn: bool,
+    /// 모자 장식이 뒤 연산자의 앞 여백까지 차지한다(HancomEQN 또는 이름 없는 수식 글꼴).
+    hat_holds_operator_gap: bool,
     legacy_equation: bool,
     legacy_math_face: bool,
     legacy_declared_width: Option<f64>,
+    /// 선택 문자열을 생략한 수식의 선언 상자(폭, 높이).
+    implicit_declared_size: Option<(f64, f64)>,
     math_digit_advance: Option<u16>,
     variable_italic: bool,
     variable_bold: bool,
@@ -162,9 +166,11 @@ impl EqLayout {
             latin_italic: true,
             hancom_math_face: false,
             hancom_eqn: false,
+            hat_holds_operator_gap: false,
             legacy_equation: false,
             legacy_math_face: false,
             legacy_declared_width: None,
+            implicit_declared_size: None,
             math_digit_advance: None,
             variable_italic: true,
             variable_bold: false,
@@ -202,6 +208,7 @@ impl EqLayout {
             latin_italic: true,
             hancom_math_face,
             hancom_eqn,
+            hat_holds_operator_gap: hancom_eqn || equation.font_name.is_empty(),
             legacy_equation: legacy::matches_version(equation),
             legacy_math_face: equation.uses_legacy_display()
                 || equation.uses_implicit_legacy_font(),
@@ -212,6 +219,16 @@ impl EqLayout {
                 && equation.common.width <= i32::MAX as u32
                 && equation.common.width_criterion == crate::model::shape::SizeCriterion::Absolute)
                 .then(|| super::super::hwpunit_to_px(equation.common.width as i32, dpi)),
+            implicit_declared_size: (equation.uses_implicit_legacy_font()
+                && !equation.common.size_protect
+                && equation.common.width > 0
+                && equation.common.height > equation.font_size)
+                .then(|| {
+                    let px = |value: u32| {
+                        super::super::hwpunit_to_px(value.min(i32::MAX as u32) as i32, dpi)
+                    };
+                    (px(equation.common.width), px(equation.common.height))
+                }),
             // 두 face의 수학 PUA 숫자만 같은 512/1024 전진폭이다.
             // 영문·기호는 서로 다르므로 HancomEQN을 HYhwpEQ로 치환하지 않는다.
             math_digit_advance: (hancom_math_face || hancom_eqn).then_some(512),
@@ -291,6 +308,9 @@ impl EqLayout {
             return result;
         }
         if implicit {
+            if let Some(declared) = self.implicit_declared_size {
+                implicit_legacy::fit_declared_rows(node, &mut result, declared, self.dpi);
+            }
             return legacy::root(
                 implicit_legacy::line_frame(result, self.font_size),
                 self.font_size,

@@ -3,7 +3,12 @@
 use super::{
     row_physical_band::CutHeight, CellUnit, LayoutEngine, NestedTableCut, ResolvedStyleSet,
 };
-use crate::model::{control::Control, paragraph::LineSeg, paragraph::Paragraph, table::Table};
+use crate::model::{
+    control::Control,
+    paragraph::{LineSeg, Paragraph},
+    shape::{TextWrap, VertRelTo},
+    table::{Cell, Table, VerticalAlign},
+};
 use crate::renderer::hwpunit_to_px;
 
 pub(crate) struct StoredNestedOpeningFrame {
@@ -11,7 +16,109 @@ pub(crate) struct StoredNestedOpeningFrame {
     pub(crate) last_row_height: f64,
 }
 
+/// 부모 행의 첫 상자보다 큰 상자를 저장한 자식 한 칸 표의 물리 상자(px).
+pub(crate) struct StoredTallNestedFrame {
+    /// 자식 칸이 저장한 전체 높이.
+    pub(crate) declared: f64,
+    /// 첫 조각에서 부모 칸 위끝부터 자식 상자까지.
+    pub(crate) lead: f64,
+    /// 이어진 조각마다 다시 여는 부모 칸 여백과 자식 바깥 여백.
+    pub(crate) inset_top: f64,
+    pub(crate) inset_bottom: f64,
+}
+
 impl LayoutEngine {
+    /// 자식 한 칸 표의 저장 높이가 부모 칸 선언보다 크면 부모 칸은 첫 조각 상자만 적은 것이고,
+    /// 자식 칸이 전체 높이를 갖는다. 한/글은 비끝 조각의 자식 상자를 쪽 끝까지 긋고 끝 조각이
+    /// `저장 높이 − 앞 조각 상자의 합`을 받는다(문서 이슈 #331 20~22쪽: 176,766HU = 2,356.9px,
+    /// 인쇄 상자 720.4 + 924.9 + 712.0px).
+    pub(crate) fn stored_tall_nested_cell_frame(
+        &self,
+        table: &Table,
+        cell: &Cell,
+    ) -> Option<StoredTallNestedFrame> {
+        let profile = self.profile.get();
+        if !profile.hwp5_stored_pagination_layout()
+            || profile.session_edited()
+            || table.common.treat_as_char
+            || self
+                .render_normalization
+                .borrow()
+                .cell_frame_reflowed(table, cell)
+            || cell.row_span != 1
+            || cell.dirty_flag
+            || !matches!(cell.vertical_align, VerticalAlign::Top)
+            || cell
+                .paragraphs
+                .iter()
+                .any(|para| para.stored_text_partition_is_dirty() || para.cell_format_vpos_dirty)
+        {
+            return None;
+        }
+        let host = cell.paragraphs.last()?;
+        let [Control::Table(nested)] = host.controls.as_slice() else {
+            return None;
+        };
+        let ([child], Some(line)) = (nested.cells.as_slice(), host.line_segs.first()) else {
+            return None;
+        };
+        if !host.text.trim().is_empty()
+            || nested.common.treat_as_char
+            || !matches!(nested.common.text_wrap, TextWrap::TopAndBottom)
+            || !matches!(nested.common.vert_rel_to, VertRelTo::Para)
+            || nested.common.vertical_offset != 0
+            || !matches!(child.vertical_align, VerticalAlign::Top)
+            || child.height > i32::MAX as u32
+            || child.height <= cell.height
+            || line.vertical_pos < 0
+        {
+            return None;
+        }
+        let padding = cell.effective_padding(&table.padding);
+        let px = |hu: i32| hwpunit_to_px(hu, self.dpi);
+        let inset_top = px(i32::from(padding.top) + i32::from(nested.outer_margin_top));
+        Some(StoredTallNestedFrame {
+            declared: px(child.height as i32),
+            lead: inset_top + px(line.vertical_pos),
+            inset_top,
+            inset_bottom: px(i32::from(padding.bottom) + i32::from(nested.outer_margin_bottom)),
+        })
+    }
+
+    /// 이 행에서 위 상자를 가진 칸이 조각을 정하는가. 다른 칸은 내용을 이미 다 놓았어야 한다.
+    /// 빈 끝 컷은 행의 끝이다.
+    pub(crate) fn stored_tall_nested_row_frame(
+        &self,
+        table: &Table,
+        row: usize,
+        start_cut: &[usize],
+        end_cut: &[usize],
+        styles: &ResolvedStyleSet,
+    ) -> Option<StoredTallNestedFrame> {
+        let owners = self.indexed_row_cut_cell_order(table, row);
+        let mut frame = None;
+        for (slot, &index) in owners.iter().enumerate() {
+            let cell = &table.cells[index];
+            let units = self.cell_units(cell, table, styles);
+            let end = end_cut.get(slot).copied().unwrap_or(units.len());
+            if let Some(tall) = self.stored_tall_nested_cell_frame(table, cell) {
+                let start = start_cut.get(slot).copied().unwrap_or(0);
+                let last = cell.paragraphs.len() - 1;
+                if frame.is_some()
+                    || end == 0
+                    || units.get(end - 1).is_none_or(|unit| unit.para_idx != last)
+                    || (start > 0 && units.get(start).is_none_or(|unit| unit.para_idx != last))
+                {
+                    return None;
+                }
+                frame = Some(tall);
+            } else if end < units.len() {
+                return None;
+            }
+        }
+        frame
+    }
+
     /// 부모 첫 조각의 별도 물리 상자다. 선택 유닛의 끝을 인증한 뒤 이미
     /// 수용한 완전 행을 빼며, 이 높이를 전체 논리 행의 소비량으로 쓰지 않는다.
     pub(crate) fn stored_nested_parent_opening_frame(

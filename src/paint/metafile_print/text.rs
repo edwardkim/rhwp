@@ -2,7 +2,11 @@
 
 use resvg::usvg;
 
-use super::{frame::Frame, metrics::FontMetrics, xml};
+use super::{
+    frame::Frame,
+    metrics::{reference_advances, FontMetrics},
+    xml,
+};
 use crate::paint::metafile_fonts::{family, requests, MetafileFonts};
 
 pub(super) const ATTRIBUTE: &str = "data-rhwp-print-wmf-text";
@@ -215,8 +219,42 @@ pub(super) fn prepare(
                 };
                 Some(reference + (f64::from(offset) / scale).round())
             })();
-            Some((advances, synthetic_bold, baseline, synthetic_italic))
+            let placed = (|| {
+                if node.attribute("data-rhwp-wmf-text-align") != Some("start auto 0")
+                    || node.children().any(|child| child.is_element())
+                    || text.chars().count() < 2
+                    || text.chars().any(char::is_control)
+                    || source_font[0] >= 0.0
+                    || source_font[1..4] != [0.0; 3]
+                    || window[2] <= 0.0
+                    || window[3] <= 0.0
+                    || window[4..] != [1.0, 1.0, 0.0, 0.0]
+                {
+                    return None;
+                }
+                let advances = reference_advances(
+                    &face,
+                    &text,
+                    -source_font[0],
+                    (window[2], window[3]),
+                    frame.reference_extent(),
+                )?;
+                let mut x = xml::number(node, "x")?;
+                let mut body = String::new();
+                for (ch, advance) in text.chars().zip(advances) {
+                    let ch = ch.to_string();
+                    let ch = quick_xml::escape::escape(&ch);
+                    body.push_str(&format!("<tspan x=\"{x}\">{ch}</tspan>"));
+                    x += advance;
+                }
+                Some(body)
+            })();
+            Some((advances, synthetic_bold, baseline, synthetic_italic, placed))
         })??;
+        if let Some(body) = &selected.4 {
+            let (first, last) = (node.first_child()?, node.last_child()?);
+            edits.push((first.range().start..last.range().end, body.clone()));
+        }
         if let Some(baseline) = selected.2 {
             edits.extend(xml::attributes(
                 source,

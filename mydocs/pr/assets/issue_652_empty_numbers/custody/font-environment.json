@@ -1,0 +1,200 @@
+{
+ "id": "hwp2020-print-731",
+ "documentSubstitutions": [
+  {
+   "fontId": 14,
+   "languageSlot": 0,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 1,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 2,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "source": "휴먼고딕빅체",
+   "target": "HCR Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 3,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 4,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 5,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  },
+  {
+   "fontId": 15,
+   "languageSlot": 6,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "source": "휴먼고딕빅체",
+   "target": "Haansoft Batang"
+  }
+ ],
+ "preserveSourceMetrics": true,
+ "replaceSourceMetricsFor": [
+  "휴먼고딕빅체"
+ ],
+ "selectedPrograms": {
+  "HY중고딕": {
+   "family": "HYGothic-Medium",
+   "openTypeCff": false,
+   "programId": "f19bd4435ac004182cf09af592a7353c03155fc41620d3cf8b76e556c857cfe4",
+   "query": "HY중고딕",
+   "trueType": true
+  },
+  "HY헤드라인M": {
+   "family": "HYHeadLine-Medium",
+   "openTypeCff": false,
+   "programId": "ac1b909a6c44c48abc008484ee604de3031269067fedfd1e3e9786c3175e1dbb",
+   "query": "HY헤드라인M",
+   "trueType": true
+  },
+  "KoPub돋움체 Bold": {
+   "family": "KoPubDotum Bold",
+   "openTypeCff": false,
+   "programId": "b1fdd3d4a3d4859ed87dc63e088496db299aff0872db1b9cda623c2af7641bb5",
+   "query": "KoPub돋움체 Bold",
+   "trueType": true
+  },
+  "KoPub돋움체 Light": {
+   "family": "KoPubDotum Light",
+   "openTypeCff": false,
+   "programId": "823c6ecca676f9699b8bc73080eb93d337676f3f7ae3ae01376030805f0b7f82",
+   "query": "KoPub돋움체 Light",
+   "trueType": true
+  },
+  "KoPub돋움체 Medium": {
+   "family": "KoPubDotum Medium",
+   "openTypeCff": false,
+   "programId": "609879c5a4051c560b5e471667335c0ddd31fd2663e0e7645c6e79d8b0cc0f8a",
+   "query": "KoPub돋움체 Medium",
+   "trueType": true
+  },
+  "KoPub바탕체 Bold": {
+   "family": "KoPubBatang Bold",
+   "openTypeCff": false,
+   "programId": "ace790df68f1d4d089f242df25ea370225b82d380b0a27c769de0a17b0b22835",
+   "query": "KoPub바탕체 Bold",
+   "trueType": true
+  },
+  "KoPub바탕체 Light": {
+   "family": "KoPubBatang Light",
+   "openTypeCff": false,
+   "programId": "3518b7160348c029ed9ba9fcbfb7c2e73ee60259e4b4ac93e321b802105bdb12",
+   "query": "KoPub바탕체 Light",
+   "trueType": true
+  },
+  "KoPub바탕체 Medium": {
+   "family": "KoPubBatang Medium",
+   "openTypeCff": false,
+   "programId": "cbc430b0a5cb28356a7c8aceac553906c3226c56662f85067c6c30c8d5fd2acf",
+   "query": "KoPub바탕체 Medium",
+   "trueType": true
+  },
+  "맑은 고딕": {
+   "family": "Malgun Gothic",
+   "openTypeCff": false,
+   "programId": "97fcea8302848cd4dd23a76a757e82a216458a3bf2134bba4a6765a35df617b5",
+   "query": "맑은 고딕",
+   "trueType": true
+  },
+  "바탕체": {
+   "collectionFace": true,
+   "family": "BatangChe",
+   "openTypeCff": false,
+   "programId": "09cea4fafeb26d0695c4cc9b2d1145b0d6f3ad7230f2e6b78b5de34454611801",
+   "query": "바탕체",
+   "trueType": true
+  },
+  "한컴바탕": {
+   "family": "Haansoft Batang",
+   "openTypeCff": false,
+   "programId": "5917a0f055ee2ac68d86f4f47bfa418a9bdc2b37f9eb81e12c7471c67b05d80c",
+   "query": "한컴바탕",
+   "trueType": true
+  },
+  "함초롬돋움": {
+   "family": "HCR Dotum",
+   "openTypeCff": false,
+   "programId": "b14bb7cbd48dfa6f060d1291d2c85568420e3aeb7b9f4ef486966f13176bdcce",
+   "query": "함초롬돋움",
+   "trueType": true
+  },
+  "함초롬바탕": {
+   "family": "HCR Batang",
+   "openTypeCff": false,
+   "programId": "ee1bf279979cc44b9979c64b3614b64e84c2335efe6a6f619a4433714fe4977b",
+   "query": "함초롬바탕",
+   "trueType": true
+  },
+  "휴먼명조": {
+   "family": "휴먼명조",
+   "openTypeCff": false,
+   "programId": "f44febee110ef64620a17f9e884aac284878aef1bdf3cb3f41bc9efb462e629e",
+   "query": "휴먼명조",
+   "trueType": true
+  }
+ },
+ "substitutions": {
+  "Garamond": "CormorantGaramond-LightItalic",
+  "HCI Poppy": "NotoSerifKRExtraLight-Regular",
+  "HY중고딕": "HYGothic-Medium",
+  "HY헤드라인M": "HYHeadLine-Medium",
+  "KoPub돋움체 Bold": "KoPubDotum Bold",
+  "KoPub돋움체 Light": "KoPubDotum Light",
+  "KoPub돋움체 Medium": "KoPubDotum Medium",
+  "KoPub바탕체 Bold": "KoPubBatang Bold",
+  "KoPub바탕체 Light": "KoPubBatang Light",
+  "KoPub바탕체 Medium": "KoPubBatang Medium",
+  "맑은 고딕": "Malgun Gothic",
+  "바탕체": "BatangChe",
+  "한컴바탕": "Haansoft Batang",
+  "함초롬돋움": "HCR Dotum",
+  "함초롬바탕": "HCR Batang",
+  "휴먼명조": "휴먼명조"
+ },
+ "trueTypeFaces": [
+  "BatangChe",
+  "HCR Batang",
+  "HCR Dotum",
+  "HYGothic-Medium",
+  "HYHeadLine-Medium",
+  "Haansoft Batang",
+  "KoPubBatang Bold",
+  "KoPubBatang Light",
+  "KoPubBatang Medium",
+  "KoPubDotum Bold",
+  "KoPubDotum Light",
+  "KoPubDotum Medium",
+  "Malgun Gothic",
+  "휴먼명조"
+ ]
+}

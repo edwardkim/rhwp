@@ -2043,6 +2043,7 @@ impl DocumentCore {
                 .with_prior_print_alpha_order(prior_print_alpha_order)
                 .with_hangul2024_print(hangul2024_print)
                 .with_print_crop_marks(self.document.print_crop_marks())
+                .with_print_zoom(self.document.print_zoom())
                 .with_pdf_pictures(pdf_pictures);
             Ok(builder.build_with_print_footer(
                 tree,
@@ -5790,6 +5791,7 @@ impl DocumentCore {
         crate::renderer::equation::document_alignment::prepare(&mut self.document);
         self.rebuild_resolved_styles();
         self.rebuild_embedded_exact_font_sources();
+        self.refresh_legacy_symbol_rows_after_font_change();
         self.recompose_all_with_horizontal_shaping();
         self.mark_all_sections_dirty();
         self.measured_tables.clear();
@@ -7733,6 +7735,18 @@ impl DocumentCore {
                 } else {
                     Vec::new()
                 };
+            let page_top_pictures: Vec<usize> = if (profile.hwp5_stored_pagination_layout()
+                || profile.hwpx_stored_layout())
+                && !profile.session_edited()
+            {
+                storage.collect(
+                    crate::renderer::render_normalization::page_top_picture::hosts(
+                        source_paragraphs,
+                    ),
+                )?
+            } else {
+                Vec::new()
+            };
             let mut inline_frames = storage.vec(0)?;
             if (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
                 && !profile.session_edited()
@@ -7742,6 +7756,11 @@ impl DocumentCore {
                     if projected.is_none() && profile.hwpx_stored_layout() {
                         projected = crate::renderer::layout::normalized_multiline_inline_textbox_host_with_storage(
                             paragraph, &self.styles, self.dpi, profile.stored_geometry_policy(), storage,
+                        )?;
+                    }
+                    if projected.is_none() {
+                        projected = crate::renderer::render_normalization::negative_margin_line::projected_host_with_storage(
+                            paragraph, storage,
                         )?;
                     }
                     if projected.is_none() {
@@ -7789,6 +7808,7 @@ impl DocumentCore {
                 });
             if matches.is_empty()
                 && pushed_square_hosts.is_empty()
+                && page_top_pictures.is_empty()
                 && !band_crossing
                 && !has_cell_stack
                 && widthless.is_empty()
@@ -7910,6 +7930,11 @@ impl DocumentCore {
             }
             for &index in &pushed_square_hosts {
                 crate::renderer::render_normalization::pushed_square_host::reclassify(
+                    &mut np[index],
+                );
+            }
+            for &index in &page_top_pictures {
+                crate::renderer::render_normalization::page_top_picture::place_at_origin(
                     &mut np[index],
                 );
             }

@@ -30,6 +30,29 @@ pub(super) fn owns_whole_object(
             || atomic_external_children_fit_parent_frame(input, frame_budget))
 }
 
+/// 글자 없는 기준 줄 하나에 이 표만 둔 문단의 줄 높이. 통째로 놓이는 표가 아니면 `None` 이다.
+pub(super) fn anchor_line_height(
+    input: BlockTableInput<'_>,
+    frame_budget: f64,
+    fresh_height: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let [line] = input.para.line_segs.as_slice() else {
+        return None;
+    };
+    (input.para.text.is_empty()
+        && line.line_height > 0
+        && input
+            .para
+            .controls
+            .iter()
+            .filter(|control| !control_leaves_table_anchor_empty(control))
+            .count()
+            == 1
+        && owns_whole_object(input, frame_budget, fresh_height))
+    .then(|| hwpunit_to_px(line.line_height, dpi))
+}
+
 /// 부모의 쪽 나눔 속성은 부모 밖의 원자 개체를 분할하지 않는다.
 /// 측정기가 별도로 인증한 부모 프레임이 현재 쪽에 들어갈 때만 사용한다.
 /// 전체 예약 높이는 그대로 두어 밖으로 나온 자식과 후속 본문을 보호한다.

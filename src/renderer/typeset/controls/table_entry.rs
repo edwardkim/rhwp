@@ -35,6 +35,42 @@ pub(super) fn blank_break_line_owns_previous_page(para: &Paragraph) -> bool {
         && crate::renderer::typeset::stored_line_restarts_page(first, second)
 }
 
+/// rhwp 가 줄로 나눈 글자 없는 문단에서 `line` 앞 줄이 모두 글자처럼 취급한 개체 줄인가.
+/// 한/글은 이런 줄을 하나씩 쪽에 담고, 들지 않는 줄부터 다음 쪽으로 넘긴다(문서 #523 10쪽).
+pub(super) fn composed_object_rows_before(para: &Paragraph, line: usize) -> bool {
+    line > 0
+        && crate::renderer::para_has_composed_object_rows(para)
+        && (0..line).all(|row| {
+            para.controls.iter().enumerate().any(|(index, control)| {
+                control.is_treat_as_char_object()
+                    && crate::renderer::layout::control_line_seg_index(para, index) == Some(row)
+            })
+        })
+}
+
+/// 재조판한 개체 줄 가운데 표가 앉은 줄이 앞 줄 아래에 들지 않는가.
+/// `height`는 문단이 시작한 흐름 높이이며, 쪽 끝 줄은 줄 높이까지만 들어가면 된다.
+pub(super) fn composed_row_exceeds_page(
+    para: &Paragraph,
+    ctrl_idx: usize,
+    height: f64,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    let Some(row) = crate::renderer::layout::control_line_seg_index(para, ctrl_idx) else {
+        return false;
+    };
+    if !composed_object_rows_before(para, row) {
+        return false;
+    }
+    let before: i32 = para.line_segs[..row]
+        .iter()
+        .map(|line| line.line_height.saturating_add(line.line_spacing))
+        .sum();
+    let bottom = before.saturating_add(para.line_segs[row].line_height);
+    height + hwpunit_to_px(bottom, dpi) > available + 0.5
+}
+
 pub(super) fn needs_stored_line_advance(
     para: &Paragraph,
     table: &Table,

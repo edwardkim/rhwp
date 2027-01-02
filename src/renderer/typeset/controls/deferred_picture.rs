@@ -281,6 +281,209 @@ fn left_picture_owner(
     ))
 }
 
+/// 본문 아래 끝을 넘어 다음 쪽 맨 위로 간 왼쪽 어울림 그림 옆에 저장된 글 띠를 찾는다.
+///
+/// 새 쪽 첫 저장 줄(`vpos=0`)이 정확히 `가로 오프셋 + 좌우 바깥 여백 + 그림 폭`에서 시작하면
+/// 그 띠를 만든 개체는 이월한 그림이다. 첫 줄은 앞 쪽에서 시작한 문단의 가운데 줄일 수 있다
+/// (문서 #710: 116쪽 끝 그림 635 + 17678 + 1417 = 117쪽 첫 줄 19730, 113쪽 첫 줄은 문단 둘째 줄).
+pub(in crate::renderer::typeset) fn stored_overflow_picture_band(
+    para_idx: usize,
+    paragraphs: &[Paragraph],
+    ctrl: &Control,
+    dpi: f64,
+) -> Option<(Vec<usize>, crate::renderer::pagination::WrapAnchorRef)> {
+    use crate::model::paragraph::ColumnBreakType;
+    use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap};
+
+    let Control::Picture(picture) = ctrl else {
+        return None;
+    };
+    let common = &picture.common;
+    let left = crate::renderer::float_placement::signed_hwpunit(common.horizontal_offset);
+    if common.text_wrap != TextWrap::Square
+        || common.horz_rel_to != HorzRelTo::Column
+        || common.horz_align != HorzAlign::Left
+        || left < 0
+    {
+        return None;
+    }
+    let (width, height) = crate::renderer::layout::picture_flow_frame_size_hu(picture);
+    let band_start = left
+        .checked_add(width)?
+        .checked_add(i32::from(common.margin.left))?
+        .checked_add(i32::from(common.margin.right))?;
+    let caption = i32::try_from(crate::renderer::layout::picture_vertical_caption_hu(
+        picture, dpi,
+    ))
+    .ok()?;
+    let band_end = height
+        .checked_add(caption)?
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+
+    let mut previous = paragraphs.get(para_idx)?.line_segs.last()?.vertical_pos;
+    for (index, next) in paragraphs.iter().enumerate().skip(para_idx + 1) {
+        if next.stored_text_partition_is_dirty()
+            || next.column_type != ColumnBreakType::None
+            || next.line_segs.is_empty()
+            || next.line_segs.iter().any(is_synthetic_line_seg)
+        {
+            return None;
+        }
+        for line in &next.line_segs {
+            if line.vertical_pos >= previous {
+                previous = line.vertical_pos;
+                continue;
+            }
+            if line.vertical_pos != 0 || line.column_start != band_start {
+                return None;
+            }
+            let targets = square_picture_wrap_band_target_paragraphs(
+                paragraphs,
+                index,
+                0,
+                band_end,
+                line.column_start,
+                line.segment_width,
+            );
+            return (!targets.is_empty()).then_some((
+                targets,
+                crate::renderer::pagination::WrapAnchorRef {
+                    anchor_para_index: para_idx,
+                    anchor_cs: line.column_start,
+                    anchor_sw: line.segment_width,
+                    band_y_range: None,
+                    host_line_start: None,
+                },
+            ));
+        }
+    }
+    None
+}
+
+/// 오른쪽 어울림 그림이 기준 문단의 쪽이 아니라 다음 쪽 맨 위에 놓였음을 저장 줄로 확인한다.
+///
+/// 그림이 기준 문단의 쪽에 있으면 그 높이에 걸친 줄은 그림 왼쪽에서 끝난다. 그 쪽의 줄이 모두
+/// 그림 자리를 가로지르고, 되감긴 다음 쪽 첫 줄(`vpos 0`)이 정확히 그림의 왼쪽 끝에서 끝나면
+/// 그림은 다음 쪽 맨 위에 있다. 문서 #608 7쪽(한/글 2020 Print): 가로 오프셋 32760 인 그림의
+/// 기준 줄 36969 부터 7쪽 끝까지 폭 47056, 8쪽 첫 줄부터 30000 까지 폭 32760, 그림 높이 30901.
+pub(in crate::renderer::typeset) fn stored_right_picture_next_page(
+    para_idx: usize,
+    paragraphs: &[Paragraph],
+    ctrl: &Control,
+    dpi: f64,
+) -> Option<(
+    crate::renderer::float_placement::ParagraphFloatPlacement,
+    (Vec<usize>, crate::renderer::pagination::WrapAnchorRef),
+)> {
+    use crate::model::paragraph::ColumnBreakType;
+    use crate::model::shape::{HorzAlign, HorzRelTo, TextWrap, VertAlign, VertRelTo};
+    use crate::renderer::float_placement::{
+        signed_hwpunit, ParagraphFloatFlow, ParagraphFloatPlacement,
+    };
+
+    let Control::Picture(picture) = ctrl else {
+        return None;
+    };
+    let common = &picture.common;
+    let left =
+        signed_hwpunit(common.horizontal_offset).checked_sub(i32::from(common.margin.left))?;
+    let offset = signed_hwpunit(common.vertical_offset);
+    if common.treat_as_char
+        || common.text_wrap != TextWrap::Square
+        || common.vert_rel_to != VertRelTo::Para
+        || common.vert_align != VertAlign::Top
+        || common.horz_rel_to != HorzRelTo::Column
+        || common.horz_align != HorzAlign::Left
+        || picture.caption.is_some()
+        || left <= 0
+    {
+        return None;
+    }
+    let host = paragraphs.get(para_idx)?;
+    let (width, height) = crate::renderer::layout::picture_flow_frame_size_hu(picture);
+    let height = height
+        .checked_add(i32::from(common.margin.top))?
+        .checked_add(i32::from(common.margin.bottom))?;
+    let top = host.line_segs.first()?.vertical_pos.checked_add(offset)?;
+    let bottom = top.checked_add(height)?;
+    // 왼쪽 여백을 둔 문단은 줄이 그 여백에서 시작하고 그림 왼쪽 끝에서 끝난다.
+    let line_left = host.line_segs.first()?.column_start;
+    let band_width = left.checked_sub(line_left)?;
+    if line_left < 0 || band_width <= 0 {
+        return None;
+    }
+    let crosses = |line: &crate::model::paragraph::LineSeg| {
+        line.column_start == line_left
+            && i64::from(line.column_start) + i64::from(line.segment_width)
+                >= i64::from(left) + i64::from(width)
+    };
+
+    let mut previous = i32::MIN;
+    let mut crossed = false;
+    for (index, para) in paragraphs.iter().enumerate().skip(para_idx) {
+        if para.stored_text_partition_is_dirty()
+            || para.cell_format_vpos_dirty
+            || (index > para_idx && para.column_type != ColumnBreakType::None)
+            || para.line_segs.is_empty()
+            || para.line_segs.iter().any(is_synthetic_line_seg)
+        {
+            return None;
+        }
+        for line in &para.line_segs {
+            if line.vertical_pos >= previous {
+                previous = line.vertical_pos;
+                if line.vertical_pos < bottom
+                    && line.vertical_pos.saturating_add(line.line_height) > top
+                {
+                    if !crosses(line) {
+                        return None;
+                    }
+                    crossed = true;
+                }
+                continue;
+            }
+            if !crossed
+                || line.vertical_pos != 0
+                || line.column_start != line_left
+                || line.segment_width != band_width
+            {
+                return None;
+            }
+            let targets = square_picture_wrap_band_target_paragraphs(
+                paragraphs,
+                index,
+                0,
+                height,
+                line_left,
+                line.segment_width,
+            );
+            return (!targets.is_empty()).then_some((
+                ParagraphFloatPlacement {
+                    flow: ParagraphFloatFlow::StoredPicture { next_flow_y: 0.0 },
+                    anchor_y: -crate::renderer::hwpunit_to_px(offset, dpi),
+                    stored_host_origin: None,
+                    stored_successor_line_origin: None,
+                    table_left: None,
+                    table_top: 0.0,
+                    occupied_bottom: 0.0,
+                },
+                (
+                    targets,
+                    crate::renderer::pagination::WrapAnchorRef {
+                        anchor_para_index: para_idx,
+                        anchor_cs: line_left,
+                        anchor_sw: line.segment_width,
+                        band_y_range: None,
+                        host_line_start: None,
+                    },
+                ),
+            ));
+        }
+    }
+    None
+}
+
 /// 쪽 맨 위로 이월한 왼쪽 그림과 겹치는 자기 그림을 그 바깥 상자 아래로 민다.
 ///
 /// 두 그림이 모두 겹침을 허용하지 않으면 뒤 그림은 앞 그림 아래에서 시작한다.

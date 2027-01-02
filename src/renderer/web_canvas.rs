@@ -518,10 +518,8 @@ fn parse_image_dimensions_canvas(data: &[u8]) -> Option<(u32, u32)> {
     }
 
     // BMP
-    if data.starts_with(&[0x42, 0x4D]) && data.len() >= 26 {
-        let w = u32::from_le_bytes([data[18], data[19], data[20], data[21]]);
-        let h = i32::from_le_bytes([data[22], data[23], data[24], data[25]]);
-        return Some((w, h.unsigned_abs()));
+    if let Some(size) = super::image_header::bmp_pixel_dimensions(data) {
+        return Some(size);
     }
 
     // 변환된 WMF의 SVG도 명시된 원본 픽셀 좌표로 crop한다.
@@ -4970,11 +4968,12 @@ impl WebCanvasRenderer {
                         .flatten()
                 })
         };
-        let original_size_hu = if is_wmf {
-            super::metafile_geometry::wmf_crop_reference(original_size_hu, Some(data), crop)
-        } else {
-            original_size_hu
-        };
+        let original_size_hu = super::metafile_geometry::crop_reference(
+            detect_image_mime_type(data),
+            original_size_hu,
+            Some(data),
+            crop,
+        );
         match mode {
             // [#7235] 채우기 유형 15(NONE)도 종횡비를 지켜 영역에 맞춘다.
             ImageFillMode::Zoom | ImageFillMode::None => {

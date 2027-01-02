@@ -89,6 +89,7 @@ impl TypesetState {
                 page_band_host_line: None,
                 pending_table_terminal_gap: None,
                 deferred_next_page_square_pictures: Vec::new(),
+                deferred_next_page_wrap_bands: Vec::new(),
                 page_start_square_pictures: Vec::new(),
                 cascaded_pile_pictures: std::collections::VecDeque::new(),
                 page_start_pile_pictures: Vec::new(),
@@ -1500,6 +1501,12 @@ impl TypesetState {
                 )?;
             }
             storage.push(&mut self.data.page_start_square_pictures, deferred)?;
+        }
+        for (targets, band) in std::mem::take(&mut self.data.deferred_next_page_wrap_bands) {
+            for target in targets {
+                let anchor = crate::storage::try_clone(&band, storage)?;
+                storage.insert_map(&mut self.data.current_column_wrap_anchors, target, anchor)?;
+            }
         }
         // 저장 그림과 첫 본문이 같은 상단 프레임을 소비한다. 실제 출력도 이 계획을 쓴다.
         for deferred in std::mem::take(&mut self.data.deferred_next_page_stored_frames) {

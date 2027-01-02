@@ -15,6 +15,7 @@ enum Owner {
     Point(usize, usize),
     Axis(usize),
     Grid(usize),
+    BarSeriesLines,
 }
 
 #[derive(Clone, Copy)]
@@ -23,6 +24,7 @@ enum TextOwner {
     Title,
     Legend,
     Axis(usize),
+    SeriesLabel(usize),
 }
 
 struct TextFill {
@@ -32,7 +34,7 @@ struct TextFill {
     luminance: (f64, f64),
 }
 
-fn text_owner(path: &[String], axis: Option<usize>) -> Option<TextOwner> {
+fn text_owner(path: &[String], series: Option<usize>, axis: Option<usize>) -> Option<TextOwner> {
     let names: Vec<_> = path.iter().map(String::as_str).collect();
     if axis.is_none()
         && (names.ends_with(&["title", "tx", "rich", "p", "pPr", "defRPr", "solidFill"])
@@ -47,6 +49,7 @@ fn text_owner(path: &[String], axis: Option<usize>) -> Option<TextOwner> {
         &"chartSpace" => Some(TextOwner::Chart),
         &"title" if axis.is_none() => Some(TextOwner::Title),
         &"legend" => Some(TextOwner::Legend),
+        &"dLbls" if names.contains(&"ser") => series.map(TextOwner::SeriesLabel),
         &"catAx" | &"valAx" | &"dateAx" | &"serAx" => axis.map(TextOwner::Axis),
         _ => None,
     }
@@ -72,6 +75,8 @@ fn owner(
         Some(Owner::Point(series?, point?))
     } else if names.ends_with(&["ser", "spPr", "ln"]) {
         series.map(Owner::Series)
+    } else if names.ends_with(&["barChart", "serLines", "spPr", "ln"]) {
+        Some(Owner::BarSeriesLines)
     } else if names.ends_with(&["majorGridlines", "spPr", "ln"]) {
         axis.map(Owner::Grid)
     } else if names.len() >= 3 && names[names.len() - 2..] == ["spPr", "ln"] {
@@ -90,6 +95,7 @@ fn store(chart: &mut OoxmlChart, line: Line) {
     match line.owner {
         Owner::Chart => chart.chart_line = line.spec,
         Owner::Plot => chart.plot_area_line = line.spec,
+        Owner::BarSeriesLines => chart.bar_series_lines = Some(line.spec),
         Owner::Series(i) => {
             if let Some(ser) = chart.series.get_mut(i) {
                 ser.shape_line = line.spec;
@@ -165,12 +171,15 @@ pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, hancom_default_palette
                         });
                     }
                     "solidFill" => {
-                        text_fill = text_owner(&path, axis).map(|owner| TextFill {
+                        text_fill = text_owner(&path, series, axis).map(|owner| TextFill {
                             owner,
                             depth: path.len(),
                             color: None,
                             luminance: (1.0, 0.0),
                         });
+                    }
+                    "serLines" if path.iter().rev().nth(1).is_some_and(|n| n == "barChart") => {
+                        chart.bar_series_lines = Some(LineSpec::Unspecified);
                     }
                     "noFill" => {
                         if let Some(line) = &mut line {
@@ -320,6 +329,11 @@ pub(crate) fn resolve(xml: &[u8], chart: &mut OoxmlChart, hancom_default_palette
                         TextOwner::Chart => chart.text_color = color,
                         TextOwner::Title => chart.title_color = color,
                         TextOwner::Legend => chart.legend_color = color,
+                        TextOwner::SeriesLabel(index) => {
+                            if let Some(ser) = chart.series.get_mut(index) {
+                                ser.data_label_color = color;
+                            }
+                        }
                         TextOwner::Axis(index) => {
                             if let Some(axis) = chart.axes.get_mut(index) {
                                 axis.label_color = color;

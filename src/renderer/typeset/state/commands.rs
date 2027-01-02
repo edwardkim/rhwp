@@ -152,6 +152,18 @@ impl TypesetState {
     pub(in crate::renderer::typeset) fn reclaim_flow_by(&mut self, height: f64) {
         self.data.current_height -= height;
     }
+    /// 앞 쪽이 흡수한 표 꼬리가 저장 때에는 이 쪽 맨 위에 남아 있었는지 확인한다.
+    /// 그런 쪽의 저장 줄 위치는 모두 그 꼬리만큼 아래에서 잰 값이다.
+    pub(in crate::renderer::typeset) fn opens_below_absorbed_tail(&self) -> bool {
+        let base = self.vpos_page_base.unwrap_or(0);
+        base > 0
+            && self
+                .current_items
+                .first()
+                .and_then(|item| self.stored_column_top_spacings.get(&item.para_index()))
+                .is_some_and(|frame| frame.source_origin_hu == base)
+    }
+
     pub(in crate::renderer::typeset) fn align_flow_to(&mut self, height: f64) {
         self.data.current_height = height;
     }
@@ -208,6 +220,13 @@ impl TypesetState {
         picture: DeferredSquarePictureControl,
     ) {
         self.data.deferred_next_page_square_pictures.push(picture);
+    }
+    /// 다음 쪽 맨 위로 이월한 그림 옆에 저장된 글 띠를 그 쪽이 열릴 때 등록한다.
+    pub(in crate::renderer::typeset) fn defer_wrap_band(
+        &mut self,
+        band: (Vec<usize>, crate::renderer::pagination::WrapAnchorRef),
+    ) {
+        self.data.deferred_next_page_wrap_bands.push(band);
     }
     /// 이 쪽 맨 위로 이월한 어울림 그림이 문단의 자기 그림을 밀어 내린 앵커(단 위끝 기준 px).
     pub(in crate::renderer::typeset) fn anchor_below_page_start_picture(

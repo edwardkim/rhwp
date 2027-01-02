@@ -239,6 +239,15 @@ fn operator_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<Layout
                         0.0
                     },
                 ),
+                // 문서 #523 94쪽: 저장 폭 3054HU = α 750 + ≻ 1200×1.42 + 0 600 으로 양옆 0.21em 이다.
+                "≺" | "≻" => (
+                    if index > 0 { fs * 0.21 } else { 0.0 },
+                    if index + 1 < nodes.len() {
+                        fs * 0.21
+                    } else {
+                        0.0
+                    },
+                ),
                 _ => (0.0, 0.0),
             };
             let width = left + value.width + right;
@@ -249,10 +258,14 @@ fn operator_children(layout: &EqLayout, nodes: &[EqNode], fs: f64) -> Vec<Layout
         .collect()
 }
 
+/// 옛 수식 앞에 두는 바깥 전진.
+pub(super) fn root_pad(fs: f64, dpi: f64) -> f64 {
+    (fs * 7200.0 / dpi * 2.0 / 9.0).floor() * dpi / 7200.0
+}
+
 pub(super) fn root(mut value: LayoutBox, fs: f64, dpi: f64) -> LayoutBox {
     // 옛 편집기의 바깥 전진은 각 HWPUNIT 항을 절삭한 뒤 합산한다.
-    let pad_hu = (fs * 7200.0 / dpi * 2.0 / 9.0).floor();
-    let pad = pad_hu * dpi / 7200.0;
+    let pad = root_pad(fs, dpi);
     value.x = pad;
     row(
         fs,

@@ -205,6 +205,42 @@ fn closed_control_only_host_advance(
 }
 
 #[allow(clippy::too_many_arguments)]
+/// 저장 줄이 끊김 없이 쌓인 글줄과 표 줄 뒤에서, 다음 문단의 저장 줄이 새 쪽으로 되감겼는지 본다.
+fn closes_before_stored_page_restart(
+    para: &Paragraph,
+    next_para: Option<&Paragraph>,
+    fmt: &FormattedParagraph,
+    profile: LayoutCompatibilityProfile,
+    tac_count: usize,
+) -> bool {
+    let stored = |line: &crate::model::paragraph::LineSeg| {
+        line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+    };
+    let end = |line: &crate::model::paragraph::LineSeg| {
+        i64::from(line.vertical_pos) + i64::from(line.line_height) + i64::from(line.line_spacing)
+    };
+    if profile.session_edited()
+        || !profile.hwp5_stored_pagination_layout()
+        || tac_count != 1
+        || para.line_segs.len() < 2
+        || fmt.line_count() != para.line_segs.len()
+        || !para.line_segs.iter().all(stored)
+        || !para
+            .line_segs
+            .windows(2)
+            .all(|pair| end(&pair[0]) == i64::from(pair[1].vertical_pos))
+    {
+        return false;
+    }
+    let (Some(last), Some(next)) = (
+        para.line_segs.last(),
+        next_para.and_then(|next| next.line_segs.first()),
+    ) else {
+        return false;
+    };
+    stored(next) && last.line_spacing >= 0 && next.vertical_pos < last.vertical_pos
+}
+
 pub(super) fn measure(
     para_idx: usize,
     para: &Paragraph,
@@ -677,6 +713,15 @@ pub(super) fn measure(
                 )
             })
             .map_or(0.0, |frame| frame.occupied_bottom - frame.anchor_y)
+    };
+    // 다음 문단의 저장 줄이 새 쪽으로 되감겼으면 저장 간격은 이 문단의 끝을 말해 주지 않는다.
+    // 한/글은 표 줄의 줄간격과 문단 아래 간격을 모두 쓴 자리에서 다음 문단이 들어가는지 잰다
+    // (문서 #797 591쪽: 글줄 1200+360, 표 줄 68002+360, 아래 간격 500 = 938.96px, 다음 줄
+    // 14.67px 를 더하면 본문 952.4px 를 넘어 592쪽 맨 위에서 시작한다. 반간격까지만 세면 591쪽에 남는다).
+    let cap = if closes_before_stored_page_restart(para, next_para, fmt, profile, tac_count) {
+        cap.max(fmt.total_height)
+    } else {
+        cap
     };
     // [#2279 누적Δ] 저장 ladder 가 host paraPr spacing 을 누락한 기계생성
     // 결재문서(HWPX, 빈 host TAC 표): 저장 스텝(다음 문단 vpos−현 vpos)이

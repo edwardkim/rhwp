@@ -156,10 +156,18 @@ impl TypesetEngine {
         if !st.profile.session_edited() && input.ft.host_spacing.stacked_picture_frame.is_none() {
             let lift = input.para_idx.checked_sub(1).and_then(|owner| {
                 let previous = input.paragraphs_all.get(owner)?;
+                // 글 있는 host 는 표 항목 뒤에 자기 글줄 항목을 둔다.
+                let host_line_after = matches!(st.current_items.last(),
+                    Some(PageItem::PartialParagraph { para_index, .. }
+                        | PageItem::FullParagraph { para_index }) if *para_index == owner);
                 let Some(PageItem::Table {
                     para_index,
                     control_index,
-                }) = st.current_items.last()
+                }) = st
+                    .current_items
+                    .iter()
+                    .rev()
+                    .nth(usize::from(host_line_after))
                 else {
                     return None;
                 };
@@ -170,22 +178,106 @@ impl TypesetEngine {
                     .paragraph_float_placements
                     .get(&(owner, *control_index))?
                     .stored_successor_line_origin?;
-                (*para_index == owner && (line - st.current_height).abs() <= self.dpi / 7200.0)
-                    .then(|| {
-                        crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
-                            previous,
-                            input.para,
-                            table,
-                            input.styles,
-                            self.dpi,
-                        )
-                    })
-                    .flatten()
+                if *para_index != owner || (line - st.current_height).abs() > self.dpi / 7200.0 {
+                    return None;
+                }
+                if host_line_after {
+                    let spacing = input.fmt.spacing_before.max(0.0);
+                    if !crate::renderer::float_placement::is_para_topbottom_float(
+                        &input.table.common,
+                    ) || hwpunit_to_px(
+                        signed_hwpunit(input.table.common.vertical_offset),
+                        self.dpi,
+                    ) < spacing
+                    {
+                        return None;
+                    }
+                    // 상자 끝은 이 문단의 줄이고, 표의 세로 오프셋은 줄보다 앞 간격만큼 위인 문단
+                    // 윗변에서 잰다(문서 #583 166쪽 문단 78: 줄 52420 − 앞 간격 350 + 오프셋 1874).
+                    // 앞 문단의 글줄과 표 사이 틈에서 잰 시작점은 쓰지 않는다.
+                    input.para_start_height = line;
+                    input.budget_para_start_height = line;
+                    return Some(spacing);
+                }
+                crate::renderer::stored_float_anchor::closed_stack_successor_lift_px(
+                    previous,
+                    input.para,
+                    table,
+                    input.styles,
+                    self.dpi,
+                )
             });
             if let Some(lift) = lift {
                 st.align_flow_to(st.current_height - lift);
                 input.para_start_height -= lift;
                 input.budget_para_start_height -= lift;
+            }
+        }
+        // 저장할 때는 쪽 끝에서 나뉜 표도, 앞 내용이 앞쪽으로 당겨져 이제 통째로 들어가면 나누지
+        // 않는다. 그때 표에 밀린 빈 기준 줄이 본문을 넘으면 기준 줄이 다음 쪽으로 가고 표도 따라간다.
+        // 한/글 2020 Print(문서 #652 31쪽): 쪽 첫 제목이 앞쪽으로 가 남은 390.7px 에 표 상자
+        // 384.5px 는 들지만 그 아래 기준 줄 16px 는 들지 않아, 표가 32쪽 맨 위에서 시작한다.
+        // 저장할 때 표와 기준 줄이 함께 새 쪽을 연 자리도 같다(문서 #731 44·45쪽).
+        let stored_host_opened_page = input
+            .para_idx
+            .checked_sub(1)
+            .and_then(|index| input.paragraphs_all.get(index))
+            .is_some_and(|previous| {
+                crate::renderer::stored_float_anchor::stored_host_line_closes_table_at_page_top(
+                    previous,
+                    input.para,
+                    input.table,
+                    crate::renderer::px_to_hwpunit(input.ft.effective_height, self.dpi),
+                )
+            });
+        let pulled_up_table = input.table.common.flow_with_text
+            && input.table.layout_page_break() == crate::model::table::TablePageBreak::RowBreak
+            && rowbreak_table_has_internal_saved_vpos_reset(input.table);
+        let pushed_host_line_opens_next_page = input.is_first_placed
+            && input.is_last_placed
+            && st.col_count == 1
+            && !st.current_items.is_empty()
+            && !st.profile.session_edited()
+            && (st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout())
+            && !para_has_non_whitespace_text(input.para)
+            && input.para.controls.len() == 1
+            && !input.para.stored_text_partition_is_dirty()
+            && !input.para.cell_format_vpos_dirty
+            && (stored_host_opened_page || input.table.caption.is_none())
+            && input.ft.table_footnotes.is_empty()
+            && crate::renderer::float_placement::is_para_topbottom_float(&input.table.common)
+            && matches!(input.para.line_segs.as_slice(), [line] if !is_synthetic_line_seg(line) && {
+                let px = |value: i32| hwpunit_to_px(value, self.dpi);
+                let top = input.para_start_height
+                    + input.fmt.spacing_before
+                    + px(signed_hwpunit(input.table.common.vertical_offset).max(0))
+                    + px(i32::from(input.table.outer_margin_top));
+                let bottom = top
+                    + input.ft.effective_height
+                    + px(i32::from(input.table.outer_margin_bottom));
+                // 저장할 때의 기준 자리보다 위에 있어야 저장된 나눔이 옛 기록이다.
+                let pulled_up = input
+                    .para_idx
+                    .checked_sub(1)
+                    .and_then(|index| input.paragraphs_all.get(index)?.line_segs.last())
+                    .is_some_and(|previous| {
+                        previous.vertical_pos > line.vertical_pos
+                            && input.para_start_height + 1.0
+                                < px(previous
+                                    .vertical_pos
+                                    .saturating_add(previous.line_height)
+                                    .saturating_add(previous.line_spacing))
+                    });
+                (stored_host_opened_page || (pulled_up_table && pulled_up))
+                    && bottom <= st.available_height()
+                    && bottom + px(line.line_height) > st.available_height() + 0.5
+            });
+        if pushed_host_line_opens_next_page {
+            st.advance_column_or_new_page();
+            input.para_start_height = st.current_height;
+            input.budget_para_start_height = st.current_height;
+            if !stored_host_opened_page {
+                st.set_flow_shifted_from_stored_pages(true);
             }
         }
         // 앵커 줄이 이 쪽에 들어가지 않으면 문단과 표는 함께 새 쪽에서 시작한다. 앞 쪽 끝
@@ -318,6 +410,49 @@ impl TypesetEngine {
             paragraphs_all,
         );
         if super::deferred_float::try_defer(st, input, below_crossed_band, self.dpi) {
+            return None;
+        }
+        // 표의 글자가 이미 다시 조판됐으면 저장 줄과 상자의 등식이 성립하지 않는다.
+        if !self.render_normalization.table_lines_reflowed(table)
+            && (super::rewound_host::try_place(st, input, self.dpi)
+                || super::rewound_host::try_stack_below_moved_table(st, input, self.dpi))
+        {
+            return None;
+        }
+        if is_first_placed
+            && is_last_placed
+            && !self.render_normalization.table_text_reflowed(table)
+            && self.open_page_for_oversized_moved_float(
+                st,
+                para_idx,
+                para,
+                fmt,
+                table,
+                ft.effective_height,
+                paragraphs_all,
+                composed_all,
+                styles,
+            )
+        {
+            let top = st.current_height;
+            self.typeset_block_table(
+                st,
+                para_idx,
+                ctrl_idx,
+                para,
+                table,
+                ft,
+                fmt,
+                mt,
+                styles,
+                top,
+                top,
+                is_first_placed,
+                is_last_placed,
+                paragraphs_all,
+                composed_all,
+                false,
+            );
             return None;
         }
         // 원본 개체의 다음 쪽 상자와 본문 재시작은 같은 계획을 소비한다.
@@ -1258,18 +1393,16 @@ impl TypesetEngine {
                     declared_stack_height > 0.0
                         && para_start_height + declared_stack_height <= bounds.0
                 });
-        let placed_sibling_exceeds_saved_cell = || {
-            st.current_items.iter().any(|item| {
-                matches!(item, PageItem::Table { para_index, control_index }
-                    | PageItem::PartialTable { para_index, control_index, .. }
-                    if *para_index == para_idx && *control_index != ctrl_idx
-                        && matches!(&para.controls[*control_index], Control::Table(sibling)
-                            if is_para_topbottom_float(&sibling.common)
-                                && sibling.common.flow_with_text
-                                && !sibling.common.allow_overlap
-                                && crate::renderer::float_placement::table_cell_lines_exceed_frame(sibling)))
-            })
-        };
+        let placed_sibling_exceeds_saved_cell = st.current_items.iter().any(|item| {
+            matches!(item, PageItem::Table { para_index, control_index }
+                | PageItem::PartialTable { para_index, control_index, .. }
+                if *para_index == para_idx && *control_index != ctrl_idx
+                    && matches!(&para.controls[*control_index], Control::Table(sibling)
+                        if is_para_topbottom_float(&sibling.common)
+                            && sibling.common.flow_with_text
+                            && !sibling.common.allow_overlap
+                            && crate::renderer::float_placement::table_cell_lines_exceed_frame(sibling)))
+        });
         let saved_host_line_after_stack_fits = saved_stack_fits_host_origin
             && has_preceding_coanchored_float
             && table_total <= available
@@ -1281,7 +1414,7 @@ impl TypesetEngine {
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
                 && (crate::renderer::float_placement::table_cell_lines_exceed_frame(table)
-                    || placed_sibling_exceeds_saved_cell()));
+                    || placed_sibling_exceeds_saved_cell));
         if std::env::var("RHWP_DIAG_2813").is_ok() {
             eprintln!(
                 "DIAG_2813 pi={} ci={} float={} vis_text={} segs={} real_segs={} bounds={:?} cur_h={:.1} avail={:.1} verdict={}",
@@ -1304,6 +1437,21 @@ impl TypesetEngine {
         // 이월이 실제 발생한 경우에만 placement 기준을 fresh page-local current_height 로
         // 재설정한다. #1860 의 budget_para_start_height 는 별도 예산 계약이므로 불변이다.
         let mut placement_para_start_height = para_start_height;
+        // 쪽 영역 제한을 끈 나누지 않는 표는 본문 아래로 넘쳐도 기준 줄의 쪽에 통째로 놓인다.
+        // 그 기준 줄조차 남은 자리에 들지 않으면 기준 줄과 표가 함께 다음 쪽에서 시작한다.
+        if is_first_placed
+            && !st.current_items.is_empty()
+            && super::unrestricted_float::anchor_line_height(
+                input,
+                available - st.current_height,
+                st.base_available_height(),
+                self.dpi,
+            )
+            .is_some_and(|line| st.current_height + line > st.available_height() + 0.5)
+        {
+            st.advance_column_or_new_page();
+            placement_para_start_height = st.current_height;
+        }
         let mut sibling_anchor_stays_in_previous_column = false;
         // 선언 상자가 앞 형제와 겹쳐 그 아래로 밀린 표는 세로 오프셋을 밀림에 이미 썼고,
         // 윗변은 흐름 커서가 아니라 이 단에 놓인 앞 형제의 점유 끝이다. 통째 이월 판정은
@@ -1369,7 +1517,7 @@ impl TypesetEngine {
             sibling_anchor_stays_in_previous_column = !para_has_visible_text(para)
                 && table.common.flow_with_text
                 && !table.common.allow_overlap
-                && (placed_sibling_owns_anchor || placed_sibling_exceeds_saved_cell());
+                && (placed_sibling_owns_anchor || placed_sibling_exceeds_saved_cell);
             st.advance_column_or_new_page();
             placement_para_start_height = st.current_height;
         }
@@ -1424,6 +1572,9 @@ impl TypesetEngine {
             && table.outer_margin_bottom >= 0
             && !table.common.allow_overlap
             && !self.render_normalization.table_text_reflowed(table)
+            && !crate::renderer::stored_float_anchor::stored_single_cell_continues_past_object(
+                table,
+            )
             && (ft.effective_height - hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi))
                 .abs()
                 <= self.dpi / 7200.0
@@ -2848,6 +2999,42 @@ impl TypesetEngine {
                     + fmt.spacing_after,
             })
         });
+        // 첫 줄을 채운 글자처럼 취급 표 뒤, 둘째 줄에 걸린 표는 그 줄의 자연 위끝에서 오프셋을 잰다.
+        // 흐름 커서는 이미 첫 줄을 지났으므로 첫 줄에 놓인 표의 자리를 원점으로 쓴다.
+        let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
+            if !st.profile.hwp5_stored_pagination_layout()
+                || st.profile.session_edited()
+                || self.render_normalization.table_text_reflowed(table)
+                || !matches!(st.current_items.last(), Some(PageItem::Table { para_index, control_index: 0 })
+                    if *para_index == para_idx)
+            {
+                return None;
+            }
+            let lead = crate::renderer::float_placement::stored_float_line_top_below_inline_table(
+                para, table,
+            )?;
+            // 첫 줄이 이 단에 온전히 놓였을 때만 문단 시작을 원점으로 쓴다.
+            let origin = para_start_height;
+            if origin + hwpunit_to_px(lead, self.dpi) > st.current_height + 1.0 {
+                return None;
+            }
+            let table_top = origin
+                + hwpunit_to_px(lead, self.dpi)
+                + hwpunit_to_px(signed_hwpunit(table.common.vertical_offset), self.dpi)
+                + hwpunit_to_px(i32::from(table.outer_margin_top), self.dpi);
+            Some(crate::renderer::float_placement::ParagraphFloatPlacement {
+                flow: crate::renderer::float_placement::ParagraphFloatFlow::EmptyHost,
+                anchor_y: origin,
+                stored_host_origin: None,
+                stored_successor_line_origin: None,
+                table_left: None,
+                table_top,
+                occupied_bottom: table_top
+                    + ft.effective_height
+                    + hwpunit_to_px(i32::from(table.outer_margin_bottom), self.dpi)
+                    + fmt.spacing_after,
+            })
+        });
         let unconstrained_host_placement = unconstrained_host_placement
             .or_else(|| {
                 // 공백 호스트 줄도 표 뒤에서 자기 줄 상자를 점유할 수 있다.
@@ -2873,6 +3060,43 @@ impl TypesetEngine {
                     return None;
                 }
                 placement.stored_host_origin = Some(placement.occupied_bottom);
+                Some(placement)
+            })
+            .or_else(|| {
+                // 새 쪽을 여는 빈 호스트의 표는 앞 줄이 없어도 표 끝과 자기 줄·뒤 줄이 프레임을 닫는다.
+                if st.col_count != 1
+                    || !st.current_items.is_empty()
+                    || st.current_height > 0.5
+                    || st.current_endnote_flow
+                    || st.profile.session_edited()
+                    || !st.profile.hwp5_stored_pagination_layout()
+                    || self.render_normalization.table_text_reflowed(table)
+                    || fmt.computed_host_lines.is_some()
+                {
+                    return None;
+                }
+                let mut placement =
+                    crate::renderer::float_placement::stored_opening_table_before_blank_host_frame(
+                        para,
+                        paragraphs_all.get(para_idx + 1)?,
+                        table,
+                        ctrl_idx,
+                        ft.effective_height,
+                        styles,
+                        self.dpi,
+                    )?;
+                let end = placement.occupied_bottom
+                    + fmt.line_advances_sum(0..fmt.line_count())
+                    + fmt.spacing_after;
+                if end > available {
+                    return None;
+                }
+                // 빈 호스트 줄은 표 아래에서 한 번 나아간다. 후속 줄 원점은 뒤 문단 앞 간격 뒤다.
+                let successor_before = paragraphs_all
+                    .get(para_idx + 1)
+                    .and_then(|next| styles.para_styles.get(next.para_shape_id as usize))
+                    .map_or(0.0, |style| style.spacing_before.max(0.0));
+                placement.stored_successor_line_origin = Some(end + successor_before);
                 Some(placement)
             })
             .or_else(|| {
@@ -3543,6 +3767,29 @@ impl TypesetEngine {
                 })
             })
         });
+        // 글자 없는 기준 줄과 뒤 빈 줄이 오프셋이 만든 표 위 틈에 저장된 표.
+        let resolved_host_placement = resolved_host_placement.or_else(|| {
+            if !legacy_whole_fits
+                || !is_first_placed
+                || !is_last_placed
+                || st.col_count != 1
+                || st.profile.session_edited()
+                || fmt.spacing_before > 0.0
+                || !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            {
+                return None;
+            }
+            super::super::deferred_float_flow::stored_gap_host_placement(
+                paragraphs_all,
+                para_idx,
+                para,
+                table,
+                placement_para_start_height,
+                ft.effective_height,
+                self.dpi,
+            )
+            .filter(|placement| placement.occupied_bottom <= whole_frame_budget)
+        });
         let own_frame_budget = whole_frame_budget - placement_para_start_height;
         let unrestricted_whole_object = super::unrestricted_float::owns_whole_object(
             input,
@@ -3666,7 +3913,7 @@ impl TypesetEngine {
                     } else {
                         // 표가 통째로 들어와도 표 앞 컷과 남은 본문 줄의 소유는 같다.
                         self.prefill_stored_float_text_prefix(
-                            st, para_idx, paragraphs_all, composed_all, styles, placement,
+                            st, para_idx, para_idx + 1, paragraphs_all, composed_all, styles, placement,
                         );
                     }
                 }
@@ -3699,17 +3946,43 @@ impl TypesetEngine {
                     table,
                 )
                 .is_some();
+            // 표와 기준 줄이 함께 연 쪽에서는 기준 줄이 표 바깥 상자 바로 아래에 저장되고, 뒤 문단은
+            // 그 줄 끝에서 이어진다. 쪽 원점을 흐름으로 다시 세우므로 아래 여백을 되찾아 줄 저장
+            // 위치가 없다(문서 #731 45쪽: 14032 + 1020 + 920 = 뒤 문단 15972HU).
+            let stored_host_closes_table_on_new_page = st.current_items.is_empty()
+                && st.col_count == 1
+                && !st.profile.session_edited()
+                && para_idx
+                    .checked_sub(1)
+                    .and_then(|index| paragraphs_all.get(index))
+                    .is_some_and(|previous| {
+                        crate::renderer::stored_float_anchor::stored_host_line_closes_table_at_page_top(
+                            previous,
+                            para,
+                            table,
+                            crate::renderer::px_to_hwpunit(ft.effective_height, self.dpi),
+                        )
+                    });
             let unreserved_flow_tail = if resolved_host_placement.is_none()
                 && !coanchored_visible_float
                 && saved_table_source_frame.is_none()
                 && !stored_pushed_host_restores_tail
                 && (next_cannot_restore_flow_tail
+                    || stored_host_closes_table_on_new_page
                     || matches!(
                         table.layout_page_break(),
                         crate::model::table::TablePageBreak::RowBreak
                     ))
             {
-                ft.host_spacing.after - ft.host_spacing.after_for_fit
+                // 공백뿐인 기준 줄이 표 아래에서 문단을 닫으면 문단 아래 간격은 그 줄 뒤에 한 번 붙는다.
+                // 표 끝의 몫에서 빼지 않으면 두 번 센다(문서 #606 16쪽: 19237 + 1400 + 100 + 800 = 21537HU).
+                let after_host_line =
+                    if crate::renderer::float_placement::whitespace_host_line_below_float(para) {
+                        ft.host_spacing.spacing_after_only
+                    } else {
+                        0.0
+                    };
+                (ft.host_spacing.after - ft.host_spacing.after_for_fit - after_host_line).max(0.0)
             } else {
                 0.0
             };
@@ -4111,7 +4384,10 @@ fn stored_successor_at_float_bottom(
         || !para_has_visible_text(para)
         || !valid(para)
         || !valid(next)
-        || !next.controls.is_empty()
+        // 뒤 문단이 자기 자리차지 표를 달고 있어도 첫 줄은 앞 표 바깥 아래끝에서 시작한다
+        // (문서 #583 166쪽: 47763 − 앞 간격 350 + 오프셋 1425 + 표 상자 3582 = 뒤 줄 52420).
+        || !next.controls.iter().all(|control| matches!(control, Control::Table(next_table)
+            if crate::renderer::float_placement::is_para_topbottom_float(&next_table.common)))
         || table.common.treat_as_char
         || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
         || placement.occupied_bottom > available_height + 0.5
@@ -4132,6 +4408,19 @@ fn stored_successor_at_float_bottom(
             dpi,
         );
     let successor = host_text_top + hwpunit_to_px(next_first.saturating_sub(first), dpi);
+    // 글줄과 표 사이 틈에 뒤 문단의 줄이 들어가면 그 문단은 틈에서 시작한다. 자기 표를 단 뒤
+    // 문단의 줄이 표 아래에 기록돼 있어도 그 표의 기준이 되지 않는다(#11107: 세로 오프셋 4070 인
+    // 표의 틈에 1000 줄이 놓이고 그 문단의 표는 다음 쪽으로 간다).
+    if !next.controls.is_empty()
+        && host_bottom
+            + hwpunit_to_px(
+                last.line_spacing.max(0) + next.line_segs[0].line_height.max(0),
+                dpi,
+            )
+            <= placement.table_top + 0.5
+    {
+        return placement;
+    }
     if host_bottom <= placement.table_top + 0.5
         && (successor - placement.occupied_bottom).abs() <= hwpunit_to_px(2, dpi)
     {

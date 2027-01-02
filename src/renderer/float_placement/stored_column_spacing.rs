@@ -160,6 +160,17 @@ pub(crate) fn stored_column_top_spacing_before(
         return Some(frame);
     }
     let previous = paragraphs.get(index.checked_sub(1)?)?;
+    if absorbed_table_tail_precedes(
+        previous,
+        current,
+        paragraphs.get(index + 1),
+        first,
+        spacing_before,
+        styles,
+        dpi,
+    ) {
+        return Some(frame);
+    }
     if !valid(previous, false)
         || !previous.line_segs.windows(2).all(|lines| {
             lines[1]
@@ -184,4 +195,61 @@ pub(crate) fn stored_column_top_spacing_before(
     // unexplained blank space is left to its own flow contract.
     ((hwpunit_to_px(gap, dpi) - previous_after - spacing_before).abs() <= one_source_unit)
         .then_some(frame)
+}
+
+/// 앞 쪽에서 끝난 나뉜 표의 빈 꼬리가 저장 때에는 이 쪽 맨 위에 남아 있었는지 확인한다.
+///
+/// 한/글은 내용이 끝난 행의 작은 꼬리를 쪽 경계에서 흡수하므로(1282HU 이하) 지금은 이 문단이 쪽을
+/// 연다. 첫 줄 vpos 는 `꼬리 + 앞 간격` 이고 앞 간격은 쪽 맨 위에서도 남는다(문서 #686 17쪽:
+/// 줄 1482 = 꼬리 782 + 앞 간격 700, 한/글 2020 Print 첫 기준선 = 본문 위끝 + 700HU + 1020HU).
+/// 다음 문단과의 저장 간격이 두 문단의 간격 합과 같아야 첫 줄이 원본 사다리에 속한다.
+fn absorbed_table_tail_precedes(
+    previous: &Paragraph,
+    current: &Paragraph,
+    next: Option<&Paragraph>,
+    first: i32,
+    spacing_before: f64,
+    styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    dpi: f64,
+) -> bool {
+    const ABSORBED_TAIL_HU: i32 = 1282;
+    let [Control::Table(table)] = previous.controls.as_slice() else {
+        return false;
+    };
+    let ([host], Some(last), Some(next)) = (
+        previous.line_segs.as_slice(),
+        current.line_segs.last(),
+        next,
+    ) else {
+        return false;
+    };
+    let tail = first - crate::renderer::px_to_hwpunit(spacing_before, dpi);
+    let space = |para: &Paragraph| styles.para_styles.get(para.para_shape_id as usize);
+    let (Some(own), Some(following), Some(last_top), Some(next_top)) = (
+        space(current),
+        space(next),
+        source_line_position(current, current.line_segs.len() - 1),
+        source_line_position(next, 0),
+    ) else {
+        return false;
+    };
+    let gap = i64::from(next_top)
+        - i64::from(last_top)
+        - i64::from(last.line_height)
+        - i64::from(last.line_spacing);
+    (1..=ABSORBED_TAIL_HU).contains(&tail)
+        && !table.common.treat_as_char
+        && matches!(
+            table.layout_page_break(),
+            crate::model::table::TablePageBreak::RowBreak
+        )
+        && super::is_para_topbottom_float(&table.common)
+        && previous.text.trim().is_empty()
+        && !previous.stored_text_partition_is_dirty()
+        && !previous.cell_format_vpos_dirty
+        && !next.stored_text_partition_is_dirty()
+        && !next.cell_format_vpos_dirty
+        && host.vertical_pos > first
+        && (gap as f64 * dpi / 7200.0 - own.spacing_after - following.spacing_before).abs()
+            <= dpi / 7200.0
 }

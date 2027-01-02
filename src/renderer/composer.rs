@@ -41,9 +41,9 @@ pub(crate) use nested_table_frames::{
 pub(crate) use vertical_cell_lines::compose_vertical_cell_lines;
 mod inline_frame_admission;
 pub(crate) use inline_frame_admission::{
-    reflow_overfull_leading_inline_shape, reflow_overfull_terminal_inline_shape,
-    reflow_overfull_terminal_inline_table, refresh_inline_table_row_boundaries,
-    refresh_inline_table_row_boundaries_with_storage,
+    converts_legacy_body_symbol, reflow_overfull_leading_inline_shape,
+    reflow_overfull_terminal_inline_shape, reflow_overfull_terminal_inline_table,
+    refresh_inline_table_row_boundaries, refresh_inline_table_row_boundaries_with_storage,
 };
 mod inline_picture_metrics;
 mod resolved_fields;
@@ -56,7 +56,9 @@ pub(crate) use inline_picture_metrics::{
 };
 pub(crate) use line_breaking::inline_control_size_hwp;
 pub(crate) use stored_tac_host_frame::stored_tac_host_frame;
-pub(crate) use stored_word_tail::{has_scoped_natural_runs, hidden_field_guide_fits_one_row};
+pub(crate) use stored_word_tail::{
+    has_empty_number, has_scoped_natural_runs, hidden_field_guide_fits_one_row,
+};
 pub(crate) use stored_word_tail::{
     project_current_body_box_rows, project_current_body_box_rows_with_storage,
     project_current_marker_geometry_rows, project_current_marker_geometry_rows_with_storage,
@@ -92,6 +94,8 @@ pub struct ComposedTextRun {
     pub literal_soft_hyphen: bool,
     /// 원문 U+2007 리터럴의 숫자 폭 공백 계약이다.
     pub literal_figure_space: bool,
+    /// 이 런의 묶음 빈칸이 제어문자가 아닌 원문 U+00A0 글자이다.
+    pub literal_nb_space: bool,
     /// 혼자 남은 하위 서로게이트에서 온 `□` 이다. 그리되 전진하지 않는다.
     pub unpaired_low_surrogate: bool,
     /// 텍스트 조각
@@ -119,7 +123,7 @@ pub struct ComposedTextRun {
     /// 새 줄 구성의 글자 메트릭 출처. 저장 줄의 원래 전진과 구분한다.
     pub regenerated_font_metrics: bool,
 }
-crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, unpaired_low_surrogate, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
+crate::storage::clone_fields!(ComposedTextRun, {literal_soft_hyphen, literal_figure_space, literal_nb_space, unpaired_low_surrogate, text, char_style_id, lang_index, neutral_space_origin, char_overlap, footnote_marker, display_text, supplemental_metrics_blocked, inserted_control_text, space_metric, regenerated_font_metrics});
 
 impl ComposedTextRun {
     /// Copy owned text through the caller's storage policy; metadata is scalar.
@@ -180,6 +184,9 @@ impl ComposedTextRun {
             style.literal_figure_space_em =
                 styles.literal_figure_space_em(self.char_style_id, self.lang_index);
         }
+        if self.literal_nb_space {
+            style.literal_nb_space_em = styles.literal_nb_space_em(self.char_style_id);
+        }
         Ok(style)
     }
 
@@ -215,6 +222,7 @@ mod mapped_symbol_fonts;
 pub(crate) use mapped_symbol_fonts::MAPPED_SYMBOL_FONT;
 mod stored_row_fragments;
 mod text_metric_origin;
+mod wrapped_right_tab;
 pub(crate) use stored_row_fragments::crosses_physical_frame as stored_rows_cross_physical_frame;
 pub(crate) use text_metric_origin::regenerated_row as line_metrics_regenerated;
 pub(crate) mod stored_row_projection;

@@ -52,6 +52,33 @@ pub(super) fn row_cells_hold_only_text_lines(
         })
 }
 
+/// 행이 품은 개체가 모두 이 조각의 높이 `piece`보다 높은 글자처럼 취급한 그림인가.
+/// 그런 그림은 나누지 않고 다음 쪽으로 넘어간다(문서 #28 14쪽 끝 행: 그림 79.7px, 글줄 조각 59.5px).
+fn row_pictures_exceed_piece(
+    table: &crate::model::table::Table,
+    row: usize,
+    piece: f64,
+    dpi: f64,
+) -> bool {
+    use crate::model::control::Control;
+    table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row)
+        .flat_map(|cell| cell.paragraphs.iter())
+        .flat_map(|paragraph| paragraph.controls.iter())
+        .all(|control| match control {
+            Control::Picture(picture) => {
+                picture.common.treat_as_char
+                    && hwpunit_to_px(picture.common.height as i32, dpi) > piece + 0.5
+            }
+            Control::Table(_) | Control::Shape(_) | Control::Equation(_) | Control::Form(_) => {
+                false
+            }
+            _ => true,
+        })
+}
+
 impl TypesetEngine {
     pub(super) fn stored_header_fragment_placement(
         &self,
@@ -431,7 +458,10 @@ impl TypesetEngine {
         {
             return None;
         }
-        if !row_cells_hold_only_text_lines(table, row) {
+        // 그림이 이 조각보다 높으면 통째로 다음 쪽으로 넘어갔고, 이 조각에는 글줄만 남는다.
+        if !row_cells_hold_only_text_lines(table, row)
+            && !row_pictures_exceed_piece(table, row, current, self.dpi)
+        {
             return self.legacy_crossing_span_page_end_band(
                 st,
                 cursor,

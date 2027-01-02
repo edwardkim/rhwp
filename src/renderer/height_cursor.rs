@@ -535,6 +535,21 @@ pub(crate) fn continues_table(first: Option<&PageItem>) -> bool {
 /// 앞 문단 끝과 개체 상자 높이를 더한 값과 저장 글줄 위치의 반올림 차이.
 const OWN_BAND_ROUNDING_HU: i32 = 8;
 
+/// 첫 줄이 `앞 문단 끝 + 아래 간격 + 자기 개체 띠`에 저장된 문단의 띠 높이(px).
+fn own_band_after_previous(
+    paragraphs: &[Paragraph],
+    item_para: usize,
+    prev_vpos_end: i32,
+    prev_spacing_after: f64,
+    dpi: f64,
+) -> Option<f64> {
+    let para = paragraphs.get(item_para)?;
+    let origin = crate::renderer::layout::stored_own_band_first_line_origin_hu(para)?;
+    let expected = prev_vpos_end + crate::renderer::px_to_hwpunit(prev_spacing_after, dpi);
+    ((origin - expected).abs() <= OWN_BAND_ROUNDING_HU)
+        .then(|| hwpunit_to_px(para.line_segs[0].vertical_pos - origin, dpi))
+}
+
 /// 단 첫 문단의 첫 줄에서 문단 위 간격을 뺀 저장 위치와 그 화면 위치. 파일에 줄이 없던 문단도 잰다.
 pub(crate) fn moved_column_origin(
     first: Option<&PageItem>,
@@ -2132,6 +2147,30 @@ impl HeightCursor {
                         item_para, prev_pi, y_offset, prev_vpos_end, lazy_base_corrected, lazy_base,
                     );
                 }
+                // 쪽 기준은 없어도 첫 줄이 앞 문단 끝에서 자기 그림만큼 내려가 있으면 그 거리는
+                // 그림 높이다. 버리면 그림이 앞 글 위에 그려진다(문서 이슈 #785 341쪽).
+                if let Some(band) = own_band_after_previous(
+                    paragraphs,
+                    item_para,
+                    prev_vpos_end,
+                    prev_spacing_after_px,
+                    self.dpi,
+                )
+                .filter(|band| {
+                    // 현재 위치가 저장 사다리보다 그림 높이 이상 아래면 띠는 이미 더해졌다
+                    // (문서 이슈 #785 385쪽: 역산 기준 −15453, 그림 띠 15053). 저장 줄은 문단 앞
+                    // 간격을 띠에 흡수하므로 그만큼 덜 내려가 있어도 같다.
+                    let absorbed = paragraphs
+                        .get(item_para)
+                        .and_then(|para| styles.para_styles.get(para.para_shape_id as usize))
+                        .map_or(0.0, |style| style.spacing_before.max(0.0));
+                    let band = crate::renderer::px_to_hwpunit(*band - absorbed, self.dpi);
+                    item_para == prev_pi + 1
+                        && !self.session_edited
+                        && lazy_base + band > OWN_BAND_ROUNDING_HU
+                }) {
+                    return y_offset + band;
+                }
                 let compact_endnote_question_title = self.suppress_large_forward_jump
                     && self.starts_endnote(item_para)
                     && seg.line_spacing > 1000;
@@ -2416,9 +2455,32 @@ impl HeightCursor {
         // 문단 기준 표를 놓는다(07362 397쪽 pi=3298: 앞 끝 24264 + 아래 300 + 위 1200 = host
         // 25764, 위 캡션 표 윗변 = 24264 + 300 + 141). 앞 줄 끝으로 되감으면 표가 아래 간격만큼
         // 위로 간다.
+        // 줄을 저장하지 않은 문단도 앞 줄 끝을 목표로 삼으므로 같은 아래 간격을 더한다(문서 #523
+        // 92쪽: 그림을 둔 `= 1차 효과:` 문단은 저장 줄이 없고, 두 문단 뒤의 저장 줄 62414 가
+        // 앞 끝 45316 + 아래 300 + 두 문단의 높이 15798 + 위 1000 이다).
+        let unlined_current = !self.session_edited
+            && paragraphs
+                .get(item_para)
+                .is_some_and(|para| para.line_segs.is_empty());
+        // 글줄은 다음 쪽으로 넘어가고 자리차지 그림·도형만 이 쪽에 남은 문단도 원점은 앞 문단의
+        // 아래 간격 뒤다(문서 이슈 #785 9쪽: 앞 줄 끝 33000 + 400, 묶음 윗변 604.9px).
+        let curr_object_precedes_next_page_text = paragraphs.get(item_para).is_some_and(|para| {
+            para.controls.iter().any(|control| {
+                let common = match control {
+                    Control::Picture(picture) => &picture.common,
+                    Control::Shape(shape) => shape.common(),
+                    _ => return false,
+                };
+                !common.treat_as_char
+                    && matches!(common.text_wrap, TextWrap::TopAndBottom)
+                    && matches!(common.vert_rel_to, VertRelTo::Para)
+            })
+        });
         let vpos_end = if vpos_end == prev_vpos_end
             && curr_first_vpos != Some(prev_vpos_end)
-            && curr_has_topbottom_para_table
+            && (curr_has_topbottom_para_table
+                || unlined_current
+                || (vpos_rewind && curr_object_precedes_next_page_text))
             && !synthetic_prev_seg
         {
             let prev_after_hu = styles

@@ -35,9 +35,27 @@ pub(super) struct WholeFit {
 }
 
 impl TypesetEngine {
+    /// 저장할 때 쪽을 넘어 나뉜 표는 지금 통째로 들어가도 행 조각 경로에서 놓는다. 앞 흐름이 옮기기만 한
+    /// 표는 저장된 컷을 다시 쓰지 못할 뿐 나뉜 기록은 그대로다. 통째 경로는 저장 사다리로 세로 오프셋과
+    /// 바깥 여백을 되찾는데, 나뉜 표의 뒤 줄은 끝 조각 아래의 자리라 되찾을 수 없다(문서 #652 36쪽:
+    /// 오프셋 548HU, 뒤 문단 28142HU).
+    pub(in crate::renderer::typeset) fn stored_cell_page_frames_require_split(
+        &self,
+        table: &crate::model::table::Table,
+        styles: &crate::renderer::style_resolver::ResolvedStyleSet,
+    ) -> bool {
+        self.stored_cell_frames_cross_pages(table, styles)
+            || (self.profile.get().hwp5_stored_pagination_layout()
+                && !self.profile.get().session_edited()
+                && is_para_topbottom_float(&table.common)
+                && self.render_normalization.table_text_reflowed(table)
+                && !self.render_normalization.table_lines_reflowed(table)
+                && rowbreak_table_has_internal_saved_vpos_reset(table))
+    }
+
     /// 완전한 원본 셀도 여러 물리 프레임을 소유할 수 있다. 통째 수용과
     /// 빈 호스트 빠른 경로가 실제 스캐너의 같은 저장 경계를 보존한다.
-    pub(in crate::renderer::typeset) fn stored_cell_page_frames_require_split(
+    pub(in crate::renderer::typeset) fn stored_cell_frames_cross_pages(
         &self,
         table: &crate::model::table::Table,
         styles: &crate::renderer::style_resolver::ResolvedStyleSet,
@@ -874,17 +892,17 @@ impl TypesetEngine {
             });
         // 저장 개체 높이가 앞 행 몇 개의 합과 정확히 같으면 그 높이는 표 전체가 아니라
         // 첫 조각의 프레임이다. 전체 행이 남은 본문을 넘을 때 이 값으로 통째 수용하면
-        // 다음 쪽이 소유한 행까지 본문 아래에 그린다.
-        let declared_height_is_first_fragment =
-            st.current_height + table_total - host_spacing_total > available + 0.5
-                && mt.as_ref().is_some_and(|measured| {
-                    leading_rows_own_declared_height(
-                        &measured.row_heights,
-                        measured.cell_spacing,
-                        hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi),
-                        hwpunit_to_px(1, self.dpi),
-                    )
-                });
+        // 다음 쪽이 소유한 행까지 본문 아래에 그린다. 표가 차지하는 자리에는 바깥 여백도
+        // 들어간다(문서 #510 26쪽: 스물네 행은 들어가지만 위 여백 141HU를 더하면 넘친다).
+        let declared_height_is_first_fragment = st.current_height + table_total > available + 0.5
+            && mt.as_ref().is_some_and(|measured| {
+                leading_rows_own_declared_height(
+                    &measured.row_heights,
+                    measured.cell_spacing,
+                    hwpunit_to_px(signed_hwpunit(table.common.height), self.dpi),
+                    hwpunit_to_px(1, self.dpi),
+                )
+            });
         let declared_fit_scope_ok = match table.layout_page_break() {
             crate::model::table::TablePageBreak::None => true,
             crate::model::table::TablePageBreak::RowBreak => {
@@ -965,6 +983,7 @@ impl TypesetEngine {
             && (!st.profile.hwp5_stored_pagination_layout()
                 || declared_excess_has_source_frame
                 || has_leading_rowspan_band)
+            && !declared_height_is_first_fragment
             && declared_object_total > host_spacing_total
             && st.current_height + declared_object_total <= available
             && st.current_height + near_measured_occupied_height

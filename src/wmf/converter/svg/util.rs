@@ -1,8 +1,7 @@
-use crate::wmf::{
-    converter::svg::node::{Data, Node},
-    imports::*,
-    parser::*,
-};
+use crate::wmf::{converter::svg::node::Node, imports::*, parser::*};
+
+/// 빗금 타일 표식. `paint::metafile_print::device_brush`가 종이 크기로 옮긴다.
+const HATCH_TILE: &str = "data-rhwp-wmf-hatch";
 
 pub fn css_color_from_color_ref(c: &ColorRef) -> String {
     format!("#{:02X}{:02X}{:02X}", c.red, c.green, c.blue)
@@ -86,6 +85,54 @@ pub enum Fill {
     Value { value: String },
 }
 
+impl Fill {
+    /// 빗금 브러시의 8×8 타일. 한/글 2020 Print 는 그림 배율과 관계없이 종이에서 8pt 간격,
+    /// 1pt 두께로 그리므로 인쇄 재생이 [`HATCH_TILE`] 표식을 보고 크기를 맞춘다.
+    pub(super) fn hatched(
+        color: &ColorRef,
+        style: HatchStyle,
+        background: Option<&ColorRef>,
+    ) -> Self {
+        // 이웃 타일에서 넘어오는 모서리까지 그려야 대각선이 끊기지 않는다.
+        let down = "M 0 0 L 8 8 M -8 0 L 0 8 M 8 0 L 16 8";
+        let up = "M 0 8 L 8 0 M -8 8 L 0 0 M 8 8 L 16 0";
+        let d = match style {
+            HatchStyle::HS_HORIZONTAL => "M 0 4 L 8 4".to_owned(),
+            HatchStyle::HS_VERTICAL => "M 4 0 L 4 8".to_owned(),
+            HatchStyle::HS_FDIAGONAL => down.to_owned(),
+            HatchStyle::HS_BDIAGONAL => up.to_owned(),
+            HatchStyle::HS_CROSS => "M 0 4 L 8 4 M 4 0 L 4 8".to_owned(),
+            HatchStyle::HS_DIAGCROSS => format!("{down} {up}"),
+        };
+        let mut pattern = Node::new("pattern")
+            .set("patternUnits", "userSpaceOnUse")
+            .set("patternContentUnits", "userSpaceOnUse")
+            .set("x", "0")
+            .set("y", "0")
+            .set("width", "8")
+            .set("height", "8")
+            .set(HATCH_TILE, "1");
+        if let Some(background) = background {
+            pattern = pattern.add(
+                Node::new("rect")
+                    .set("width", "8")
+                    .set("height", "8")
+                    .set("fill", css_color_from_color_ref(background)),
+            );
+        }
+        Fill::Pattern {
+            pattern: pattern.add(
+                Node::new("path")
+                    .set("fill", "none")
+                    .set("stroke", css_color_from_color_ref(color))
+                    .set("stroke-width", "1")
+                    .set("stroke-linecap", "round")
+                    .set("d", d),
+            ),
+        }
+    }
+}
+
 impl From<Brush> for Fill {
     fn from(v: Brush) -> Self {
         match v {
@@ -119,71 +166,7 @@ impl From<Brush> for Fill {
             Brush::Hatched {
                 color_ref,
                 brush_hatch,
-            } => {
-                let path = match brush_hatch {
-                    HatchStyle::HS_HORIZONTAL => {
-                        let data = Data::new().move_to("0 0").line_to("10 0");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                    HatchStyle::HS_VERTICAL => {
-                        let data = Data::new().move_to("0 0").line_to("0 10");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                    HatchStyle::HS_FDIAGONAL => {
-                        let data = Data::new().move_to("0 10").line_to("10 0");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                    HatchStyle::HS_BDIAGONAL => {
-                        let data = Data::new().move_to("0 0").line_to("10 10");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                    HatchStyle::HS_CROSS => {
-                        let data = Data::new()
-                            .move_to("0 0")
-                            .line_to("10 0")
-                            .move_to("0 0")
-                            .line_to("0 10");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                    HatchStyle::HS_DIAGCROSS => {
-                        let data = Data::new()
-                            .move_to("0 0")
-                            .line_to("10 10")
-                            .move_to("10 0")
-                            .line_to("0 10");
-
-                        Node::new("path")
-                            .set("stroke", css_color_from_color_ref(&color_ref))
-                            .set("d", data)
-                    }
-                };
-
-                let pattern = Node::new("pattern")
-                    .set("patternUnits", "userSpaceOnUse")
-                    .set("patternContentUnits", "userSpaceOnUse")
-                    .set("x", "0")
-                    .set("y", "0")
-                    .set("width", "10")
-                    .set("height", "10")
-                    .add(path);
-
-                Fill::Pattern { pattern }
-            }
+            } => Fill::hatched(&color_ref, brush_hatch, None),
             Brush::Pattern { brush_hatch } => {
                 let bitmap = crate::wmf::parser::DeviceIndependentBitmap::from(brush_hatch.clone());
                 let data = crate::wmf::converter::Bitmap::from(bitmap).as_data_url();
@@ -283,8 +266,14 @@ impl From<Pen> for Stroke {
 
         // [fuzz] 펜 두께는 파일의 i16 이라 `* 10` 이 넘친다 — i32 로 올려 계산한다.
         match v.style.style {
+            // 폭 0 펜은 폭 1로 그리므로 점선 길이도 0이 될 수 없다(0 0은 실선이 된다).
             PenStyle::PS_DASH => {
-                stroke.dash_array = format!("{v} {v}", v = i32::from(v.width.x) * 10);
+                stroke.dash_array = format!("{v} {v}", v = i32::from(v.width.x.max(1)) * 10);
+            }
+            // 한/글 인쇄본의 폭 0 점선 펜은 선 폭의 4배 길이와 간격이다(문서 이슈 #655 14쪽:
+            // 폭 0.692pt, 점선 2.88pt·간격 2.88pt).
+            PenStyle::PS_DOT if v.width.x == 0 => {
+                "4 4".clone_into(&mut stroke.dash_array);
             }
             PenStyle::PS_ALTERNATE | PenStyle::PS_DOT => {
                 stroke.dash_array = format!("{} {}", v.width.x, i32::from(v.width.x) * 10);
@@ -469,8 +458,12 @@ impl Font {
             // 떨어지지 않게 LOGFONT 계열로 대체 사슬을 단다. 한글은 Windows 글꼴 연결처럼
             // 맑은 고딕 계열로 간다(1790387 35쪽 차트: "Calibri" 의 "2018년" — 한/글 PDF 는 고딕).
             let chain: &[&str] = match self.pitch_and_family.family {
+                // Times New Roman이 없으면 전진폭이 같은 글꼴이 먼저다. 바탕의 영문은 더 넓어
+                // 수식 그림의 글자 자리가 달라진다(문서 이슈 #785 459쪽).
                 FamilyFont::FF_ROMAN => &[
                     "Times New Roman",
+                    "Liberation Serif",
+                    "Tinos",
                     "Batang",
                     "바탕",
                     "Noto Serif CJK KR",

@@ -65,6 +65,11 @@ pub(in crate::wmf::parser) fn symbol_charset_table() -> &'static BTreeMap<u8, ch
     SYMBOL_CHARSET_TABLE.get_or_init(build_symbol_charset_table)
 }
 
+/// Symbol 글꼴 코드(`0xF000 + code`의 아래 바이트)에 대응하는 유니코드 글자.
+pub(crate) fn symbol_char(code: u8) -> Option<char> {
+    symbol_charset_table().get(&code).copied()
+}
+
 #[rustfmt::skip]
 fn build_symbol_charset_table() -> BTreeMap<u8, char> {
     // via: https://en.wikipedia.org/wiki/Symbol_(typeface)
