@@ -1,25 +1,28 @@
 //! 검사 유형: 관계형·고정형. 나뉜 행의 글이 어느 쪽에 놓이고 그림이 칸의 가운데에 서는지(관계형)와 전체 쪽수·조각 아래끝 ±1px(고정형)을 본다.
-//! 주석 갱신 @STAMP@. 새 파일.
+//! 주석 갱신 2027-01-02T11:10:00+09:00. 새 파일.
 //!
-//! 측정: 2027-01-02, 96 DPI, `silhouette_raw_match_percent`. 검증한 코드 `@CODE@`.
+//! 측정: 2027-01-02, 96 DPI, `silhouette_raw_match_percent`. 검증한 코드 `58c221f7fd`.
 //!
 //! 원본 1: `samples/issue11346/1170000-201700002_commercial_act_final_report.hwp`, 519쪽.
 //! 기준 1: `pdf/issue11346/1170000-201700002_commercial_act_final_report-2020.pdf`(한/글 2020 Print, 519쪽).
 //!
 //! | 쪽 | Native | fresh WASM |
 //! | --- | --- | --- |
-//! @T1@
+//! | 257 | 99.99% | 100.00% |
+//! | 258 | 100.00% | 100.00% |
+//! | 403 | 99.99% | 99.99% |
+//! | 404 | 99.99% | 100.00% |
 //!
-//! 전쪽 최저는 @M1@이다.
+//! 전쪽 최저는 Native 98.14%(317쪽), fresh WASM 98.18%(317쪽)이다.
 //!
 //! 원본 2: `samples/issue8842/1351000-201800239_hpv_cohort_final_report.hwp`, 235쪽.
 //! 기준 2: `pdf/issue8842/1351000-201800239_hpv_cohort_final_report-2020.pdf`(한/글 2020 Print, 235쪽).
 //!
 //! | 쪽 | Native | fresh WASM |
 //! | --- | --- | --- |
-//! @T2@
+//! | 31 | 100.00% | 100.00% |
 //!
-//! 전쪽 최저는 @M2@이다.
+//! 전쪽 최저는 Native 95.42%(234쪽), fresh WASM 95.42%(234쪽)이다.
 //! 전쪽 TSV와 비교 그림은 `mydocs/pr/assets/issue_11346/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
 
