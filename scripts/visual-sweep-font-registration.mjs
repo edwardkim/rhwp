@@ -128,7 +128,7 @@ export async function selectSweepPaintFontFaces(owner, fonts, metafileRequests, 
   return selected;
 }
 
-export async function installCanvasFont(family, bytes, descriptors, sourceOwner = null, metafileSelected = false, intrinsicRequested = false, onPrepared = null, registerOutline = true, registerCoverage = true, printPrimary = registerOutline) {
+export async function installCanvasFont(family, bytes, descriptors, sourceOwner = null, metafileSelected = false, intrinsicRequested = false, onPrepared = null, registerOutline = true, registerCoverage = true, printPrimary = registerOutline, textFonts = null) {
   // 제품과 같은 Rust 함수를 사용한다. 원본 메타파일·명시 컬러 자원은 바꾸지 않는다.
   const prepared = sourceOwner?.ordinaryTextFontProgram?.(new Uint8Array(bytes), 0);
   const paintBytes = prepared ? Uint8Array.from(prepared).buffer : bytes;
@@ -146,26 +146,31 @@ export async function installCanvasFont(family, bytes, descriptors, sourceOwner 
   if (metafileSelected && typeof sourceOwner?.registerMetafileFont === 'function') {
     sourceOwner.registerMetafileFont(family, new Uint8Array(bytes), 0);
   }
-  // 브라우저와 같은 프로그램만 paint 세션에 전달한다.
-  if (registerCoverage && typeof sourceOwner?.registerTextFontGlyphCoverage === 'function') {
-    sourceOwner.registerTextFontGlyphCoverage(family, new Uint8Array(paintBytes), 0);
-  }
-  if (registerOutline && typeof sourceOwner?.registerHftOutlineFont === 'function'
-      && String(descriptors.weight || '400') === '400'
-      && (descriptors.style || 'normal') === 'normal') {
-    sourceOwner.registerHftOutlineFont(family, new Uint8Array(paintBytes), 0);
-  }
-  // 주 FontFace의 순서가 확인된 경우만 Print 기하에 연결한다.
-  // 공통 빈 기호 제외와 다른 unicode-range의 TTF는 소유를 확정하지 않는다.
   const cff = paintBytes.byteLength >= 4 && new DataView(paintBytes).getUint32(0) === 0x4f54544f;
-  if (printPrimary && String(descriptors.weight || '400') === '400'
-      && (descriptors.style || 'normal') === 'normal'
-      && (!descriptors.unicodeRange || descriptors.unicodeRange === unicodeRange || cff)) {
-    const program = new Uint8Array(paintBytes);
-    sourceOwner?.registerPrintFontPrimary?.(family, program, 0, registerCoverage);
-    if (intrinsic) {
-      sourceOwner?.registerPrintFontPrimary?.(intrinsic.family, program, 0, registerCoverage);
+  const primary = printPrimary && String(descriptors.weight || '400') === '400'
+    && (descriptors.style || 'normal') === 'normal'
+    && (!descriptors.unicodeRange || descriptors.unicodeRange === unicodeRange || cff);
+  const register = () => {
+    // 브라우저와 같은 프로그램만 paint 세션에 전달한다.
+    if (registerCoverage && typeof sourceOwner?.registerTextFontGlyphCoverage === 'function') {
+      sourceOwner.registerTextFontGlyphCoverage(family, new Uint8Array(paintBytes), 0);
     }
+    if (registerOutline && typeof sourceOwner?.registerHftOutlineFont === 'function'
+        && String(descriptors.weight || '400') === '400'
+        && (descriptors.style || 'normal') === 'normal') {
+      sourceOwner.registerHftOutlineFont(family, new Uint8Array(paintBytes), 0);
+    }
+    // 주 FontFace의 순서가 확인된 경우만 Print 기하에 연결한다.
+    // 공통 빈 기호 제외와 다른 unicode-range의 TTF는 소유를 확정하지 않는다.
+    if (primary) sourceOwner?.registerPrintFontPrimary?.(family, new Uint8Array(paintBytes), 0, registerCoverage);
+  };
+  if (textFonts) textFonts.add(family, register);
+  else register();
+  if (intrinsic && primary) {
+    const setIntrinsic = () => sourceOwner?.registerPrintFontPrimary?.(
+      intrinsic.family, new Uint8Array(paintBytes), 0, registerCoverage);
+    if (textFonts) textFonts.add(intrinsic.family, setIntrinsic);
+    else setIntrinsic();
   }
   return font;
 }
@@ -309,4 +314,39 @@ export async function prepareNativePuaFonts(owner, fonts, loadBytes) {
     }
   }
   return proofs;
+}
+
+// 같은 작업자의 다른 쪽에서 요청한 글꼴이 Print 등록 한도를 먼저 차지하지 않도록 한다.
+export function createPageTextFonts(owner) {
+  const jobs = [];
+  let active;
+  return {
+    add(family, register) { jobs.push({family: family.toLowerCase(), register}); },
+    plan(pageFamilies) {
+      // 브라우저는 실제 프로그램을 한 번만 적재한다. 같은 공급 순서의 쪽은 WASM 등록도 공유한다.
+      const groups = new Map();
+      for (const [page, families] of pageFamilies) {
+        const selected = jobs.filter(job => families.has(job.family));
+        const key = JSON.stringify(selected.map(job => job.family));
+        if (!groups.has(key)) groups.set(key, {selected, pages: []});
+        groups.get(key).pages.push(page);
+      }
+      const registrations = new Map();
+      for (const {selected, pages} of groups.values()) {
+        for (const page of pages) registrations.set(page, selected);
+      }
+      return {
+        pages: [...registrations.keys()],
+        select(page) {
+          const next = registrations.get(page);
+          if (!next) throw Error('쪽에 대응하는 글꼴 요청이 없습니다.');
+          if (active === next) return;
+          // 중간에 빠진 글꼴이 있으면 뒤 후보가 한도 안에 들어갈 수 있어 순서대로 다시 적용한다.
+          if (active) for (const family of new Set(active.map(job => job.family))) owner.clearTextFontFamily(family);
+          for (const job of next) job.register();
+          active = next;
+        },
+      };
+    },
+  };
 }

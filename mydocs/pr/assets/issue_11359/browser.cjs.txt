@@ -1,0 +1,66 @@
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict')
+const {D,R}=process.env,pp=require(R+'/rhwp-studio/node_modules/puppeteer-core')
+const docs=JSON.parse(fs.readFileSync(D+'/sizes.json'))
+const routes=new Map()
+for(const k of ['base','head'])for(const [file,type] of [['rhwp.js','text/javascript'],['rhwp_bg.wasm','application/wasm']])
+ routes.set('/'+k+'/'+file,[D+'/'+k+'-tools/pkg/'+file,type])
+docs.forEach(([name],i)=>routes.set('/doc'+i,['samples/'+name,'application/octet-stream']))
+const server=http.createServer((req,res)=>{
+ if(req.url==='/'){res.writeHead(200,{'content-type':'text/html'});res.end('<!DOCTYPE html><meta charset="utf-8">');return}
+ const file=routes.get(req.url)
+ if(!file||!fs.existsSync(file[0])){res.writeHead(404);res.end();return}
+ res.writeHead(200,{'content-type':file[1]});fs.createReadStream(file[0]).pipe(res)
+})
+;(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r))
+ const browser=await pp.launch({executablePath:'/snap/bin/chromium',headless:true,timeout:60000,protocolTimeout:300000,args:['--disable-gpu','--disable-dev-shm-usage','--disable-background-networking']})
+ try{
+  console.log(await browser.version())
+  if(process.argv[2]==='smoke')return
+  const p=await browser.newPage(),url='http://127.0.0.1:'+server.address().port+'/'
+  await p.setRequestInterception(true)
+  p.on('request',req=>req.url().startsWith(url)||/^(blob:|data:)/.test(req.url())?req.continue():req.abort())
+  await p.goto(url)
+  await p.evaluate(async()=>{const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src')
+   window.pending=[]
+   Object.defineProperty(HTMLImageElement.prototype,'src',{...src,set(v){
+      src.set.call(this,v)
+      if(!this.complete)window.pending.push(this)
+   }})
+   window.mods=await Promise.all(['base','head'].map(async k=>{const m=await import('/'+k+'/rhwp.js');await m.default();return m}))})
+  let result=[]
+  for(let i=0;i<docs.length;i++){
+   const values=await p.evaluate(async(i,n)=>{
+    const bytes=new Uint8Array(await(await fetch('/doc'+i)).arrayBuffer())
+    const docs=window.mods.map(m=>new m.HwpDocument(bytes))
+    const out=[]
+    for(let p=0;p<n;p++){
+     const hashes=[]
+     const warm=document.createElement('canvas')
+     for(const d of docs)d.renderPageToCanvas(p,warm,1)
+     await Promise.all(window.pending.splice(0).map(im=>im.decode()))
+     await document.fonts.ready
+     warm.width=0
+     for(const d of [...docs,...docs.slice().reverse()]){
+      const canvas=document.createElement('canvas')
+      await d.renderPageToCanvas(p,canvas,1)
+      await document.fonts.ready
+      if(window.pending.length)throw new Error('pending images '+i+' '+p)
+      const {width:w,height:h}=canvas,ctx=canvas.getContext('2d')
+      const data=ctx.getImageData(0,0,w,h).data
+      if(!data.some((v,j)=>j%4===0&&v<200&&data[j+3]))throw new Error('no ink '+i+' '+p)
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+      hashes.push([w,h,Array.from(digest,v=>v.toString(16).padStart(2,'0')).join('')])
+      canvas.width=0
+     }
+     out.push(hashes)
+    }
+    docs.forEach(d=>d.free());return out
+   },i,docs[i][1])
+   for(const [a,b,c,d]of values){assert.deepEqual(a,b);assert.deepEqual(b,c);assert.deepEqual(c,d)}
+   result.push(...values.map(h=>h.slice(0,2)));console.log(i,values.length,values[0][0])
+   fs.writeFileSync(D+'/canvas.json',JSON.stringify(result))
+  }
+  console.log('identical canvas pages',result.length)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())

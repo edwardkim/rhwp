@@ -389,6 +389,14 @@ pub(super) enum CandidateRequest {
     EquationSource,
 }
 
+// 조회 중에는 글꼴명을 빌리고 캐시에 넣을 때만 소유한다.
+#[derive(PartialEq, Eq, Hash)]
+struct CandidateKey<'a> {
+    request: CandidateRequest,
+    family: std::borrow::Cow<'a, str>,
+    style: FontStyleCacheKey,
+}
+
 /// renderer 하나가 만든 후보 목록과, 목록에 없는 글자의 대체 face다.
 /// 목록 안의 글리프 보유 판정과 폴백 관측은 호출자가 글자마다 한다.
 /// 목록은 `MAX_SYSTEM_LOOKUPS`개, 대체 face는 `MAX_CHARACTER_DECISIONS`개까지 담는다.
@@ -397,7 +405,7 @@ pub(super) enum CandidateRequest {
 /// 같은 결과를 다시 만든다. 실행 중 OS에 설치한 글꼴은 비우기 전까지 보이지 않는다.
 #[derive(Default)]
 pub(super) struct FontSelectionCache {
-    chains: RefCell<HashMap<(CandidateRequest, FontLookupKey), Rc<Vec<TypefaceCandidate>>>>,
+    chains: RefCell<HashMap<CandidateKey<'static>, Rc<Vec<TypefaceCandidate>>>>,
     characters: RefCell<HashMap<(char, FontStyleCacheKey), Option<TypefaceCandidate>>>,
 }
 
@@ -426,17 +434,21 @@ impl FontSelectionCache {
         if family.len() > MAX_CACHED_FAMILY_BYTES {
             return Rc::new(build());
         }
-        let lookup = FontLookupKey {
-            family: family.to_owned(),
+        let key = CandidateKey {
+            request,
+            family: std::borrow::Cow::Borrowed(family),
             style: FontStyleCacheKey::new(font_style),
         };
-        let key = (request, lookup);
         if let Some(chain) = self.chains.borrow().get(&key) {
             return chain.clone();
         }
         let chain = Rc::new(build());
         if chain.len() <= MAX_CACHED_CANDIDATES {
-            insert_bounded(&self.chains, MAX_SYSTEM_LOOKUPS, key, chain.clone());
+            let owned = CandidateKey {
+                family: std::borrow::Cow::Owned(family.to_owned()),
+                ..key
+            };
+            insert_bounded(&self.chains, MAX_SYSTEM_LOOKUPS, owned, chain.clone());
         }
         chain
     }

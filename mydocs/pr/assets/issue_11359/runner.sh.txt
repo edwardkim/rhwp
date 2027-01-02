@@ -1,0 +1,6 @@
+set -eo pipefail
+deps="$CARGO_TARGET_DIR/release-test/deps"
+serde=$(find "$deps" -name 'libserde_json*.rlib' -print -quit)
+skia=$(dirname "$(find "$CARGO_TARGET_DIR/release-test/build" -name libskia.a -print -quit)")
+rustc --edition=2021 -O -L dependency="$deps" -L native="$skia" --extern rhwp="$D/$1-tools/librhwp.rlib" --extern serde_json="$serde" "$D/paired.rs" -o "$D/$1-run"
+rustc --cfg count --edition=2021 -O -L dependency="$deps" -L native="$skia" --extern rhwp="$D/$1-tools/librhwp.rlib" --extern serde_json="$serde" "$D/paired.rs" -o "$D/$1-count"

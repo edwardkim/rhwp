@@ -350,6 +350,56 @@ pub(crate) fn expand_pua_display_text_with_storage<S: crate::storage::Storage>(
     try_expand_pua_surface(chars, None, true, storage)
 }
 
+/// 원본 글리프를 유지할지, 표시 문자로 바꿀지는 기존 변환기에서 결정한다.
+/// 일반 문자열은 변환 결과가 원문과 같으므로 그대로 빌린다.
+pub(crate) fn styled_render_text<'a>(
+    text: &'a str,
+    style: &TextStyle,
+) -> std::borrow::Cow<'a, str> {
+    if text.chars().any(|ch| {
+        matches!(ch, '\u{E000}'..='\u{F8FF}' | '\u{F0000}'..)
+            || tone_mark_display(ch).is_some()
+            || (style.literal_soft_hyphen && ch == '\u{00AD}')
+    }) {
+        std::borrow::Cow::Owned(expand_pua_render_text_in_style(text, style))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    }
+}
+
+/// SVG와 Canvas에서는 인라인 개체를 별도로 그린다(#1067).
+/// Skia는 원본 인덱스를 쓰므로 개체 문자를 제거하지 않는다.
+pub(crate) fn svg_canvas_text<'a>(
+    text: &'a str,
+    style: &TextStyle,
+) -> (std::borrow::Cow<'a, str>, std::borrow::Cow<'a, str>) {
+    use super::pua_oldhangul::map_pua_old_hangul;
+    use std::borrow::Cow;
+
+    let (source, display) = if text.contains('\u{FFFC}') {
+        let source = text.replace('\u{FFFC}', "");
+        let display = expand_pua_render_text_in_style(&source, style);
+        (Cow::Owned(source), Cow::Owned(display))
+    } else {
+        (Cow::Borrowed(text), styled_render_text(text, style))
+    };
+    // #528 원본 글꼴이 보존한 한양 PUA도 이 두 경로에서는 자모로 그린다.
+    if let Cow::Owned(ref expanded) = display {
+        if expanded.chars().any(|ch| map_pua_old_hangul(ch).is_some()) {
+            let mut out = String::with_capacity(expanded.len());
+            for ch in expanded.chars() {
+                if let Some(jamos) = map_pua_old_hangul(ch) {
+                    out.extend(jamos.iter().copied());
+                } else {
+                    out.push(ch);
+                }
+            }
+            return (source, Cow::Owned(out));
+        }
+    }
+    (source, display)
+}
+
 pub fn expand_pua_render_text_in_style(text: &str, style: &TextStyle) -> String {
     if style.literal_soft_hyphen && text.contains('\u{00AD}') {
         let visible = text.replace('\u{00AD}', "-");

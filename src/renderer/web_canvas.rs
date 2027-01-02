@@ -39,7 +39,6 @@ use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, HtmlImageElement};
 
 use super::layer_renderer::{LayerRenderResult, LayerRenderer};
 use super::partial_replay::{expanded_plain_text_replay_bounds, expanded_text_replay_bounds};
-use super::pua_oldhangul::map_pua_old_hangul;
 use super::render_tree::{
     BoundingBox, EllipseNode, EquationNode, FootnoteMarkerNode, FormObjectNode, ImageNode,
     LineNode, PageBackgroundNode, PageRenderTree, PathNode, PlaceholderNode, RawSvgNode,
@@ -92,29 +91,10 @@ fn partial_text_replay_bounds(op: &PaintOp) -> Option<BoundingBox> {
     }
 }
 
-/// Hanyang-PUA 옛한글 코드포인트를 KS X 1026-1:2007 자모 시퀀스로 확장 (Task #528).
-fn expand_pua_old_hangul_canvas(text: &str) -> String {
-    if !text.chars().any(|ch| map_pua_old_hangul(ch).is_some()) {
-        return text.to_string();
-    }
-    let mut out = String::with_capacity(text.len() * 2);
-    for ch in text.chars() {
-        if let Some(jamos) = map_pua_old_hangul(ch) {
-            out.extend(jamos.iter().copied());
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
 use super::composer::{
     char_overlap_display_text, char_overlap_size_ratio, decode_pua_overlap_number,
-    expand_pua_render_text_in_style, pua_overlap_number_border, CharOverlapInfo,
+    pua_overlap_number_border, svg_canvas_text, CharOverlapInfo,
 };
-#[cfg(target_arch = "wasm32")]
-use super::layout::split_into_clusters;
-
 #[cfg(target_arch = "wasm32")]
 mod faux_bold_outline;
 #[cfg(target_arch = "wasm32")]
@@ -3023,18 +3003,11 @@ impl Renderer for WebCanvasRenderer {
         style: &TextStyle,
         layout_positions: Option<&[f64]>,
     ) {
-        // [Task #1067] inline 컨트롤 placeholder (U+FFFC OBJECT REPLACEMENT CHARACTER) skip.
-        // svg.rs::draw_text 와 동일 정합.
-        let metric_source: String = text.chars().filter(|&c| c != '\u{FFFC}').collect();
-        let text = metric_source.as_str();
-        if text.is_empty() {
+        let (metric_source, display) = svg_canvas_text(text, style);
+        if metric_source.is_empty() {
             return;
         }
-        // [Task #509] 한컴은 폰트 지정과 상관없이 PUA 를 자체 처리. 지정 폰트에 글리프
-        // 부재 시 한컴 내부 매핑이 발행. rhwp 도 동일 동작 모방 (PR #251 정합).
-        let text = &expand_pua_render_text_in_style(&text, style);
-        // [Task #528] Hanyang-PUA 옛한글 → KS X 1026-1:2007 자모 시퀀스 (KTUG 매핑).
-        let text = &expand_pua_old_hangul_canvas(text);
+        let text = display.as_ref();
 
         // Provider and paint share script size, condensed ratio and CSS rounding.
         let font_setup = super::canvas_text_font::CanvasTextFont::for_positioned_text(style, y);
@@ -3048,7 +3021,7 @@ impl Renderer for WebCanvasRenderer {
 
         let symbol_sources = super::implicit_symbol::sources(&metric_source, text, style);
         // 클러스터 분할
-        let clusters = contextual_text::coalesce(split_into_clusters(text));
+        let clusters = contextual_text::coalesce(text);
 
         // 레이아웃 메트릭 기준으로 글자 위치 계산 (줄바꿈 결정과 동일한 메트릭 사용)
         let metric_text = super::composer::display_projection_metric_text(
@@ -3135,7 +3108,7 @@ impl Renderer for WebCanvasRenderer {
                     let painted = visual_positions
                         .as_ref()
                         .map(|p| p.mirrored(cluster_str, *char_idx))
-                        .unwrap_or(std::borrow::Cow::Borrowed(cluster_str.as_str()));
+                        .unwrap_or(std::borrow::Cow::Borrowed(*cluster_str));
                     let cluster_str = painted.as_ref();
                     // 공백의 저장 전진폭·장식은 유지하되 글꼴의 잘못된 NBSP 윤곽선은 그리지 않는다.
                     if super::text_glyph_visibility::is_nonprinting_cluster(cluster_str) {
@@ -4202,7 +4175,7 @@ impl WebCanvasRenderer {
     /// 텍스트 변형 효과 렌더링 (외곽선/그림자/양각/음각)
     fn draw_text_with_effects(
         &self,
-        clusters: &[(usize, String)],
+        clusters: &[(usize, &str)],
         symbol_sources: Option<&[char]>,
         char_positions: &[f64],
         visual_positions: Option<&super::text_direction::VisualTextPositions<'_>>,
@@ -4247,7 +4220,7 @@ impl WebCanvasRenderer {
             for (char_idx, cluster_str) in clusters {
                 let painted = visual_positions
                     .map(|p| p.mirrored(cluster_str, *char_idx))
-                    .unwrap_or(std::borrow::Cow::Borrowed(cluster_str.as_str()));
+                    .unwrap_or(std::borrow::Cow::Borrowed(*cluster_str));
                 let cs = painted.as_ref();
                 if super::text_glyph_visibility::is_nonprinting_cluster(cs) {
                     continue;

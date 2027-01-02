@@ -55,6 +55,22 @@ export async function registerCanvasFont(family, bytes, weight, style) {
   return font;
 }
 
+// Native Skia와 Studio가 사용하는 공개 기호 글꼴을 같은 이름으로 제공한다.
+// 문서 내장·명시 공급을 우선하고 실제 Canvas 요청이 있을 때만 FontFace에 등록한다.
+export function supplySweepSymbolFont(faces, fontByUrl) {
+  const family = 'Noto Sans Symbols2';
+  if (faces.some(face => face.families.some(name => name.toLowerCase() === family.toLowerCase()))) return;
+  const path = join(root, 'assets/fonts/NotoSansSymbols2-Regular.ttf');
+  const digest = sha(readFileSync(path));
+  const face = {
+    path, source: path, sourceKind: 'bundled', sourceSha256: digest, sha256: digest,
+    faceIndex: 0, families: [family], primaryFamily: family, weight: 400, style: 'normal',
+    repairs: [], url: '/font/symbols2',
+  };
+  fontByUrl.set(face.url, face);
+  faces.push(face);
+}
+
 // 공급 목록만 공개하며 URL을 파일시스템 경로로 해석하지 않는다.
 export function createSweepServer(files, fontByUrl) {
   return http.createServer((req, res) => {
@@ -395,11 +411,20 @@ async function main() {
           }
           workerFonts.unshift(...supplied);
         }
+        supplySweepSymbolFont(workerFonts, fontByUrl);
         // 같은 문서의 필요한 face를 한 번만 공급한다. 데이터는 SVG/base64로 복제하지 않는다.
         const fontInfo = await page.evaluate(async ({pages, fonts, scale}) => {
-          const {installCanvasFont, selectSweepPaintFontFaces, collectSweepPaintFontRequests, orderSweepFontPrograms, selectSweepPaintFontPrograms} = await import('/font-registration.mjs');
+          const {createPageTextFonts, installCanvasFont, selectSweepPaintFontFaces, collectSweepPaintFontRequests, orderSweepFontPrograms, selectSweepPaintFontPrograms} = await import('/font-registration.mjs');
           const doc = globalThis.sweepDocument, canvas = document.getElementById('page');
-          for (const page of pages) doc.renderPageToCanvasFilteredWithProfile(page - 1, canvas, scale, 'all', 'print');
+          const descriptors = new Map();
+          for (const number of pages) {
+            globalThis.sweepRequestedFonts = new Set();
+            doc.renderPageToCanvasFilteredWithProfile(number - 1, canvas, scale, 'all', 'print');
+            descriptors.set(number, globalThis.sweepRequestedFonts);
+          }
+          globalThis.sweepRequestedFonts = new Set();
+          const textFonts = typeof doc.clearTextFontFamily === 'function' ? createPageTextFonts(doc) : null;
+          const pageFamilies = new Map(pages.map(number => [number, new Set()]));
           const bytesCache = new Map();
           const loadRequestedFont = async record => {
             if (!bytesCache.has(record.sha256)) {
@@ -412,7 +437,6 @@ async function main() {
           const perPagePaintFonts = typeof doc.getPagePaintFontRequests === 'function'
             && typeof doc.clearMetafileFonts === 'function';
           const pageFaces = new Map(), metafileFaces = new Set(), paintJobs = [];
-          const metafileRequests = [];
           for (const range of perPagePaintFonts ? pages.map(number => [number]) : [pages]) {
             const paint = collectSweepPaintFontRequests(doc, range);
             // 이전 WASM의 SVG text 그룹에도 실제로 그릴 글자가 있어야 한다.
@@ -420,32 +444,31 @@ async function main() {
             const faces = await selectSweepPaintFontFaces(doc, fonts, metafiles, paint.effects, loadRequestedFont);
             for (const number of range) pageFaces.set(number, faces);
             for (const key of faces) metafileFaces.add(key);
-            metafileRequests.push(...metafiles, ...paint.effects);
-          }
-          const requested = new Set(), intrinsicRequested = new Set(), ttfRequested = new Set();
-          if (metafileRequests.length) {
-            for (const request of metafileRequests) {
+            for (const request of [...metafiles, ...paint.effects]) {
               for (const family of request.families) {
-                if (fonts.some(record => record.families.some(name => name.toLowerCase() === family.toLowerCase()))) {
-                  requested.add(family.toLowerCase());
-                }
+                for (const number of range) pageFamilies.get(number).add(family.toLowerCase());
               }
             }
           }
-          for (const value of globalThis.sweepRequestedFonts) {
+          const requested = new Set(), intrinsicRequested = new Set(), ttfRequested = new Set();
+          const available = new Set(fonts.flatMap(record => record.families.map(name => name.toLowerCase())));
+          for (const [number, values] of descriptors) for (const value of values) {
             const style = document.createElement('span').style; style.font = value;
             const chain = (style.fontFamily.match(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^,]+/g) || [])
               .map(family => family.trim().replace(/^['"]|['"]$/g, '').toLowerCase());
             // 첫 face에 없는 문자의 fallback도 같은 실제 family 사다리로 공급한다.
             for (const family of chain) {
+              pageFamilies.get(number).add(family);
               if (family.startsWith('__rhwp_intrinsic__')) intrinsicRequested.add(family.slice('__rhwp_intrinsic__'.length));
               if (family.startsWith('__rhwp_ttf__')) {
                 const original = family.slice('__rhwp_ttf__'.length);
+                pageFamilies.get(number).add(original);
                 ttfRequested.add(original);
-                requested.add(original);
               }
-              if (fonts.some(record => record.families.some(name => name.toLowerCase() === family))) requested.add(family);
             }
+          }
+          for (const families of pageFamilies.values()) {
+            for (const family of families) if (available.has(family)) requested.add(family);
           }
           const supplied = new Set(), loaded = [], familyFaces = new Map(), clearedSplitFamilies = new Set();
           for (const record of fonts) for (const family of record.families) {
@@ -494,7 +517,7 @@ async function main() {
                   const digest = await crypto.subtle.digest('SHA-256', program);
                   textProgramSha256 = [...new Uint8Array(digest)]
                     .map(byte => byte.toString(16).padStart(2, '0')).join('');
-                }, ordered[0] === record, ordered.length < 2);
+                }, ordered[0] === record, ordered.length < 2, undefined, textFonts);
               if (font.family !== family) throw Error(`Canvas 글꼴의 등록 이름이 다릅니다: ${family} → ${font.family}`);
             }
             catch (error) { throw Error(`선택한 Canvas 글꼴을 적재할 수 없습니다: ${family}, ${record.source}, ${error}`); }
@@ -511,8 +534,12 @@ async function main() {
                 || !ordered.every(record => record.openTypeCff)) continue;
             const programs = ordered.map(record => preparedPrograms.get(`${key}|${record.sha256}`));
             if (programs.every(Boolean)) {
-              doc.registerHftOutlineFontCandidates?.(family, programs);
-              doc.registerPrintFontPrimary?.(family, programs[0], 0, true);
+              const register = () => {
+                doc.registerHftOutlineFontCandidates?.(family, programs);
+                doc.registerPrintFontPrimary?.(family, programs[0], 0, true);
+              };
+              if (textFonts) textFonts.add(family, register);
+              else register();
             }
           }
           const ttfRegistered = new Set();
@@ -529,7 +556,7 @@ async function main() {
             const alias = `__rhwp_ttf__${family}`;
             const font = await installCanvasFont(alias, bytes,
               {weight: String(record.weight), style: record.style}, doc,
-              false, false, null, false, false, true);
+              false, false, null, false, false, true, textFonts);
             loaded.push({family, registeredFamily: font.family, sourceSha256: record.sourceSha256,
               sha256: record.sha256, faceIndex: record.faceIndex, weight: record.weight,
               style: record.style, repairs: record.repairs, sourceKind: record.sourceKind || 'external'});
@@ -538,18 +565,20 @@ async function main() {
           // 캐시에 적재되기만 하고 아직 paint되지 않은 그림은 준비 뒤 다시 재생한다.
           await Promise.all([...globalThis.sweepImages]);
           if (globalThis.sweepImageErrors.length) throw Error(globalThis.sweepImageErrors.join('; '));
+          if (textFonts) globalThis.sweepTextPlan = textFonts.plan(pageFamilies);
           if (perPagePaintFonts) globalThis.sweepPagePaintFonts = {pageFaces, paintJobs, active: ''};
-          return {requested: [...requested], loaded};
+          return {requested: [...requested], loaded, captureOrder: globalThis.sweepTextPlan?.pages ?? pages};
         }, {pages, fonts: workerFonts, scale: settings.scale});
         const glyph = process.env.RHWP_REVIEW_FONT_GLYPH;
         if (glyph) {
           if (wanted?.length !== 1) throw Error('Choose exactly one page for the font probe');
           await startFontProbe(page, glyph);
         }
-        for (const number of pages) {
+        for (const number of fontInfo.captureOrder) {
           const captureCanvasContext = await createPrintCaptureCanvas(page);
           const result = await page.evaluate(async ({number, scale}) => {
             const doc = globalThis.sweepDocument, canvas = document.getElementById('page');
+            globalThis.sweepTextPlan?.select(number);
             const paintFonts = globalThis.sweepPagePaintFonts;
             if (paintFonts) {
               const faces = paintFonts.pageFaces.get(number);
@@ -601,6 +630,7 @@ async function main() {
           globalThis.sweepDocument.free();
           delete globalThis.sweepDocument;
           delete globalThis.sweepPagePaintFonts;
+          delete globalThis.sweepTextPlan;
         });
         return {workers, pageRecords};
       } finally {
