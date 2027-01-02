@@ -38,6 +38,13 @@ use crate::renderer::layout::{
     ENDNOTE_COLUMN_BOTTOM_BLEED_TOLERANCE_PX, ENDNOTE_LAST_COLUMN_SPLIT_BLEED_PX,
 };
 use crate::renderer::page_layout::PageLayoutInfo;
+use crate::renderer::paragraph_queries::{
+    has_following_non_positive_visible_float, is_synthetic_line_seg,
+    is_treat_as_char_equation_control, page_item_para_index, para_has_floating_object,
+    para_has_non_whitespace_text, para_has_visible_text, para_is_empty_topbottom_table_anchor,
+    para_is_treat_as_char_picture_only, para_line_spacing_px,
+    positive_vpos_end_before_negative_wrap,
+};
 use crate::renderer::style_resolver::ResolvedStyleSet;
 use crate::renderer::{
     format_number, hwpunit_to_px, NumberFormat as RenderNumberFormat, DEFAULT_DPI,
@@ -798,17 +805,6 @@ fn page_holds_only_fresh_table_continuation(st: &TypesetState, paragraphs: &[Par
     has_continuation
 }
 
-fn para_has_visible_text(para: &Paragraph) -> bool {
-    para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
-}
-
-fn para_has_non_whitespace_text(para: &Paragraph) -> bool {
-    para.text
-        .chars()
-        .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace())
-        || crate::renderer::is_unstored_whitespace_object_host(para)
-}
-
 fn take_strict_plain_text_fit_after_empty_host_float_once(
     pending: &mut bool,
     para: &Paragraph,
@@ -832,27 +828,6 @@ fn paragraph_page_end_fit_height(
     }
 }
 
-fn para_line_spacing_px(para: &Paragraph, dpi: f64) -> f64 {
-    para.line_segs
-        .last()
-        .filter(|seg| seg.line_spacing > 0)
-        .map(|seg| hwpunit_to_px(seg.line_spacing, dpi))
-        .unwrap_or(0.0)
-}
-
-fn has_following_non_positive_visible_float(para: &Paragraph, control_index: usize) -> bool {
-    para.controls
-        .iter()
-        .skip(control_index + 1)
-        .any(|ctrl| match ctrl {
-            Control::Table(table) => {
-                is_para_topbottom_float(&table.common)
-                    && signed_hwpunit(table.common.vertical_offset) <= 0
-            }
-            _ => false,
-        })
-}
-
 fn para_is_non_tac_overlay_table_anchor(para: &Paragraph) -> bool {
     !para_has_non_whitespace_text(para)
         && para.controls.iter().any(|ctrl| {
@@ -867,14 +842,6 @@ fn para_is_non_tac_overlay_table_anchor(para: &Paragraph) -> bool {
                         )
             )
         })
-}
-
-fn para_is_empty_topbottom_table_anchor(para: &Paragraph) -> bool {
-    !para_has_visible_text(para)
-        && para
-            .controls
-            .iter()
-            .any(|ctrl| matches!(ctrl, Control::Table(t) if is_para_topbottom_float(&t.common)))
 }
 
 /// native HWP5의 그림 표 뒤에 붙은 빈 문단 중, 저장 vpos가 표의 실제 paint span 안에
@@ -995,19 +962,6 @@ fn para_is_short_auto_endnote_marker(para: &Paragraph) -> bool {
                 Control::AutoNumber(number)
                     if number.number_type == crate::model::control::AutoNumberType::Endnote
             )
-        })
-}
-
-fn is_treat_as_char_equation_control(ctrl: Option<&Control>) -> bool {
-    matches!(ctrl, Some(Control::Equation(eq)) if eq.common.treat_as_char)
-}
-
-fn para_is_treat_as_char_picture_only(para: &Paragraph) -> bool {
-    !para_has_visible_text(para)
-        && para.controls.iter().any(|ctrl| match ctrl {
-            Control::Picture(pic) => pic.common.treat_as_char,
-            Control::Shape(shape) => shape.common().treat_as_char,
-            _ => false,
         })
 }
 
@@ -1656,17 +1610,6 @@ fn paragraph_by_global_index<'a>(
         body_paragraphs.get(para_index)
     } else {
         endnote_paragraphs.get(para_index - body_paragraphs.len())
-    }
-}
-
-fn page_item_para_index(item: &PageItem) -> Option<usize> {
-    match item {
-        PageItem::FullParagraph { para_index }
-        | PageItem::PartialParagraph { para_index, .. }
-        | PageItem::Table { para_index, .. }
-        | PageItem::PartialTable { para_index, .. }
-        | PageItem::Shape { para_index, .. } => Some(*para_index),
-        PageItem::EndnoteSeparator { .. } => None,
     }
 }
 
@@ -2611,10 +2554,6 @@ pub(in crate::renderer::typeset) fn place_empty_host_line_below_table_and_pictur
     st.advance_flow_by(fmt.line_advance(0));
 }
 
-fn is_synthetic_line_seg(ls: &LineSeg) -> bool {
-    ls.tag & 0x80000000 != 0
-}
-
 /// HWP5 control-only hosts with an independently stored physical page reset.
 pub(crate) fn stored_control_only_reset_host(
     para: &Paragraph,
@@ -2709,19 +2648,6 @@ fn native_near_top_reset_exceeds_remaining(
         .map(|ls| hwpunit_to_px(ls.line_height.max(0), dpi))
         .sum();
     sb_px + lines_px > remaining + 0.5
-}
-
-/// 어울림(비 `treat_as_char`) 개체를 문단이 품고 있는가.
-///
-/// 어울림 밴드 옆으로 흐르는 줄은 앞 문단과 같은 세로 위치를 정당하게 다시 쓰므로,
-/// 저장된 vpos 충돌을 쪽 경계로 읽으면 안 되는 예외다.
-fn para_has_floating_object(para: &Paragraph) -> bool {
-    para.controls.iter().any(|c| {
-        matches!(
-            c,
-            Control::Shape(_) | Control::Table(_) | Control::Picture(_) | Control::Equation(_)
-        ) && !c.is_treat_as_char_object()
-    })
 }
 
 /// 앞뒤 문단이 **둘 다** 단 맨 위(stored vpos 0)를 주장하는가 (#5907).
@@ -3938,23 +3864,6 @@ fn saved_flow_marks_page_last(paragraphs: &[Paragraph], para_idx: usize) -> bool
         }
     }
     true
-}
-
-fn positive_vpos_end_before_negative_wrap(para: &Paragraph) -> Option<i32> {
-    let last_real = para
-        .line_segs
-        .iter()
-        .rev()
-        .find(|ls| !is_synthetic_line_seg(ls))?;
-    if last_real.vertical_pos >= 0 {
-        return None;
-    }
-
-    para.line_segs
-        .iter()
-        .filter(|ls| !is_synthetic_line_seg(ls) && ls.vertical_pos > 0)
-        .map(|ls| ls.vertical_pos.saturating_add(ls.line_height))
-        .max()
 }
 
 fn para_near_rowbreak_table(paragraphs: &[Paragraph], para_idx: usize) -> bool {

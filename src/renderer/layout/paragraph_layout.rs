@@ -8,6 +8,7 @@ use super::super::kerning::{
     ExactFontSlot, KerningLayoutSession, KerningRunMeasurementDisposition,
 };
 use super::super::page_layout::LayoutRect;
+use super::super::paragraph_queries::is_treat_as_char_equation_control;
 use super::super::render_tree::*;
 use super::super::style_resolver::ResolvedStyleSet;
 use super::super::{
@@ -1292,10 +1293,6 @@ fn has_para_topbottom_float_affecting_column(
         })
     })
     .unwrap_or(false)
-}
-
-fn is_treat_as_char_equation_control(ctrl: Option<&Control>) -> bool {
-    matches!(ctrl, Some(Control::Equation(eq)) if eq.common.treat_as_char)
 }
 
 fn is_caption_cell_context(cell_ctx: Option<&CellContext>) -> bool {

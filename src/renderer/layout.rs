@@ -35,6 +35,11 @@ use super::page_layout::{LayoutRect, PageLayoutInfo};
 use super::pagination::{
     ColumnContent, EndnoteParaSource, FootnoteRef, FootnoteSource, PageContent, PageItem,
 };
+pub(crate) use super::paragraph_queries::para_has_non_whitespace_text;
+use super::paragraph_queries::{
+    has_following_non_positive_visible_float, page_item_para_index, para_has_visible_text,
+    para_is_empty_topbottom_table_anchor, para_line_spacing_px,
+};
 use super::render_tree::*;
 pub(crate) use super::stored_page_origin::stored_first_margin_is_page_relative;
 use super::style_resolver::ResolvedStyleSet;
@@ -1348,18 +1353,6 @@ impl CellContext {
     }
 }
 
-/// [#6778] 항목이 가리키는 문단 서수.
-fn page_item_para_index(item: &PageItem) -> Option<usize> {
-    match item {
-        PageItem::FullParagraph { para_index }
-        | PageItem::PartialParagraph { para_index, .. }
-        | PageItem::Table { para_index, .. }
-        | PageItem::PartialTable { para_index, .. }
-        | PageItem::Shape { para_index, .. } => Some(*para_index),
-        PageItem::EndnoteSeparator { .. } => None,
-    }
-}
-
 /// 항목이 그리는 첫 줄 서수 — 문단 중간에서 시작하는 조각만 0 이 아니다.
 fn page_item_first_line(item: &PageItem) -> usize {
     match item {
@@ -1461,10 +1454,6 @@ fn stored_seg_is_side_lane(
     // (2) 개체 폭의 절반 이상 좁아졌는가.
     let object_w_hu = (object_right_hu - object_left_hu).max(0) as i64;
     (col_w_hu as i64 - sw) * 2 >= object_w_hu
-}
-
-fn para_has_visible_text(para: &Paragraph) -> bool {
-    para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
 }
 
 /// The first empty host owns the column origin and its saved successor owns
@@ -1609,13 +1598,6 @@ fn following_tac_table_owns_spacing_before(para: &Paragraph, control_index: usiz
                 && matches!(table.common.text_wrap, TextWrap::TopAndBottom)
         )
         && !para_has_non_whitespace_text(para)
-}
-
-pub(crate) fn para_has_non_whitespace_text(para: &Paragraph) -> bool {
-    para.text
-        .chars()
-        .any(|c| c > '\u{001F}' && c != '\u{FFFC}' && !c.is_whitespace())
-        || crate::renderer::is_unstored_whitespace_object_host(para)
 }
 
 /// [#5584] 자리차지 표 호스트 문단의 **저장 줄 전부가 표 위**인가.
@@ -2386,27 +2368,6 @@ fn empty_float_vpos_snap_flow_top(
     Some(flow_y_before_vpos_snap + hwpunit_to_px(table.outer_margin_top as i32, dpi).max(0.0))
 }
 
-fn para_line_spacing_px(para: &Paragraph, dpi: f64) -> f64 {
-    para.line_segs
-        .last()
-        .filter(|seg| seg.line_spacing > 0)
-        .map(|seg| hwpunit_to_px(seg.line_spacing, dpi))
-        .unwrap_or(0.0)
-}
-
-fn has_following_non_positive_visible_float(para: &Paragraph, control_index: usize) -> bool {
-    para.controls
-        .iter()
-        .skip(control_index + 1)
-        .any(|ctrl| match ctrl {
-            Control::Table(table) => {
-                is_para_topbottom_float(&table.common)
-                    && signed_hwpunit(table.common.vertical_offset) <= 0
-            }
-            _ => false,
-        })
-}
-
 fn para_has_visible_inline_control(para: &Paragraph) -> bool {
     para.controls
         .iter()
@@ -2502,14 +2463,6 @@ fn starts_below_host_line(
             hwpunit_to_px(signed_hwpunit(common.vertical_offset), dpi)
                 >= hwpunit_to_px(seg.line_height, dpi) - 0.5
         })
-}
-
-fn para_is_empty_topbottom_table_anchor(para: &Paragraph) -> bool {
-    !para_has_visible_text(para)
-        && para
-            .controls
-            .iter()
-            .any(|ctrl| matches!(ctrl, Control::Table(t) if is_para_topbottom_float(&t.common)))
 }
 
 /// 이 단에 이미 그려진 흐름 글자의 최하단 y — 없으면 `None`.

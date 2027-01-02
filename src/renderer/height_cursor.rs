@@ -26,6 +26,9 @@ use crate::model::paragraph::{LineSeg, Paragraph};
 use crate::model::shape::{TextWrap, VertRelTo};
 use crate::renderer::hwpunit_to_px;
 use crate::renderer::pagination::PageItem;
+use crate::renderer::paragraph_queries::{
+    para_has_visible_text, para_is_treat_as_char_picture_only,
+};
 
 /// 한 문단 안에서 마지막으로 새 저장 프레임을 시작한 줄.
 pub(crate) fn last_stored_restart(paragraph: &Paragraph) -> Option<&LineSeg> {
@@ -200,10 +203,6 @@ pub(crate) fn stored_frame_successor(
             })
 }
 
-fn para_has_visible_text(para: &Paragraph) -> bool {
-    para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
-}
-
 /// 앞 표 하단보다 이른 다음 문단 원점이 음수 줄 간격으로 설명되는지 확인한다.
 /// 두 표의 저장 줄이 각각 바깥 여백까지 소유하고, 마지막 전진이 뒤 원점과
 /// 일치해야 한다. 표가 실측에서 자라거나 더 앞선 개체의 하한이 남으면 거절한다.
@@ -354,22 +353,6 @@ fn para_has_equation_only(para: &Paragraph) -> bool {
             .controls
             .iter()
             .any(|ctrl| matches!(ctrl, Control::Equation(_)))
-}
-
-/// [#4626] 빈 텍스트 판정은 `para_has_visible_text` 하나로 통일한다.
-///
-/// 종전의 `text.trim().is_empty()` 는 개체 대체 문자(`\u{FFFC}`)를 공백으로 보지
-/// 않아, **도형만 있는 문단의 표준형(`text == "\u{FFFC}"`)** 에서 `typeset.rs` 의
-/// 동명 술어와 반대 답을 냈다. 바로 위 형제 술어
-/// (`para_is_treat_as_char_equation_only`)는 이미 `para_has_visible_text` 를 쓴다 —
-/// 이 함수만 예외였다.
-fn para_is_treat_as_char_picture_only(para: &Paragraph) -> bool {
-    !para_has_visible_text(para)
-        && para.controls.iter().any(|ctrl| match ctrl {
-            Control::Picture(pic) => pic.common.treat_as_char,
-            Control::Shape(shape) => shape.common().treat_as_char,
-            _ => false,
-        })
 }
 
 fn para_has_treat_as_char_table(para: &Paragraph) -> bool {

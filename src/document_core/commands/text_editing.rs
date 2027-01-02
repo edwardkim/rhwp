@@ -22,6 +22,7 @@ use crate::renderer::composer::{
 };
 use crate::renderer::page_layout::PageLayoutInfo;
 use crate::renderer::pagination::PageItem;
+use crate::renderer::paragraph_queries::para_has_visible_text;
 use crate::renderer::style_resolver::ResolvedStyleSet;
 
 mod stored_vertical_frame;
@@ -1600,12 +1601,8 @@ fn replace_paragraph_text(
     deleted
 }
 
-fn para_has_visible_text_for_enter(para: &Paragraph) -> bool {
-    para.text.chars().any(|c| c > '\u{001F}' && c != '\u{FFFC}')
-}
-
 fn is_empty_topbottom_table_anchor_for_enter(para: &Paragraph) -> bool {
-    !para_has_visible_text_for_enter(para)
+    !para_has_visible_text(para)
         && para.controls.iter().any(|ctrl| {
             matches!(
                 ctrl,
@@ -1618,7 +1615,7 @@ fn is_empty_topbottom_table_anchor_for_enter(para: &Paragraph) -> bool {
 }
 
 fn square_ole_anchor_wrap_chain_for_enter(para: &Paragraph) -> Option<SquareOleWrapChainForEnter> {
-    if para_has_visible_text_for_enter(para) || !para.char_offsets.is_empty() {
+    if para_has_visible_text(para) || !para.char_offsets.is_empty() {
         return None;
     }
     let line_seg = para.line_segs.first()?;
@@ -1650,7 +1647,7 @@ fn square_ole_anchor_wrap_chain_for_enter(para: &Paragraph) -> Option<SquareOleW
 }
 
 fn is_empty_stored_square_wrap_line_for_enter(para: &Paragraph) -> bool {
-    !para_has_visible_text_for_enter(para)
+    !para_has_visible_text(para)
         && para.char_offsets.is_empty()
         && para.controls.is_empty()
         && para
