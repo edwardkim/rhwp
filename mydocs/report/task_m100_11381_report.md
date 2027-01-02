@@ -52,7 +52,7 @@ HWPX 화면은 동일했다. Chromium에서 첫 KTX 문서의 인쇄 준비가 �
 웹 Studio의 분리형 구성에서 [PDF 분리 로딩 검사](../../rhwp-studio/e2e/pdf-import-split-module.test.mjs)
 10개 항목을 통과했다. 해당 탭이 받은 모듈 URL을 사용해 작업공간별 절대 경로 의존을 제거했다.
 열기 전 분리 모듈 미로딩, 최초 PDF 변환과 편집용 문서 재열기, 미리보기 미지원 후 같은 세션의
-내보내기를 확인했다. npm 합본의 기능과 공개 API, CI 정의를 변경하지 않았다.
+내보내기를 확인했다. npm 합본의 기능과 공개 API를 유지했다.
 
 - Studio 분리·합본 각각 `tsc && vite build` 통과. Node 바인딩 준비 후 Studio 테스트 3,194건 통과, 건너뜀 0건.
 - 확장 관련 테스트 130건, WASM 바인딩과 편집기 임베드 검사 7건, 배포·승격 절차 검사 24건 통과.
@@ -92,8 +92,41 @@ Cargo 매니페스트가 없어서 실패했다. [포장 스크립트](../../scr
 | 원래 합본 및 같은 경로 재빌드 | `fe4308756ae2d75c330ff322a6c0066edae9ca69ea4f4bd5be886dd2e45d9f01` |
 | 다른 경로 재빌드 | `e304824e37e859fcfb82fc4ef0811adeb9f7243d1096112af8e3571ae74684ea` |
 
+## 확장 패키지 CI 검증 보완
+
+`2dea7950ea`에서 [기존 확장 검사 단계](../../.github/workflows/ci.yml)에 실제 PDF 가져오기와
+AMO 소스 ZIP 검증을 연결했다. `frontend-package-gates`의 실행 조건, `contents: read`,
+`Build & Test` 집계와 Render Diff 경로는 유지했다. 새 작업·WASM 재컴파일·캐시·업로드는 없다.
+문제 발생 시 이 커밋을 되돌리면 확장 제품 빌드 수정은 유지하면서 검사 변경을 복원할 수 있다.
+
+- [배포물 검사](../../scripts/frontend-extension-dist.test.mjs)는 Headless Chrome에서 Chrome·Firefox
+  각각의 배포용 Worker를 실행한다. 테스트가 [공개 PDF](../../pdf/lseg-06-multisize-2022.pdf)를
+  직접 읽어 전달하면 Worker가 로컬 서버에 `/wasm/rhwp_bg.wasm`을 요청하고 한 쪽을 가져온다. 내보낸 HWPX의
+  ZIP 헤더와 같은 패키지 바인딩으로 다시 열었을 때의 쪽 수도 검사했다.
+- 두 Worker의 엔진 경로만 `./wasm/rhwp_bg.wasm`으로 바꾼 대조본에서 앞선 7건은 통과했다.
+  추가한 2건은 모두 `/assets/wasm/rhwp_bg.wasm` 요청에서 HTTP 404로 실패했다.
+  정상본은 두 빌드 모두 9건이 통과했다. Firefox 자체 설치 검증은 앞 절의 실측으로 구분한다.
+- 심사용 소스 목록에서 `wasm-modules/rhwp-pdf-wasm`만 빼면 추출 후 Cargo 검사에서
+  해당 매니페스트 누락으로 단계가 실패했다. 성공·실패 후 모두 임시 ZIP과 추출 폴더가 사라졌다.
+- Node 22.18.0과 Chromium 152에서 YAML의 `Verify extension distributions` 명령 전체를
+  실행했다. 최적화 합본은 8.82초, 최신 `devel` 병합 트리의 개발용 합본은 15.40초였다.
+  각 1회 측정한 로컬 실행 시간이다. Node 24.15.0과 Puppeteer 기본 Chrome에서도 9건이 통과했다.
+- 워크플로 계약 Python 402건·Node 248건, 캐시와 WASM 빌드·검증 28건,
+  프런트엔드 29건(확장 검사 9건 포함), actionlint 1.7.12가 통과했다.
+
+`2dea7950ea`의 심사용 ZIP은 56,303,774바이트이고 SHA-256은
+`048893e5a24ed5848b57265ec239fff8b1b40d6ce7107b36944c167a02dc104c`다.
+심볼릭 링크 6개를 포함한 5,416개 파일 중 `fccd1b2439`에서 바뀐 파일은 배포물 검사 스크립트
+하나였다. 새 추출본에서 의존성을 다시 설치하고 앞서 검증한 합본으로 Firefox를 빌드한 결과,
+115개 파일의 SHA-256이 모두 일치했다. Rust 소스부터의 전체 재빌드는 앞 절에 기록했다.
+
+Pages의 분리 WASM은 [후속 이슈 #11384](https://github.com/edwardkim/rhwp/issues/11384)로
+등록했다. 이번 작업은 스토어 제출과 Pages 배포 설정을 변경하지 않는다.
+
 ## 통합 전 확인
 
 검증 중 `devel`에 들어온 [#11382](https://github.com/edwardkim/rhwp/pull/11382)는
 오늘할일과 과거 PR 기록 세 파일만 변경했다. `27b934c5f4`와 병합 시뮬레이션에서 충돌은
-없었고 확장과 심사용 소스의 입력 파일도 그대로였다. 원격 PR 제출·CI와 스토어 게시는 별도 절차다.
+없었고 확장과 심사용 소스의 입력 파일도 그대로였다. 기준 브랜치의 분류기와 정책에 최종 변경
+20개를 입력하면 Full CI, 프런트엔드 패키지와 Canvas, Render Diff가 선택된다. 원격 PR 제출·CI와
+스토어 게시는 별도 절차다.
