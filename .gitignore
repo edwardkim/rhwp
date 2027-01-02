@@ -132,6 +132,7 @@ bindings/node/node_modules/
 
 # 실패 시 생성하는 폰트 공급 진단 SVG는 검토 산출물이다.
 /tests/golden_svg/**/*.actual.svg
-# Lighthouse 가 CHROME_PATH 실행 시 TEMP 경로명을 리터럴 디렉터리로 만들 수 있다(#11361 리뷰)
+# Lighthouse 임시 Chrome 프로필 (#11361)
 lighthouse.*/
-**/lighthouse.*/
+# WSL에서는 Windows TEMP 경로의 역슬래시가 폴더 이름에 그대로 남을 수 있다.
+[A-Za-z]:*\\lighthouse.*/
