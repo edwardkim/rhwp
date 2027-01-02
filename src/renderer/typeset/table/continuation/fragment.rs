@@ -157,6 +157,9 @@ struct FragmentBudget {
     fragment_flow_origin: f64,
     vert_offset_overhead: f64,
     page_avail: f64,
+    /// 빈 host 표의 첫 조각 `page_avail` 에서 미리 뺀 바깥 아래 여백과 아래 캡션 자리. 표가 이
+    /// 쪽에서 끝나는지 볼 때 같은 자리를 다시 빼지 않게 돌려준다.
+    first_fragment_closing_reserve: f64,
     /// [#8081] 첫 조각 `page_avail` 을 0 으로 자르기 전 모자란 몫(px, 0 이상). 표 각주
     /// 예약을 되돌리는 재맞춤(#2097 `FN_REFIT`)이 잘린 0 에 예약을 그대로 더하면 실제
     /// 남은 공간을 이 몫만큼 넘겨 잡는다.

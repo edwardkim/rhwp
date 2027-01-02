@@ -1,5 +1,5 @@
 //! 검사 유형: 관계형 — 위첨자와 뒤 본문의 같은 줄 소속·원문 보존을 검사한다.
-//! 주석 갱신: 2026-11-18 09:45 KST.
+//! 주석 갱신: 2027-01-02 13:40 KST.
 //! 시행령 13쪽 보정 전 Native 99.16669%, fresh WASM 99.12883%(c89572f72a).
 //! 정상 글꼴 환경·PDFium 96 DPI·Print·2px raw. px 좌표를 고정하지 않는다.
 //! 한컴 2020 Hancom PDF Print의 3글꼴×3크기 독립 대조와 원본 13쪽에서
@@ -155,8 +155,11 @@ fn care_farming_hft_superscript_uses_scaled_letter_spacing() {
     }
 }
 
+/// 첨자의 자간은 글꼴 형식과 위·아래에 상관없이 줄어든 글자 크기를 따른다. 문서 #694의 한글 2020·2024
+/// 대조 인쇄(TTF·HFT 11종 × 보통·위첨자·아래첨자 × 자간 0·±20%)에서 확인했다. 종전 기대값은 TTF와
+/// 아래첨자에 본문 크기의 자간을 두었으나 인쇄 근거가 없었다.
 #[test]
-fn desktop_hft_superscript_spacing_preserves_other_styles() {
+fn desktop_script_spacing_follows_the_script_size_for_every_font() {
     use rhwp::renderer::layout::{EmbeddedTextMeasurer, TextMeasurer};
     use rhwp::renderer::TextStyle;
     use std::sync::Arc;
@@ -178,9 +181,9 @@ fn desktop_hft_superscript_spacing_preserves_other_styles() {
         (EmbeddedTextMeasurer.compute_char_positions(text, style)[1] * 75.0).round() as u32
     };
     for (case, digit, arrow) in [
-        (style("한양중고딕", false, true, false), 348, 700),
+        (style("한양중고딕", false, true, false), 364, 732),
         (style("한양중고딕", true, false, false), 572, 1144),
-        (style("한양중고딕", true, false, true), 348, 700),
+        (style("한양중고딕", true, false, true), 364, 732),
         (style("휴먼명조", true, true, false), 364, 732),
     ] {
         assert_eq!(advance("2", &case), digit, "{case:?}");

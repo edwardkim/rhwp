@@ -51,6 +51,8 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         '\u{F02F0}' => Some(1.0),
         // #10657: 독립 Hancom 2020 Print 및 한컴바탕 1.21 GID49213, 1024/1024.
         '\u{F00DA}' => Some(1.0),
+        // 문서 #4 58쪽: 독립 한컴 2020 Print와 한컴바탕의 날인 기호, 1024/1024.
+        '\u{F0099}' => Some(1.0),
         // 한컴 2020 Print(지방공기업 사업별예산제도 보고서 8·155쪽)는 가운뎃점으로 쓴
         // U+10A50 과 U+10A52 를 문서 글꼴과 상관없이 함초롬바탕 확장(HCRBatangExt)으로
         // 그린다. PDF /W 와 HANBatangExt.ttf hmtx 가 모두 226·683/1000em 이다.
@@ -467,6 +469,15 @@ pub(crate) fn declared_original_glyph_advance_em(
     // HFT381 로 그린다. ToUnicode <03>=20de, /Widths 1000, d1 1000, 잉크는 x 92~920 이다.
     // 이 글리프가 없는 한양신명조는 한컴바탕의 전진 0 글리프로 대체한다(#8382 66쪽).
     if face == "한양중고딕" && !bold && !italic && character == '\u{20DE}' {
+        return Some(1.0);
+    }
+    // 같은 글꼴의 결합 원·마름모·금지 기호도 독립 글리프다. 글꼴 11종을 대조한 한컴 2020
+    // Print(11.0.0.9172)에서 한양중고딕만 1em 전진하고 한양신명조·휴먼명조·TTF 는 0 이다.
+    if face == "한양중고딕"
+        && !bold
+        && !italic
+        && matches!(character, '\u{20DD}' | '\u{20DF}' | '\u{20E0}')
+    {
         return Some(1.0);
     }
     // 농업직업교육 보고서 71쪽의 독립 한컴 2020 Print는 굴림으로 찍은

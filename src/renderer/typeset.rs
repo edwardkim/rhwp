@@ -722,30 +722,33 @@ fn partial_rowbreak_fragment_spacing_px(
 /// 들어가는지 보는 이월 판정과 첫 조각 행 예산이 같은 값을 쓴다 — 한글문서파일형식 32쪽
 /// 표 199 는 제목 행 19.5px 만 남은 22px 에 들어가 보였지만 이 예약 50.5px 를 넣으면 들지
 /// 않아 한/글처럼 표 전체가 33쪽으로 넘어간다. 조각마다 반복하는 바깥 아래 여백
-/// (`fragment_outer_bottom`)이 이미 있거나 원본 글 프레임이 첫 조각을 정하면 쓰지 않는다.
+/// (`fragment_outer_bottom`)이 이미 있으면 캡션 자리만 더하고, 원본 글 프레임이 첫 조각을
+/// 정하면 쓰지 않는다. 아래 캡션 자리(`caption_height` = 간격 + 캡션 줄, host 줄간격 제외)는
+/// 표의 문단 기준 세로 위치와 상관없다 — 문서 이슈 #708 의 5×2 표를 세로 위치 435~1500HU 로
+/// 바꿔 인쇄하면 머리행은 남은 공간에서 캡션 24.7px 를 뺀 자리에 내용 17.1px 가 들 때만
+/// 앞 쪽에 남고, 캡션을 지우면 같은 자리에 남는다.
 fn empty_host_float_first_fragment_reserve_px(
     para: &Paragraph,
     table: &crate::model::table::Table,
     fragment_outer_bottom: f64,
     has_source_text_first_frame: bool,
-    caption_overhead: f64,
+    caption_height: f64,
     caption_is_top: bool,
     dpi: f64,
 ) -> f64 {
-    if fragment_outer_bottom > 0.0
-        || has_source_text_first_frame
+    if has_source_text_first_frame
         || !is_para_topbottom_float(&table.common)
-        || signed_hwpunit(table.common.vertical_offset) != 0
         || para_has_non_whitespace_text(para)
     {
         return 0.0;
     }
-    hwpunit_to_px(table.outer_margin_bottom as i32, dpi).max(0.0)
-        + if caption_is_top {
-            0.0
-        } else {
-            caption_overhead
-        }
+    let caption = if caption_is_top { 0.0 } else { caption_height };
+    if fragment_outer_bottom > 0.0
+        || (caption <= 0.0 && signed_hwpunit(table.common.vertical_offset) != 0)
+    {
+        return caption;
+    }
+    hwpunit_to_px(table.outer_margin_bottom as i32, dpi).max(0.0) + caption
 }
 
 /// [Task #853] ColumnDef 의 "디자인 spacing"(px): 1단이면 `간격`, 다단이면 0.
@@ -9759,6 +9762,7 @@ mod tests {
             first_fragment_painted_row_footer_guard: 0.0,
             caption_is_top: false,
             caption_overhead: 0.0,
+            caption_trailing_spacing: 0.0,
             total_rows_height: 30.0,
             total_footnote_height: 0.0,
             queue_table_footnotes: false,

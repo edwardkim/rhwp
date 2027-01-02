@@ -871,7 +871,7 @@ impl TypesetEngine {
                     table,
                     fragment_outer_bottom_overhead,
                     input.prepared.source_text_first_frame_height.is_some(),
-                    caption_overhead,
+                    caption_overhead - input.prepared.caption_trailing_spacing,
                     caption_is_top,
                     self.dpi,
                 ) - first_fragment_painted_row_footer_guard)
@@ -2077,6 +2077,7 @@ impl TypesetEngine {
         // 흩어진 표(건설공사 품질시험기준 pi=12)에서 cursor 전진 시 overhead 가 누적되어
         // 가용 높이가 0이 되고 페이지당 1행 폭주(+100쪽)가 발생했다. 렌더러(table_partial)도
         // 동일 leading_header_rows 를 사용하므로 desync(오버플로) 없음.
+        let reserved_page_avail = page_avail;
         let header_overhead =
             if is_continuation && mt.repeat_header && mt.has_header_cells && row_count > 1 {
                 let hr: Vec<usize> = row_geometry_table
@@ -2754,6 +2755,10 @@ impl TypesetEngine {
             fragment_outer_bottom_overhead,
             vert_offset_overhead,
             page_avail,
+            // 행 예산이 이미 비운 아래 캡션 자리. 위에서 되돌린 예약은 종료 검사에서 뺄 것이 없다.
+            first_fragment_closing_reserve: (empty_host_first_fragment_reserve
+                - (page_avail - reserved_page_avail))
+                .max(0.0),
             first_fragment_shortfall,
             // 내용 예산에서 실제 수용한 원본 종료선을 방출에도 전달한다.
             // 일반 행 프레임이 없는 병합 블록에서도 같은 인증을 보존한다.

@@ -592,6 +592,9 @@ fn resolve_line_metrics_with_storage<S: crate::storage::Storage>(
             // TAC 수식/개체가 있으면 실제 콘텐츠 줄이므로 정상 advance 를 보존한다.
             if has_picture_shape_square_wrap
                 && runs_all_whitespace
+                && !crate::renderer::height_measurer::stored_blank_wrap_host_line_owns_band(
+                    para, line_idx,
+                )
                 && !line_has_tac_control
                 // 같은 문자 위치 때문에 귀속 범위가 비어도 개체 소유 줄은 안내 줄이 아니다.
                 && !line_owns_tac_object

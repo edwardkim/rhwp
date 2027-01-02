@@ -508,7 +508,9 @@ impl TypesetEngine {
                         let host_top = ((para.line_segs.is_empty() || picture_host_origin.3)
                             && (st.pages.len(), st.current_column)
                                 == (picture_host_origin.0, picture_host_origin.1))
-                            .then_some(picture_host_origin.2);
+                            .then_some(picture_host_origin.2)
+                            // 단을 연 host 는 놓인 뒤에야 저장 원점이 생긴다.
+                            .or_else(|| st.column_opening_host_top(para_idx, para));
                         st.register_side_wrap_picture(para_idx, ctrl_idx, para, host_top, styles);
                         st.register_page_anchored_topbottom_band(para_idx, ctrl_idx, para);
                         // 뒤 저장 어울림 줄이 소유 줄의 그림 프레임을 증명한 경우,

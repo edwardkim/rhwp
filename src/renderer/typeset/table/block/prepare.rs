@@ -924,11 +924,12 @@ impl TypesetEngine {
                 0.0
             }
         };
-        let caption_overhead = if caption_base_overhead > 0.0 && !caption_is_top {
-            caption_base_overhead + host_line_spacing_for_caption
+        let caption_trailing_spacing = if caption_base_overhead > 0.0 && !caption_is_top {
+            host_line_spacing_for_caption
         } else {
-            caption_base_overhead
+            0.0
         };
+        let caption_overhead = caption_base_overhead + caption_trailing_spacing;
 
         let (first_frag_overhead, first_fragment_bottom_reserve, pushed_stack_frag_overhead) = {
             let (host_before, fragment_outer_bottom) = partial_rowbreak_fragment_spacing_px(
@@ -992,7 +993,7 @@ impl TypesetEngine {
                     table,
                     fragment_outer_bottom,
                     has_source_text_first_frame,
-                    caption_overhead,
+                    caption_base_overhead,
                     caption_is_top,
                     self.dpi,
                 )
@@ -2362,6 +2363,7 @@ impl TypesetEngine {
             first_fragment_painted_row_footer_guard,
             caption_is_top,
             caption_overhead,
+            caption_trailing_spacing,
             total_rows_height: total_rows_h,
             total_footnote_height: total_footnote,
             queue_table_footnotes,

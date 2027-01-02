@@ -133,9 +133,9 @@ fn shape_window(
     // Spaces retain layout advances, and current special symbol/PUA/halfwidth
     // replay remains authoritative. Only neighboring complex spans are joined.
     let eligible = |text: &str| {
-        // 단독 결합 네모는 둘러쌀 바탕 글자가 없다. cluster 경로의 원본 잉크
-        // 위치 계약(`standalone_enclosing_square_ink_offset`)이 소유한다.
-        text != "\u{20DE}"
+        // 단독 결합 기호는 둘러쌀 바탕 글자가 없다. cluster 경로의 원본 잉크
+        // 위치 계약(`standalone_combining_mark_ink_offset`)이 소유한다.
+        !crate::renderer::glyph_fit::is_standalone_combining_mark(text)
             && !text.chars().any(|character| {
                 character.is_whitespace()
                 || character.is_control()

@@ -656,10 +656,15 @@ impl TypesetEngine {
                 // 시작 캡션은 이미 page_avail에서 뺐다.
                 0.0
             } else {
-                input.prepared.caption_overhead
+                // 캡션 아래 host 줄간격은 쪽 끝에서 잘려도 된다. 문서 #708 16쪽의 <표 15>는
+                // 마지막 행과 캡션이 본문 안에 들고 그 줄간격만 본문 끝을 넘는다.
+                input.prepared.caption_overhead - input.prepared.caption_trailing_spacing
             } + (budget.terminal_outer_bottom_overhead
                 - budget.fragment_outer_bottom_overhead)
                 .max(0.0);
+            // 빈 host 첫 조각의 예산은 이 캡션 자리를 이미 비워 뒀다(#8149). 남은 몫만 더 잰다.
+            let closing_overhead =
+                (closing_overhead - budget.first_fragment_closing_reserve).max(0.0);
             let closing_height = consumed + header_overhead + closing_overhead;
             if closing_height > budget.page_avail {
                 let rows = table::scan::RowBlockQuery {

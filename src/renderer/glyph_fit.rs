@@ -196,43 +196,54 @@ pub(crate) fn hft_quote_ink_offset(
     .then_some(em * bearing_em - physical_bearing)
 }
 
-/// 원본 HFT 가 단독 결합 네모(U+20DE)를 독립 글리프로 가졌으면 그 전진(em)이다.
+/// 원본 HFT 가 둘러싸는 결합 기호(U+20DD~20E0)를 독립 글리프로 가졌으면 그 전진(em)이다.
 /// 없는 글꼴은 전진 0인 대체 글리프로 그린다.
-pub(crate) fn hft_enclosing_square_advance_em(style: &TextStyle) -> Option<f64> {
-    if !style.source_font_is_hft || style.natural_program_metrics {
+pub(crate) fn hft_enclosing_mark_advance_em(style: &TextStyle, mark: char) -> Option<f64> {
+    if !matches!(mark, '\u{20DD}'..='\u{20E0}')
+        || !style.source_font_is_hft
+        || style.natural_program_metrics
+    {
         return None;
     }
     super::font_metrics_data::declared_original_glyph_advance_em(
         style.original_glyph_metric_family.as_deref()?,
         style.bold,
         style.italic,
-        '\u{20DE}',
+        mark,
     )
+}
+
+/// 단독으로 쓰면 원본 잉크 위치 계약([`standalone_combining_mark_ink_offset`])을 따르는 글자.
+pub(crate) fn is_standalone_combining_mark(cluster: &str) -> bool {
+    matches!(cluster, "\u{20DD}" | "\u{20DE}")
 }
 
 /// 단독 결합 네모(U+20DE)는 전진 없이 제 원점 왼쪽의 반각 칸을 둘러싼다.
 /// 한/글 2020 Print(1490000-200800034 베트남 노동 보고서 66쪽, 12pt)의 1,200dpi
 /// 외곽은 원점 기준 -6.90pt..+1.02pt, 중심 -0.245em이다. 표시 글꼴의 윤곽은
 /// 늘리거나 누르지 않고 그 중심에만 맞춘다. 독립 글리프를 가진 HFT 는 제 칸 안
-/// 0.506em 이 중심이다([`hft_enclosing_square_advance_em`]).
-pub(crate) fn standalone_enclosing_square_ink_offset(
+/// 0.506em 이 중심이다([`hft_enclosing_mark_advance_em`]).
+///
+/// 독립 글리프를 가진 HFT 의 결합 원(U+20DD)은 잉크가 x 50~955(1000 단위)다. 없는 글꼴의
+/// 결합 원은 표시 글꼴의 위치를 그대로 쓴다.
+pub(crate) fn standalone_combining_mark_ink_offset(
     style: &TextStyle,
     cluster: &str,
     ink: Option<(f64, f64)>,
 ) -> Option<f64> {
-    const SOURCE_INK_CENTER_EM: f64 = -0.245;
-    const HFT_INK_CENTER_EM: f64 = 0.506;
-    if cluster != "\u{20DE}" {
+    if !is_standalone_combining_mark(cluster) {
         return None;
     }
+    let hft = |mark| hft_enclosing_mark_advance_em(style, mark).is_some();
+    let center = match cluster {
+        "\u{20DE}" if hft('\u{20DE}') => 0.506,
+        "\u{20DE}" => -0.245,
+        "\u{20DD}" if hft('\u{20DD}') => 0.5025,
+        _ => return None,
+    };
     let (left, width) = ink?;
     let (size, _) = style.script_draw_metrics(style.effective_font_size(), 0.0);
     let em = size * style.ratio_draw_params(1.0).1;
-    let center = if hft_enclosing_square_advance_em(style).is_some() {
-        HFT_INK_CENTER_EM
-    } else {
-        SOURCE_INK_CENTER_EM
-    };
     (left.is_finite() && width.is_finite() && width > 0.0 && em.is_finite())
         .then(|| em * center - (left + width / 2.0))
 }
@@ -265,7 +276,7 @@ pub(crate) fn canvas_cluster_fit(
     if let Some(dx) = hft_quote_ink_offset(style, cluster, |_| Some((visual_width, ink?.0))) {
         return Some((1.0, dx));
     }
-    if let Some(dx) = standalone_enclosing_square_ink_offset(style, cluster, ink) {
+    if let Some(dx) = standalone_combining_mark_ink_offset(style, cluster, ink) {
         return Some((1.0, dx));
     }
     let ink_width = ink.map(|(_, width)| width);
