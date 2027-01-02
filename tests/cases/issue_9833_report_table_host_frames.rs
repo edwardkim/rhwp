@@ -811,19 +811,26 @@ fn report_bitmap_key_separates_explicit_crop_coordinates() {
 
 #[test]
 fn report_flowchart_keeps_its_wide_left_arrows() {
-    fn check_arrows(node: &RenderNode, source: &str, display: &str) -> usize {
+    fn collect_arrows(node: &RenderNode, left: &mut Vec<f64>, down: &mut Vec<f64>) {
         if let RenderNodeType::TextRun(run) = &node.node_type {
-            if run.text == source {
-                assert_eq!(run.display_text.as_deref(), Some(display));
-                assert!(run.style.font_family.starts_with("Noto Sans Symbols2,"));
-                assert!(node.bbox.width > 0.85 * run.style.font_size);
-                return 1;
+            match run.text.as_str() {
+                "\u{F0E7}" => {
+                    assert_eq!(run.display_text.as_deref(), Some("\u{1F878}"));
+                    assert!(run.style.font_family.starts_with("Noto Sans Symbols2,"));
+                    assert!(node.bbox.width > 0.85 * run.style.font_size);
+                    left.push(node.bbox.width);
+                }
+                "\u{F0EA}" => {
+                    assert_eq!(run.display_text.as_deref(), Some("\u{1F87B}"));
+                    assert!(run.style.font_family.starts_with("Noto Sans Symbols2,"));
+                    down.push(node.bbox.width);
+                }
+                _ => {}
             }
         }
-        node.children
-            .iter()
-            .map(|child| check_arrows(child, source, display))
-            .sum()
+        for child in &node.children {
+            collect_arrows(child, left, down);
+        }
     }
 
     let bytes = std::fs::read(
@@ -841,16 +848,14 @@ fn report_flowchart_keeps_its_wide_left_arrows() {
     let core = open(REPORT);
     for page in [77, 211] {
         let tree = core.build_page_render_tree(page - 1).unwrap();
-        assert_eq!(
-            check_arrows(&tree.root, "\u{F0E7}", "\u{1F878}"),
-            3,
-            "{page}쪽 왼쪽 화살표"
-        );
-        assert_eq!(
-            check_arrows(&tree.root, "\u{F0EA}", "\u{1F87B}"),
-            1,
-            "{page}쪽 아래쪽 화살표"
-        );
+        let (mut left, mut down) = (Vec::new(), Vec::new());
+        collect_arrows(&tree.root, &mut left, &mut down);
+        assert_eq!(left.len(), 3, "{page}쪽 왼쪽 화살표");
+        assert_eq!(down.len(), 1, "{page}쪽 아래쪽 화살표");
+        // 같은 서식에서 한컴 Print의 Wingdings CID 8·9 전진폭 비율을 유지한다.
+        for width in left {
+            assert!((down[0] / width - 891.0 / 1067.0).abs() < 0.02);
+        }
     }
 }
 
