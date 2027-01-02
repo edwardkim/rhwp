@@ -2628,11 +2628,12 @@ impl TypesetEngine {
             let ledger_box = accepted + ledger_page_end_band;
             // 넘겨받은 몫은 남은 내용으로 자랐을 수 있다. 빈 띠를 낼 수 있는 것은 선언 높이에서 앞
             // 조각들이 그린 상자를 모두 뺀 몫이다(같은 행의 404쪽: 916.7 − 75.4 − 539.2 = 302.1px 는
-            // 쪽 상자보다 작아 글줄 끝에서 닫힌다).
+            // 쪽 상자보다 작아 글줄 끝에서 닫힌다). 글이 선언 높이보다 길어 그 몫을 이미 다 쓴 행도
+            // 글줄 끝에서 닫힌다(mafra-local-agri-rd-rfp-2027 11쪽 16×7 표 행 12).
             let remaining = continuation
                 .declared_row_rest
                 .filter(|(row, _)| *row == cursor_row)
-                .map_or(remaining, |(_, rest)| remaining.min(rest));
+                .map_or(0.0, |(_, rest)| remaining.min(rest));
             // 저장 프레임이 내용보다 큰 상자를 이미 정했으면 그 상자를 따른다.
             if accepted <= content + 0.5 && remaining >= ledger_box && ledger_page_end_band > 0.5 {
                 end_row_height_override = Some(ledger_box);
@@ -2640,8 +2641,6 @@ impl TypesetEngine {
                 ledger_end_row_trim = ledger_page_end_band - unreserved_page_end_band;
                 own_row_end_band = true;
             }
-            let drawn = end_row_height_override.unwrap_or(reserved);
-            continuation.declared_row_rest = Some((cursor_row, remaining - drawn));
         }
         // 앞 행들과 끝 행의 선언 높이를 더한 값이 저장 높이와 같으면 끝 행 상자는 저장된 개체 상자다.
         // 배치가 끝 줄간격으로 다시 접지 않고 칸의 세로 정렬도 그 상자에서 잰다(한/글 2020:
@@ -3035,6 +3034,26 @@ impl TypesetEngine {
                     input.fragment_row_heights.unwrap_or(&mt.row_heights),
                     styles,
                 )
+            });
+        // 나뉜 끝 행의 선언 높이에서 지금까지 그린 상자를 뺀 몫을 다음 조각에 넘긴다.
+        continuation.declared_row_rest = end_row
+            .checked_sub(1)
+            .filter(|_| split_end_limit > 0.0 && split_block_start.is_none())
+            .and_then(|row| {
+                let before = if row == cursor_row && !start_cut.is_empty() {
+                    continuation
+                        .declared_row_rest
+                        .filter(|(owner, _)| *owner == row)?
+                        .1
+                } else {
+                    super::physical_rows::declared_row_height(table, row, self.dpi)
+                };
+                let drawn = end_row_height_override.unwrap_or(if split_end_reserved > 0.0 {
+                    split_end_reserved
+                } else {
+                    split_end_limit
+                });
+                Some((row, before - drawn))
             });
         self.record_stored_fragment_rows(
             st,
