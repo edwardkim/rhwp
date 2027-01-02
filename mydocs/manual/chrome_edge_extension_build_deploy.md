@@ -91,7 +91,11 @@ du -sh rhwp-chrome/dist rhwp-firefox/dist
 find rhwp-chrome/dist rhwp-firefox/dist -name '*.wasm' -print
 ```
 
-최종 ZIP과 Firefox 심사용 소스의 생성·재빌드는 [배포 가이드](publish_guide.md#확장-배포-빌드)를 따른다.
+이 검사는 `rhwp-chrome`의 Puppeteer로 Headless Chrome을 실행한다. 브라우저 자동 설치를 생략했다면
+`CHROME_PATH`에 Chrome 실행 파일 경로를 지정한다. 각 확장에 포함된 PDF Worker가 한 쪽짜리
+공개 PDF를 열 때 요청한 WASM 경로를 확인하고, 내보낸 HWPX를 다시 연다.
+Firefox의 실제 설치 검사는 이 문서의 4.4절에서, 최종 ZIP 생성과 심사용 소스 재빌드는
+[배포 가이드](publish_guide.md#확장-배포-빌드)에서 확인한다.
 
 ---
 

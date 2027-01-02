@@ -2219,7 +2219,13 @@ jobs:
           npm --prefix rhwp-firefox run build
 
       - name: Verify extension distributions
-        run: node --test scripts/frontend-extension-dist.test.mjs
+        # 두 확장의 PDF Worker를 실행하고, 릴리즈 때만 만들던 AMO 소스의 작업공간 누락도 검사한다.
+        run: |
+          set -euo pipefail
+          node --test scripts/frontend-extension-dist.test.mjs
+          amo_dir=$(mktemp -d "$RUNNER_TEMP/rhwp-amo.XXXXXXXX")
+          trap 'rm -rf "$amo_dir"' EXIT
+          sh scripts/package-firefox-source.sh "$amo_dir"
 
       - name: Compile VS Code extension
         run: npm --prefix rhwp-vscode run compile

@@ -304,7 +304,9 @@ sh scripts/package-firefox-source.sh "$release_out"
 [심사용 소스 포장 스크립트](../../scripts/package-firefox-source.sh)는 Git HEAD에서 ZIP을 만들고
 추출본의 `cargo metadata --locked --offline --no-deps`로 작업공간 멤버 누락을 검사한다.
 합본에서 따로 빌드하지 않는 `wasm-modules/rhwp-pdf-wasm`과 `tools/font-metric-gen`도
-작업공간을 읽는 데 필요하다. 이후 아래 절차에 따라 실제 재빌드와 배포 파일 대조까지 진행한다.
+작업공간을 읽는 데 필요하다. CI의 `frontend-package-gates`는 두 확장의 PDF Worker를
+Headless Chrome에서 검사한 뒤 심사용 ZIP을 생성하고 추출 검사가 끝나면 임시 ZIP을 삭제한다.
+릴리즈에서는 아래 절차에 따라 제출할 소스로 실제 재빌드와 배포 파일 대조까지 진행한다.
 
 Firefox AMO 제출 시에는 확장 패키지와 함께 검토용 source zip을 업로드한다.
 AMO source 업로드 제한은 200 MB 이므로 전체 Git tree를 압축하지 않는다. 전체 archive는

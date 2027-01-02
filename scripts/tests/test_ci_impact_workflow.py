@@ -776,6 +776,22 @@ class CiImpactWorkflowTests(unittest.TestCase):
         self.assertNotIn("--offline", install)
         self.assertNotIn("--ignore-scripts", install)
 
+    def test_extension_checks_use_existing_browser_and_built_packages_for_both_wasm_profiles(self) -> None:
+        package = self._job("frontend-package-gates")
+        verify = self._step("Verify extension distributions", package)
+        for prerequisite in ("Install headless Chrome", "Build browser extensions"):
+            self.assertLess(package.index(prerequisite), package.index("Verify extension distributions"))
+        self.assertNotIn("if:", verify)
+        self.assertNotIn("continue-on-error", verify)
+        for command in (
+            "node --test scripts/frontend-extension-dist.test.mjs",
+            "sh scripts/package-firefox-source.sh",
+        ):
+            self.assertIn(command, verify)
+            self.assertEqual(package.count(command), 1)
+        for rebuild in ("wasm-pack", "cargo build", "npm run build"):
+            self.assertNotIn(rebuild, verify)
+
     def test_frontend_canvas_shares_one_release_package_and_requires_browser_execution(self) -> None:
         package = self._job("frontend-package-gates")
         optimized = self._step("Build optimized WASM for frontend Canvas gates", package)
