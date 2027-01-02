@@ -524,6 +524,7 @@ impl DocumentCore {
                         control_index,
                         is_continuation,
                         end_row,
+                        start_cut,
                         end_cut,
                         ..
                     } = item
@@ -539,6 +540,10 @@ impl DocumentCore {
                             SplitAt::InsideRow
                         };
                         *cut = end_row.checked_sub(1).map(|row| (row, at));
+                    }
+                    // 아래쪽 빈 곳을 줄여 쪽 끝에 둔 행도 다음 조각이 새 행에서 시작하면 행 끝에서 나뉜 표다.
+                    if let (2, [], Some((_, at))) = (*count, start_cut.as_slice(), cut) {
+                        *at = SplitAt::RowEnd;
                     }
                 }
             }

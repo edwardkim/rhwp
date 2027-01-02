@@ -2542,10 +2542,12 @@ impl TypesetEngine {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
-        // A floating RowBreak continuation leaves room for its bottom caption
+        // A floating RowBreak fragment leaves room for its bottom caption
         // at the page limit, including a stored blank caption line. Only the
-        // terminal fragment places the caption in flow.
-        let continued_caption_bottom = if is_continuation
+        // terminal fragment places the caption in flow. 첫 쪽의 조각도 같다. 저장한 첫 조각의
+        // 높이가 파일에 있으면 그 높이가 이미 이 자리를 뺀 값이다.
+        let continued_caption_bottom = if (is_continuation
+            || saved_first_fragment_source_frame.is_none())
             && !input.row_cursor_is_nested
             && std::ptr::eq(row_geometry_table, table)
             && !table.common.treat_as_char

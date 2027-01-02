@@ -3,7 +3,6 @@
 use crate::renderer::typeset::{
     hwpunit_to_px, is_synthetic_line_seg, table, BlockTableRowScan, PageItem,
     TableContinuationIteration, TypesetEngine, TypesetState, VisibleFloatExclusion,
-    MIN_TOP_KEEP_PX,
 };
 
 use super::super::TableContinuationCursor;
@@ -1395,7 +1394,7 @@ impl TypesetEngine {
                 && !start_cut_is_block
                 && mt.allows_row_break_split()
                 && caption_overhead <= 0.5
-                && partial_height < MIN_TOP_KEEP_PX
+                && layout_engine.complete_row_blank_tail_is_absorbed(partial_height)
                 && !layout_engine.carried_span_has_visible_content(
                     row_geometry_table,
                     straddle_page_bands,
@@ -3315,6 +3314,10 @@ impl TypesetEngine {
             );
             if is_continuation {
                 self.emit_host_line_opening_page_after_table(st, &input, Some(host_push));
+            }
+            // 앞 표 뒤에 자리가 없어 이 표와 함께 밀린 호스트 글줄은 표가 쪽 끝에서 닫혀도 그 뒤 쪽에 놓인다.
+            if input.prepared.host_line_trails_table {
+                st.advance_column_or_new_page();
             }
             continuation.finish(row_count, true);
             return TableContinuationIteration::Complete;

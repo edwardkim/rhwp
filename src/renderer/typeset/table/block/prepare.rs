@@ -930,7 +930,12 @@ impl TypesetEngine {
             caption_base_overhead
         };
 
-        let (first_frag_overhead, first_fragment_bottom_reserve, pushed_stack_frag_overhead) = {
+        let (
+            first_frag_overhead,
+            first_fragment_bottom_reserve,
+            pushed_stack_frag_overhead,
+            declared_covers_rows,
+        ) = {
             let (host_before, fragment_outer_bottom) = partial_rowbreak_fragment_spacing_px(
                 table,
                 ft.host_spacing.before,
@@ -1001,6 +1006,7 @@ impl TypesetEngine {
                 host_before + vert_off + fragment_outer_bottom + empty_host_reserve,
                 fragment_outer_bottom + empty_host_reserve,
                 host_before + fragment_outer_bottom,
+                declared_covers_rows,
             )
         };
         let first_frag_origin = super::super::first_fragment_flow_origin(
@@ -1369,6 +1375,79 @@ impl TypesetEngine {
                 ),
                 _ => false,
             });
+        // 쪽 끝에서 줄여 닫는 행은 바깥 아래 여백과 닫는 선의 안쪽 몫까지 비운다. 행 스캐너가 둘째 행부터
+        // 쓰는 그 하단으로 첫 행도 판정한다. 앞 값은 높이를 줄이지 않고 닫는 행의 하단, 뒤 값은 줄여 닫는
+        // 행의 하단까지 남은 높이다.
+        let (opening_frame_rest, opening_row_rest) = if mt.allows_row_break_split()
+            && is_para_topbottom_float(&table.common)
+        {
+            let body_bottom = table_available.min(st.inline_flow_column().height);
+            let body_filling = crate::renderer::float_placement::stored_body_filling_rowbreak_frame(
+                para,
+                table,
+                st.layout.body_area.height,
+                self.dpi,
+                st.profile.hwpx_stored_layout() || st.profile.hwp5_stored_pagination_layout(),
+                st.profile.session_edited(),
+            );
+            let closing_bottom = crate::renderer::float_placement::rowbreak_fragment_bounds(
+                table,
+                body_bottom,
+                self.dpi,
+                body_filling,
+                layout_engine.table_uses_stored_fragment_coordinates(table),
+            )
+            .blank_bottom;
+            let outer_bottom =
+                body_bottom - hwpunit_to_px(table.outer_margin_bottom as i32, self.dpi);
+            // 표가 저장한 자리에 그대로 놓이고 선언 높이가 첫 조각만 덮으면, 그 높이가 쪽 끝을 이미 정한 값이다.
+            let stored_first_piece_here = !declared_covers_rows
+                && para
+                    .line_segs
+                    .iter()
+                    .find(|line| !is_synthetic_line_seg(line))
+                    .is_some_and(|line| {
+                        let stored = hwpunit_to_px(
+                            line.vertical_pos
+                                .saturating_sub(st.vpos_page_base.unwrap_or(0)),
+                            self.dpi,
+                        );
+                        // 흐름은 문단 위 간격을 이미 내려놓았을 수도, 아직일 수도 있다.
+                        let flow = fragment_host_placement
+                            .and_then(|placement| placement.stored_host_origin)
+                            .unwrap_or(st.current_height);
+                        [flow, flow + fmt.spacing_before]
+                            .iter()
+                            .any(|host_line| (stored - host_line).abs() <= 1.0)
+                    });
+            // 아래 캡션은 표가 끝나는 쪽에 놓이지만, 한/글은 앞 조각의 쪽 끝에서도 그 자리를 비운다.
+            let bottom_caption = table
+                .caption
+                .as_ref()
+                .filter(|cap| {
+                    matches!(cap.direction, CaptionDirection::Bottom)
+                        && ft.caption_height > 0.0
+                        && !stored_first_piece_here
+                })
+                .map_or(0.0, |cap| {
+                    ft.caption_height + hwpunit_to_px(i32::from(cap.spacing), self.dpi)
+                });
+            let rest_to = |bottom: f64| {
+                let bottom = bottom - bottom_caption;
+                // 남은 높이에서 이미 뺀 아래 여백은 닫는 선에도 들어 있으므로 되돌려 놓고 견준다.
+                let rest = remaining_on_page_for_first_unit + first_fragment_bottom_reserve
+                    - (body_bottom - bottom).max(0.0);
+                fragment_host_placement
+                    .map_or(rest, |placement| rest.min(bottom - placement.table_top))
+                    .max(0.0)
+            };
+            (rest_to(outer_bottom), rest_to(closing_bottom))
+        } else {
+            (
+                remaining_on_page_for_first_unit,
+                remaining_on_page_for_first_unit,
+            )
+        };
         if empty_opening_row_frame.is_none()
             // The same authenticated opening box that scan/paint consume fits
             // the real note boundary. An earlier safety-band probe must not
@@ -1376,7 +1455,8 @@ impl TypesetEngine {
             && !source_row_first_frame_fits
             && (keep_oversized_cell
                 || stored_page_top_tac_table
-                || (remaining_on_page_for_first_unit < split_unit_h && !st.current_items.is_empty()))
+                || (remaining_on_page_for_first_unit.min(opening_frame_rest) < split_unit_h
+                    && !st.current_items.is_empty()))
         {
             // [#7288] 원자 단위가 새 쪽에 통째로 들어가면 여기서 자르지 않고 이월한다.
             // 값 2 «나눔» 만 그 자리에서 행 내부를 자르고, 값 0 «나누지 않음»·값 1
@@ -1582,13 +1662,13 @@ impl TypesetEngine {
                     row_geometry_table,
                     0,
                     &[],
-                    remaining_on_page_for_first_unit,
+                    opening_row_rest,
                     styles,
                 );
                 !res.end_cut.is_empty()
                     && layout_engine.row_content_fits_page_rest(
                         res.consumed_height + mt.max_padding_for_row(0),
-                        remaining_on_page_for_first_unit,
+                        opening_row_rest,
                     )
             };
             // 칸 안에서 나뉘는 한 행 표도 실제 첫 컷이 이 쪽에 들지 않고, 다음 문단의 저장 줄이
@@ -1642,14 +1722,14 @@ impl TypesetEngine {
                         row_geometry_table,
                         0,
                         &[],
-                        remaining_on_page_for_first_unit,
+                        opening_row_rest,
                         styles,
                     );
                     res.fully_consumed
                         && !res.end_cut.is_empty()
                         && layout_engine.row_content_fits_page_rest(
                             res.consumed_height + mt.max_padding_for_row(0),
-                            remaining_on_page_for_first_unit,
+                            opening_row_rest,
                         )
                 };
             // 1행 표는 행 경계가 없어 기본은 셀 안 컷으로 이 쪽을 채운다(#874). 그러나 행 스캐너의
@@ -1712,7 +1792,9 @@ impl TypesetEngine {
             if keep_oversized_cell
                 || stored_page_top_tac_table
                 || (!first_row_splittable && !first_row_force_splittable)
-                || (remaining_on_page_for_first_unit < min_content && !opening_unit_fits_here)
+                || (opening_row_rest < min_content
+                    && !opening_unit_fits_here
+                    && !first_row_content_fits_here)
                 || multirow_clean_defer
                 || single_row_cut_cannot_start_here
                 || split_row_restarts_whole_on_next_page
@@ -1796,6 +1878,9 @@ impl TypesetEngine {
                                 }
                             )
                         });
+                    // 아래에서 뒤 문단을 먼저 채우면 흐름이 내려간다. 표가 이 쪽에서 시작할 수 있었는지는
+                    // 호스트의 흐름 위끝으로 본다.
+                    let host_flow_top = st.current_height;
                     let defer_only_cell =
                         keep_oversized_cell && is_para_topbottom_float(&table.common);
                     if defer_only_cell || atomic_host_band_h.is_some() || computed_empty_float {
@@ -1910,7 +1995,7 @@ impl TypesetEngine {
                         // 위 + 35.5 + 바깥 위 3.8). 위 캡션 분기는 대상이 아니다: ODA 2구역
                         // 문단 76 은 시작점이 본문 밖(147쪽 흐름 902.7)이어도 한/글 2020·2022
                         // Print 가 148쪽에서 거리를 쓰지 않는다.
-                        && st.current_height
+                        && host_flow_top
                             + hwpunit_to_px(table.common.vertical_offset as i32, self.dpi)
                             < st.base_available_height())
                         || (caption_is_top
