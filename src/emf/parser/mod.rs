@@ -164,6 +164,11 @@ fn is_paintable(record: &Record) -> bool {
     )
 }
 
+/// 머리글 없이 떼어 낸 GDI 레코드 하나를 읽는다.
+pub(crate) fn parse_record(bytes: &[u8]) -> Result<Record, Error> {
+    parse_one_record(&mut Cursor::new(bytes), &mut false)
+}
+
 /// 커서 위치에서 레코드 1개를 읽어 디스패치한다. EMF+ 시그니처 코멘트를 만나면
 /// `emfplus_comment_seen`을 세운다.
 fn parse_one_record(

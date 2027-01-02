@@ -6,7 +6,8 @@ use super::stream::{f32_at, rect, u32_at};
 pub(super) enum Object {
     Path(String),
     Pen(String),
-    Region(Option<String>),
+    /// 교집합을 이루는 사각형. 비어 있으면 무한 영역이다.
+    Region(Vec<String>),
     Image(String),
     ImageAttributes,
 }
@@ -15,11 +16,11 @@ pub(super) fn parse(kind: u16, data: &[u8], depth: usize, budget: &mut Budget) -
     match kind {
         3 => path(data, budget).map(Object::Path),
         2 => pen(data).map(Object::Pen),
-        4 if u32_at(data, 4)? == 0 => match u32_at(data, 8)? {
-            0x10000000 => rect(data, 12).map(|r| Object::Region(Some(r))),
-            0x10000003 => Some(Object::Region(None)),
-            _ => None,
-        },
+        4 => {
+            let mut rects = Vec::new();
+            region(data, 8, 0, &mut rects)?;
+            Some(Object::Region(rects))
+        }
         5 if u32_at(data, 4)? == 2 && matches!(u32_at(data, 8)?, 4 | 5) => {
             let size = usize::try_from(u32_at(data, 12)?).ok()?;
             let bytes = data.get(16..16usize.checked_add(size)?)?;
@@ -34,6 +35,26 @@ pub(super) fn parse(kind: u16, data: &[u8], depth: usize, budget: &mut Budget) -
         {
             Some(Object::ImageAttributes)
         }
+        _ => None,
+    }
+}
+
+/// EmfPlusRegionNode를 읽고 다음 노드의 위치를 준다. 클립은 교집합으로만 쌓으므로
+/// 사각형·무한 영역과 그 AND 조합만 수용한다.
+fn region(data: &[u8], offset: usize, depth: usize, rects: &mut Vec<String>) -> Option<usize> {
+    if depth > 32 {
+        return None;
+    }
+    match u32_at(data, offset)? {
+        1 => {
+            let right = region(data, offset + 4, depth + 1, rects)?;
+            region(data, right, depth + 1, rects)
+        }
+        0x10000000 => {
+            rects.push(rect(data, offset + 4)?);
+            Some(offset + 20)
+        }
+        0x10000003 => Some(offset + 4),
         _ => None,
     }
 }

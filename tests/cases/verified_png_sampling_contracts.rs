@@ -163,29 +163,27 @@ fn wmfc_chart_print_frame_is_consumed_once_in_the_product_paint_path() {
         .unwrap();
     let mut print_images = Vec::new();
     images(&print.root, &mut print_images);
+    // 독립 한글 2020 Print PDF 28쪽에는 이미지 XObject가 없다. 이 차트의 EMF+는 벡터로 인쇄된다.
     let printed: Vec<_> = print_images
         .iter()
-        .filter(|(_, bytes, _)| metafile_surface(bytes))
+        .filter(|(_, bytes, _)| {
+            std::str::from_utf8(bytes)
+                .ok()
+                .and_then(|svg| roxmltree::Document::parse(svg).ok())
+                .is_some_and(|svg| svg.root_element().has_attribute("data-rhwp-emf-plus"))
+        })
         .collect();
-    assert!(
-        !printed.is_empty(),
-        "원본 28쪽 Print에 WMFC 최종 표면이 있어야 한다: 이미지 {}개",
-        print_images.len()
-    );
     assert_eq!(printed.len(), 1, "원본 28쪽의 WMFC 차트를 한 번만 발행한다");
     assert!(
         print_images
             .iter()
-            .all(|(_, bytes, _)| !intermediate_metafile_surface(bytes)),
-        "중간 표면은 Print 소비자에게 남지 않는다"
+            .all(|(_, bytes, _)| !metafile_surface(bytes) && !intermediate_metafile_surface(bytes)),
+        "차트의 래스터 표면은 Print 소비자에게 남지 않는다"
     );
-    for (bounds, bytes, kind) in printed {
-        assert_eq!(*kind, ResolvedImageKind::OutputDevice);
-        let raster = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
-            .unwrap()
-            .to_rgba8();
-        assert_eq!(bounds.width, f64::from(raster.width()));
-        assert_eq!(bounds.height, f64::from(raster.height()));
-        assert!(bounds.x > 0.0 && bounds.y > 0.0);
-    }
+    let (bounds, bytes, kind) = printed[0];
+    assert_eq!(*kind, ResolvedImageKind::FormatConverted);
+    assert!(bounds.x > 0.0 && bounds.y > 0.0 && bounds.width > 0.0 && bounds.height > 0.0);
+    let svg = roxmltree::Document::parse(std::str::from_utf8(bytes).unwrap()).unwrap();
+    assert!(svg.descendants().any(|node| node.has_tag_name("text")));
+    assert!(svg.descendants().any(|node| node.has_tag_name("path")));
 }

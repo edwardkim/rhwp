@@ -17,6 +17,19 @@ pub(crate) fn family(style: &TextStyle, text: &str) -> Option<&'static str> {
 }
 
 fn family_for_char(style: &TextStyle, ch: char) -> Option<&'static str> {
+    // 원본 한양중고딕의 ∼은 한 글자 칸을 거의 채운다. 전각 물결을 가진 한컴돋움으로 그려야
+    // 잉크 폭이 맞는다(문서 #1124 8쪽: 원본 0.16~0.86em, 한컴돋움 0.16~0.84em).
+    if ch == '\u{223C}'
+        && style.source_font_is_hft
+        && !style.natural_program_metrics
+        && !style.glyph_fallback_advance_explicit
+        && style
+            .original_glyph_metric_family
+            .as_deref()
+            .is_some_and(|face| face == "한양중고딕")
+    {
+        return Some("Haansoft Dotum");
+    }
     // 한컴 2024의 낫표·괄호는 원 글꼴에도 글리프가 있지만 전진과 잉크가 다르다.
     // 최종 측정에서 실제로 공급자를 선택한 경우에만 그리는 글꼴도 바꾼다.
     if !matches!(
