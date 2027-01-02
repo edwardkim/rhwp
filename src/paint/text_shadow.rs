@@ -109,7 +109,10 @@ pub(super) fn prepare(
                     .filter(|ch| {
                         !crate::renderer::text_glyph_visibility::is_nonprinting_character(*ch)
                     })
-                    .all(|ch| face.glyph_index(ch).is_some_and(|glyph| glyph.0 != 0))
+                    .all(|ch| {
+                        crate::renderer::font_cmap::glyph_index(&face, ch)
+                            .is_some_and(|glyph| glyph.0 != 0)
+                    })
                 {
                     return None;
                 }

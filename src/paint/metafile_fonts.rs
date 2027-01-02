@@ -410,7 +410,10 @@ impl MetafileFonts {
                         // 프로그램 교체가 이전 surface의 재사용으로 이어지면 안 된다.
                         sources.update(blake3::hash(data).as_bytes());
                         sources.update(&index.to_le_bytes());
-                        missing.retain(|ch| !face.glyph_index(*ch).is_some_and(|g| g.0 != 0));
+                        missing.retain(|ch| {
+                            !crate::renderer::font_cmap::glyph_index(&face, *ch)
+                                .is_some_and(|g| g.0 != 0)
+                        });
                     }
                 });
                 if missing.is_empty() {

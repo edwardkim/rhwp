@@ -336,7 +336,7 @@ impl HftOutlineFonts {
         let sources = self.faces.get(&first_family(family).to_lowercase())?;
         for source in sources {
             let face = Face::parse(&source.bytes, source.face_index).ok()?;
-            let Some(glyph) = face.glyph_index(character) else {
+            let Some(glyph) = crate::renderer::font_cmap::glyph_index(&face, character) else {
                 continue;
             };
             let key = (source.digest, source.face_index, glyph.0);
@@ -385,7 +385,7 @@ impl HftOutlineFonts {
         let source = self.print_faces.get(&(selected.family, selected.weight))?;
         let face = Face::parse(&source.bytes, source.face_index).ok()?;
         face.tables().glyf.as_ref()?;
-        let glyph = face.glyph_index(character)?;
+        let glyph = crate::renderer::font_cmap::glyph_index(&face, character)?;
         if glyph.0 == 0 {
             return None;
         }
@@ -454,7 +454,7 @@ impl HftOutlineFonts {
         }
         let source = self.print_faces.get(&(selected.family, selected.weight))?;
         let face = Face::parse(&source.bytes, source.face_index).ok()?;
-        let glyph = face.glyph_index(character)?;
+        let glyph = crate::renderer::font_cmap::glyph_index(&face, character)?;
         let commands = self
             .cache
             .lock()

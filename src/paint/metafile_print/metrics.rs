@@ -61,7 +61,7 @@ impl<'a> FontMetrics<'a> {
 
     pub(super) fn advance(&self, text: &str, dx: f64) -> Option<f64> {
         let mut chars = text.chars();
-        let glyph = self.face.glyph_index(chars.next()?)?;
+        let glyph = crate::renderer::font_cmap::glyph_index(&self.face, chars.next()?)?;
         if chars.next().is_some() {
             return None;
         }

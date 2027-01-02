@@ -32,7 +32,7 @@ pub(super) fn subset(data: &[u8], chars: &HashSet<char>) -> Result<Vec<u8>, Stri
         }
     }
     for ch in chars {
-        if let Some(glyph) = original.glyph_index(*ch) {
+        if let Some(glyph) = crate::renderer::font_cmap::glyph_index(&original, *ch) {
             if original.glyph_bounding_box(glyph).is_none()
                 && original.glyph_raster_image(glyph, u16::MAX).is_some()
             {
@@ -40,7 +40,10 @@ pub(super) fn subset(data: &[u8], chars: &HashSet<char>) -> Result<Vec<u8>, Stri
             }
         }
     }
-    if !chars.iter().any(|ch| original.glyph_index(*ch).is_some()) {
+    if !chars
+        .iter()
+        .any(|ch| crate::renderer::font_cmap::glyph_index(&original, *ch).is_some())
+    {
         return Err("요청 문자에 대응하는 glyph가 없는 face".into());
     }
     // VS는 독립 cmap glyph가 없어도 format14 closure의 입력이다. 원 요청의
@@ -66,10 +69,11 @@ pub(super) fn subset(data: &[u8], chars: &HashSet<char>) -> Result<Vec<u8>, Stri
         return Err("부분 글꼴의 em 변경".into());
     }
     for ch in chars {
-        if let Some(source) = original.glyph_index(*ch) {
-            let target = selected.glyph_index(*ch).ok_or_else(|| {
-                format!("부분 글꼴의 Unicode 매핑 누락: U+{:04X}", u32::from(*ch))
-            })?;
+        if let Some(source) = crate::renderer::font_cmap::glyph_index(&original, *ch) {
+            let target =
+                crate::renderer::font_cmap::glyph_index(&selected, *ch).ok_or_else(|| {
+                    format!("부분 글꼴의 Unicode 매핑 누락: U+{:04X}", u32::from(*ch))
+                })?;
             if original.glyph_hor_advance(source) != selected.glyph_hor_advance(target) {
                 return Err("부분 글꼴의 원본 전진폭 변경".into());
             }

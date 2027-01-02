@@ -1671,6 +1671,7 @@ fn svg_parse_options() -> usvg::Options<'static> {
         resolve_string: Box::new(|_, _| None),
     };
     options.fontdb = svg_fontdb();
+    options.font_resolver.select_fallback = crate::renderer::svg_font_fallback::fallback_selector();
     options
 }
 

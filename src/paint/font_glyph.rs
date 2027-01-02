@@ -704,8 +704,7 @@ impl FontGlyphLowerer<'_, '_> {
             } else {
                 character
             };
-            let Some(glyph_id) = face
-                .glyph_index(glyph_character)
+            let Some(glyph_id) = crate::renderer::font_cmap::glyph_index(&face, glyph_character)
                 .filter(|glyph_id| glyph_id.0 != 0)
             else {
                 self.report.rejected_glyph_runs += 1;
@@ -931,7 +930,7 @@ impl FontGlyphLowerer<'_, '_> {
                 return None;
             }
         };
-        let glyph_id = match face.glyph_index(character) {
+        let glyph_id = match crate::renderer::font_cmap::glyph_index(&face, character) {
             Some(glyph_id) => u32::from(glyph_id.0),
             None => {
                 self.report.rejected_runs += 1;

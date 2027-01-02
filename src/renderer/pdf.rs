@@ -1966,9 +1966,11 @@ fn compatibility_pdf_font_resolver(
 ) -> usvg::FontResolver<'static> {
     const BUNDLED_CJK_FAMILY: &str = "Noto Sans KR";
     let mut resolver = usvg::FontResolver {
-        select_fallback: pdf_font_fallback_selector_with_limits(
-            PDF_FONT_FALLBACK_INDEX_MAX_CHARS,
-            PDF_FONT_FALLBACK_INDEX_MAX_FACE_SLOTS,
+        select_fallback: super::svg_font_fallback::own_glyph_first(
+            pdf_font_fallback_selector_with_limits(
+                PDF_FONT_FALLBACK_INDEX_MAX_CHARS,
+                PDF_FONT_FALLBACK_INDEX_MAX_FACE_SLOTS,
+            ),
         ),
         ..Default::default()
     };

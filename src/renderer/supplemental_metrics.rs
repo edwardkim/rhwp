@@ -202,8 +202,7 @@ impl SupplementalMetric {
         let size = effective_size(style)?;
         let face =
             ttf_parser::Face::parse(&bytes, face_index).map_err(|_| MetricError::MalformedFont)?;
-        let glyph = face
-            .glyph_index(character)
+        let glyph = crate::renderer::font_cmap::glyph_index(&face, character)
             .filter(|id| id.0 != 0)
             .ok_or(MetricError::MissingGlyph)?;
         let advance = face

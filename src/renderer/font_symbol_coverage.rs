@@ -46,8 +46,7 @@ fn font_missing_text_impl(
                     !character.is_control()
                 } else {
                     !character.is_whitespace()
-                }) && !face
-                    .glyph_index(*character)
+                }) && !crate::renderer::font_cmap::glyph_index(&face, *character)
                     .is_some_and(|glyph| glyph.0 != 0)
             })
             .collect(),
