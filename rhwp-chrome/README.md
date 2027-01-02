@@ -78,10 +78,12 @@
 
 ## 빌드
 
-같은 checkout의 `pkg/` WASM과 Studio 의존성을 먼저
-[개발 환경 가이드](../mydocs/manual/dev_environment_guide.md)에 따라 준비합니다.
+먼저 저장소 루트에서 [확장용 합본 WASM](../mydocs/manual/chrome_edge_extension_build_deploy.md#확장용-wasm-준비)과
+Studio 의존성을 준비합니다. Studio용 분리 본체를 사용하면 확장 빌드가 중단됩니다.
 
 ```bash
+sh scripts/wasm-pack-locked.sh --target web --release
+npm --prefix rhwp-studio ci
 cd rhwp-chrome
 npm ci
 npm run build

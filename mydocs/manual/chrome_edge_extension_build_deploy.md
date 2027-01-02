@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/browser_extension_dev_guide.md
-last_verified: 2026-10-24
+last_verified: 2027-01-03
 ---
 
 # 브라우저 확장 빌드 및 배포 매뉴얼 (Chrome/Edge/Firefox/Safari)
@@ -17,14 +17,21 @@ last_verified: 2026-10-24
 |------|---------|
 | Node.js | v22.12 이상 (잠긴 Puppeteer의 최소 버전) |
 | npm | v10 이상 |
-| WASM 빌드 | `pkg/` 폴더에 WASM 빌드 완료 상태 |
-| 웹폰트 | `assets/fonts/`에 canonical WOFF2 36개 존재 |
+| WASM 빌드 | `pkg/`에 PDF 가져오기를 포함한 합본 WASM |
+| 웹폰트 | `assets/fonts/`의 WOFF2 및 라이선스 |
 
-### WASM 빌드 (아직 안 되어 있는 경우)
+### 확장용 WASM 준비
+
+저장소 루트에서 기본 기능을 포함한 합본을 만든다. Studio용 분리 본체가 들어 있으면
+확장 빌드는 Vite를 실행하기 전에 중단하고 합본 명령을 안내한다.
+[분리 구성](dev_environment_guide.md#studio-분리-wasm-구성-11307)과 번갈아 작업할 때는
+같은 `pkg/`를 덮어쓰므로 각 빌드 전에 필요한 구성을 확인한다.
 
 ```bash
-docker compose --env-file .env.docker run --rm wasm
+sh scripts/wasm-pack-locked.sh --target web --release
 ```
+
+Docker를 사용하면 `docker compose --env-file .env.docker run --rm wasm`으로 합본을 준비할 수 있다.
 
 ---
 
@@ -33,8 +40,9 @@ docker compose --env-file .env.docker run --rm wasm
 ### 2.1 의존성 설치
 
 ```bash
+npm --prefix rhwp-studio ci
 cd rhwp-chrome
-npm install
+npm ci
 ```
 
 ### 2.2 빌드 실행
@@ -43,13 +51,13 @@ npm install
 npm run build
 ```
 
-빌드 스크립트(`build.mjs`)가 다음을 수행한다:
+빌드 스크립트(`build.mjs`)의 동작은 다음과 같다.
 
 1. **Vite 빌드** — rhwp-studio를 확장용으로 빌드 → `dist/`
 2. **확장 파일 복사** — manifest.json, background.js, content-script, sw/, _locales/, 아이콘
 3. **DevTools 주입** — viewer.html에 dev-tools-inject.js 스크립트 태그 삽입
-4. **WASM 복사** — `pkg/` → `dist/wasm/`
-5. **폰트 복사** — `assets/fonts/`의 WOFF2 36개 전체 → `dist/fonts/`
+4. **WASM 바인딩 복사** — Vite가 생성한 `dist/wasm/rhwp_bg.wasm` 옆에 JS와 타입 선언을 추가
+5. **글꼴 복사** — `assets/fonts/`의 WOFF2와 라이선스 → `dist/fonts/`
 
 ### 2.3 빌드 결과
 
@@ -59,31 +67,31 @@ rhwp-chrome/dist/          ← 이 폴더가 확장 프로그램 패키지
 ├── background.js
 ├── sw/                    ← Service Worker 모듈
 ├── viewer.html            ← rhwp-studio (편집기)
-├── assets/                ← JS/CSS/WASM (Vite 빌드)
+├── assets/                ← JS/CSS와 CanvasKit WASM
 ├── content-script.js/css  ← 웹페이지 HWP 링크 감지
 ├── dev-tools-inject.js    ← 개발자 도구
 ├── options.html           ← 사용자 설정
 ├── _locales/              ← i18n (한국어/영어)
 ├── icons/                 ← 브랜드 아이콘
-├── fonts/                 ← canonical 웹폰트 사본 (36개)
-├── wasm/                  ← WASM 바이너리
+├── fonts/                 ← 웹폰트와 라이선스
+├── wasm/                  ← 합본 엔진 한 개와 바인딩
 ├── images/                ← 툴바 아이콘 SVG
 └── favicon.ico
 ```
 
-### 2.4 빌드 크기 (2026-04-23 실측)
+### 2.4 빌드 결과 확인
 
-아래 값은 WOFF2 14개를 복사하던 당시의 역사적 snapshot이다. 현재 build는 36개 전체를 복사하므로
-release별 크기는 `du -sh rhwp-chrome/dist rhwp-firefox/dist`로 다시 측정한다.
+뷰어와 Worker는 `wasm/rhwp_bg.wasm`을 공유한다. PDF 가져오기 시 Worker에서 이 파일을
+다시 사용할 수 있다. 렌더링용 CanvasKit은 별개다. 두 확장을 모두 빌드한 뒤 저장소 루트에서
+아래 명령으로 중복, PDF 가져오기, 파일 크기를 확인한다.
 
-| 항목 | 크기 |
-|------|------|
-| WASM 바이너리 (`wasm/rhwp_bg.wasm`) | ~3.9MB (EMF/OLE/Chart 네이티브 렌더링 포함 · PR #221) |
-| 폰트 (`fonts/`) | ~9MB (14개 woff2) |
-| JS/CSS/HTML 번들 (`assets/`) | ~8.7MB |
-| 전체 (`rhwp-chrome/dist/` · `rhwp-firefox/dist/`) | **~23MB** |
+```bash
+node --test scripts/frontend-extension-dist.test.mjs
+du -sh rhwp-chrome/dist rhwp-firefox/dist
+find rhwp-chrome/dist rhwp-firefox/dist -name '*.wasm' -print
+```
 
-> 값은 `du -sh rhwp-chrome/dist` 실측. WASM 크기는 PR 머지에 따라 변동 가능 — 실측 갱신은 `cd rhwp-chrome/dist && du -sh`.
+최종 ZIP과 Firefox 심사용 소스의 생성·재빌드는 [배포 가이드](publish_guide.md#확장-배포-빌드)를 따른다.
 
 ---
 
@@ -453,15 +461,13 @@ RHWP_REPORT_BROWSER=/path/to/chromium node --test rhwp-chrome/e2e/report-browser
 
 #### 패키지 생성
 
-```bash
-cd rhwp-chrome/dist
-zip -r ../rhwp-chrome.zip .
-```
+[확장 배포 빌드](publish_guide.md#확장-배포-빌드)에서 새 출력 폴더에 생성한 ZIP을 사용한다.
+기존 ZIP에 파일을 덧붙이면 이름이 변경된 이전 WASM이 남을 수 있다.
 
 #### 제출 절차
 
 1. [Chrome Developer Dashboard](https://chrome.google.com/webstore/devconsole) 접속
-2. **새 항목** → `rhwp-chrome.zip` 업로드
+2. **새 항목** → `rhwp-chrome-{version}.zip` 업로드
 3. 스토어 등록 정보 입력:
    - 이름: `rhwp - HWP Document Viewer & Editor` (영어) / `rhwp - HWP 문서 뷰어 & 에디터` (한국어)
    - 설명: 상세 기능 설명 (영어/한국어)
@@ -490,7 +496,7 @@ zip -r ../rhwp-chrome.zip .
 #### 제출 절차
 
 1. [Edge 파트너 센터](https://partner.microsoft.com/dashboard/microsoftedge/) 접속
-2. **확장 만들기** → `rhwp-chrome.zip` 업로드 (Chrome과 동일 패키지)
+2. **확장 만들기** → `rhwp-edge-{version}.zip` 업로드 (Chrome과 동일 패키지)
 3. 등록 정보 입력:
    - 이름/설명 (영어/한국어)
    - 카테고리: **Productivity**
@@ -509,8 +515,9 @@ zip -r ../rhwp-chrome.zip .
 #### 빌드
 
 ```bash
+npm --prefix rhwp-studio ci
 cd rhwp-firefox
-npm install
+npm ci
 npm run build
 ```
 
@@ -529,14 +536,12 @@ npm run build
 
 #### AMO (addons.mozilla.org) 제출
 
-```bash
-cd rhwp-firefox/dist
-zip -r ../rhwp-firefox.zip .
-```
+[확장 배포 빌드](publish_guide.md#확장-배포-빌드)에 따라 같은 커밋에서 배포 ZIP과
+심사용 소스 ZIP을 만들고 추출한 소스에서 확장을 다시 빌드해 파일별로 대조한다.
 
 - [AMO Developer Hub](https://addons.mozilla.org/developers/) 접속
 - **Submit a New Add-on** → Self-distribution 또는 Listed 선택
-- `rhwp-firefox.zip` 업로드
+- `rhwp-firefox-{version}.zip`과 `rhwp-source-{version}-amo.zip` 업로드
 - AMO 자동 검증 (`web-ext lint`) 통과 필요
 - 심사: 일반적으로 1~5 영업일 (수동 검증 대기열 상황 따라 변동)
 
@@ -551,7 +556,7 @@ zip -r ../rhwp-firefox.zip .
 | 1 | `data_collection_permissions property is required` | Firefox 140 에서 시행된 신규 필수 키 | `manifest.json` 의 `browser_specific_settings.gecko.data_collection_permissions.required = ["none"]` 선언 (실제 수집 없음 표명). lint 는 경고 내지만 AMO 요구가 우선 |
 | 2 | `Unknown strict_min_version 999.0 for Firefox Android` | placeholder 버전 숫자 거부 — AMO 는 실존 Gecko 버전 (https://addons.mozilla.org/api/v5/applications/firefox/) 만 인정 | Android 옵트아웃은 `gecko_android` 키를 **완전 생략**. MDN 공식: "`gecko_android` 없으면 desktop only" |
 | 3 | 중복된 부가 기능 ID가 발견됨 | 같은 gecko id 가 AMO 에 이미 등록됨 (타인 선점 또는 본인 이전 draft) | id 에 **플랫폼 suffix 포함** — 예: `rhwp@...` → `rhwp-firefox@...`. 첫 제출 전 AMO 공개 API 로 id 중복 확인: `curl https://addons.mozilla.org/api/v5/addons/addon/{id}/` |
-| 4 | Source code submission required | minified/번들 JS 또는 WASM 바이너리 포함 시 AMO 가 소스 제출 요구. **GitHub URL 불가** — 파일 업로드 필수 | `git archive` 로 samples 제외 zip 생성: `git archive --format=zip --prefix=rhwp-source/ HEAD ':(exclude)samples' -o rhwp-source-{sha}.zip` (91MB → 37MB) |
+| 4 | Source code submission required | minified/번들 JS 또는 WASM 바이너리 포함 시 AMO 가 소스 제출 요구. **GitHub URL 불가** — 파일 업로드 필수 | [심사용 소스 포장 스크립트](../../scripts/package-firefox-source.sh)로 현재 작업공간을 검사하고 소스 ZIP 생성 |
 
 #### Reviewer Notes (권한 정당화 + WASM 안전성)
 
@@ -621,12 +626,7 @@ cd rhwp-safari
 
 ### 5.2 업데이트 빌드 및 제출
 
-```bash
-cd rhwp-chrome
-npm run build
-cd dist
-zip -r ../rhwp-chrome.zip .
-```
+[확장 배포 빌드](publish_guide.md#확장-배포-빌드)를 실행하고 Chrome과 Edge ZIP의 SHA-256이 같은지 확인한다.
 
 - **Chrome**: Developer Dashboard → 기존 항목 → **패키지** 탭 → 새 버전 업로드
 - **Edge**: 파트너 센터 → 기존 확장 → **패키지 업데이트** → 새 zip 업로드

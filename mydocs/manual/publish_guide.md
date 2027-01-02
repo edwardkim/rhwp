@@ -2,7 +2,7 @@
 kind: guide
 status: active
 canonical: mydocs/manual/publish_guide.md
-last_verified: 2026-12-06
+last_verified: 2027-01-03
 ---
 
 # 배포 가이드
@@ -276,26 +276,35 @@ v{MAJOR}.{MINOR}.{PATCH}
 #### 확장 배포 빌드
 
 Chrome Web Store와 Microsoft Edge Add-ons는 `rhwp-chrome` 빌드 산출물을 공유한다.
-Firefox AMO는 `rhwp-firefox` 빌드 산출물을 사용한다.
+Firefox AMO는 `rhwp-firefox` 빌드 산출물을 사용한다. 확장은 PDF 가져오기를 포함한
+합본 `pkg/`를 사용한다. Studio용 분리 본체가 남아 있으면 확장 빌드가 중단된다.
+`pkg-pdf/`가 있어도 확장용 Worker는 합본을 사용한다.
+
+릴리즈 커밋의 깨끗한 작업공간에서 실행한다. 기존 ZIP의 잔여 파일이 섞이지 않도록
+비어 있는 출력 디렉터리를 사용한다. Node와 Rust 도구는 해당 릴리즈의 버전으로 고정한다.
 
 ```bash
-# 저장소 루트에서 실행한다. 미게시 준비 산출물은 output/에만 둔다.
-release_version=0.9.3
-release_out="$PWD/output/release-v${release_version}/packages"
-mkdir -p "$release_out"
+set -eu
+release_version=$(node -p "require('./rhwp-firefox/manifest.json').version")
+mkdir -p "$PWD/output/release-v${release_version}"
+release_out=$(mktemp -d "$PWD/output/release-v${release_version}/extensions.XXXXXXXX")
+npm --prefix rhwp-studio ci
+npm --prefix rhwp-chrome ci
+npm --prefix rhwp-firefox ci
+sh scripts/wasm-pack-locked.sh --target web --release
 npm --prefix rhwp-chrome run build
+npm --prefix rhwp-firefox run build
+node --test scripts/frontend-extension-dist.test.mjs
 (cd rhwp-chrome/dist && zip -qr "${release_out}/rhwp-chrome-${release_version}.zip" .)
 cp "${release_out}/rhwp-chrome-${release_version}.zip" "${release_out}/rhwp-edge-${release_version}.zip"
-npm --prefix rhwp-firefox run build
 (cd rhwp-firefox/dist && zip -qr "${release_out}/rhwp-firefox-${release_version}.zip" .)
-
-git archive --format=zip --prefix=rhwp-source/ --output="${release_out}/rhwp-source-${release_version}-amo.zip" HEAD Cargo.toml Cargo.lock build.rs rust-toolchain.toml rustfmt.toml Dockerfile docker-compose.yml .env.docker.example LICENSE README.md README_EN.md CHANGELOG.md CHANGELOG_EN.md THIRD_PARTY_LICENSES.md llms.txt src crates vendor rhwp-studio rhwp-firefox rhwp-shared licenses assets/licenses assets/fonts assets/font-rules data/font-metrics packaging/crates-io assets/logo/logo-32.png saved/blank2010.hwp ttfs/opensource/NotoSansKR-Regular.ttf ttfs/opensource/NotoSansKR-OFL.txt scripts npm/README.md npm/editor npm/hwpctrl-ocx bindings/Native tools/rhwp-subsecond tools/batch-convert tools/llm_verifier/verdict_protocol tools/llm_verifier/claim_bind tools/llm_verifier/criteria_decomp mydocs/manual/agent_knowledge_map.md mydocs/manual/agent_troubleshooting_guide.md mydocs/manual/recipes mydocs/manual/gym_optional_tool.md mydocs/tech/agent_roadmap/atlas_r1_r200.md mydocs/tech/agent_runtime/version_policy.md mydocs/release/release_notes_v${release_version}.md mydocs/release/release_notes_v${release_version}_EN.md
-zip -d "${release_out}/rhwp-source-${release_version}-amo.zip" \
-  "rhwp-source/rhwp-studio/public/samples/*" \
-  "rhwp-source/tools/llm_verifier/*/fixtures/*" \
-  "rhwp-source/scripts/tests/*"
-# 압축 해제한 별도 폴더에서 locked WASM → Firefox build를 실행해 재빌드 범위를 확인한다.
+sh scripts/package-firefox-source.sh "$release_out"
 ```
+
+[심사용 소스 포장 스크립트](../../scripts/package-firefox-source.sh)는 Git HEAD에서 ZIP을 만들고
+추출본의 `cargo metadata --locked --offline --no-deps`로 작업공간 멤버 누락을 검사한다.
+합본에서 따로 빌드하지 않는 `wasm-modules/rhwp-pdf-wasm`과 `tools/font-metric-gen`도
+작업공간을 읽는 데 필요하다. 이후 아래 절차에 따라 실제 재빌드와 배포 파일 대조까지 진행한다.
 
 Firefox AMO 제출 시에는 확장 패키지와 함께 검토용 source zip을 업로드한다.
 AMO source 업로드 제한은 200 MB 이므로 전체 Git tree를 압축하지 않는다. 전체 archive는

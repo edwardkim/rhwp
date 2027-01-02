@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // rhwp-chrome 빌드 스크립트
 // 1. rhwp-studio를 Vite로 빌드 → dist/
-// 2. WASM, 폰트, 확장 파일(manifest, background, content-script)을 dist/에 복사
+// 2. WASM 바인딩, 글꼴, 확장 파일(manifest, background, content-script)을 dist/에 복사
 // 3. dist/ 폴더가 곧 Chrome 확장 프로그램
 
 import { execFileSync } from 'child_process';
