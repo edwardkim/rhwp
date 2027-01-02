@@ -2807,18 +2807,35 @@ fn block_table_trailing_whitespace_line_hu(
         || table.common.vert_align != VertAlign::Top
         || signed_hwpunit(table.common.vertical_offset) != 0
         || para.control_text_positions().get(control_index).copied()? >= para.text.chars().count()
-        || para.line_segs.len() != 1
     {
         return None;
     }
-    let line = &para.line_segs[0];
+    let (first, last) = (para.line_segs.first()?, para.line_segs.last()?);
+    // 표 뒤에서 줄을 바꾼 호스트는 저장 줄이 끊김 없이 이어질 때 모든 줄을 표 아래에 둔다.
+    if para.line_segs.len() > 1
+        && (para.control_text_positions().get(control_index) != Some(&0)
+            || para.line_segs.windows(2).any(|pair| {
+                i64::from(pair[0].vertical_pos)
+                    + i64::from(pair[0].line_height)
+                    + i64::from(pair[0].line_spacing)
+                    != i64::from(pair[1].vertical_pos)
+            }))
+    {
+        return None;
+    }
     // 음수 줄간격도 원본 호스트의 다음 줄 전진에 포함된다.
     // 100% 미만 간격을 0으로 올리면 표 뒤 본문을 불필요하게 밀어낸다.
-    let advance = line.line_height.checked_add(line.line_spacing)?;
-    (line.line_height > 0
-        && advance > 0
-        && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0)
-        .then_some(advance)
+    let advance = last
+        .vertical_pos
+        .checked_sub(first.vertical_pos)?
+        .checked_add(last.line_height)?
+        .checked_add(last.line_spacing)?;
+    (advance > 0
+        && para.line_segs.iter().all(|line| {
+            line.line_height > 0
+                && line.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY == 0
+        }))
+    .then_some(advance)
 }
 
 /// 첫 개체 뒤의 한 줄 공백도 실제 글줄이다. 빈 개체 앵커와 달리

@@ -6822,6 +6822,19 @@ impl LayoutEngine {
                     // 같은 첫 물리 상자를 다시 접지 않는다. 셀 정렬 소유와는 별도다.
                     || accepted_nested_opening_frame.is_some()
                     || owns_repeat_grid_terminal_band
+                    // scan 이 중첩 표의 저장 쪽 경계에서 받은 행 상자도 빈 띠까지 소유한다.
+                    || (!is_block_split
+                        && end_row_height_override.is_some_and(|height| {
+                            let (start, carried) = if row == start_row && !start_cut_is_block {
+                                (start_cut, start_row_height_override)
+                            } else {
+                                (&[][..], None)
+                            };
+                            self.stored_nested_frame_row_end(
+                                table, row, (start, end_cut), height, carried, styles,
+                            )
+                            .is_some_and(|accepted| (accepted - height).abs() < 0.01)
+                        }))
                     // 독립 최소를 가진 칸이 수용한 빈 띠만 보존한다.
                     // scan과 같은 소유 판정으로 일반 내용 행의 여백을 늘리지 않는다.
                     || ((self.row_has_continuing_reflow_minimum(table, row, &resolved_row_heights, 0.0, styles)

@@ -232,12 +232,15 @@ pub(super) fn format_with_storage<S: crate::storage::Storage>(
 /// 문단 시작은 그 앞선 개체가 현재 단에 놓였을 때만 이 단의 좌표다(`anchor_items_on_frame`).
 /// 지연 배치로 단을 넘긴 표에는 앞 쪽의 낡은 문단 시작이 남아 있어 쓰지 않는다
 /// (1543000 282쪽: 낡은 원점으로 잔여를 과대평가해 남의 표 아래에 첫 조각을 끼워 넣었다).
+/// `anchor_line_origin` 은 앞 줄 뒤에 앵커된 표의 앵커 줄 자리다
+/// (`split_table_anchor_line_origin_px`, 그 형상이 아니면 0).
 pub(super) fn first_fragment_flow_origin(
     para: &Paragraph,
     table: &Table,
     para_start_height: f64,
     current_height: f64,
     anchor_items_on_frame: bool,
+    anchor_line_origin: f64,
 ) -> f64 {
     use crate::model::shape::VertRelTo;
     let empty_host_para_offset_float = !table.common.treat_as_char
@@ -249,7 +252,7 @@ pub(super) fn first_fragment_flow_origin(
         || super::controls::order::square_table_shares_para_origin_below_sibling(para, table))
         && anchor_items_on_frame
     {
-        para_start_height.min(current_height)
+        para_start_height.min(current_height) + anchor_line_origin
     } else {
         current_height
     }

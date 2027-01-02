@@ -1948,6 +1948,36 @@ fn stored_anchor_line_after_previous(
     })
 }
 
+/// 앞 TAC 줄 **뒤** 줄에 앵커된 자리차지 표를 쪽에서 나눌 때 첫 조각의 세로 원점
+/// (문단 위끝 기준 px).
+///
+/// 나뉜 표는 앵커 줄을 마지막 조각 아래로 보내므로 저장 앵커 줄에는 마지막 쪽의 꼬리 높이가
+/// 적힌다. [`stored_pushed_anchor_line_offset_hu`] 의 상자 높이 등식도,
+/// [`stored_float_anchor_offset_px`] 의 앵커 줄 위끝도 성립하지 않지만, 세로 오프셋의 기준은
+/// 통째 표와 같은 앞 줄의 끝이다. 분할 예산과 배치가 이 값을 함께 쓴다.
+///
+/// 앵커 줄이 첫 줄이면(#1860 의 캡션 표와 같은 줄) `0` 이라 문단 위끝 기준이 그대로다.
+pub(crate) fn split_table_anchor_line_origin_px(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+    control_index: usize,
+    spacing_before: f64,
+    dpi: f64,
+) -> f64 {
+    if table.common.text_wrap != crate::model::shape::TextWrap::TopAndBottom
+        || para_has_visible_text(para)
+        || !has_line_taking_tac_sibling_before(para, control_index)
+        || stored_float_anchor_offset_hu(para, table, control_index) > 0
+    {
+        return 0.0;
+    }
+    stored_anchor_line_after_previous(para, &table.common, control_index)
+        .filter(|anchor| anchor.origin > 0)
+        .map_or(0.0, |anchor| {
+            hwpunit_to_px(anchor.origin, dpi) + spacing_before.max(0.0)
+        })
+}
+
 /// 앞 TAC 줄 **뒤** 줄에 앵커된 도형의 세로 원점(문단 첫 줄 기준 HWPUNIT).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum TacNextLineShapeOrigin {
@@ -21083,7 +21113,20 @@ impl LayoutEngine {
                             && stored_float_anchor_offset_px(para, t, control_index, self.dpi)
                                 > 0.0)
                     {
-                        para_start_y.get(&para_index).copied().unwrap_or(y_offset)
+                        // 앞 줄 뒤에 앵커된 표는 그 줄의 끝에서 오프셋을 잰다(조판 예산과 같은 원점).
+                        let anchor_line_origin = split_table_anchor_line_origin_px(
+                            para,
+                            t,
+                            control_index,
+                            styles
+                                .para_styles
+                                .get(para.para_shape_id as usize)
+                                .map_or(0.0, |style| style.spacing_before),
+                            self.dpi,
+                        );
+                        para_start_y
+                            .get(&para_index)
+                            .map_or(y_offset, |start| start + anchor_line_origin)
                     } else {
                         y_offset
                     }

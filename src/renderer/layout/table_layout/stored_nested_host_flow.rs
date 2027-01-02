@@ -331,6 +331,59 @@ impl LayoutEngine {
             && stored_last_frame(child).is_some_and(|frame| next_line.vertical_pos >= frame.end)
     }
 
+    /// 이 문단의 첫 저장 줄이 자기 자리차지 자식 표의 마지막 쪽 조각 바로 아래에 있는지 확인한다.
+    ///
+    /// 한/글은 행 사이에서 갈린 자식 표의 개체 높이로 첫 조각만 저장하고, 표 아래로 밀린 호스트
+    /// 줄은 새 쪽 원점에서 「바깥 위 여백 + 남은 행 + 바깥 아래 여백」만큼 내려 적는다. 앞 문단보다
+    /// 되감긴 좌표의 쪽 경계는 자식의 행 경계가 이미 소유하므로, 표 앞에서 쪽을 넘긴 증거가
+    /// 아니다. 두 조각의 합이 원본 행 높이와 정확히 맞을 때만 인증한다.
+    pub(super) fn stored_host_line_closes_own_split_child(
+        &self,
+        cell: &Cell,
+        index: usize,
+    ) -> bool {
+        use crate::model::paragraph::LineSeg;
+        let profile = self.profile.get();
+        let Some(host) = cell.paragraphs.get(index).filter(|_| index > 0) else {
+            return false;
+        };
+        let Some((child, line)) = sole_table(host).zip(host.line_segs.first()) else {
+            return false;
+        };
+        if !(profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+            || profile.session_edited()
+            || !host.text.trim().is_empty()
+            || host.stored_text_partition_is_dirty()
+            || host.cell_format_vpos_dirty
+            || line.tag & LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0
+            || !crate::renderer::float_placement::is_para_topbottom_float(&child.common)
+            || child.caption.is_some()
+            || self
+                .render_normalization
+                .borrow()
+                .table_text_reflowed(child)
+        {
+            return false;
+        }
+        let Some(split) = self.stored_object_frame_row_count(child) else {
+            return false;
+        };
+        let rows = child.get_raw_row_heights();
+        let Some(rest) = rows.get(split..).filter(|rest| {
+            !rest.is_empty()
+                && rest
+                    .iter()
+                    .all(|&height| height > 0 && height <= i32::MAX as u32)
+        }) else {
+            return false;
+        };
+        let closing = rest.iter().map(|&height| i64::from(height)).sum::<i64>()
+            + i64::from(child.cell_spacing) * (rest.len() as i64 - 1)
+            + i64::from(child.outer_margin_top)
+            + i64::from(child.outer_margin_bottom);
+        i64::from(line.vertical_pos) == closing
+    }
+
     /// 칸 안의 한 칸짜리 자식 표가 쪽에서 갈려 첫 조각 높이만 저장했는지 확인한다.
     ///
     /// 자식의 개체 높이가 되감김 앞 줄 끝과 안 여백에서 정확히 닫히면 부모의 개체 높이도 첫
