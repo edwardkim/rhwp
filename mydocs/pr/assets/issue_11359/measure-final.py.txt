@@ -1,0 +1,41 @@
+import subprocess,os,sys,json,hashlib,statistics
+from pathlib import Path
+d=Path(os.environ['D'])
+keys=['base','head']
+env=dict(os.environ,RHWP_WEBFONT_OFFLINE='1')
+def digest(folder):
+ return {f.name:hashlib.sha256(f.read_bytes()).hexdigest()for f in sorted(folder.iterdir())}
+for mode in ('count','run'):
+ procs=[]
+ try:
+    for k in keys:
+        proc=subprocess.Popen([str(d/(k+'-'+mode)),k],env=env,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=(d/(k+'-'+mode+'.log')).open('w'),text=True)
+        procs.append(proc)
+        while True:
+            line=proc.stdout.readline()
+            if line.startswith('READY '):break
+            if not line:raise RuntimeError(k+' failed at startup')
+        print(k,mode,line,flush=True)
+        assert line.strip()=='READY 5504'
+    a,b=[digest(d/('pixels-'+k)) for k in keys]
+    diff=[f for f in (set(a)|set(b)) if a.get(f)!=b.get(f)]
+    print('compared',len(a),len(b),'diff',len(diff),sorted(diff)[:8],flush=True)
+    (d/('files-'+mode+'.json')).write_text(json.dumps([a,b]))
+    assert len(a)==len(b)==129 and not diff
+    times=[]
+    for r in range(-3,20 if mode=='run' else 3):
+        record={}
+        for i in ([0,1] if r%2 else [1,0]):
+            p=procs[i];p.stdin.write('time\n');p.stdin.flush()
+            line=p.stdout.readline()
+            assert line.startswith('TIMES '),line
+            record[keys[i]]=list(map(int,line.split()[1:]))
+        if r>=0:times.append(record)
+    (d/('perf-'+mode+'.json')).write_text(json.dumps(times))
+    for j,name in enumerate(['hit','svg','skia']):
+        a,b=[statistics.median([r[k][j] for r in times])for k in keys]
+        print(mode,name,a,b,round(100*(1-b/a),2),flush=True)
+ finally:
+    for p in procs:
+        if p.poll() is None:p.stdin.write('quit\n');p.stdin.flush()
+        p.wait()

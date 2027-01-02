@@ -1,0 +1,169 @@
+#[cfg(count)]
+mod counter {
+    use std::{
+        alloc::{GlobalAlloc, Layout, System},
+        sync::atomic::{AtomicU64, Ordering},
+    };
+    pub static CALLS: AtomicU64 = AtomicU64::new(0);
+    struct Measured;
+    #[global_allocator]
+    static TRACK: Measured = Measured;
+    unsafe impl GlobalAlloc for Measured {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            System.alloc(l)
+        }
+        unsafe fn alloc_zeroed(&self, l: Layout) -> *mut u8 {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            System.alloc_zeroed(l)
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            System.dealloc(p, l)
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, n: usize) -> *mut u8 {
+            CALLS.fetch_add(1, Ordering::Relaxed);
+            System.realloc(p, l, n)
+        }
+    }
+}
+fn stamp() -> u128 {
+    #[cfg(count)]
+    {
+        counter::CALLS.load(std::sync::atomic::Ordering::Relaxed) as u128
+    }
+    #[cfg(not(count))]
+    {
+        static ZERO: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+        ZERO.get_or_init(std::time::Instant::now)
+            .elapsed()
+            .as_nanos()
+    }
+}
+use rhwp::renderer::skia::SkiaLayerRenderer;
+use serde_json::Value;
+use std::{env, fs, hint::black_box, io, io::Write};
+fn points(v: &Value, out: &mut Vec<[f64; 4]>) {
+    if v["type"] == "textRun" {
+        if v["text"].as_str().is_some_and(|s| !s.is_empty())
+            && !v["isVertical"].as_bool().unwrap_or(false)
+            && !v["charOverlap"].as_bool().unwrap_or(false)
+        {
+            let b = &v["bbox"];
+            if b["width"].as_f64().unwrap_or_default() > 0.0 {
+                out.push(["x", "y", "width", "height"].map(|k| b[k].as_f64().unwrap()));
+            }
+        }
+        return;
+    }
+    match v {
+        Value::Object(m) => {
+            for item in m.values() {
+                points(item, out)
+            }
+        }
+        Value::Array(a) => {
+            for item in a {
+                points(item, out)
+            }
+        }
+        _ => {}
+    }
+}
+fn main() {
+    let d = env::var("D").unwrap();
+    let k = env::args().nth(1).unwrap();
+    let docs: Vec<(String, u32, usize)> =
+        serde_json::from_slice(&fs::read(format!("{d}/sizes.json")).unwrap()).unwrap();
+    let mut all = vec![];
+    let font = fs::read("ttfs/opensource/NotoSansKR-Regular.ttf").unwrap();
+    let renderer = SkiaLayerRenderer::new()
+        .try_with_font_data(&[font])
+        .unwrap()
+        .with_font_fallback_reporting(false);
+    let mut count = 0;
+    let target = format!("{d}/pixels-{k}");
+    fs::create_dir_all(&target).unwrap();
+    for (i, (name, n, _)) in docs.iter().enumerate() {
+        let input = fs::read(format!("samples/{name}")).unwrap();
+        let doc = rhwp::DocumentCore::from_bytes(&input).unwrap();
+        let mut pages = vec![];
+        for p in 0..*n {
+            let t = doc.build_page_layer_tree(p).unwrap();
+            let pix = renderer
+                .render_pixels_with_options(&t, Default::default())
+                .unwrap();
+            let file = format!("{target}/{i}-{p}");
+            assert!(pix.bytes.chunks_exact(4).any(|v| v[3] != 0 && v[0] < 128));
+            fs::write(
+                format!("{file}-{}x{}.rgba", pix.width, pix.height),
+                pix.bytes,
+            )
+            .unwrap();
+            fs::write(
+                format!("{file}.svg"),
+                doc.render_page_svg_native(p).unwrap(),
+            )
+            .unwrap();
+            let v: Value =
+                serde_json::from_str(&doc.get_page_layer_tree_native(p).unwrap()).unwrap();
+            let mut boxes = vec![];
+            points(&v["root"], &mut boxes);
+            let mut xy = vec![];
+            let mut entries = vec![];
+            if !boxes.is_empty() {
+                for j in 0..32 {
+                    let [x, y, w, h] = boxes[boxes.len() * (2 * j + 1) / 64];
+                    xy.push((x + w / 2., y + h / 2.));
+                    for (a, b) in [
+                        (x + w / 2., y + h / 2.),
+                        (x, y),
+                        (x + w, y + h),
+                        (x - 0.01, y + h + 1.),
+                    ] {
+                        let hit = doc.hit_test_native(p, a, b).unwrap();
+                        entries.push((a, b, hit));
+                        count += 1;
+                    }
+                }
+            }
+            fs::write(
+                format!("{file}.json"),
+                serde_json::to_vec(&entries).unwrap(),
+            )
+            .unwrap();
+            pages.push((p, t, xy));
+        }
+        eprintln!("prepared {k} {i} {n}");
+        all.push((doc, pages));
+    }
+    println!("READY {count}");
+    io::stdout().flush().unwrap();
+    for line in io::stdin().lines() {
+        let cmd = line.unwrap();
+        if cmd == "quit" {
+            break;
+        }
+        let mut times = [0u128; 3];
+        for (doc, pages) in &all {
+            for (p, tree, xy) in pages {
+                let start = stamp();
+                for &(x, y) in xy {
+                    black_box(doc.hit_test_native(*p, x, y).unwrap());
+                }
+                times[0] += stamp() - start;
+                let start = stamp();
+                black_box(doc.render_page_svg_native(*p).unwrap());
+                times[1] += stamp() - start;
+                let start = stamp();
+                black_box(
+                    renderer
+                        .render_pixels_with_options(tree, Default::default())
+                        .unwrap(),
+                );
+                times[2] += stamp() - start;
+            }
+        }
+        println!("TIMES {} {} {}", times[0], times[1], times[2]);
+        io::stdout().flush().unwrap()
+    }
+}

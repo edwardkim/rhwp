@@ -1,0 +1,55 @@
+import fs from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import {createHash} from 'node:crypto'
+import assert from 'node:assert/strict'
+const {D}=process.env, docs=JSON.parse(fs.readFileSync(D+'/sizes.json'))
+const sha=s=>createHash('sha256').update(s).digest('hex')
+const builds=await Promise.all(['base','head'].map(async k=>{
+ const pkg=D+'/'+k+'-tools/pkg/'
+ const m=await import(pathToFileURL(pkg+'rhwp.js'))
+ m.initSync({module:fs.readFileSync(pkg+'rhwp_bg.wasm')})
+ return m
+}))
+function scan(x,ops){
+ if(!x||typeof x!='object')return
+ if(x.type==='textRun'&&typeof x.text==='string'){if(x.text.length&&!x.charOverlap&&!x.isVertical&&x.bbox.width>0)ops.push(x);return}
+ for(const y of Object.values(x))scan(y,ops)
+}
+const result=[]
+let sink=0
+function time(f){let s=performance.now();sink+=f();return performance.now()-s}
+const rounds=10
+const median=arr=>{const a=[...arr].sort((x,y)=>x-y);let i=Math.floor(a.length/2);return (a[i]+a[a.length-1-i])/2}
+for(const [name,n] of docs){
+ const bytes=fs.readFileSync('samples/'+name), pair=builds.map(m=>new m.HwpDocument(bytes))
+ assert.equal(pair[0].pageCount(),pair[1].pageCount());assert(pair[0].pageCount()>=n)
+ for(let p=0;p<n;p++){
+  const trees=pair.map(d=>d.getPageLayerTree(p))
+  assert.deepEqual(JSON.parse(trees[1]),JSON.parse(trees[0]))
+  const ops=[];scan(JSON.parse(trees[0]).root,ops)
+  const boxes=ops.length?Array.from({length:32},(_,i)=>ops[Math.floor(ops.length*(i+0.5)/32)].bbox):[]
+  const points=boxes.map(b=>[b.x+b.width*.5,b.y+b.height*.5])
+  const edge=boxes.flatMap(b=>[[b.x,b.y],[b.x+b.width,b.y+b.height],[b.x-.01,b.y+b.height+1]])
+  const hits=pair.map(d=>[...points,...edge,[0,0],[120,90]].map(([x,y])=>JSON.parse(d.hitTest(p,x,y))))
+  assert.deepEqual(hits[1],hits[0])
+  const svg=pair.map(d=>d.renderPageSvg(p))
+  assert.equal(sha(svg[0]),sha(svg[1]),name+' '+p)
+  const hit=[[],[]],render=[[],[]]
+  for(let i=-2;i<rounds;i++)for(const k of (i%2?[1,0]:[0,1])){
+   const d=pair[k]
+   let h=time(()=>{let bytes=0;for(const [x,y]of points)bytes+=d.hitTest(p,x,y).length;return bytes})
+   let r=time(()=>d.renderPageSvg(p).length)
+   if(i>=0){hit[k].push(h);render[k].push(r)}
+  }
+  result.push({name,page:p+1,ops:ops.length,count:points.length,checked:hits[0].length,positions:sha(JSON.stringify(hits[0])),svg:sha(svg[0]),hit,render})
+ }
+ for(const d of pair)d.free()
+ console.log(name,n)
+ fs.writeFileSync(D+'/paired.json',JSON.stringify(result))
+}
+for(const key of ['hit','render']){
+ const sums=[0,1].map(k=>Array.from({length:rounds},(_,i)=>result.reduce((s,r)=>s+r[key][k][i],0)))
+ const times=sums.map(median)
+ console.log(key,JSON.stringify({times,percent:100*(1-times[1]/times[0]),pairedMedian:median(sums[0].map((x,i)=>100*(1-sums[1][i]/x))),sums}))
+}
+console.log({pages:result.length,points:result.reduce((s,r)=>s+r.count,0),checked:result.reduce((s,r)=>s+r.checked,0),sink})
