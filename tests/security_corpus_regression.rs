@@ -681,6 +681,37 @@ fn new_sample_documents_are_clean_across_all_three_detectors() {
                     }
                 }])
             );
+        } else if *path == repo("samples/docs529/river-load-monitoring-report.hwpx") {
+            // 장 제목 상자 다섯 곳의 제목 뒤에 1pt(장평 95%)짜리 글자 `sr`가 있다. 원문 저장값이고
+            // 한컴 2020 Print(pdf/docs529/river-load-monitoring-report-2020.pdf)에도 점으로 찍힌다.
+            // 탐지는 옳으므로 이 다섯 곳만 허용하고 추가 탐지와 탐지 누락은 실패시킨다.
+            use sha2::{Digest, Sha256};
+            use std::fmt::Write as _;
+            let mut digest = String::with_capacity(64);
+            for byte in Sha256::digest(&data) {
+                write!(digest, "{byte:02x}").unwrap();
+            }
+            assert_eq!(
+                digest,
+                "ffd7c1e29dc94b915262a136f640521a65f9ee90c5f12b3950495d3c1c0776aa"
+            );
+            assert_eq!(hidden.hidden_char_count, 10);
+            let expected: Vec<_> = [(6, 6), (11, 12), (33, 34), (34, 35), (37, 38)]
+                .into_iter()
+                .map(|(section, page)| {
+                    serde_json::json!({
+                        "kind": "near_invisible",
+                        "section": section, "paragraph": 1, "page": page,
+                        "cell": {"control": 0, "cell": 0, "paragraph": 0},
+                        "excerpt": "sr", "charCount": 2,
+                        "detail": {"effectivePt": 0.95, "thresholdPt": 1.0}
+                    })
+                })
+                .collect();
+            assert_eq!(
+                serde_json::to_value(&hidden.hidden_text).unwrap(),
+                serde_json::Value::Array(expected)
+            );
         } else if !hidden.clean && !KNOWN_GENUINE_HIDDEN_TEXT.contains(&name.as_str()) {
             dirty.push(format!(
                 "  - [hidden-text] {name}: {}건",
