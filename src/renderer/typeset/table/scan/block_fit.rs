@@ -5,6 +5,25 @@ use super::{RowBlockCandidate, RowBlockQuery};
 use crate::renderer::layout::table_layout::RowCutResult;
 use crate::renderer::typeset::{is_synthetic_line_seg, para_has_visible_text, MIN_TOP_KEEP_PX};
 
+/// 글줄만 가진 행이 쪽 끝에서 첫 줄을 남기는 데 필요한 높이(HWPUNIT).
+pub(in crate::renderer::typeset) fn stored_row_first_line_height_hu(
+    table: &crate::model::table::Table,
+    row: usize,
+) -> Option<i32> {
+    table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == row)
+        .filter_map(|cell| {
+            let line = cell.paragraphs.first()?.line_segs.first()?;
+            Some(
+                line.line_height
+                    .saturating_add(cell.effective_vertical_padding_hu(&table.padding)),
+            )
+        })
+        .max()
+}
+
 /// 같은 컷 후보의 불변 관측값. 전체 페이지 상태 대신 행 위치와 시작 컷만 받는다.
 pub(in crate::renderer::typeset) struct BlockCutQuery<'a> {
     pub(in crate::renderer::typeset) rows: &'a RowBlockQuery<'a>,
@@ -205,7 +224,12 @@ impl BlockCutQuery<'_> {
             .then_some(band)
     }
 
-    pub(in crate::renderer::typeset) fn allows_split(&self, genuinely_page_larger: bool) -> bool {
+    pub(in crate::renderer::typeset) fn allows_split(
+        &self,
+        genuinely_page_larger: bool,
+        budget: f64,
+        dpi: f64,
+    ) -> bool {
         let Self {
             block,
             r,
@@ -219,10 +243,23 @@ impl BlockCutQuery<'_> {
             // 쪽 경계다. 그 조각이 한 줄 높이여도 물리 경계이므로, 재조판 컷용 고아
             // 방지 최소 높이로 유효한 저장 컷을 다음 쪽으로 보내지 않는다(#8532).
             // 모든 줄이 0인 겹친 사다리는 되감김으로 판정되지 않으므로 여기 오지 않는다.
-            r == cursor_row || (res.hit_hard_break && res.consumed_height > 0.0)
+            // 다만 흐름이 저장 때보다 내려와 블록 첫 행의 첫 줄조차 남은 띠에 들지 않으면 그 쪽
+            // 경계는 지금 쪽의 것이 아니다(한/글 2020: HPV 코호트 보고서 107쪽 표 42 행 20 —
+            // 남은 10.7px, 첫 줄 상자 14.4px. 두 줄 사이가 되감겼지만 행 20부터 108쪽에 둔다).
+            r == cursor_row
+                || (res.hit_hard_break
+                    && res.consumed_height > 0.0
+                    && !self.opening_line_exceeds(budget, dpi))
         } else {
             r == cursor_row || (genuinely_page_larger && res.consumed_height >= MIN_TOP_KEEP_PX)
         }
+    }
+
+    /// 컷이 블록 첫 행에서 끝났는데 그 행의 저장 첫 줄 상자가 남은 띠보다 큰가.
+    pub(in crate::renderer::typeset) fn opening_line_exceeds(&self, budget: f64, dpi: f64) -> bool {
+        self.res.consumed_height > budget
+            && stored_row_first_line_height_hu(self.rows.table, self.block.b_start)
+                .is_some_and(|height| crate::renderer::hwpunit_to_px(height, dpi) > budget + 0.5)
     }
 
     pub(in crate::renderer::typeset) fn retries_band(

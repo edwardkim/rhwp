@@ -1319,6 +1319,21 @@ impl TypesetState {
         }
     }
 
+    /// 줄은 다음 쪽으로 넘어가지만 떠나는 쪽에 그려지는 그림을 지금 쪽에 남긴다.
+    pub(in crate::renderer::typeset) fn leave_picture_on_page(
+        &mut self,
+        para_index: usize,
+        control_index: usize,
+    ) {
+        self.data.current_items.push(PageItem::Shape {
+            para_index,
+            control_index,
+        });
+        self.data
+            .page_tail_spilled_floats
+            .insert((para_index, control_index));
+    }
+
     /// 문단·단 기준으로 단 폭을 채운 어울림 개체가 리셋된 첫 줄의 자리와 겹치는가.
     fn column_wide_square_band_pushed_reset_line(
         &self,
