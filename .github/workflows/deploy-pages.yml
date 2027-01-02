@@ -83,6 +83,17 @@ jobs:
         working-directory: rhwp-studio
         run: npx vite build --base=/rhwp/
 
+      # #11307 R1: 분리 모듈이 production 번들에서 빠지면 Worker 가 표면 없는
+      # 본편으로 조용히 폴백해 모든 PDF 가져오기가 죽는다 — dist 의 asset 존재와
+      # worker chunk 의 참조를 함께 고정한다.
+      - name: Verify Pages contains the PDF import module
+        run: |
+          set -eu
+          wasm_asset=$(ls rhwp-studio/dist/assets/rhwp_pdf_wasm_bg-*.wasm)
+          test -s "$wasm_asset"
+          worker_chunk=$(ls rhwp-studio/dist/assets/import-worker-*.js)
+          grep -q "$(basename "$wasm_asset")" "$worker_chunk"
+
       - name: Verify Pages contains the tested WASM
         run: >-
           python3 scripts/verify_release_wasm.py

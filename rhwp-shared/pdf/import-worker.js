@@ -89,6 +89,11 @@ self.onmessage = ({ data }) => {
           break;
         case 'render':
           requireDocument();
+          // 분리 변환 모듈(#11307)은 미리보기 표면 없이 빌드된다 — 메서드 부재를
+          // 치명 오류로 승격하지 않고 빌드 한계로 응답한다.
+          if (typeof document.renderPageSvgLimited !== 'function') {
+            throw new Error('PDF_RENDER_UNSUPPORTED: this WASM build has no preview surface');
+          }
           if (!Number.isInteger(data.page) || data.page < 0 || data.page >= document.pageCount()) {
             throw new Error('PDF_PAGE_SELECTION: output page is out of range');
           }
@@ -130,7 +135,7 @@ self.onmessage = ({ data }) => {
         message: message.slice(0, 8192),
         fatal: !initialized || error instanceof WebAssembly.RuntimeError || code === 'PDF_WORKER_MEMORY'
           || (['reserveInput', 'export', 'render', 'inspect'].includes(data.method)
-            && !['PDF_RESOURCE_POLICY', 'PDF_EXPORT_FORMAT', 'PDF_PAGE_SELECTION', 'PDF_NO_DOCUMENT'].includes(code)),
+            && !['PDF_RESOURCE_POLICY', 'PDF_EXPORT_FORMAT', 'PDF_PAGE_SELECTION', 'PDF_NO_DOCUMENT', 'PDF_RENDER_UNSUPPORTED'].includes(code)),
       } });
     }
   });

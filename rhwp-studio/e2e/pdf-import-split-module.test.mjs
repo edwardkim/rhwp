@@ -83,7 +83,29 @@ try {
   check('폴백 경고 없음(분리 모듈 경유)', fallbackWarnings.length === 0,
     JSON.stringify(fallbackWarnings.slice(0, 1)));
 
-  // 5) 편집 가능 상태 — 본문 텍스트 조회.
+  // 5) 분리 모듈의 미리보기 미지원은 비치명 오류다 — 세션이 죽지 않고
+  //    같은 세션의 후속 요청(export)이 계속 성립해야 한다(#11348 리뷰 보정).
+  const renderContract = await page.evaluate(async (pdfBase64) => {
+    const { PdfImportSession } = await import('/@fs/home/edward/mygithub/rhwp/rhwp-shared/pdf/import-session.js');
+    const session = new PdfImportSession();
+    try {
+      const bytes = Uint8Array.from(atob(pdfBase64), c => c.charCodeAt(0));
+      await session.importPdf(bytes, {}, { signal: new AbortController().signal, timeoutMs: 180000 });
+      let renderError = null;
+      try { await session.renderPageSvg(0); } catch (e) {
+        renderError = { code: e?.code ?? null, message: String(e).slice(0, 80) };
+      }
+      const exported = await session.exportDocument('hwpx', { timeoutMs: 60000 });
+      return { renderError, exportAlive: exported?.byteLength > 0 };
+    } finally { session.dispose(); }
+  }, PDF_BASE64);
+  check('미리보기 미지원은 비치명(PDF_RENDER_UNSUPPORTED)',
+    renderContract.renderError?.code === 'PDF_RENDER_UNSUPPORTED',
+    JSON.stringify(renderContract.renderError));
+  check('render 실패 후 세션 생존(export 성공)', renderContract.exportAlive === true,
+    String(renderContract.exportAlive));
+
+  // 6) 편집 가능 상태 — 본문 텍스트 조회.
   const text = await page.evaluate(() => {
     const wasm = window.__wasm;
     try { return String(wasm.getParagraphText?.(0, 0) ?? '').slice(0, 40); } catch { return null; }
