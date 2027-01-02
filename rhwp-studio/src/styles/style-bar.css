@@ -1075,3 +1075,13 @@ html[lang='en'] .sb-field-grid {
     grid-template-columns: 88px 84px 136px 86px 86px;
   }
 }
+
+/* #11352: 터치 환경(포인터 정밀도 낮음)에서만 화살표 버튼의 타깃을 24px 로
+   확장한다 — 데스크톱의 조밀한 상태바 밀도는 그대로 둔다. */
+@media (pointer: coarse) {
+  .sb-arrow {
+    width: 24px;
+    height: 24px;
+    font-size: 9px;
+  }
+}

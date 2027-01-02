@@ -86,6 +86,9 @@ export default defineConfig({
     },
   },
   build: {
+    // #11352: 공개 저장소라 숨길 소스가 없다 — 배포 디버깅·Lighthouse
+    // valid-source-maps 를 위해 소스맵을 함께 낸다(.map 은 요청 시에만 전송).
+    sourcemap: true,
     // 현재 약 2.2 MB인 Studio 진입 청크는 허용하되 추가 증가는 계속 알린다.
     chunkSizeWarningLimit: 2500,
     rolldownOptions: {
