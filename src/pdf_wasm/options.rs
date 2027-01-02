@@ -2,7 +2,7 @@
 use crate::parser::pdf::{PdfImportLayout, PdfImportOptions, PdfImportPolicy, PdfImportProfile};
 use wasm_bindgen::{JsCast, JsValue};
 
-pub(super) fn options(
+pub(crate) fn options(
     value: JsValue,
 ) -> Result<(PdfImportOptions, PdfImportPolicy, PdfImportProfile), JsValue> {
     let invalid = || {
@@ -193,7 +193,7 @@ fn limits_json(value: &JsValue, root: bool) -> Result<serde_json::Value, JsValue
     Ok(serde_json::Value::Object(fields))
 }
 
-pub(super) fn copy_input(
+pub(crate) fn copy_input(
     data: &JsValue,
     policy: &PdfImportPolicy,
     session: &mut crate::PdfImportSession,
@@ -201,7 +201,7 @@ pub(super) fn copy_input(
     copy_input_limited(data, policy.max_input_bytes(), session)
 }
 
-pub(super) fn copy_input_limited(
+pub(crate) fn copy_input_limited(
     data: &JsValue,
     maximum: usize,
     session: &mut crate::PdfImportSession,

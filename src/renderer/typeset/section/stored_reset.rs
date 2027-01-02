@@ -380,6 +380,17 @@ impl TypesetEngine {
                         (end as f64 * self.dpi / 7200.0 - st.current_height).abs()
                             <= self.dpi / 7200.0
                     });
+                // 넘어간 그림의 문단 뒤에도 글이 몇 줄 더 들어간 쪽이다. 새 쪽을 여는 줄은 그 그림 아래끝으로
+                // 되돌아가 저장되므로 0이 아니어도 쪽의 시작이다.
+                let carried_picture_reset = st.col_count == 1
+                    && !profile.session_edited()
+                    && (profile.hwp5_stored_pagination_layout() || profile.hwpx_stored_layout())
+                    && cv > 0
+                    && cv < pv
+                    && para.column_type == ColumnBreakType::None
+                    && !para.stored_text_partition_is_dirty()
+                    && !prev_para.stored_text_partition_is_dirty()
+                    && st.has_pending_picture_reset(hwpunit_to_px(cv, self.dpi));
                 let coanchored_host_reset = st.col_count == 1
                     && !profile.session_edited()
                     && profile.hwp5_stored_pagination_layout()
@@ -506,6 +517,7 @@ impl TypesetEngine {
                         || source_margin_restart
                         || inline_frame_page_restart
                         || stored_picture_group_reset
+                        || carried_picture_reset
                         || coanchored_host_reset
                         || own_band_page_restart
                         || self.stored_leading_float_frame(st, paragraphs, para_idx, measured_tables, styles)
@@ -666,7 +678,8 @@ impl TypesetEngine {
                                 measured_tables,
                                 st.layout.body_area.height,
                             )))
-                    && !stored_boundary_invalidated_by_reflow
+                    // 넘어간 그림의 아래끝과 맞는 줄은 앞 쪽을 다시 조판했어도 그 그림의 쪽에서 시작한다.
+                    && (carried_picture_reset || !stored_boundary_invalidated_by_reflow)
                     && !crate::renderer::typeset::paragraph::stored_lines::stored_blank_prefix_fits_reduced_frame(
                         st, paragraphs, para_idx, styles,
                     )

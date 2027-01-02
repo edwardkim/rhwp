@@ -1091,11 +1091,22 @@ impl TypesetEngine {
                             self.dpi,
                         )
                     }));
-        let host_spacing_after_only = if host_after_stays_on_head_page {
-            terminal_flow_outer_bottom
-        } else {
-            input.prepared.host_spacing_after_only + terminal_flow_outer_bottom
-        };
+        // 나뉜 표의 마지막 조각 뒤에는 문단 뒤 간격이 없다. 다음 문단의 앞 간격과 표 아래에 남은 host
+        // 줄은 그대로 있으므로 위의 판단과 나눈다(#11234).
+        let split_tail_drops_host_after = !host_after_stays_on_head_page
+            && is_continuation
+            && input.prepared.host_spacing_after_only > 0.0
+            && !self.stored_lines_keep_host_after(
+                input.source.paragraph,
+                input.source.paragraphs_all.get(para_idx + 1),
+                styles,
+            );
+        let host_spacing_after_only =
+            if host_after_stays_on_head_page || split_tail_drops_host_after {
+                terminal_flow_outer_bottom
+            } else {
+                input.prepared.host_spacing_after_only + terminal_flow_outer_bottom
+            };
         // 행을 나누려고 이월했더라도 결국 통째 표로 확정하면 외곽 프레임을
         // 그대로 소비한다. 자식 행 합으로 예약한 뒤 더 큰 whole 상자를 그리지 않는다.
         if cursor_row == 0
@@ -1290,6 +1301,20 @@ impl TypesetEngine {
                     // 바닥이 곧 다음 문단의 원점이다.
                     placement.stored_successor_line_origin = Some(placement.occupied_bottom);
                 }
+                if terminal
+                    && split_tail_drops_host_after
+                    && stored_host_line_advance == 0.0
+                    && placement.stored_successor_line_origin.is_none()
+                {
+                    // 표 바로 뒤가 다음 문단이다. 그 문단의 첫 줄은 자기 앞 간격만큼만 내려간다. 원본의
+                    // 저장 줄이 흐름 끝을 알려 주면 그 끝에서 잰다.
+                    let before = st
+                        .table_flow_successor(para_idx, input.source.paragraphs_all)
+                        .and_then(|(_, next)| styles.para_styles.get(next.para_shape_id as usize))
+                        .map_or(0.0, |style| style.spacing_before);
+                    placement.stored_successor_line_origin =
+                        Some(successor_flow_end.unwrap_or(placement.occupied_bottom) + before);
+                }
                 if let Some((top, end)) = stored_successor {
                     // 보이는 자식 뒤의 다음 줄을 원본이 확정했다. 바깥 표의
                     // 오래된 상자 높이는 paint에만 남기고 흐름에 다시 더하지 않는다.
@@ -1304,7 +1329,10 @@ impl TypesetEngine {
                 st.record_paragraph_float_placement((para_idx, ctrl_idx), placement);
                 st.align_flow_to(successor_flow_end.unwrap_or(
                     placement.occupied_bottom
-                        + if terminal && !host_after_stays_on_head_page {
+                        + if terminal
+                            && !host_after_stays_on_head_page
+                            && !split_tail_drops_host_after
+                        {
                             input.prepared.host_spacing_after_only
                         } else {
                             0.0
@@ -4164,8 +4192,23 @@ impl TypesetEngine {
             Some((height, cut)) => (Some(height), cut),
             None => (next_start_row_height_override, next_source_cut),
         };
-        if defer_terminal_advance && next_start_row_height_override.is_some() {
-            st.advance_column_or_new_page();
+        if defer_terminal_advance {
+            if next_start_row_height_override.is_some() {
+                st.advance_column_or_new_page();
+            } else if let Some(placement) = st
+                .paragraph_float_placements
+                .get(&(para_idx, ctrl_idx))
+                .copied()
+            {
+                // 넘길 꼬리가 없어 표가 이 조각에서 끝났다. 뒤 본문이 같은 쪽에서 이어지므로
+                // 끝 조각과 같은 표 영역을 비켜 가게 한다.
+                st.add_visible_float_exclusion(VisibleFloatExclusion {
+                    para_index: para_idx,
+                    table_index: Some(ctrl_idx),
+                    top: placement.table_top,
+                    bottom: placement.occupied_bottom,
+                });
+            }
         }
         #[cfg(not(target_arch = "wasm32"))]
         if std::env::var_os("RHWP_DIAG_ROW_TAIL").is_some() {

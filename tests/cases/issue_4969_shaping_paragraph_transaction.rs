@@ -17,7 +17,10 @@ mod paint {
     pub(crate) const MAX_PORTABLE_FONT_BLOB_BYTES: usize = 32 * 1024 * 1024;
 }
 
-use kerning::{ExactFontSlot, ExactFontSource, ExactFontSourceRegistry};
+use kerning::{
+    ExactFontSlot, ExactFontSource, ExactFontSourceRegistry, KerningMeasurementContext,
+    KerningParagraphScalarStyle,
+};
 use shaping::TerminalShapingDisposition;
 use shaping_context::HorizontalShapingContext;
 use shaping_paragraph::{
@@ -29,6 +32,8 @@ use shaping_paragraph::{
     MAX_HORIZONTAL_SHAPING_LINE_ATTEMPTS, MAX_HORIZONTAL_SHAPING_LINE_CANDIDATES,
     MAX_HORIZONTAL_SHAPING_LINE_RETRIES, MAX_HORIZONTAL_SHAPING_PARAGRAPH_SEGMENTS,
 };
+use std::borrow::Cow;
+use std::sync::Arc;
 #[cfg(target_arch = "wasm32")]
 use wasm_bindgen_test::wasm_bindgen_test;
 
@@ -490,4 +495,175 @@ fn issue_4969_q2_c2_limits_are_deterministic_and_do_not_publish() {
     );
     assert!(malformed_width.attempts.is_empty());
     assert!(!malformed_width.trace.product_published);
+}
+
+// #11260. 조합 문자의 중간 위치와 정상 경계를 모두 넣어 각 구간을 직접 합산한 폭과 비교한다.
+#[test]
+fn indexed_widths_respect_every_cluster_boundary() {
+    let text = "ᄒᆞᆫ글".repeat(12);
+    let count = text.chars().count();
+    let positions: Vec<_> = (0..=count).map(|i| 4.0 * i as f64).collect();
+    let styles = vec![style(SOURCE_HAN_SLOT); count];
+    let hard = vec![false; count + 1];
+    let context = HorizontalShapingContext::new(registry());
+    let paragraph = prepare_horizontal_shaping_paragraph(
+        &mut context.transaction(),
+        &request(11260, &text, &positions, &styles, &hard),
+    )
+    .measurement
+    .expect("old Hangul clusters");
+    let clusters = &paragraph.targets[0].measurement.clusters;
+    assert_eq!(clusters.len(), 24);
+    let valid = |i| i <= count && matches!(i % 4, 0 | 3);
+    for start in 0..=count + 1 {
+        assert_eq!(paragraph.is_boundary(start), valid(start));
+        for end in 0..=count + 1 {
+            let expected = (start <= end && valid(start) && valid(end)).then(|| {
+                clusters
+                    .iter()
+                    .filter(|c| c.scalar_start >= start && c.scalar_end <= end)
+                    .fold(0.0, |sum, c| sum + c.advance_px)
+            });
+            assert_eq!(
+                paragraph.range_width(start, end),
+                expected,
+                "{start}..{end}"
+            );
+        }
+    }
+}
+
+#[test]
+fn oversized_first_cluster_advances_without_splitting() {
+    let text = "ᄒᆞᆫ글ᄒᆞᆫ글";
+    let positions: Vec<_> = (0..=8).map(|i| 4.0 * f64::from(i)).collect();
+    let styles = vec![style(SOURCE_HAN_SLOT); 8];
+    let hard = [false; 9];
+    let context = HorizontalShapingContext::new(registry());
+    let result = run_horizontal_shaping_line_transaction(
+        &mut context.transaction(),
+        &HorizontalShapingLineRequest {
+            paragraph: request(11261, text, &positions, &styles, &hard),
+            candidate_boundaries: &[0, 1, 2, 3, 4, 5, 6, 7, 8],
+            available_widths_px: &[1.0, 16.0],
+        },
+    );
+    assert_eq!(
+        result.trace.disposition,
+        HorizontalShapingLineDisposition::DormantQualified
+    );
+    let ranges: Vec<_> = result
+        .lines
+        .iter()
+        .map(|l| l.scalar_start..l.scalar_end)
+        .collect();
+    assert_eq!(ranges, [0..3, 3..7, 7..8]);
+}
+
+// #11260. 문단 조판이 재사용하는 측정값의 동일성을 검사한다.
+#[test]
+fn borrowed_lookup_reuses_only_identical_measurements() {
+    let context = KerningMeasurementContext::new(ExactFontSourceRegistry::default());
+    let style = KerningParagraphScalarStyle {
+        slot: ExactFontSlot::new(0, 0),
+        requested: false,
+        effective_font_size_px: 12.0,
+        width_ratio: 1.0,
+    };
+    let query = |text: &str, start, s, boundary| {
+        context.paragraph_measurement(text, Cow::Borrowed(&[start, 8.0]), &[s], &[true, boundary])
+    };
+    let original = query("가", 0.0, style, true);
+    let again = context.paragraph_measurement("가", vec![0.0, 8.0].into(), &[style], &[true, true]);
+    assert!(Arc::ptr_eq(&original, &again));
+    assert!(!Arc::ptr_eq(&original, &query("나", 0.0, style, true)));
+    assert!(!Arc::ptr_eq(&original, &query("가", -0.0, style, true)));
+    assert!(!Arc::ptr_eq(&original, &query("가", 0.0, style, false)));
+    for different in [
+        KerningParagraphScalarStyle {
+            requested: true,
+            ..style
+        },
+        KerningParagraphScalarStyle {
+            slot: ExactFontSlot::new(1, 0),
+            ..style
+        },
+        KerningParagraphScalarStyle {
+            width_ratio: 0.8,
+            ..style
+        },
+        KerningParagraphScalarStyle {
+            effective_font_size_px: 16.0,
+            ..style
+        },
+    ] {
+        assert!(!Arc::ptr_eq(&original, &query("가", 0.0, different, true)));
+    }
+}
+
+#[test]
+fn mixed_styles_and_nan_payloads_keep_their_identity() {
+    let a = KerningParagraphScalarStyle {
+        slot: ExactFontSlot::new(7, 0),
+        requested: true,
+        effective_font_size_px: 12.0,
+        width_ratio: 0.9,
+    };
+    let b = KerningParagraphScalarStyle {
+        slot: ExactFontSlot::new(7, 1),
+        ..a
+    };
+    let context = KerningMeasurementContext::new(ExactFontSourceRegistry::default());
+    let query = |styles: [KerningParagraphScalarStyle; 3], bits| {
+        context.paragraph_measurement(
+            "가A나",
+            Cow::Borrowed(&[0.0, 7.0, f64::from_bits(bits), 22.0]),
+            &styles,
+            &[true, false, false, true],
+        )
+    };
+    let nan = f64::NAN.to_bits();
+    let mixed = query([a, b, a], nan);
+    let uniform = query([a, a, a], nan);
+    assert!(!Arc::ptr_eq(&mixed, &uniform));
+    assert!(Arc::ptr_eq(&mixed, &query([a, b, a], nan)));
+    assert!(Arc::ptr_eq(&uniform, &query([a, a, a], nan)));
+    assert!(!Arc::ptr_eq(&mixed, &query([a, a, b], nan)));
+    assert!(!Arc::ptr_eq(&mixed, &query([a, b, a], nan + 1)));
+}
+
+#[test]
+fn borrowed_lookup_handles_full_blocks_and_tails() {
+    let style = KerningParagraphScalarStyle {
+        slot: ExactFontSlot::new(0, 0),
+        requested: true,
+        effective_font_size_px: 12.0,
+        width_ratio: 1.0,
+    };
+    for n in [0, 1, 7, 8, 9, 15, 16, 30, 31, 32, 33, 4095, 4096] {
+        let text = "가".repeat(n);
+        let boundaries = vec![false; n + 1];
+        for alternating in [false, true] {
+            let mut positions = vec![0.0; n + 1];
+            let mut styles = vec![style; n];
+            if alternating {
+                for item in styles.iter_mut().skip(1).step_by(2) {
+                    item.slot = ExactFontSlot::new(1, 1);
+                }
+            }
+            let context = KerningMeasurementContext::new(ExactFontSourceRegistry::default());
+            let lookup = |p: &[f64], s: &[KerningParagraphScalarStyle]| {
+                context.paragraph_measurement(&text, Cow::Borrowed(p), s, &boundaries)
+            };
+            let original = lookup(&positions, &styles);
+            assert!(Arc::ptr_eq(&original, &lookup(&positions, &styles)));
+            positions[n] = -0.0;
+            assert!(!Arc::ptr_eq(&original, &lookup(&positions, &styles)));
+            positions[n] = 0.0;
+            if let Some(last) = styles.last_mut() {
+                last.requested = false;
+                assert!(!Arc::ptr_eq(&original, &lookup(&positions, &styles)));
+            }
+        }
+    }
 }

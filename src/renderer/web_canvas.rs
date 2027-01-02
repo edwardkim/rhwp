@@ -806,6 +806,10 @@ impl WebCanvasRenderer {
             LayerFilter::WrapOnly(_) => true,
         };
         self.begin_page(tree.page_width, tree.page_height);
+        // 새 화면 패치만 페이지 좌표가 보장된다. 인쇄용 클립은 장치 좌표로 보정한다.
+        let page_patch = self.partial_clip.filter(|_| {
+            tree.profile == crate::paint::RenderProfile::Screen && !self.print_device_clip
+        });
         if self.layer_filter == LayerFilter::All {
             let prev = self.active_replay_plane;
             let planes = ReplayPlanes::for_tree(&tree.root);
@@ -814,11 +818,11 @@ impl WebCanvasRenderer {
                     continue;
                 }
                 self.active_replay_plane = Some(replay_plane);
-                self.render_layer_node(&tree.root, None);
+                self.render_layer_node(&tree.root, None, page_patch);
             }
             self.active_replay_plane = prev;
         } else {
-            self.render_layer_node(&tree.root, None);
+            self.render_layer_node(&tree.root, None, page_patch);
         }
         if self.partial_context_saved {
             self.ctx.restore();
@@ -1965,7 +1969,12 @@ impl WebCanvasRenderer {
         }
     }
 
-    fn render_layer_node(&mut self, node: &LayerNode, inherited_layer: Option<RenderLayerInfo>) {
+    fn render_layer_node(
+        &mut self,
+        node: &LayerNode,
+        inherited_layer: Option<RenderLayerInfo>,
+        page_patch: Option<BoundingBox>,
+    ) {
         let active_layer = node.layer.or(inherited_layer);
         match &node.kind {
             LayerNodeKind::Group {
@@ -1989,8 +1998,9 @@ impl WebCanvasRenderer {
                 if dim {
                     self.ctx.set_global_alpha(self.ctx.global_alpha() * 0.42);
                 }
+                let page_patch = page_patch.filter(|_| transform.is_none());
                 for child in children {
-                    self.render_layer_node(child, active_layer);
+                    self.render_layer_node(child, active_layer, page_patch);
                 }
                 if transform.is_some() || dim {
                     self.ctx.restore();
@@ -1999,12 +2009,17 @@ impl WebCanvasRenderer {
             LayerNodeKind::ClipPath { paths, child } => {
                 self.ctx.save();
                 self.apply_source_clip(paths);
-                self.render_layer_node(child, active_layer);
+                self.render_layer_node(child, active_layer, None);
                 self.ctx.restore();
             }
             LayerNodeKind::ClipRect { clip, child, .. } => {
                 if !self.layer_clip_enabled {
-                    self.render_layer_node(child, active_layer);
+                    self.render_layer_node(child, active_layer, page_patch);
+                    return;
+                }
+                if page_patch.is_some_and(|patch| {
+                    super::partial_replay::outside_patch(*clip, patch, self.scale)
+                }) {
                     return;
                 }
                 let clip = if self.print_device_clip {
@@ -2032,7 +2047,7 @@ impl WebCanvasRenderer {
                 self.ctx.begin_path();
                 self.ctx.rect(clip.x, clip.y, clip.width, clip.height);
                 self.ctx.clip();
-                self.render_layer_node(child, active_layer);
+                self.render_layer_node(child, active_layer, page_patch);
                 self.ctx.restore();
             }
             LayerNodeKind::Leaf { ops } => {

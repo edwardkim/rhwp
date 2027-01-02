@@ -1710,7 +1710,8 @@ impl TypesetEngine {
                 ) || declared_overflow_rest >= MIN_TOP_KEEP_PX;
                 if mt.allows_row_break_split()
                     && page_rest_admits_content_row
-                    && r > cursor_row
+                    // 표가 시작하는 쪽의 첫 행도 같다. 행이 하나뿐인 표는 이 행이 마지막 행이다.
+                    && (r > cursor_row || !is_continuation)
                     && !rowspan_touched[r]
                     && row_start_cut.is_empty()
                     && !res.end_cut.is_empty()

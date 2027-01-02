@@ -44,6 +44,27 @@ pub(crate) fn expanded_text_replay_bounds(
     Some(expanded_plain_text_replay_bounds(bbox, style.font_size))
 }
 
+/// 두 사각형은 같은 페이지 좌표계에 있어야 한다. 경계의 앤티앨리어싱을
+/// 위해 장치 한 픽셀 이내의 간격은 기존 클립 경로에 맡긴다.
+pub(crate) fn outside_patch(rect: BoundingBox, patch: BoundingBox, scale: f64) -> bool {
+    let valid = |r: BoundingBox| {
+        r.x.is_finite()
+            && r.y.is_finite()
+            && r.width > 0.0
+            && r.height > 0.0
+            && (r.x + r.width).is_finite()
+            && (r.y + r.height).is_finite()
+    };
+    if !valid(rect) || !valid(patch) || !scale.is_finite() || scale <= 0.0 {
+        return false;
+    }
+    let margin = scale.recip();
+    rect.x + rect.width + margin < patch.x
+        || patch.x + patch.width + margin < rect.x
+        || rect.y + rect.height + margin < patch.y
+        || patch.y + patch.height + margin < rect.y
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -67,6 +88,33 @@ mod tests {
         assert_eq!(bounds.y, 152.0);
         assert_eq!(bounds.width, 176.0);
         assert_eq!(bounds.height, 104.0);
+
+        // 글자의 돌출 영역 너머 장치 한 픽셀 이내까지는 패치를 유지한다.
+        for (x, y) in [(40.0, 160.0), (230.0, 160.0), (60.0, 140.0), (60.0, 258.0)] {
+            assert!(outside_patch(
+                bounds,
+                BoundingBox::new(x, y, 10.0, 10.0),
+                1.0
+            ));
+        }
+        for x in [42.0, 52.0, 227.0, 228.0, 228.5, 229.0, f64::NAN] {
+            assert!(!outside_patch(
+                bounds,
+                BoundingBox::new(x, 160.0, 10.0, 5.0),
+                1.0
+            ));
+        }
+        let patch = BoundingBox::new(229.0, 160.0, 10.0, 5.0);
+        assert!(outside_patch(bounds, patch, 2.0));
+        for scale in [0.0, -1.0, 0.01, f64::NAN, f64::INFINITY] {
+            assert!(!outside_patch(bounds, patch, scale));
+        }
+        assert!(!outside_patch(BoundingBox::default(), patch, 1.0));
+        assert!(!outside_patch(
+            bounds,
+            BoundingBox::new(0.0, 0.0, -1.0, 1.0),
+            1.0
+        ));
     }
 
     #[test]

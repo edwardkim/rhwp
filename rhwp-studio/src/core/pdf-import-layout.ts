@@ -38,8 +38,11 @@ export function createDocumentForBytes<T>(
   data: Uint8Array,
   layout: PdfImportLayout,
 ): T {
-  if (layout === 'editable' && typeof factory.importPdf === 'function' && isPdfBytes(data)) {
-    return factory.importPdf(data, { layout: 'editable' });
+  const importPdf = factory.importPdf;
+  const directParse = typeof importPdf === 'function'
+    && (factory as { supportsPdfImport?: () => unknown }).supportsPdfImport?.() !== false;
+  if (layout === 'editable' && directParse && isPdfBytes(data)) {
+    return importPdf.call(factory, data, { layout: 'editable' });
   }
   return new factory(data);
 }

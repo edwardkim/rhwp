@@ -7626,7 +7626,7 @@ impl LayoutEngine {
                 .stored_opening_row_frame(table)
         })
         .flatten();
-        if !self.profile.get().session_edited()
+        if (!self.profile.get().session_edited() || table.cells_keep_file_lines())
             && (self.profile.get().hwpx_stored_layout()
                 || self.profile.get().hwp5_stored_pagination_layout())
             && !self
@@ -31925,6 +31925,10 @@ impl LayoutEngine {
     /// 표와 자식의 원본 레코드·저장 줄은 불변 표 범위에서 검사한다.
     /// 현재 조판에서 새로 배정한 줄은 그때마다 따로 배제한다.
     fn original_rowbreak_source(&self, table: &crate::model::table::Table) -> bool {
+        table.caption.is_none() && self.original_rowbreak_cells(table)
+    }
+
+    fn original_rowbreak_cells(&self, table: &crate::model::table::Table) -> bool {
         self.profile.get().native_hwp5_layout()
             && table.layout_page_break() == TablePageBreak::RowBreak
             && crate::renderer::float_placement::is_para_topbottom_float(&table.common)
@@ -36307,7 +36311,6 @@ impl LayoutEngine {
         }
         if start_cut.is_empty()
             && end_cut.is_empty()
-            && !self.profile.get().session_edited()
             && (self.profile.get().hwp5_stored_pagination_layout()
                 || self.profile.get().hwpx_stored_layout())
             && !self
@@ -36329,6 +36332,13 @@ impl LayoutEngine {
                             .get(row)
                             .copied()
                     }
+                })
+                // 다른 곳을 편집했어도 글이 파일 그대로인 표는 저장된 행 높이로 나뉜다. 첫 조각 상자가 지금
+                // 자리와 맞지 않으면 그 상자에서 얻은 높이도 쓰지 않는다.
+                .filter(|_| {
+                    !self.profile.get().session_edited()
+                        || (!self.opening_frame_is_superseded(table)
+                            && table.cells_keep_file_lines())
                 })
             {
                 return hwpunit_to_px(height, self.dpi);

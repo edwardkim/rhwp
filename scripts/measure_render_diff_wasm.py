@@ -100,6 +100,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=ROOT / "output/render-diff-build")
     parser.add_argument("--source-dir", type=Path, default=ROOT)
     parser.add_argument("--package-dir", type=Path, help="Build directly into a private package directory")
+    parser.add_argument("--cargo-no-default-features", action="store_true",
+                        help="Pass --no-default-features to the cargo build (#11307 split build)")
+    parser.add_argument("--cargo-features",
+                        help="Comma-separated cargo features for the build (#11307 split build)")
     args = parser.parse_args()
     source = args.source_dir.resolve()
     package = args.package_dir.resolve() if args.package_dir else source / "pkg"
@@ -121,10 +125,16 @@ def main() -> int:
     command += ["--target", "web", f"--{args.profile}"]
     if args.package_dir:
         command += ["--out-dir", str(package)]
+    if args.cargo_no_default_features:
+        command += ["--no-default-features"]
+    if args.cargo_features:
+        command += ["--features", args.cargo_features]
     result = {
         "source_sha": capture("git", "rev-parse", "HEAD", cwd=source),
         "source_dirty": bool(capture("git", "status", "--porcelain", "--untracked-files=no", cwd=source)),
         "profile": args.profile,
+        "cargo_no_default_features": args.cargo_no_default_features,
+        "cargo_features": args.cargo_features,
         "build_configuration": configuration,
         "command": command,
         "rustc": capture("rustc", "--version", cwd=source),

@@ -141,7 +141,7 @@ impl TableRowHeightScopes {
         let check = || {
             // 중첩 셀을 경로로 편집하면 원본 레코드와 행 속성이 남아도
             // 자식 안에서 다시 만든 글줄은 저장 줄이 아니다.
-            crate::renderer::float_placement::stored_complete_table_source_is_current(table)
+            crate::renderer::float_placement::stored_row_content_is_current(table)
                 && !table.has_edited_cell_lines()
         };
         self.live

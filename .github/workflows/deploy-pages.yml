@@ -57,11 +57,24 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-ubuntu-24.04-wasm-
 
+      # #11307 R1: Pages 본편 번들은 PDF 파서 표면 없이 배포한다(전송 -23%).
+      # PDF 가져오기는 분리 모듈(pkg-pdf)을 Worker 가 lazy 로드한다.
       - name: Build WASM
-        run: python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard
+        run: >-
+          python3 scripts/measure_render_diff_wasm.py --profile release --build-mode standard
+          --cargo-no-default-features
+          --cargo-features console_error_panic_hook,wasm-api,native-webfont-download,pdf-import,pdf-jbig2,pdf-jpeg2000,pdf-icc
 
       - name: Verify the release WASM before packaging
         uses: ./.github/actions/verify-release-wasm
+
+      - name: Build PDF import module
+        run: >-
+          sh scripts/wasm-pack-locked.sh wasm-modules/rhwp-pdf-wasm
+          --target web --release --out-dir ../../pkg-pdf
+
+      - name: Verify the PDF import module exists
+        run: test -s pkg-pdf/rhwp_pdf_wasm_bg.wasm && test -s pkg-pdf/rhwp_pdf_wasm.js
 
       - name: Copy favicon
         run: cp assets/logo/favicon.ico rhwp-studio/public/favicon.ico
@@ -69,6 +82,17 @@ jobs:
       - name: Build rhwp-studio
         working-directory: rhwp-studio
         run: npx vite build --base=/rhwp/
+
+      # #11307 R1: 분리 모듈이 production 번들에서 빠지면 Worker 가 표면 없는
+      # 본편으로 조용히 폴백해 모든 PDF 가져오기가 죽는다 — dist 의 asset 존재와
+      # worker chunk 의 참조를 함께 고정한다.
+      - name: Verify Pages contains the PDF import module
+        run: |
+          set -eu
+          wasm_asset=$(ls rhwp-studio/dist/assets/rhwp_pdf_wasm_bg-*.wasm)
+          test -s "$wasm_asset"
+          worker_chunk=$(ls rhwp-studio/dist/assets/import-worker-*.js)
+          grep -q "$(basename "$wasm_asset")" "$worker_chunk"
 
       - name: Verify Pages contains the tested WASM
         run: >-
