@@ -1,16 +1,20 @@
 //! 검사 유형: 관계형·고정형. 쪽 끝에서 나뉘는 행의 두 문단이 어느 쪽에 놓이는지(관계형)와 전체 쪽수(고정형)를 본다.
-//! 주석 갱신 @NOW@. 새 파일.
+//! 주석 갱신 2027-01-02 15:45 KST. 새 파일.
 //!
-//! 측정: 2027-01-02, 96 DPI, `silhouette_raw_match_percent`. 검증한 코드 `@CODE@`.
+//! 측정: 2027-01-02, 96 DPI, `silhouette_raw_match_percent`. 검증한 코드 `2407e02685`.
 //!
 //! 원본: `samples/issue11358/2012-eco-city-report-p38-42.hwp`, 5쪽(275쪽 보고서의 38~42쪽 발췌).
 //! 기준: `pdf/issue11358/2012-eco-city-report-p38-42-2020.pdf`(한/글 2020 Print, 5쪽).
 //!
 //! | 쪽 | Native | fresh WASM |
 //! | --- | --- | --- |
-@ROWS@
+//! | 1 | 99.37 | 99.39 |
+//! | 2 | 99.93 | 99.93 |
+//! | 3 | 99.92 | 99.93 |
+//! | 4 | 99.71 | 99.72 |
+//! | 5 | 99.69 | 99.71 |
 //!
-//! 전쪽 최저는 Native @NMIN@, fresh WASM @WMIN@이다.
+//! 전쪽 최저는 Native 99.37, fresh WASM 99.39이다.
 //! 전쪽 TSV와 비교 그림은 `mydocs/pr/assets/issue_11358/`에 있다.
 #![cfg(not(target_arch = "wasm32"))]
 
