@@ -2,7 +2,11 @@
 
 use resvg::usvg;
 
-use super::{frame::Frame, metrics::FontMetrics, xml};
+use super::{
+    frame::Frame,
+    metrics::{starts_run, FontMetrics},
+    xml,
+};
 use crate::paint::metafile_fonts::{family, requests, MetafileFonts};
 
 pub(super) const ATTRIBUTE: &str = "data-rhwp-print-wmf-text";
@@ -161,11 +165,14 @@ pub(super) fn prepare(
                 if node.attribute("data-rhwp-wmf-text-align") != Some("start auto 0") {
                     return None;
                 }
+                // 고정폭 글꼴이라도 고정폭 요청(0x31)이 아니면 원본 Dx를 그대로 쓴다.
+                if node.attribute("data-rhwp-wmf-fixed-pitch") != Some("1") {
+                    return None;
+                }
                 let positions = positions.as_ref()?;
-                // 일부 구형 한글 글꼴은 post.isFixedPitch가 0이다. 고정폭 요청과
-                // 전각 한글 run, 반각 ASCII 전체가 함께 확인된 경우에만 인정한다.
+                // 일부 구형 한글 글꼴은 post.isFixedPitch가 0이다. 전각 한글 run과
+                // 반각 ASCII 전체가 함께 확인된 경우에만 인정한다.
                 let fixed_hangul = !face.is_monospaced()
-                    && node.attribute("data-rhwp-wmf-fixed-pitch") == Some("1")
                     && positions.len() >= 2
                     && !text.is_empty()
                     && text.chars().all(|ch| {
@@ -229,8 +236,16 @@ pub(super) fn prepare(
         }
         if let (Some(advances), Some(positions)) = (selected.0, positions) {
             if let Some(first) = positions.first() {
+                let starts = starts_run(
+                    spans
+                        .iter()
+                        .map(|span| contents(*span).chars().next().unwrap_or(' ')),
+                );
                 let mut current = *first;
                 for (index, span) in spans.iter().enumerate() {
+                    if starts[index] {
+                        current = positions[index];
+                    }
                     edits.extend(xml::attributes(
                         source,
                         *span,

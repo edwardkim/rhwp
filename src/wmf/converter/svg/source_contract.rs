@@ -48,7 +48,11 @@ impl SourceContract {
             self.polygon_seen = true;
         }
         if element.has_name("text") {
-            if font.pitch_and_family.pitch == crate::wmf::parser::PitchFont::FIXED_PITCH {
+            // 한컴 인쇄가 글리프 폭으로 전진을 다시 세는 요청은 `PitchAndFamily` 0x31뿐이다.
+            // 같은 글꼴도 0x10·0x11·0x01·0x21·0x30·0x32이면 원본 Dx를 그대로 쓴다.
+            if font.pitch_and_family.pitch == crate::wmf::parser::PitchFont::FIXED_PITCH
+                && font.pitch_and_family.family == crate::wmf::parser::FamilyFont::FF_MODERN
+            {
                 element = element.set("data-rhwp-wmf-fixed-pitch", "1");
             }
             // 글꼴 크기도 창과 같은 단위로 적는다.

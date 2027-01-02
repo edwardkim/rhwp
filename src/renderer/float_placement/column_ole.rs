@@ -18,7 +18,8 @@ pub(crate) fn column_ole_placement(
         || common.text_wrap != TextWrap::TopAndBottom
         || common.vert_rel_to != VertRelTo::Para
         || common.vert_align != VertAlign::Top
-        || common.horz_rel_to != HorzRelTo::Column
+        // 세로 상자는 가로 기준과 무관하다. 문단 기준 OLE도 단 기준과 같은 오프셋을 점유한다.
+        || !matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
         || ole.caption.is_some()
         || ole.drawing.caption.is_some()
         || common.height == 0
