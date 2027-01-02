@@ -13608,7 +13608,7 @@ impl LayoutEngine {
                                 - hwpunit_to_px(para.line_segs[0].vertical_pos, self.dpi)
                         })
                         .or_else(|| stored_inline_frame.map(|_| text_y_start)),
-                    Some((table, cell)),
+                    Some(super::paragraph_layout::ParagraphFrameOwner::Cell(table, cell)),
                 );
                 self.keep_continuation_column_top_spacing_before
                     .set(previous_keep_spacing);
@@ -13754,7 +13754,9 @@ impl LayoutEngine {
                         false,
                         None,
                         stored_text_origin,
-                        Some((table, cell)),
+                        Some(super::paragraph_layout::ParagraphFrameOwner::Cell(
+                            table, cell,
+                        )),
                     );
                     if stored_before_visible_host.is_some() {
                         para_y = host_text_end;

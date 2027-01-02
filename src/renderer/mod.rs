@@ -6144,8 +6144,11 @@ mod tests {
         }
         // #10081 한양신명조(HFT) 작은따옴표는 한컴 2024 Print 가 그린 프로그램의
         // 1,024단위 왼쪽 베어링(여는 108, 닫는 97)을 원본 칸에서 유지한다.
-        // 큰따옴표·TTF 선언은 독립 기준이 없어 이 맞춤의 대상이 아니다. 굵게는 측정이
-        // 보통 굵기의 원본 칸을 주는 한컴 2020 HWPX 인쇄만 같은 잉크 위치를 쓴다.
+        // #11279 큰따옴표도 한컴 2020 Print 의 같은 계열 프로그램에서 값이 같다. 칸은 원본
+        // 표에 없는 글자라 같은 서체의 실측 표(0.441em)에서 읽는다.
+        // 신명 신명조 큰따옴표의 Type3 전진은 0.3em, 왼쪽 베어링은 0.013·0.010em이다.
+        // TTF 선언과 신명 신명조 작은따옴표는 독립 기준이 없어 대상이 아니다. 굵게는 측정이
+        // 보통 굵기의 원본 칸을 주는 한컴 2020 HWPX 인쇄의 작은따옴표만 같은 잉크 위치를 쓴다.
         let sinmyeong = TextStyle {
             source_font_is_hft: true,
             metric_font_family: Some("한양신명조 (HFT)".into()),
@@ -6191,8 +6194,34 @@ mod tests {
                 None,
             );
         }
+        let sinmyeong_type3 = TextStyle {
+            source_font_is_hft: true,
+            metric_font_family: Some("신명 신명조 (HFT)".into()),
+            ..Default::default()
+        };
+        for (style, quote, cell, left) in [
+            (&sinmyeong, "“", 0.441, 108.0 / 1024.0),
+            (&sinmyeong, "”", 0.441, 97.0 / 1024.0),
+            (&sinmyeong_type3, "“", 0.3, 0.013),
+            (&sinmyeong_type3, "”", 0.3, 0.010),
+        ] {
+            let em = 14.0 * 96.0 / 72.0;
+            let style = &TextStyle {
+                font_size: em,
+                ..style.clone()
+            };
+            let shift = glyph_fit::hft_quote_ink_offset(style, quote, |em| Some((em, em * 0.68)))
+                .expect("전각 대체 글리프의 잉크 정렬");
+            assert!((em * 0.68 + shift - em * left).abs() < 1e-9, "{quote}");
+            // 원본 칸보다 넓지 않은 프로그램은 옮기지 않는다.
+            assert_eq!(
+                glyph_fit::hft_quote_ink_offset(style, quote, |em| Some((em * cell, 0.0))),
+                None,
+                "{quote}"
+            );
+        }
         for (style, quote) in [
-            (sinmyeong.clone(), "“"),
+            (sinmyeong_type3, "‘"),
             (
                 TextStyle {
                     bold: true,

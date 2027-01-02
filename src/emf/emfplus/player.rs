@@ -38,6 +38,8 @@ impl Budget {
 struct State {
     world: [f64; 6],
     clips: Vec<String>,
+    /// 반 픽셀 보정(PixelOffsetModeHalf·HighQuality)이 켜진 상태.
+    half_pixel: bool,
 }
 
 impl Default for State {
@@ -45,6 +47,7 @@ impl Default for State {
         Self {
             world: [1.0, 0.0, 0.0, 1.0, 0.0, 0.0],
             clips: Vec::new(),
+            half_pixel: false,
         }
     }
 }
@@ -55,6 +58,8 @@ struct Player {
     objects: BTreeMap<u16, Object>,
     definitions: String,
     output: String,
+    /// GetDC로 얻은 장치 문맥. 글자의 글꼴·정렬 상태가 구간 사이에도 이어진다.
+    gdi: crate::emf::converter::Player,
 }
 
 pub(super) fn render(
@@ -73,11 +78,13 @@ pub(super) fn render(
         objects: BTreeMap::new(),
         definitions: String::new(),
         output: String::new(),
+        gdi: crate::emf::converter::Player::new((0.0, 0.0, 1.0, 1.0)),
     };
     for record in stream::records(bytes)? {
         let flags = record.flags;
-        let data = record.data;
+        let data = record.data.as_ref();
         match record.kind {
+            stream::GDI => player.gdi(data, budget)?,
             0x4008 => {
                 if flags & 0x8000 != 0 || flags & 0xff > 63 {
                     return None;
@@ -124,27 +131,39 @@ pub(super) fn render(
                 let Object::Region(region) = player.objects.get(&(flags & 0xff))? else {
                     return None;
                 };
-                player.clip(region.clone(), flags, budget)?;
+                let region = region.clone();
+                if region.is_empty() {
+                    player.clip(None, flags, budget)?;
+                }
+                for (index, shape) in region.into_iter().enumerate() {
+                    // 첫 사각형은 레코드의 결합 방식으로, 나머지는 교집합으로 더한다.
+                    let mode = if index == 0 { flags } else { 0x0100 };
+                    player.clip(Some(shape), mode, budget)?;
+                }
             }
             0x4031 => player.state.clips.clear(),
             0x4014 | 0x4015 => {
                 let Object::Path(path) = player.objects.get(&(flags & 0xff))? else {
                     return None;
                 };
-                let style = if record.kind == 0x4014 {
+                let nodes = if record.kind == 0x4014 {
                     if flags & 0x8000 == 0 {
                         return None;
                     }
-                    fill(u32_at(data, 0)?)
+                    let style = fill(u32_at(data, 0)?);
+                    vec![format!(
+                        "<path d=\"{path}\" fill-rule=\"evenodd\" {style}/>"
+                    )]
                 } else {
                     let id = u16::try_from(u32_at(data, 0)?).ok()?;
-                    let Object::Pen(style) = player.objects.get(&id)? else {
+                    let Object::Pen(pen) = player.objects.get(&id)? else {
                         return None;
                     };
-                    style.clone()
+                    pen.strokes(path)?
                 };
-                let node = format!("<path d=\"{path}\" fill-rule=\"evenodd\" {style}/>");
-                player.emit(node, budget)?;
+                for node in nodes {
+                    player.emit(node, budget)?;
+                }
             }
             0x400a if flags & 0x8000 != 0 && flags & 0x4000 == 0 => {
                 let style = fill(u32_at(data, 0)?);
@@ -158,17 +177,30 @@ pub(super) fn render(
                 }
             }
             0x401b => player.image(flags, data, budget)?,
+            // [MS-EMFPLUS] PixelOffsetMode: HighQuality(2)와 Half(4)는 장치 좌표를 가로·세로
+            // -0.5만큼 옮긴다. 나머지 방식은 옮기지 않는다.
+            0x4022 => player.state.half_pixel = matches!(flags & 0xff, 2 | 4),
             // 렌더 품질 힌트는 geometry·내용을 바꾸지 않는다. 사용하지 않는 플래그를
             // 조판 예외로 해석하지 않으며 실제 그리기 레코드는 모두 위에서 수용한다.
-            0x4001 | 0x4002 | 0x4004 | 0x401e | 0x401f | 0x4021 | 0x4022 | 0x4024 => {}
+            0x4001 | 0x4002 | 0x4004 | 0x401e | 0x401f | 0x4021 | 0x4024 => {}
             _ => return None,
         }
     }
-    Some(format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"{left} {top} {w} {h}\"><defs>{}</defs>{}</svg>",
-        player.definitions, player.output))
+    Some(format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"{left} {top} {w} {h}\" {}=\"1\"><defs>{}</defs>{}</svg>",
+        crate::paint::metafile_print::EMF_PLUS_MARK, player.definitions, player.output))
 }
 
 impl Player {
+    fn gdi(&mut self, data: &[u8], budget: &mut Budget) -> Option<()> {
+        let node = self.gdi.play_device_record(data)?;
+        if !node.is_empty() {
+            budget.nodes = budget.nodes.checked_sub(1)?;
+            budget.bytes = budget.bytes.checked_sub(node.len())?;
+            self.output.push_str(&node);
+        }
+        Some(())
+    }
+
     fn emit(&mut self, node: String, budget: &mut Budget) -> Option<()> {
         let reserve = node
             .len()
@@ -179,10 +211,15 @@ impl Player {
         for id in &self.state.clips {
             write!(self.output, "<g clip-path=\"url(#{id})\">").ok()?;
         }
+        let mut device = self.state.world;
+        if self.state.half_pixel {
+            device[4] -= 0.5;
+            device[5] -= 0.5;
+        }
         write!(
             self.output,
             "<g transform=\"{}\">{node}</g>",
-            transform(self.state.world)
+            transform(device)
         )
         .ok()?;
         for _ in &self.state.clips {

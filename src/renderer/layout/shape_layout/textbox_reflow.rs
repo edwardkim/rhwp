@@ -10,11 +10,13 @@ use crate::renderer::style_resolver::ResolvedStyleSet;
 pub(super) fn in_frame(
     paragraph: &mut Paragraph,
     available_width: f64,
+    squeeze: bool,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) {
     let style = styles.para_styles.get(paragraph.para_shape_id as usize);
-    let paragraph_box = ParagraphBox::content_for_style(available_width, style, dpi);
+    let paragraph_box = ParagraphBox::content_for_style(available_width, style, dpi)
+        .with_line_wrap_squeeze(squeeze);
     if !paragraph_box.is_usable() {
         return;
     }
@@ -32,6 +34,7 @@ pub(super) fn in_frame(
 pub(super) fn stored_rows_leave_room(
     paragraph: &Paragraph,
     available_width: f64,
+    squeeze: bool,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) -> bool {
@@ -39,7 +42,7 @@ pub(super) fn stored_rows_leave_room(
         return false;
     }
     let mut folded = paragraph.clone();
-    in_frame(&mut folded, available_width, styles, dpi);
+    in_frame(&mut folded, available_width, squeeze, styles, dpi);
     let Some(row) = folded
         .line_segs
         .iter()
@@ -85,11 +88,12 @@ pub(super) fn stored_rows_leave_room(
 pub(super) fn refold_preserving_row_geometry(
     paragraph: &mut Paragraph,
     available_width: f64,
+    squeeze: bool,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) {
     let mut folded = paragraph.clone();
-    in_frame(&mut folded, available_width, styles, dpi);
+    in_frame(&mut folded, available_width, squeeze, styles, dpi);
     if folded.line_segs.len() == paragraph.line_segs.len() {
         for (line, resolved) in paragraph.line_segs.iter_mut().zip(folded.line_segs) {
             line.text_start = resolved.text_start;
@@ -144,7 +148,7 @@ pub(super) fn refold_print_leaders(
                         &run.text_style(styles).font_family,
                     )
             }) {
-                in_frame(revised, width, styles, dpi);
+                in_frame(revised, width, false, styles, dpi);
                 if revised.line_segs.len() > 1 {
                     changed = true;
                 } else {

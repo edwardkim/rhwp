@@ -52,6 +52,27 @@ fn text_with_word_positions(
     dx.next().is_none().then_some(spans)
 }
 
+/// 원본 글꼴, 본문과 같은 설치 별칭, 한글 고딕 순서의 `font-family`.
+fn font_families(face: &str) -> String {
+    let mut names = vec![face];
+    let fallback = [
+        "Malgun Gothic",
+        "맑은 고딕",
+        "Apple SD Gothic Neo",
+        "Noto Sans CJK KR",
+    ];
+    for name in crate::renderer::installed_render_font_aliases(face)
+        .iter()
+        .copied()
+        .chain(fallback)
+    {
+        if !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    format!("'{}',sans-serif", names.join("','"))
+}
+
 pub struct Player {
     pub dc_stack: DcStack,
     pub objects: ObjectTable,
@@ -73,6 +94,7 @@ pub struct Player {
     pattern_count: usize,
     /// 바로 앞 레코드가 남긴 OR·AND 마스크 전송.
     source_rop_pair: Option<PendingSourceRop>,
+    font_fallback: bool,
 }
 
 impl Player {
@@ -93,6 +115,7 @@ impl Player {
             clip_ids: std::collections::BTreeMap::new(),
             pattern_count: 0,
             source_rop_pair: None,
+            font_fallback: false,
         }
     }
 
@@ -137,6 +160,14 @@ impl Player {
 
         self.svg.close_group();
         Ok(())
+    }
+
+    /// EMF+ GetDC 구간의 GDI 레코드 하나를 장치 좌표 그대로 재생하고 그린 노드를 넘긴다.
+    /// 미설치 글꼴이 렌더러 기본 글꼴로 바뀌지 않도록 WMF 글자와 같은 대체 사슬을 단다.
+    pub(crate) fn play_device_record(&mut self, bytes: &[u8]) -> Option<String> {
+        self.font_fallback = true;
+        self.exec(&crate::emf::parser::parse_record(bytes).ok()?);
+        Some(std::mem::take(&mut self.svg).into_string())
     }
 
     fn open_root_group(&mut self) {
@@ -350,7 +381,11 @@ impl Player {
             "<text x=\"{}\" y=\"{}\" font-family=\"{}\" font-size=\"{:.2}\" font-weight=\"{weight}\" font-style=\"{italic}\" fill=\"{color}\"{space}{placement}>{text}</text>",
             origin.x,
             origin.y,
-            escape_xml(family),
+            escape_xml(&if self.font_fallback {
+                font_families(family)
+            } else {
+                family.to_owned()
+            }),
             origin.size,
         );
         self.push_clipped(&node);

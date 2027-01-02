@@ -194,7 +194,8 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
         return true;
     }
     col_count == 1
-        && profile.hwpx_stored_layout()
+        && (profile.hwpx_stored_layout()
+            || carried_tail_fills_stored_page(profile, items, paragraphs, para_idx, available, dpi))
         && para.column_type == crate::model::paragraph::ColumnBreakType::None
         && para.controls.is_empty()
         && !para.text.trim().is_empty()
@@ -230,6 +231,37 @@ pub(in crate::renderer::typeset) fn continued_text_reset_is_stale(
                 && current_height + crate::renderer::hwpunit_to_px(line.line_height, dpi)
                     < available
         })
+}
+
+/// 이 쪽이 바로 앞 문단의 끝 줄로 시작하고, 저장 때에는 그 줄 아래에 이 문단의 첫 줄이 더
+/// 들어가지 않았는가. 그 줄이 이 쪽으로 넘어왔으므로 저장 쪽의 넘침은 이미 풀렸다.
+fn carried_tail_fills_stored_page(
+    profile: crate::model::provenance::LayoutCompatibilityProfile,
+    items: &[crate::renderer::pagination::PageItem],
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    available: f64,
+    dpi: f64,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    let Some(PageItem::PartialParagraph { para_index, .. }) = items.first() else {
+        return false;
+    };
+    profile.hwp5_stored_pagination_layout()
+        && !profile.session_edited()
+        && *para_index + 1 == para_idx
+        && paragraphs[*para_index]
+            .line_segs
+            .last()
+            .zip(paragraphs[para_idx].line_segs.first())
+            .is_some_and(|(last, next)| {
+                let stored_bottom = last
+                    .vertical_pos
+                    .saturating_add(last.line_height)
+                    .saturating_add(last.line_spacing)
+                    .saturating_add(next.line_height);
+                crate::renderer::hwpunit_to_px(stored_bottom, dpi) > available
+            })
 }
 
 /// 앞 문단의 줄이 줄어 저장 흐름보다 위로 당겨진 구간인가.
@@ -886,6 +918,73 @@ fn page_opens_with_counted_lines(
             para_idx,
             st.layout.dpi,
         )
+}
+
+/// 지금 쪽이 앞 저장 쪽에 속한 줄로 시작하고, 그 뒤의 저장 쪽 시작(0)부터 `para_idx`의 앞
+/// `lines`줄까지 글 문단만 이어지는가. 그 줄들은 이 쪽의 저장 좌표에 들어 있지 않다.
+pub(in crate::renderer::typeset) fn page_opens_with_previous_frame_lines(
+    st: &super::super::TypesetState,
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    lines: usize,
+) -> bool {
+    use crate::renderer::pagination::PageItem;
+    if st.col_count != 1 || st.profile.session_edited() || st.current_endnote_flow {
+        return false;
+    }
+    let (owner, start) = match st.current_items.first() {
+        Some(PageItem::FullParagraph { para_index }) => (*para_index, 0),
+        Some(PageItem::PartialParagraph {
+            para_index,
+            start_line,
+            ..
+        }) => (*para_index, *start_line),
+        _ => return false,
+    };
+    let Some(placed) = paragraphs.get(owner..=para_idx) else {
+        return false;
+    };
+    if !placed.iter().all(|para| {
+        para.controls.is_empty()
+            && para.column_type == crate::model::paragraph::ColumnBreakType::None
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && !para.line_segs.is_empty()
+            && para
+                .line_segs
+                .iter()
+                .all(|line| !super::is_synthetic_line_seg(line))
+    }) {
+        return false;
+    }
+    let Some((last, before)) = placed.split_last() else {
+        return false;
+    };
+    let mut tops = before
+        .iter()
+        .flat_map(|para| &para.line_segs)
+        .chain(last.line_segs.iter().take(lines))
+        .skip(start)
+        .map(|line| line.vertical_pos);
+    if tops.next().is_none_or(|top| top <= 0) {
+        return false;
+    }
+    // 저장 쪽 시작은 정확히 하나다. 둘 이상이면 이 쪽의 저장 하단이 어느 쪽 것인지 알 수 없다.
+    let mut previous = i32::MIN;
+    let mut restarts = 0;
+    for top in tops {
+        if top < previous {
+            return false;
+        }
+        if top == 0 {
+            restarts += 1;
+            previous = 0;
+        } else if restarts > 0 {
+            previous = top;
+        }
+    }
+    // 맨 끝 줄이 바로 그 시작이면 이 쪽에 놓인 저장 쪽 내용이 아직 없다. 보통의 쪽 경계다.
+    restarts == 1 && previous > 0
 }
 
 /// 지금 쪽의 저장 좌표가, 이 쪽이나 앞선 쪽에서 시작한 어긋남 때문에 실제 흐름보다 아래인가.

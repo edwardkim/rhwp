@@ -51,6 +51,8 @@ pub(crate) fn implicit_symbol_advance_em(character: char) -> Option<f64> {
         '\u{F02F0}' => Some(1.0),
         // #10657: 독립 Hancom 2020 Print 및 한컴바탕 1.21 GID49213, 1024/1024.
         '\u{F00DA}' => Some(1.0),
+        // 문서 #4 58쪽: 독립 한컴 2020 Print와 한컴바탕의 날인 기호, 1024/1024.
+        '\u{F0099}' => Some(1.0),
         // 한컴 2020 Print(지방공기업 사업별예산제도 보고서 8·155쪽)는 가운뎃점으로 쓴
         // U+10A50 과 U+10A52 를 문서 글꼴과 상관없이 함초롬바탕 확장(HCRBatangExt)으로
         // 그린다. PDF /W 와 HANBatangExt.ttf hmtx 가 모두 226·683/1000em 이다.

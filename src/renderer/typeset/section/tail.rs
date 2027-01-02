@@ -1,5 +1,7 @@
 //! 구역 문단 처리의 absorb_section_tail 단계. 조건·예약·발행 순서를 유지한다.
-use crate::renderer::typeset::paragraph::stored_lines::stored_tail_boundary_invalidated_at_current_flow;
+use crate::renderer::typeset::paragraph::stored_lines::{
+    page_opens_with_previous_frame_lines, stored_tail_boundary_invalidated_at_current_flow,
+};
 use crate::renderer::typeset::{
     hwpunit_to_px, is_para_topbottom_float, is_synthetic_line_seg, para_has_visible_text,
     paragraph_saved_visible_bounds, paragraph_saved_vpos_reset_starts_new_page_after,
@@ -630,7 +632,19 @@ impl TypesetEngine {
                 // [Task #1725 v2] 각주 없이 페이지가 수 px over-fill 되어 tail 이 밀리는 경우도
                 // 한글은 저장 tail의 본문 하단 좌표를 유지한다. 다음 fit에서 실제
                 // 저장 bottom까지의 차이만 허용하도록 bounds를 전달한다.
-                st.reserve_saved_tail_bounds(paragraph_saved_visible_bounds(para, 0, self.dpi));
+                //
+                // 이 쪽이 앞 저장 쪽의 줄로 시작하면 저장 하단은 그 줄들만큼 실제 흐름보다 위다.
+                // 넘친 양은 측정 오차가 아니라 실제 줄이므로 저장 하단으로 되돌리지 않는다
+                // (문서 #4 7쪽: 앞 쪽의 한 줄 뒤에 저장 22줄이 이어지고, 한컴 2020 Print는
+                // 마지막 줄을 다음 쪽에 놓는다).
+                if !page_opens_with_previous_frame_lines(
+                    st,
+                    paragraphs,
+                    para_idx,
+                    para.line_segs.len(),
+                ) {
+                    st.reserve_saved_tail_bounds(paragraph_saved_visible_bounds(para, 0, self.dpi));
+                }
             }
         } else if !st.current_items.is_empty() && para_idx + 1 < paragraphs.len() {
             // [Task #967] 빈 paragraph 직후 force page break (쪽나누기) case 가드:

@@ -18,6 +18,8 @@
 /// 인접 한글 원점 간격이 22.9px(약 1.01em, 자간 -4%)로 굵기 전진을 쓴다.
 /// 문서 #557 한컴 2020 Print 326쪽의 신명 태고딕 10pt 굵은 `기 간`은 자간 -10%에서
 /// 원점 간격이 18.56px((1.05+0.5)em×0.9)이고 보통 글자는 추가 전진이 없다.
+/// 문서 #388 한컴 2020 Print 1쪽의 한양궁서 20pt·24pt 굵은 제목은 장평 100%·자간 0%에서
+/// 인접 한글 원점 간격이 1.05em이다. 같은 쪽의 보통 굵기 16pt는 1em이다.
 /// HFT 유형이나 CFF 형식만으로 다른 프로그램에 이 계약을 확장하지 않는다.
 pub fn is_verified_family(family: &str) -> bool {
     matches!(
@@ -47,6 +49,8 @@ pub fn is_verified_family(family: &str) -> bool {
             | "HY Graphic"
             | "양재 본목각M"
             | "YJ Bonmokgak M"
+            | "한양궁서"
+            | "HY Gungseo"
     )
 }
 

@@ -905,6 +905,11 @@ fn stored_first_cell_line_says_shrunk(
     if seg.tag & crate::model::paragraph::LineSeg::TAG_IMPLEMENTATION_PROPERTY != 0 {
         return false;
     }
+    // 칸을 가로지르는 개체에 밀려 폭이 0인 줄은 칸의 폭을 말하지 않는다. 한컴 2020 Print는
+    // 이런 표(문서 #517 1쪽, 선언 50458HU > 본문 48188HU)를 선언 폭 그대로 그린다.
+    if seg.segment_width <= 0 {
+        return false;
+    }
     let padding = cell.effective_padding(&table.padding);
     let padding_h = f64::from(padding.left) + f64::from(padding.right);
     let declared_inner = f64::from(cell.width) - padding_h;
