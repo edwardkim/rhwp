@@ -99,11 +99,16 @@ function insertNote(
     kind: 'snapshot',
     operationType: kind === 'footnote' ? 'insertFootnote' : 'insertEndnote',
     operation: (wasm) => {
+      // [#11328] 커서는 번호도 한 칸으로 세지만 삽입 API 는 번호를 세지 않는 글자 자리를 받는다.
+      const textOffset = wasm.logicalToTextOffset(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
       result = kind === 'footnote'
-        ? wasm.insertFootnote(pos.sectionIndex, pos.paragraphIndex, pos.charOffset)
-        : wasm.insertEndnote(pos.sectionIndex, pos.paragraphIndex, pos.charOffset);
+        ? wasm.insertFootnote(pos.sectionIndex, pos.paragraphIndex, textOffset)
+        : wasm.insertEndnote(pos.sectionIndex, pos.paragraphIndex, textOffset);
       if (!result.ok) throw new Error(`[insert:${kind}] 삽입 실패`);
-      return pos;
+      // 같은 글자 자리에 번호가 이미 있으면 새 번호는 그 뒤에 놓이므로, 실제로 놓인 자리 다음으로 옮긴다.
+      const noteOffset = wasm.getControlLogicalPositions(pos.sectionIndex, result.paraIdx)[result.controlIdx]
+        ?? pos.charOffset;
+      return { ...pos, charOffset: noteOffset + 1 };
     },
   });
   // 편집 모드 게이트로 라우터가 작업을 드롭했으면 result 가 없다.
