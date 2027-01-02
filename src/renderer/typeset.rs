@@ -8376,6 +8376,10 @@ impl TypesetEngine {
         if !pre_emit_before_vpos_check && !pre_emit_host(self, st) {
             return;
         }
+        // 호스트의 남은 줄이 넘긴 표 아래에서 이어지면 뒤 문단도 그 줄 뒤에 온다.
+        if st.has_pre_emitted_host_tail(para_idx) {
+            return;
+        }
         let end = paragraphs_all.len().min(para_idx + 1 + MAX_PREFILL);
         for next_idx in (para_idx + 1)..end {
             let next = &paragraphs_all[next_idx];

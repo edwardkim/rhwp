@@ -11,6 +11,24 @@ use crate::renderer::typeset::{
 
 pub(in crate::renderer::typeset) const MAX_PREFILL: usize = 8;
 
+/// 저장 사다리가 쪽을 다시 시작하면서 표 바깥 상자 아래에 둔 첫 호스트 줄.
+///
+/// 그 앞 줄은 표보다 앞 쪽에 남고, 표 전체와 이 줄부터의 글은 새 쪽에 있다(#9698).
+pub(in crate::renderer::typeset) fn stored_line_restarting_below_table(
+    para: &Paragraph,
+    table: &crate::model::table::Table,
+) -> Option<usize> {
+    let line = para
+        .line_segs
+        .windows(2)
+        .position(|pair| pair[1].vertical_pos < pair[0].vertical_pos)?
+        + 1;
+    let table_box = i64::from(table.outer_margin_top)
+        + i64::from(table.common.height)
+        + i64::from(table.outer_margin_bottom);
+    (i64::from(para.line_segs[line].vertical_pos) >= table_box).then_some(line)
+}
+
 impl TypesetEngine {
     pub(in crate::renderer::typeset) fn prefill_stored_float_text_prefix(
         &self,
@@ -125,15 +143,9 @@ impl TypesetEngine {
             && !para.stored_text_partition_is_dirty()
             && para.line_segs.len() == all_lines
             && para.line_segs.iter().all(|seg| !is_synthetic_line_seg(seg));
-        let stored_rewind = moved_table.filter(|_| stored_ladder).and_then(|table| {
-            let line = (1..all_lines).find(|&line| {
-                para.line_segs[line].vertical_pos < para.line_segs[line - 1].vertical_pos
-            })?;
-            let table_box = i64::from(table.outer_margin_top)
-                + i64::from(table.common.height)
-                + i64::from(table.outer_margin_bottom);
-            (i64::from(para.line_segs[line].vertical_pos) >= table_box).then_some(line)
-        });
+        let stored_rewind = moved_table
+            .filter(|_| stored_ladder)
+            .and_then(|table| stored_line_restarting_below_table(para, table));
         let host_lines = stored_rewind.unwrap_or(all_lines);
         let host_h = host_fmt.line_advances_sum(0..host_lines);
         // [Task #1763] 저장 flow 로 같은 쪽 후보임이 확인된 경우와 동일하게, host

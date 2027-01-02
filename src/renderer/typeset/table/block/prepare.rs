@@ -1147,14 +1147,36 @@ impl TypesetEngine {
         // 둔다 — 오프셋 0 float 과 treat_as_char 표는 흐름이 밴드를 소비하므로 해당 없다.
         // 값 1 «셀 단위로 나눔» 은 행 경계에서만 끊으므로 같은 이월 게이트를 받는다.
         // 다만 아래 «표 통째» 분할 단위는 값 0 에만 해당한다 — 값 1 은 행 단위다.
-        let atomic_rule_applies = (none_table_is_atomic_here(table)
-            || cell_unit_row_is_atomic_here(table))
+        // 양수 오프셋 갈래도 저장 사다리가 두 좌표계를 이어 주면 미룰 이유가 없다. 글 문단이 쪽에
+        // 걸치고 새 쪽의 첫 줄이 표 바깥 상자 아래에 저장돼 있으면, 한/글은 표를 통째로 그 쪽
+        // 맨 위에 두고 앞 쪽은 글로 채웠다(문서 이슈 #556 116~117쪽: 줄 7 은 42959 >= 140 +
+        // 40827 + 140).
+        let host_line_restarts_below_whole_table = table.layout_page_break()
+            == crate::model::table::TablePageBreak::None
+            && st.col_count == 1
+            && !st.current_items.is_empty()
+            && (st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+            && !st.profile.session_edited()
+            && para_has_visible_text(para)
+            && is_para_topbottom_float(&table.common)
+            && std::ptr::eq(row_geometry_table, table)
+            && !para.stored_text_partition_is_dirty()
+            && !para.cell_format_vpos_dirty
+            && para
+                .line_segs
+                .iter()
+                .all(|line| !is_synthetic_line_seg(line))
+            && table::deferred_float_flow::stored_line_restarting_below_table(para, table)
+                .is_some();
+        let none_rule_applies =
+            none_table_is_atomic_here(table) || host_line_restarts_below_whole_table;
+        let atomic_rule_applies = (none_rule_applies || cell_unit_row_is_atomic_here(table))
             && !stored_declares_table_split
             && !super::unrestricted_float::independent_child_can_split(
                 input,
                 st.base_available_height(),
             );
-        let split_unit_h = if atomic_rule_applies && none_table_is_atomic_here(table) {
+        let split_unit_h = if atomic_rule_applies && none_rule_applies {
             all_rows_h
         } else if first_block_protected {
             first_block_h
@@ -1717,6 +1739,7 @@ impl TypesetEngine {
                 || single_row_cut_cannot_start_here
                 || split_row_restarts_whole_on_next_page
                 || (successor_restarts_below_whole_table && !st.current_items.is_empty())
+                || (host_line_restarts_below_whole_table && fits_fresh_page)
             {
                 // [#8652] 저장 vpos 가 되감긴 호스트(`host_starts_new_stored_page`)는 한/글이
                 // 다음 쪽에서 시작했다. 표 첫 조각을 이 쪽에 두지 못해 이월하는데 이 호출이
@@ -1831,7 +1854,7 @@ impl TypesetEngine {
                         paragraphs_all,
                         composed_all,
                         styles,
-                        defer_only_cell,
+                        defer_only_cell || host_line_restarts_below_whole_table,
                     );
                     // #8997 한컴 Print 90쪽. 실제 이월 지점에서 앞 쪽의 빈 줄과
                     // 새 쪽의 표 끝을 구분한다. 저장 후속 vpos가 선언 높이와
