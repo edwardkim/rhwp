@@ -1477,6 +1477,13 @@ pub(crate) fn verified_source_projection_text_with_fallback(style: &TextStyle, t
             return false;
         }
         let decision = char_width_decision(&[ch], &[1], 0, style, false);
+        // 표시 체인에 없어도 독립 Print 로 공급자를 확정한 KoPub 한점 리더는 검증된 폭이다.
+        if ch == '\u{2024}'
+            && KoPubFamily::from_primary(primary).is_some()
+            && decision.width_source == "metricGlyphFallback"
+        {
+            return true;
+        }
         if decision.width_source != "declaredGlyphFallbackMetric"
             || decision.character_match != "hit"
         {
@@ -3079,14 +3086,19 @@ fn measure_scalar_advance<'a>(
         // 공급 근거가 아니다(#8619: `#세고딕` 기호 슬롯은 독립 Print 가 HFT 전각 점을 그린다).
         // HMFMMUEX.TTC 의 ExpoM-HM 에는 U+2024 가 없다. 이 글자를 한컴 2020 Print
         // (docs#646 9쪽 `공모․상장`)는 Haansoft Batang 으로 그린다.
-        let expo_leader = c == '\u{2024}'
+        // KoPub 열두 프로그램에도 U+2024 가 없다. R&D 기획보고서(docs#816) 60쪽 등 한컴 2020
+        // Print 의 15자는 돋움체·바탕체와 굵기에 관계없이 모두 Haansoft Batang 이 그린다.
+        // 돋움체의 표시 체인에는 한컴바탕이 없어 뒤의 함초롬바탕(0.289em)으로 넘어가던 글자다.
+        let missing_leader = c == '\u{2024}'
             && !source_hft
             && !supplied_primary_hit
             && latin.is_none()
-            && !style.bold
             && !style.italic
-            && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M");
-        let fallback_face = if empty_grave || expo_leader || yoon_symbol {
+            && (!style.glyph_fallback_advance_explicit
+                && KoPubFamily::from_primary(css_primary_face(measured_family)).is_some()
+                || !style.bold
+                    && matches!(css_primary_face(measured_family), "휴먼엑스포" | "Expo M"));
+        let fallback_face = if empty_grave || missing_leader || yoon_symbol {
             Some("Haansoft Batang")
         } else if embedded.width_px.is_none()
             && !supplied_primary_hit
@@ -3246,6 +3258,8 @@ fn measure_scalar_advance<'a>(
         // 합성 좁은 기호 overlay의 폭 hit는 실제 glyph 공급의 증거가 아니다.
         // cmap 결측이 확인되면 paint와 같은 선언 공급자의 자연 전진을 우선한다.
         let verified_fallback_can_advance = verified_primary_missing
+            // 위에서 Print 의 공급자를 이미 확정한 한점 리더는 표시 체인으로 다시 고르지 않는다.
+            && !missing_leader
             // [#11058, #8153] 원문 기호가 이미 전진을 정한 경우, 표시용 문자에
             // 대한 대체 글꼴의 폭으로 덮어쓰지 않는다. 직접 입력한 문자는 그대로 잰다.
             && (chars[i] == c || implicit_symbol_em.is_none())
