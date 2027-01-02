@@ -32,6 +32,18 @@ impl SvgBuilder {
         true
     }
 
+    /// `from` 뒤에 방출한 빈 요소 `node`에 속성을 덧붙인다.
+    pub(super) fn add_attribute_after(&mut self, from: usize, node: &str, attribute: &str) -> bool {
+        let Some(body) = node.strip_suffix("/>") else {
+            return false;
+        };
+        let Some(at) = self.buf.get(from..).and_then(|tail| tail.find(node)) else {
+            return false;
+        };
+        self.buf.insert_str(from + at + body.len(), attribute);
+        true
+    }
+
     /// `<g transform="matrix(a b c d e f)">` 래퍼 열기.
     pub fn open_group_matrix(&mut self, m: [f32; 6]) {
         let _ = write!(

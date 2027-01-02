@@ -245,6 +245,13 @@ fn browser_image_source(data: &[u8]) -> (std::borrow::Cow<'_, [u8]>, &'static st
     } else {
         (std::borrow::Cow::Borrowed(data), mime_type)
     };
+    if render_mime == "image/svg+xml" {
+        if let std::borrow::Cow::Owned(named) =
+            crate::renderer::svg_fragment::with_installed_font_aliases(&render_data)
+        {
+            return (std::borrow::Cow::Owned(named), render_mime);
+        }
+    }
     (render_data, render_mime)
 }
 

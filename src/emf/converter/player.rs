@@ -68,12 +68,25 @@ pub struct Player {
     // 패스 상태
     path_active: bool,
     path_d: String,
+    /// 테두리 없이 채운 직전 사각형. 다음 사각형이 변을 맞대는지 본다.
+    fill_band: Option<FillBand>,
     /// [#6577] 이미 방출한 `<clipPath>` 의 사각형 → id 사상.
-    clip_ids: std::collections::BTreeMap<(i32, i32, i32, i32), String>,
+    clip_ids: std::collections::BTreeMap<[u64; 4], String>,
     pattern_count: usize,
     /// 바로 앞 레코드가 남긴 OR·AND 마스크 전송.
     source_rop_pair: Option<PendingSourceRop>,
 }
+
+/// 테두리 없이 단색으로 채운 축 정렬 사각형 하나의 방출 기록.
+struct FillBand {
+    bounds: [i16; 4],
+    transform: ([f32; 6], Option<[f32; 6]>),
+    from: usize,
+    node: String,
+    crisp: bool,
+}
+
+const CRISP_EDGES: &str = " shape-rendering=\"crispEdges\"";
 
 impl Player {
     #[must_use]
@@ -90,6 +103,7 @@ impl Player {
             reference_pen_unit: None,
             path_active: false,
             path_d: String::new(),
+            fill_band: None,
             clip_ids: std::collections::BTreeMap::new(),
             pattern_count: 0,
             source_rop_pair: None,
@@ -262,14 +276,10 @@ impl Player {
             // [#6577] 클리핑 — 현재 클립과 교차시킨다.
             Record::IntersectClipRect(r) => {
                 let dc = self.dc_stack.current_mut();
+                let (left, top, right, bottom) = device_clip_rect(dc, r);
                 dc.clip_rect = Some(match dc.clip_rect {
-                    Some((l, t, rr, b)) => (
-                        l.max(r.left),
-                        t.max(r.top),
-                        rr.min(r.right),
-                        b.min(r.bottom),
-                    ),
-                    None => (r.left, r.top, r.right, r.bottom),
+                    Some((l, t, rr, b)) => (l.max(left), t.max(top), rr.min(right), b.min(bottom)),
+                    None => (left, top, right, bottom),
                 });
             }
             // `RGN_COPY`(5) + 영역 없음 = 클립 해제. 그 밖의 조합은 영역 연산이라
@@ -676,7 +686,46 @@ impl Player {
             self.polygon_fill_rule(),
             stroke.width,
         );
-        self.push_stroked(&node, &stroke);
+        let bounds = (close && stroke.color.is_none() && fill.starts_with("rgb"))
+            .then(|| axis_aligned_rect(points))
+            .flatten();
+        match bounds {
+            Some(bounds) => self.push_fill_band(node, bounds),
+            None => self.push_stroked(&node, &stroke),
+        }
+    }
+
+    /// 변을 맞댄 채움 사각형은 경계를 흐리지 않고 내보낸다.
+    ///
+    /// GDI는 한 픽셀을 한 사각형에만 준다. 각각 경계를 흐리면 맞닿은 픽셀에서 둘 다
+    /// 일부만 덮어, 색 띠를 이어 칠한 그러데이션 사이로 바탕이 비친다. 홀로 선
+    /// 사각형은 얇은 막대가 사라지지 않게 그대로 둔다.
+    fn push_fill_band(&mut self, mut node: String, bounds: [i16; 4]) {
+        let dc = self.dc_stack.current();
+        let w = dc.world_xform;
+        let transform = ([w.m11, w.m12, w.m21, w.m22, w.dx, w.dy], page_xform(dc));
+        let mut crisp = false;
+        if let Some(previous) = self.fill_band.take() {
+            if previous.transform == transform && share_full_edge(previous.bounds, bounds) {
+                crisp = true;
+                if !previous.crisp {
+                    self.svg
+                        .add_attribute_after(previous.from, &previous.node, CRISP_EDGES);
+                }
+            }
+        }
+        if crisp {
+            node.insert_str(node.len() - "/>".len(), CRISP_EDGES);
+        }
+        let from = self.svg.len();
+        self.push_clipped(&node);
+        self.fill_band = Some(FillBand {
+            bounds,
+            transform,
+            from,
+            node,
+            crisp,
+        });
     }
 
     /// 중첩된 윤곽도 하나의 채움 영역으로 해석하므로 다각형을 따로 칠하지 않는다.
@@ -879,24 +928,24 @@ impl Player {
     /// 그 밖의 사각형은 `<g clip-path="url(#…)">` 로 감싼다. 같은 사각형은 id 를
     /// 재사용한다(이 파일은 12건이지만 서로 다른 사각형은 5개뿐).
     fn push_clipped(&mut self, node: &str) {
-        // 클립 사각형은 `INTERSECTCLIPRECT` 시점의 좌표계에 있고 도형은 그 뒤에 걸린
-        // 월드 변환을 받는다. 그래서 변환을 **안쪽**에 둔다.
-        let node = &self.world_wrap(node);
-        // [#7266] 클립이 없어도 페이지 변환은 걸려야 한다 — 조기 반환이 이 변환을 건너뛰면
-        //         클립 없는 EMF 만 논리 좌표 그대로 그려져 갈래마다 좌표계가 갈린다.
+        // 클립은 `INTERSECTCLIPRECT` 시점에 장치 좌표로 굳는다. 뒤에 바뀐 월드·페이지
+        // 변환은 도형에만 걸리므로 두 변환을 모두 클립 **안쪽**에 둔다.
+        let node = self.page_wrap(&self.world_wrap(node));
         let Some((l, t, r, b)) = self.dc_stack.current().clip_rect else {
-            let wrapped = self.page_wrap(node);
-            self.svg.push(&wrapped);
+            self.svg.push(&node);
             return;
         };
         if r <= l || b <= t {
-            let wrapped = self.page_wrap(node);
-            self.svg.push(&wrapped);
+            self.svg.push(&node);
             return;
         }
-        let key = (l, t, r, b);
+        let key = [l, t, r, b].map(f64::to_bits);
         if !self.clip_ids.contains_key(&key) {
-            let id = format!("emfclip{}", self.clip_ids.len());
+            // 한 쪽에 여러 EMF가 놓여도 다른 그림의 클립을 가리키지 않게 한다.
+            let mut hash = std::collections::hash_map::DefaultHasher::new();
+            self.root_xform.map(f64::to_bits).hash(&mut hash);
+            key.hash(&mut hash);
+            let id = format!("emfclip-{:016x}", hash.finish());
             let def = format!(
                 "<clipPath id=\"{id}\"><rect x=\"{l}\" y=\"{t}\" width=\"{}\" height=\"{}\"/></clipPath>",
                 r - l,
@@ -907,7 +956,6 @@ impl Player {
         }
         let id = self.clip_ids.get(&key).cloned().unwrap_or_default();
         let clipped = format!("<g clip-path=\"url(#{id})\">{node}</g>");
-        let clipped = self.page_wrap(&clipped);
         self.svg.push(&clipped);
     }
 
@@ -919,8 +967,7 @@ impl Player {
     /// `EMR_STRETCHDIBITS` 의 dest 가 31배로 커진다 — 그림의 왼쪽 위 3%만 셀에 들어와
     /// 흰 여백만 보인다.
     ///
-    /// 클립 사각형은 `INTERSECTCLIPRECT` 시점의 논리 좌표라, 이 변환은 클립 **바깥**이다
-    /// (안쪽의 월드 변환과 순서: 월드 → 클립 → 페이지).
+    /// 클립은 장치 좌표이므로 이 변환은 클립 안쪽이다(월드 → 페이지 → 클립).
     ///
     /// 고정 비율 map mode(`MM_LOMETRIC`..`MM_TWIPS`, 2..6)는 장치 해상도에서 비율을
     /// 유도해야 하는데 코퍼스에 표본이 없어 종전처럼 항등으로 둔다 — 미구현이다.
@@ -981,6 +1028,57 @@ impl Player {
         }
         self.path_d.clear();
     }
+}
+
+/// 좌표축에 나란한 사각형이면 그 경계를 돌려준다.
+fn axis_aligned_rect(points: &[(i16, i16)]) -> Option<[i16; 4]> {
+    let corners = match points {
+        [a, b, c, d] => [*a, *b, *c, *d],
+        [a, b, c, d, end] if a == end => [*a, *b, *c, *d],
+        _ => return None,
+    };
+    let [a, b, c, d] = corners;
+    let aligned = (a.0 == b.0 && b.1 == c.1 && c.0 == d.0 && d.1 == a.1)
+        || (a.1 == b.1 && b.0 == c.0 && c.1 == d.1 && d.0 == a.0);
+    let rect = [a.0.min(c.0), a.1.min(c.1), a.0.max(c.0), a.1.max(c.1)];
+    (aligned && rect[0] < rect[2] && rect[1] < rect[3]).then_some(rect)
+}
+
+/// 두 사각형이 한 변 전체를 맞대는지 본다.
+fn share_full_edge(a: [i16; 4], b: [i16; 4]) -> bool {
+    let side = (a[1], a[3]) == (b[1], b[3]) && (a[2] == b[0] || b[2] == a[0]);
+    let stacked = (a[0], a[2]) == (b[0], b[2]) && (a[3] == b[1] || b[3] == a[1]);
+    side || stacked
+}
+
+/// 논리 좌표 클립 사각형을 그 시점의 월드·페이지 변환으로 장치 좌표에 옮긴다.
+///
+/// MS-EMF 2.3.2.3: 사각형은 논리 단위이고, GDI 클립 영역은 장치 단위다. 기울인
+/// 변환에서는 네 꼭짓점을 감싸는 사각형을 쓴다.
+fn device_clip_rect(dc: &super::device_context::DeviceContext, r: &RectL) -> (f64, f64, f64, f64) {
+    let w = dc.world_xform;
+    let world = [w.m11, w.m12, w.m21, w.m22, w.dx, w.dy].map(f64::from);
+    let page = page_xform(dc).map_or(super::device_stroke::IDENTITY, |m| m.map(f64::from));
+    let m = super::device_stroke::compose(page, world);
+    // 빈 사각형은 부호가 뒤집히지 않게 그대로 둔다.
+    if r.right <= r.left || r.bottom <= r.top {
+        return (
+            f64::from(r.left),
+            f64::from(r.top),
+            f64::from(r.right),
+            f64::from(r.bottom),
+        );
+    }
+    let (xs, ys) = ([r.left, r.right], [r.top, r.bottom]);
+    let mut out = (f64::MAX, f64::MAX, f64::MIN, f64::MIN);
+    for x in xs.map(f64::from) {
+        for y in ys.map(f64::from) {
+            let px = m[0] * x + m[2] * y + m[4];
+            let py = m[1] * x + m[3] * y + m[5];
+            out = (out.0.min(px), out.1.min(py), out.2.max(px), out.3.max(py));
+        }
+    }
+    out
 }
 
 /// 행벡터 규약(GDI)에서 `p` 를 먼저, `q` 를 나중에 적용하는 합성.

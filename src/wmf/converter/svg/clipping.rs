@@ -158,13 +158,16 @@ impl SVGPlayer {
                 .set("id", &clip.id)
                 .set("clipPathUnits", "userSpaceOnUse");
             for part in &clip.region {
-                definition = definition.add(
-                    Node::new("rect")
-                        .set("x", part.left)
-                        .set("y", part.top)
-                        .set("width", part.right - part.left)
-                        .set("height", part.bottom - part.top),
-                );
+                let mut rect = Node::new("rect")
+                    .set("x", part.left)
+                    .set("y", part.top)
+                    .set("width", part.right - part.left)
+                    .set("height", part.bottom - part.top);
+                // 나눈 조각은 서로 변을 맞댄다. 경계를 흐리면 한 영역 안에 틈이 비친다.
+                if clip.is_complex() {
+                    rect = rect.set("shape-rendering", "crispEdges");
+                }
+                definition = definition.add(rect);
             }
             self.definitions.push(definition);
             self.clip_bounds.insert(clip.id.clone(), Rc::clone(&clip));
