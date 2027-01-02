@@ -18,6 +18,17 @@ impl TypesetState {
         }
     }
 
+    /// 단 아래에 놓은 각주는 그 구역의 바닥이다. 단 구성이 바뀐 새 구역은 각주 아래로 잇지 않고 다음
+    /// 쪽에서 시작한다(한컴 2024 13.0.0.711: 각 단·오른쪽 단 배치에서만, 통단 배치는 같은 쪽).
+    pub(in crate::renderer::typeset) fn column_footnotes_close_page(&self) -> bool {
+        !self.footnote_frame_policy().spans_page()
+            && self
+                .data
+                .footnote_frames
+                .iter()
+                .any(|frame| frame.count > 0)
+    }
+
     pub(in crate::renderer::typeset) fn footnote_area_width(&self) -> f64 {
         let layout = self
             .data
