@@ -1,7 +1,7 @@
 //! 고정형. 문서 #691에서 크기를 고정한 셀 나눔 표의 마지막 행이 한글 인쇄본과 같은 쪽에 놓이는지 검사한다. 전체 쪽수와 글줄의 기준선은 인쇄본 PDF에서 읽은 고정형(±2px)이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2027-01-02 09:19 KST (새 파일).
+//! 측정 2027-01-02, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 문서 #691 `hazardous-chemical-response-guide.hwp` 435쪽: 전쪽 최저 Native 98.27%(434쪽)·fresh WASM 98.28%(434쪽); 194쪽 100.00·100.00, 232쪽 100.00·100.00, 233쪽 100.00·100.00, 234쪽 100.00·100.00, 301쪽 100.00·100.00.
 //! 증거: mydocs/pr/assets/issue_685_group_line_spacing/
 #![cfg(not(target_arch = "wasm32"))]
 

@@ -1,7 +1,7 @@
 //! 고정형. 문서 #752에서 쪽 맨 위 자리차지 그림에 밀린 첫 줄 뒤의 본문이 한글 인쇄본과 같은 자리에서 쪽을 넘기는지 검사한다. 전체 쪽수와 글줄의 기준선은 인쇄본 PDF에서 읽은 고정형(±2px)이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2027-01-02 09:19 KST (새 파일).
+//! 측정 2027-01-02, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 문서 #752 `social-policy-survey-2024-report.hwp` 218쪽: 전쪽 최저 Native 99.44%(47쪽)·fresh WASM 99.44%(47쪽); 5쪽 100.00·99.98, 6쪽 100.00·100.00, 69쪽 100.00·100.00, 70쪽 100.00·100.00.
 //! 증거: mydocs/pr/assets/issue_685_group_line_spacing/
 #![cfg(not(target_arch = "wasm32"))]
 

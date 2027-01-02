@@ -1,7 +1,7 @@
 //! 고정형. 문서 #841에서 구역 끝 빈 문단의 단 나누기가 저장된 빈 쪽을 열고, 통째로 놓인 표의 칸 각주가 표 아래 호스트 줄을 덮지 않는지 검사한다. 전체 쪽수와 글줄의 기준선은 인쇄본 PDF에서 읽은 고정형(±2px)이다.
-//! 주석 갱신 @@STAMP@@ (새 파일).
-//! 측정 @@DATE@@, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
-//! @@MEASURE@@
+//! 주석 갱신 2027-01-02 09:19 KST (새 파일).
+//! 측정 2027-01-02, 96 DPI, silhouette_raw_match_percent(색상 경계 보정 전 2px 내용 실루엣 일치율), 기준은 한글 2020 인쇄본.
+//! 문서 #841 `ip-development-cooperation-study.hwp` 285쪽: 전쪽 최저 Native 98.90%(70쪽)·fresh WASM 98.89%(70쪽); 4쪽 100.00·100.00, 5쪽 99.98·99.98, 128쪽 100.00·100.00, 129쪽 99.99·99.99.
 //! 증거: mydocs/pr/assets/issue_685_group_line_spacing/
 #![cfg(not(target_arch = "wasm32"))]
 
