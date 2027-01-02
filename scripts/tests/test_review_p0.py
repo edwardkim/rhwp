@@ -20,7 +20,8 @@ from measure_render_diff_wasm import observe
 class ReviewP0Tests(unittest.TestCase):
     def test_old_or_filtered_libtest_does_not_pass(self):
         args = Mock(binary=Path("libtest"), blocked_font=[])
-        with patch.object(subprocess, "run", return_value=Mock(returncode=0, stdout=b"0 tests run")), \
+        with patch.object(font, "check_access"), \
+                patch.object(subprocess, "run", return_value=Mock(returncode=0, stdout=b"0 tests run")), \
                 patch.object(sys, "stdout", Mock(buffer=BytesIO())), self.assertRaises(ValueError):
             font.isolated(args)
 

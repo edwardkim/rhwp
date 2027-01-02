@@ -359,7 +359,9 @@ fast-pass 또는 Full CI aggregate 성공은 여전히 merge 직전 다시 확�
 공유 상태를 바꾸거나 선행 결과가 필요한 작업은 아래 순서를 지킨다.
 
 - checkout·worktree가 달라도 같은 기본 작업공간의 `target/pr-review`를 공유하는 cargo test, cargo clippy, cargo build,
-  wasm-pack은 순차 실행한다. 로컬 검증을 CI처럼 여러 Cargo 실행으로 병렬화하지 않는다. 장시간 테스트는
+  wasm-pack은 [공용 빌드 대기열](pr_review/local_validation.md#공용-빌드-대기와-검토-sha-재확인)에서
+  순차 실행한다. 전체 회귀 전에 임시 글꼴과 Skia fixture 접근을 확인한다. 비용이 큰 검증 직전과
+  완료 직후에는 후보·원 PR 전체·devel의 고정 SHA를 대조한다. 장시간 테스트는
   `.config/nextest.toml`의 우선순위로 같은 nextest 실행 안에서 먼저 시작한다.
 - 전체 integration 회귀를 `cargo test --profile release-test --tests`로 대체하지 않는다. 이 명령은
   unsharded libtest 경로이며, 표준 PR review 경로는

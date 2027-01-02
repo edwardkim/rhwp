@@ -475,11 +475,17 @@ function sortedManifest(manifest) {
   return manifest;
 }
 
+// Keep Cargo fingerprints valid when a freshly derived harness is byte-identical.
+function writeDerivedFile(file, contents) {
+  const bytes = Buffer.from(contents, 'utf8');
+  if (existsSync(file) && readFileSync(file).equals(bytes)) return;
+  writeFileSync(file, bytes);
+}
+
 function writeManifest(manifest, root = ROOT) {
-  writeFileSync(
+  writeDerivedFile(
     path.join(root, MANIFEST_RELATIVE_PATH),
     `${JSON.stringify(sortedManifest(manifest), null, 2)}\n`,
-    'utf8',
   );
 }
 
@@ -1062,10 +1068,9 @@ export function generateArtifacts(
     }
   }
   for (const [suite, sources] of Object.entries(manifest.suites).sort()) {
-    writeFileSync(
+    writeDerivedFile(
       path.join(generatedDirectory, `${suite}.rs`),
       renderHarness(suite, sources),
-      'utf8',
     );
   }
   if (syncCargoTargets) {

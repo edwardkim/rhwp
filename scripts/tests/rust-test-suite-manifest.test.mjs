@@ -5,6 +5,8 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
@@ -17,11 +19,15 @@ import {
   nextestArguments,
   resolveCase,
   resolveCasePlan,
+  resolveCasePlans,
+  runReviewBatch,
 } from '../run-rust-test.mjs';
 import {
   assignSources,
   deriveManifest,
+  generateArtifacts,
   loadManifest,
+  prepareManifest,
   renderCargoTestBlock,
   renderHarness,
   validateAddedSourcePlacement,
@@ -97,6 +103,61 @@ function writeRepositoryFixture(root) {
   runGit(root, ['commit', '--quiet', '-m', 'base']);
   return manifest;
 }
+
+function prepareSuiteFixture(root) {
+  const manifest = prepareManifest(loadManifest(root), root, { report: false });
+  generateArtifacts(manifest, root);
+  const result = validateRepository(root);
+  assert.deepEqual(result.errors, []);
+  return result;
+}
+
+test('같은 suite를 다시 준비해도 파생 파일의 수정 시각과 바이트를 유지한다', t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-suite-repeat-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeRepositoryFixture(root);
+  prepareSuiteFixture(root);
+  const paths = [
+    path.join(root, 'tests/generated/regression_suite_001.rs'),
+    path.join(root, 'tests/suites/manifest.json'),
+    path.join(root, 'Cargo.toml'),
+  ];
+  for (const p of paths) utimesSync(p, 1000000000, 1000000000);
+  const snapshot = () => paths.map(p => [statSync(p, { bigint: true }).mtimeNs, readFileSync(p)]);
+  const first = snapshot();
+  assert.equal(prepareSuiteFixture(root).sourceCount, 1);
+  assert.deepEqual(snapshot(), first);
+});
+
+test('파생 파일 갱신은 오염과 누락을 복구하고 추가·삭제한 source를 반영한다', t => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-suite-refresh-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  writeRepositoryFixture(root);
+  prepareSuiteFixture(root);
+  const harness = path.join(root, 'tests/generated/regression_suite_001.rs');
+  const manifest = path.join(root, 'tests/suites/manifest.json');
+  const original = [readFileSync(harness), readFileSync(manifest)];
+  const stale = path.join(root, 'tests/generated/regression_suite_999.rs');
+  writeFileSync(stale, 'obsolete');
+  const broken = Buffer.from(original[0]);
+  broken[0] ^= 1;
+  writeFileSync(harness, broken);
+  rmSync(manifest);
+  prepareSuiteFixture(root);
+  assert.deepEqual([readFileSync(harness), readFileSync(manifest)], original);
+  assert.throws(() => readFileSync(stale), /ENOENT/);
+
+  const added = path.join(root, 'tests/cases/added.rs');
+  writeFileSync(added, '#[test]\nfn added() {}\n');
+  assert.equal(prepareSuiteFixture(root).sourceCount, 2);
+  assert.match(readFileSync(harness, 'utf8'), /mod added;/);
+  assert.match(readFileSync(manifest, 'utf8'), /added\.rs/);
+  rmSync(added);
+  rmSync(harness);
+  writeFileSync(manifest, 'invalid');
+  assert.equal(prepareSuiteFixture(root).sourceCount, 1);
+  assert.deepEqual([readFileSync(harness), readFileSync(manifest)], original);
+});
 
 test('Cargo CRLF 블록은 허용하지만 실제 target drift는 거절한다', () => {
   const root = mkdtempSync(path.join(os.tmpdir(), 'rhwp-cargo-crlf-'));
@@ -539,4 +600,69 @@ test('CI lint checkout은 PR base 3-way diff를 위해 전체 Git 계보를 가�
     workflow,
     /git fetch --no-tags --depth=1 origin "\$RHWP_TEST_POLICY_BASE_REF"/,
   );
+});
+
+test('로컬 묶음은 중복이나 누락된 모듈을 빌드 전에 거절한다', () => {
+  assert.throws(() => resolveCasePlans([]), /목록/);
+  assert.throws(() => resolveCasePlans(['a', 'a']), /중복/);
+  assert.throws(() => resolveCasePlans(['../case']), /이름/);
+  assert.throws(() => resolveCasePlans(['no_such_rhwp_test_case']), /찾을 수 없습니다/);
+});
+
+test('묶음은 CLI만 한 번 준비하고 기존 cargo test의 대상과 필터를 모두 유지한다', t => {
+  const before = process.env.RHWP_REVIEW_GUARD_ACTIVE;
+  t.after(() => {
+    if (before === undefined) delete process.env.RHWP_REVIEW_GUARD_ACTIVE;
+    else process.env.RHWP_REVIEW_GUARD_ACTIVE = before;
+  });
+  delete process.env.RHWP_REVIEW_GUARD_ACTIVE;
+  const plans = [
+    { target: 'regression_suite_001', caseName: 'issue_8160_all_pages', grouped: true },
+    { target: 'cli_exit_codes', caseName: 'cli_exit_codes', grouped: false },
+  ];
+  const extra = ['--profile', 'release-test', '--features', 'native-skia'];
+  const prepared = [];
+  const executed = [];
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'rhwp-batch-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const cli = {};
+  for (const name of ['rhwp', 'rhwp-q', 'rhwp-agent']) {
+    cli[name] = path.join(dir, name);
+    writeFileSync(cli[name], name, { mode: 0o755 });
+  }
+  const prepare = args => { prepared.push(args); return cli; };
+  const batch = run => runReviewBatch(plans, extra, prepare, run, dir);
+  const ok = { status: 0, stdout: Buffer.from('test result: ok. 1 passed; 0 failed; 0 ignored;\n') };
+  let first;
+  const run = (cmd, args, options) => {
+    assert.equal(cmd, 'cargo');
+    const pinned = JSON.parse(options.env.RHWP_TEST_CLI);
+    assert.deepEqual(Object.keys(pinned), Object.keys(cli));
+    if (!first) first = pinned;
+    assert.deepEqual(pinned, first);
+    // 다른 checkout에서 첫 모듈 실행 중 공용 CLI를 바꿔도 두 모듈 모두 기존 바이트를 사용한다.
+    writeFileSync(cli.rhwp, 'replacement');
+    for (const name of Object.keys(cli)) {
+      assert.notEqual(pinned[name], cli[name]);
+      assert.equal(readFileSync(pinned[name], 'utf8'), name);
+    }
+    executed.push(args);
+    return ok;
+  };
+  assert.throws(() => batch(run), /review_guard/);
+  process.env.RHWP_REVIEW_GUARD_ACTIVE = '1';
+  assert.equal(batch(run), 0);
+  assert.throws(() => readFileSync(first.rhwp), /ENOENT/);
+  const expected = plans.map(plan => cargoTestArguments(plan, extra));
+  assert.deepEqual(prepared, [expected[0]]);
+  assert.deepEqual(executed, expected);
+  assert.equal(batch(() => ({ status: 101 })), 101);
+  for (const stdout of ['', 'test result: ok. 0 passed; 0 failed; 1 ignored;',
+    'test result: ok. 1 passed; 0 failed;\ntest result: ok. 1 passed; 0 failed;']) {
+    assert.throws(() => batch(() => ({ status: 0, stdout })), /건수/);
+  }
+  assert.throws(() => batch((cmd, args, { env }) => {
+    writeFileSync(JSON.parse(env.RHWP_TEST_CLI).rhwp, 'changed binary');
+    return ok;
+  }), /실행 파일/);
 });
