@@ -199,6 +199,7 @@ pub(super) fn prepare(
     let horizontal_margin = i32::from(text_box.margin_left) + i32::from(text_box.margin_right);
     let vertical_margin = i32::from(text_box.margin_top) + i32::from(text_box.margin_bottom);
     let inner_width = width - hwpunit_to_px(horizontal_margin, dpi);
+    let squeeze = text_box.line_wrap() == crate::model::table::CELL_LINE_WRAP_SQUEEZE;
     if !inner_width.is_finite() || inner_width <= 0.0 || !height.is_finite() {
         return None;
     }
@@ -208,7 +209,13 @@ pub(super) fn prepare(
         }
         let mut prepared = shape.clone();
         let paragraph = &mut prepared.drawing_mut()?.text_box.as_mut()?.paragraphs[0];
-        super::textbox_reflow::refold_preserving_row_geometry(paragraph, inner_width, styles, dpi);
+        super::textbox_reflow::refold_preserving_row_geometry(
+            paragraph,
+            inner_width,
+            squeeze,
+            styles,
+            dpi,
+        );
         return Some(PreparedTextBox {
             shape: prepared,
             height: if common.size_protect {
@@ -268,7 +275,8 @@ pub(super) fn prepare(
         let style = styles
             .para_styles
             .get(paragraphs[index].para_shape_id as usize);
-        let frame = ParagraphBox::content_for_style(inner_width, style, dpi);
+        let frame = ParagraphBox::content_for_style(inner_width, style, dpi)
+            .with_line_wrap_squeeze(squeeze);
         if !frame.is_usable() {
             return None;
         }

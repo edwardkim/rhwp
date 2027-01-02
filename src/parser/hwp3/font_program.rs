@@ -10,7 +10,23 @@ pub(super) fn preserve_source_kind(font: &mut Font, original: &str, normalized: 
     // 되돌아간다. 미확인 이름과 HWP5/HWPX의 TTF 선언에는 적용하지 않는다.
     // SO-SUEOP의 2020 Print 27쪽 T13과 한컴 HWPX 재저장본은
     // 필기도 원본 HFT 프로그램으로 확인한다.
-    if original != normalized || matches!(original.trim(), "HCI Poppy" | "필기") {
+    // 문서 #734의 한컴 2020 Print 264쪽은 아래 신명 글꼴로 적힌 글자를 모두
+    // Type3(FontBBox [0 -200 1000 1000])로 내보내고, 같은 문서의 바탕·HY견명조만
+    // Type0으로 내보낸다.
+    if original != normalized
+        || matches!(
+            original.trim(),
+            "HCI Poppy"
+                | "필기"
+                | "신명 신명조"
+                | "신명 중명조"
+                | "신명 태명조"
+                | "신명 견명조"
+                | "신명 순명조"
+                | "신명 세고딕"
+                | "신명 중고딕"
+        )
+    {
         font.alt_type = 2;
     }
 }

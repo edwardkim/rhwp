@@ -3771,6 +3771,28 @@ mod endnote_prefix;
 pub(crate) use endnote_prefix::leading_endnote_prefix_geometry;
 mod inline_picture_alignment;
 
+/// 문단이 놓이는 프레임의 소유자다. 프레임마다 저장한 줄 나눔 방식을 같은 자리에서 읽는다.
+#[derive(Clone, Copy)]
+pub(crate) enum ParagraphFrameOwner<'a> {
+    Cell(
+        &'a crate::model::table::Table,
+        &'a crate::model::table::Cell,
+    ),
+    TextBox {
+        line_wrap: u8,
+    },
+}
+
+impl ParagraphFrameOwner<'_> {
+    fn squeezes_lines(self) -> bool {
+        let line_wrap = match self {
+            Self::Cell(_, cell) => cell.line_wrap,
+            Self::TextBox { line_wrap } => line_wrap,
+        };
+        line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE
+    }
+}
+
 impl LayoutEngine {
     /// [#8653] TAC 표만 담은 문단의 한 저장 줄을 소유한 다른 표(저장 밴드 = 그 표의 바깥
     /// 상자)의 본체 높이와 위 바깥여백(px). 소유 판정은 단일 저장 줄에서만 성립한다
@@ -7076,12 +7098,11 @@ impl LayoutEngine {
         computed_body_rows: bool,
         vertical_spacing: Option<ParagraphVerticalSpacing>,
         stored_cell_content_origin: Option<f64>,
-        cell_owner: Option<(&crate::model::table::Table, &crate::model::table::Cell)>,
+        frame_owner: Option<ParagraphFrameOwner<'_>>,
     ) -> f64 {
         // 원본이 저장한 줄은 기존 저장 줄 배치 규칙을 따른다. 편집으로 생성한
         // 줄과 HWPX로 저장하면서 줄 정보가 생략된 문단은 같은 셀 정책으로 맞춘다.
-        let squeeze_reflowed_cell = cell_owner
-            .is_some_and(|(_, cell)| cell.line_wrap == crate::model::table::CELL_LINE_WRAP_SQUEEZE)
+        let squeeze_reflowed_cell = frame_owner.is_some_and(ParagraphFrameOwner::squeezes_lines)
             && para.is_some_and(crate::renderer::para_has_no_stored_line_segs);
         // 저장 vpos가 없는 것은 첫 문단의 앞 간격이 0이라는 증거가 아니다.
         // 실제 셀의 순수 재조판 텍스트는 측정/컷 원장과 같은 flow-before를 쓴다.
@@ -7120,9 +7141,8 @@ impl LayoutEngine {
         let original_cell = std::cell::LazyCell::new(|| {
             composed.frame_geometry.is_none()
                 && para.is_some_and(|p| !p.rebuilt_source_line_frame && p.controls.is_empty())
-                && cell_owner.is_some_and(|(table, cell)| {
-                    cell.text_direction == 0 && self.stored_plain_text_cell_frame(table, cell)
-                })
+                && matches!(frame_owner, Some(ParagraphFrameOwner::Cell(table, cell))
+                    if cell.text_direction == 0 && self.stored_plain_text_cell_frame(table, cell))
         });
         let frame_paragraph = para.map(|source| composed.paragraph_with_frame_geometry(source));
         let para = frame_paragraph.as_deref();
@@ -8858,6 +8878,27 @@ impl LayoutEngine {
                 && cell_ctx.is_none()
                 && cs_is_own_margin
                 && (stored_tac_assignment.is_some() || line_has_inline_tac_table);
+            // 칸 안에서도 시작이 문단 여백이고 끝이 칸 안쪽 끝인 전폭 줄은 여백을 이미
+            // 소비했다. 글자처럼 표가 있다는 이유로 저장 줄 상자를 쓰면서 여백을 다시
+            // 더하지 않는다(문서 #1233 한컴 2020 Print 270쪽의 전공 입력 줄).
+            let stored_cell_inline_full_row = uses_stored_segment_geometry
+                && cell_ctx.is_some()
+                && cs_is_own_margin
+                && own_margin_hu > 0
+                && line_has_inline_tac_table
+                && para.is_some_and(|source| {
+                    stored_wrap_frame::is_full_cell_row(
+                        source,
+                        line_idx,
+                        comp_line.column_start,
+                        comp_line.segment_width,
+                        &crate::renderer::composer::ParagraphBox::content_for_style(
+                            col_area.width,
+                            para_style,
+                            self.dpi,
+                        ),
+                    )
+                });
             let stored_wrap_column_frame = uses_stored_segment_geometry
                 && cell_ctx.is_none()
                 && self.is_body_flow_col_area(col_area)
@@ -8901,6 +8942,7 @@ impl LayoutEngine {
                 // 별도로 차감한 들여쓰기는 글자 원점과 가용 폭에도 한 번 적용한다.
                 (line_indent, 0.0)
             } else if stored_inline_own_margin
+                || stored_cell_inline_full_row
                 || stored_textbox_line
                 || stored_wrap_column_frame
                 || cell_wrap_lane_holds_margin

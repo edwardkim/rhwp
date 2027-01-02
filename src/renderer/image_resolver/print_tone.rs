@@ -27,6 +27,10 @@ pub(super) fn decode_jpeg_fill_rgb(data: &[u8]) -> Option<image::RgbImage> {
     print_jpeg::decode_jpeg(data, true).map(image::DynamicImage::into_rgb8)
 }
 
+pub(super) fn is_within_jpeg_source_limits(width: u32, height: u32) -> bool {
+    print_jpeg::is_within_source_limits(width, height)
+}
+
 fn is_print_bitmap_candidate(image: &ImageNode) -> bool {
     image.hancom2024_print_bitmap
         && !image

@@ -134,11 +134,14 @@ pub(crate) fn terminal_underline_positions(
 /// - 한양중고딕: 한컴 2020 독립 문자표의 1,000단위 글리프 경계에서 여는 글자는 71,
 ///   닫는 글자는 60이다(#8697).
 /// - 한양신명조: 한컴 2024 Print(`pdf/issue8481/1051000-201000050_mode4_final_report-2024.pdf`
-///   415쪽)가 작은따옴표를 그린 전체 임베드 프로그램의 `glyf` 경계는 1,024단위에서
-///   여는 글자 108, 닫는 글자 97이고 원점은 원본 0.23em 칸에 놓인다(#10081).
-///   큰따옴표는 독립 기준이 없어 대상이 아니다. 한컴 2020의 HWPX 인쇄
-///   (`nics-young-farmers-2026-hwpx-2020.pdf` 3쪽)는 굵은 작은따옴표도 같은 경계의 굴림
-///   글리프에 획만 더해 원점을 옮기지 않고, 0.23em 칸에 원본 자간만 적용한다.
+///   415쪽)가 작은따옴표를, 한컴 2020 Print(`pdf/issue11262/council-badge-form-2020.pdf`)가
+///   큰따옴표를 그린 임베드 프로그램의 `glyf` 경계는 1,024단위에서 여는 글자 108, 닫는
+///   글자 97이다(#10081, #11279). 작은따옴표의 원점은 원본 0.23em 칸에 놓인다. 한컴 2020의
+///   HWPX 인쇄(`nics-young-farmers-2026-hwpx-2020.pdf` 3쪽)는 굵은 작은따옴표도 같은 경계의
+///   굴림 글리프에 획만 더해 원점을 옮기지 않고, 0.23em 칸에 원본 자간만 적용한다.
+/// - 신명 신명조: 한컴 2020 Print(`pdf/issue11262/council-flag-model-2020.pdf`)의 Type3
+///   큰따옴표는 1,000단위에서 여는 글자 13, 닫는 글자 10이고 전진은 300이다(#11279).
+///   작은따옴표는 독립 기준이 없어 대상이 아니다.
 pub(crate) fn hft_quote_ink_offset(
     style: &TextStyle,
     cluster: &str,
@@ -173,21 +176,31 @@ pub(crate) fn hft_quote_ink_offset(
             .map(String::as_str)
             .or(style.metric_font_family.as_deref())
             .unwrap_or(&style.font_family);
-        if !matches!(source, "한양신명조" | "한양신명조 (HFT)") {
-            return None;
-        }
-        let bearing = match cluster {
-            "‘" => 108.0,
-            "’" => 97.0,
+        let (face, bearing) = match (source, cluster) {
+            ("한양신명조" | "한양신명조 (HFT)", "‘" | "“") => {
+                ("한양신명조", 108.0 / 1024.0)
+            }
+            ("한양신명조" | "한양신명조 (HFT)", "’" | "”") => {
+                ("한양신명조", 97.0 / 1024.0)
+            }
+            ("신명 신명조" | "신명 신명조 (HFT)", "“") => ("신명 신명조", 0.013),
+            ("신명 신명조" | "신명 신명조 (HFT)", "”") => ("신명 신명조", 0.010),
             _ => return None,
         };
         let cell = super::font_metrics_data::declared_original_glyph_advance_em(
-            "한양신명조",
-            false,
-            false,
-            character,
-        )?;
-        (bearing / 1024.0, cell)
+            face, false, false, character,
+        )
+        .or_else(|| {
+            // 원본 표에 이 글자가 없으면 측정이 이어서 읽는 같은 서체의 실측 표를 쓴다.
+            [format!("{face} (HFT)").as_str(), face]
+                .into_iter()
+                .find_map(|name| {
+                    let source = super::font_metrics_data::find_metric(name, false, false)?.metric;
+                    let width = source.get_width(character).filter(|width| *width > 0)?;
+                    Some(f64::from(width) / f64::from(source.em_size))
+                })
+        })?;
+        (bearing, cell)
     };
     let (physical_advance, physical_bearing) = measure(em)?;
     (physical_advance.is_finite()

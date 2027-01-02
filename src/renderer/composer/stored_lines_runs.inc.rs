@@ -731,14 +731,14 @@ pub(crate) fn try_split_runs_by_lang<S: crate::storage::Storage>(
         let mut current_start = 0;
 
         for (i, &ch) in chars.iter().enumerate() {
-            let char_lang = detect_lang_category(ch);
+            let char_lang = run_lang_category(ch);
 
             // 언어 중립 문자(공백/구두점 등 = 기본값 0)는 이전 언어를 따름
             // 단, detect_lang_category가 0을 반환하는 것은 한국어 또는 중립 두 가지 경우:
             //   - 한글 음절/자모: 명시적으로 0번 매치
             //   - 공백/구두점: _ => 0 폴백
             // 한글 음절은 확실한 한국어이므로 구분해야 함
-            let is_neutral = is_lang_neutral(ch);
+            let is_neutral = keeps_run_lang(ch, current_lang);
 
             if is_neutral {
                 // 중립 문자: 현재 언어 유지
@@ -827,10 +827,10 @@ pub(crate) fn reflow_punctuation_slot(ch: char, inherited: usize, punct_latin: b
 pub(crate) fn char_lang_slot(ch: char, carry: &mut usize, punct_latin: bool) -> usize {
     if punct_latin && is_latin_slot_punct(ch) {
         1
-    } else if is_lang_neutral(ch) {
+    } else if keeps_run_lang(ch, *carry) {
         *carry
     } else {
-        let lang = detect_lang_category(ch);
+        let lang = run_lang_category(ch);
         *carry = lang;
         lang
     }
@@ -849,6 +849,24 @@ pub(crate) fn is_lang_neutral(ch: char) -> bool {
         // 그린다(#8136, `style_resolver::is_latin_slot_symbol`).
         0x00A0 | 0x00AD
     ) || crate::renderer::layout::is_ideographic_variation_selector(ch)
+}
+
+/// 이 글자가 앞 글자의 언어 슬롯(`current`)을 그대로 잇는가.
+///
+/// 기호 뒤의 밑줄은 잇지 않는다. 문서 #734 한컴 2020 Print 254쪽의 `․______, 獨逸統一…` 에서
+/// 기호 슬롯은 한양신명조, 영문 슬롯은 신명 중명조이고, 밑줄과 뒤 쉼표·빈칸은 신명 중명조의
+/// 폭(쉼표 0.4em)으로 나아간다. 다른 ASCII 구두점은 확인하지 않아 종전 규칙을 따른다.
+pub(crate) fn keeps_run_lang(ch: char, current: usize) -> bool {
+    is_lang_neutral(ch) && !(ch == '_' && current == SYMBOL_LANG)
+}
+
+/// [`keeps_run_lang`] 이 아닌 글자의 언어 슬롯. 슬롯을 새로 여는 밑줄은 영문이다.
+pub(crate) fn run_lang_category(ch: char) -> usize {
+    if ch == '_' {
+        1
+    } else {
+        detect_lang_category(ch)
+    }
 }
 
 /// 문단 내 인라인 컨트롤(표/도형)의 위치를 식별한다.

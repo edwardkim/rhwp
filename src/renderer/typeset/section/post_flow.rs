@@ -383,6 +383,7 @@ impl TypesetEngine {
                         && opening_tac_origin.is_none()
                         && accepted_tac_frame.is_none()
                     {
+                        st.keep_lazy_origin_confirmed_by_table(para_idx, paragraphs);
                         st.record_vpos_page_origin(None);
                         st.record_vpos_lazy_origin(None);
                     }

@@ -15743,6 +15743,74 @@ impl LayoutEngine {
         y_offset + geometry.advance
     }
 
+    /// 글자처럼 취급한 표는 한 글자다. 그 자리 글자 모양의 음영은 바깥여백까지 포함한
+    /// 표의 글자 상자 전체에 칠하고 표를 그 위에 그린다(문서 #1124 8쪽).
+    fn shade_behind_inline_table(
+        &self,
+        tree: &mut PageLayoutContext,
+        col_node: &mut RenderNode,
+        first_child: usize,
+        para: &Paragraph,
+        control_index: usize,
+        styles: &ResolvedStyleSet,
+    ) {
+        let Some(Control::Table(table)) = para.controls.get(control_index) else {
+            return;
+        };
+        if !table.common.treat_as_char {
+            return;
+        }
+        let Some(&position) = para.control_utf16_positions().get(control_index) else {
+            return;
+        };
+        let Some(color) = para
+            .char_shapes
+            .iter()
+            .take_while(|run| run.start_pos <= position)
+            .last()
+            .and_then(|run| styles.char_styles.get(run.char_shape_id as usize))
+            .and_then(|style| crate::model::color::char_shade(style.shade_color))
+        else {
+            return;
+        };
+        let Some((index, frame)) = col_node
+            .children
+            .iter()
+            .enumerate()
+            .skip(first_child)
+            .find(|(_, node)| {
+                matches!(&node.node_type, RenderNodeType::Table(drawn)
+                    if drawn.control_index == Some(control_index))
+            })
+            .map(|(index, node)| (index, node.bbox))
+        else {
+            return;
+        };
+        let margin = |value: i16| hwpunit_to_px(i32::from(value), self.dpi);
+        let (left, top) = (
+            margin(table.outer_margin_left),
+            margin(table.outer_margin_top),
+        );
+        let shade = RenderNode::new(
+            tree.next_id(),
+            RenderNodeType::Rectangle(RectangleNode::new(
+                0.0,
+                ShapeStyle {
+                    fill_color: Some(color),
+                    ..Default::default()
+                },
+                None,
+            )),
+            BoundingBox::new(
+                frame.x - left,
+                frame.y - top,
+                frame.width + left + margin(table.outer_margin_right),
+                frame.height + top + margin(table.outer_margin_bottom),
+            ),
+        );
+        col_node.children.insert(index, shade);
+    }
+
     /// [Task #2091] 표 컨트롤(anchor/TAC/float) 블록 배치 — 원본 무변경 통이동.
     /// 원본의 함수 조기 return 은 `TableControlOut::early_return` 으로 반환.
     #[allow(clippy::too_many_arguments)]
@@ -19295,6 +19363,7 @@ impl LayoutEngine {
             }
             // ── 표 레이아웃 ──
             let tac_table_y_before = y_offset; // Task #9: 표 렌더 전 y 보존
+            let first_table_child = col_node.children.len();
             let table_ctl_out = self.layout_table_control_block(
                 tree,
                 col_node,
@@ -19320,6 +19389,14 @@ impl LayoutEngine {
                 },
             );
             y_offset = table_ctl_out.y_offset;
+            self.shade_behind_inline_table(
+                tree,
+                col_node,
+                first_table_child,
+                para,
+                control_index,
+                styles,
+            );
             if let Some(restore) = tac_above_offset_float_flow {
                 y_offset = restore.max(y_offset);
             }

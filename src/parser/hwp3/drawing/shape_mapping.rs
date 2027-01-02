@@ -9,17 +9,48 @@ fn hwp3_margin_to_i16(raw_margin: u32) -> i16 {
     scaled.clamp(i16::MIN as i64, i16::MAX as i64) as i16
 }
 
-/// HWP3 사각형의 무색·무늬 없음 sentinel을 채우기 없음으로 판정한다.
+/// HWP3 사각형·다각형의 무색·무늬 없음 sentinel을 채우기 없음으로 판정한다.
 ///
 /// `fill_color`의 high byte는 표 69의 RGB 영역이 아니다. 실제 HWP3 원본에서
 /// 사각형의 `0x10000000`은 테두리만 남기는 no-fill 표식으로 사용된다. 반면 같은
 /// 표식이 글상자 기본 스타일에도 나타나므로 개체 종류와 무늬/그라데이션 부재까지
-/// 함께 확인한다.
-pub(super) fn hwp3_rectangle_uses_no_fill_marker(header: &Hwp3DrawingObjectCommonHeader) -> bool {
-    header.object_type == 2
+/// 함께 확인한다. 문서 #734 55쪽 흐름도의 점선 꺾은선과 평행사변형(다각형)도 같은 표식이며
+/// 한컴 2020 Print는 테두리만 그리고, 같은 묶음에서 `0x00FFFFFF`인 다각형만 흰 면을 채운다.
+pub(super) fn hwp3_shape_uses_no_fill_marker(header: &Hwp3DrawingObjectCommonHeader) -> bool {
+    matches!(header.object_type, 2 | 5)
         && header.basic_attr.fill_color == 0x1000_0000
         && header.basic_attr.pattern_type == 0
         && header.gradient_attr.is_none()
+}
+
+/// 표 72의 비트맵 패턴 가운데 문서에 포함된 그림(옵션 2)을 그림 채우기로 옮긴다.
+///
+/// 배치는 표 69 `기타 옵션`의 bit 3(개체 크기에 맞춤)·bit 4(가운데 정렬)가 정한다.
+/// 외부 파일(옵션 0)은 문서 안에 그림이 없으므로 면 색을 그대로 쓴다.
+fn hwp3_embedded_bitmap_pattern(
+    header: &Hwp3DrawingObjectCommonHeader,
+    pic_name_to_id: &mut HashMap<String, u16>,
+) -> Option<crate::model::style::ImageFill> {
+    use crate::model::style::{ImageFill, ImageFillMode};
+    let pattern = header.bitmap_pattern_attr.as_ref()?;
+    let name = pattern.file_name.trim_end_matches('\0');
+    if pattern.option != 2 || name.is_empty() {
+        return None;
+    }
+    let next_id = (pic_name_to_id.len() + 1) as u16;
+    let bin_data_id = *pic_name_to_id.entry(name.to_string()).or_insert(next_id);
+    let fill_mode = if header.basic_attr.options & (1 << 3) != 0 {
+        ImageFillMode::FitToSize
+    } else if header.basic_attr.options & (1 << 4) != 0 {
+        ImageFillMode::Center
+    } else {
+        ImageFillMode::TileAll
+    };
+    Some(ImageFill {
+        fill_mode,
+        bin_data_id,
+        ..Default::default()
+    })
 }
 
 /// HWP3 선 색상의 무색 sentinel을 테두리 없음으로 판정한다.
@@ -300,12 +331,12 @@ pub(super) fn map_to_shape_object(
         ..border_line
     };
 
-    let fill = if hwp3_rectangle_uses_no_fill_marker(&header) {
-        // HWP3 사각형의 `0x10000000`은 RGB가 아니라 "채우기 없음" sentinel이다.
+    let fill = if hwp3_shape_uses_no_fill_marker(&header) {
+        // HWP3 사각형과 다각형의 `0x10000000`은 RGB가 아니라 "채우기 없음" sentinel이다.
         // 이 값을 흰색 단색 채움으로 대체하면, 아이콘 위에 놓인 테두리 사각형이
         // 아이콘을 가려 버린다. 한컴 HWP5 변환본도 같은 사각형을 Fill=None으로
         // 기록한다. 글상자(type 6)는 같은 high byte를 서로 다른 기본 스타일에
-        // 사용하므로, 사각형·무늬 없음·비그라데이션 조합으로 한정한다.
+        // 사용하므로, 사각형·다각형·무늬 없음·비그라데이션 조합으로 한정한다.
         Fill::default()
     } else {
         let raw_fc = header.basic_attr.fill_color;
@@ -325,7 +356,10 @@ pub(super) fn map_to_shape_object(
         // 코드는 fill_type 을 항상 Solid 로 하드코딩하여 데이터가 무시되었음. HWP5 의
         // doc_info.rs:404 매핑과 동일 contract 로 IR 주입 (step→blur, 2-stop colors,
         // positions=vec![] → renderer 가 균등 분포).
-        let (fill_type, gradient) = if let Some(g) = header.gradient_attr.as_ref() {
+        let image = hwp3_embedded_bitmap_pattern(&header, pic_name_to_id);
+        let (fill_type, gradient) = if image.is_some() {
+            (crate::model::style::FillType::Image, None)
+        } else if let Some(g) = header.gradient_attr.as_ref() {
             let grad = crate::model::style::GradientFill {
                 gradient_type: g.kind as i16,
                 angle: g.angle as i16,
@@ -358,7 +392,7 @@ pub(super) fn map_to_shape_object(
                 },
             }),
             gradient,
-            image: None,
+            image,
             // [Task #877 Stage 4] 한컴 호환 alpha convention: 0=불투명, 255=완전 투명.
             // (renderer/layout/utils.rs:199 의 opacity 식: opacity = 1 - alpha/255)
             // 기존 alpha=255 → opacity=0 → SVG <rect opacity="0.000"> 완전 투명 회귀.

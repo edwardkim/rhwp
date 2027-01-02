@@ -368,6 +368,13 @@ pub(super) fn place_split_paragraph_with_storage<S: crate::storage::Storage>(
         let mut line_scan_page = st.paragraph_line_scan_page();
         line_scan_page.counts_lines_on_earlier_page =
             stored_lines::page_counts_lines_left_earlier(st, paragraphs, para_idx);
+        line_scan_page.opens_with_previous_frame_lines =
+            stored_lines::page_opens_with_previous_frame_lines(
+                st,
+                paragraphs,
+                para_idx,
+                cursor_line + 1,
+            );
         // 앞 조각이 저장 reset 에서 끝났을 때(이 조각 첫 줄이 reset 줄)만 저장 사다리가 쪽
         // 경계로 확인된 것이다. 예산으로 끊긴 조각의 다음 쪽은 원본 쪽 소속이 다르다.
         let continuation_reset_line = (!on_entry_page
@@ -1292,7 +1299,7 @@ pub(super) fn place_after_failed_fit_with_storage<S: crate::storage::Storage>(
 
     let base_available = st.base_available_height();
 
-    let entry_fit = split_entry::inspect_entry(
+    let mut entry_fit = split_entry::inspect_entry(
         para,
         fmt,
         paragraphs,
@@ -1304,6 +1311,11 @@ pub(super) fn place_after_failed_fit_with_storage<S: crate::storage::Storage>(
         stored_lines::stored_frame_prefix_consumed_before_page(st, paragraphs, para_idx, styles),
         dpi,
     );
+    // 이 쪽이 앞 저장 쪽의 줄로 시작하면 저장 첫 줄 바닥은 그 줄들만큼 실제 흐름보다 위다
+    // (문서 #4 10쪽).
+    if stored_lines::page_opens_with_previous_frame_lines(st, paragraphs, para_idx, 1) {
+        entry_fit.hwp_first_line_before_reset_fits = false;
+    }
     if entry_fit.hangul2024_split_refit && !para_has_visible_text(para) && para.controls.is_empty()
     {
         st.mark_blank_paragraph_spill(para_idx);

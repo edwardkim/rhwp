@@ -20,6 +20,7 @@ pub(super) use device_brush::place_monochrome_tiles;
 pub(super) use device_stroke::place_device_strokes;
 
 pub(crate) use catalog::{Catalogue, SourceUse};
+pub(crate) use grid::EMF_PLUS_MARK;
 #[cfg(any(feature = "native-skia", target_arch = "wasm32"))]
 pub(crate) use replay::{is_prepared, rasterize};
 

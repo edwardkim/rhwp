@@ -1,6 +1,7 @@
 //! 계산한 빈 글줄과 자리차지 표의 바깥 상자를 같은 원점에서 점유한다.
 
 use super::BlockTableInput;
+use crate::model::shape::{HorzAlign, HorzRelTo};
 use crate::renderer::{
     float_placement::{
         computed_empty_table_host, computed_inline_line_float_host, signed_hwpunit,
@@ -13,6 +14,7 @@ pub(super) fn resolve(
     input: BlockTableInput<'_>,
     origin: f64,
     flow_bottom: f64,
+    column_width: i32,
     dpi: f64,
 ) -> Option<ParagraphFloatPlacement> {
     let BlockTableInput {
@@ -58,6 +60,30 @@ pub(super) fn resolve(
             .para_styles
             .get(para.para_shape_id as usize)
             .is_some_and(|style| style.indent > 0.0);
+    let line_end = origin + fmt.total_height;
+    // 내어쓰기 문단의 빈 줄은 양옆이 빈 좁은 표와 겹치면 표 아래로 내려가 한 줄을 차지한다
+    // (문서 #506 1쪽: 단 왼쪽에서 32mm, 오른쪽 25mm가 비고 오프셋 0.9mm). 단 폭을 채우는 표에서는
+    // 한컴 2020·2024 Print 모두 빈 줄이 따로 자리를 차지하지 않는다(docs354 문단 103, #11201 6번 표).
+    let common = &table.common;
+    let left = signed_hwpunit(common.horizontal_offset);
+    let right = left + signed_hwpunit(common.width);
+    let line_height = fmt.line_heights.first().copied().unwrap_or(0.0);
+    let room_beside = matches!(common.horz_rel_to, HorzRelTo::Column | HorzRelTo::Para)
+        && matches!(common.horz_align, HorzAlign::Left)
+        && [
+            left - i32::from(table.outer_margin_left),
+            column_width - right - i32::from(table.outer_margin_right),
+        ]
+        .iter()
+        .all(|room| hwpunit_to_px(*room, dpi) >= line_height);
+    let hanging_line_below = empty_host
+        && room_beside
+        && ft.host_spacing.host_line_tail == 0.0
+        && table_top < line_end
+        && styles
+            .para_styles
+            .get(para.para_shape_id as usize)
+            .is_some_and(|style| style.indent < 0.0);
     // 문단 아래 간격은 글줄 아래에 붙는다(`fmt.total_height`). 표의 바깥 상자에 다시 더하지 않는다. 줄이 표 아래로
     // 내려가 문단을 닫을 때는 그 줄 뒤의 간격이므로 남긴다.
     let line_spacing_after = if line_below_table {
@@ -67,7 +93,6 @@ pub(super) fn resolve(
     };
     let table_end = table_top + ft.effective_height + ft.host_spacing.after - line_spacing_after;
     let outer_box_top = table_top - hwpunit_to_px(i32::from(table.outer_margin_top), dpi);
-    let line_end = origin + fmt.total_height;
     if ![origin, table_top, outer_box_top, table_end, line_end]
         .iter()
         .all(|value| value.is_finite())
@@ -79,7 +104,7 @@ pub(super) fn resolve(
     if stored_lines_above && table_end > flow_bottom + 0.5 {
         return None;
     }
-    let flow = if inline_line_host || line_below_table {
+    let flow = if inline_line_host || line_below_table || hanging_line_below {
         ParagraphFloatFlow::EmptyHost
     } else {
         ParagraphFloatFlow::ComputedEmptyHost {
@@ -95,6 +120,10 @@ pub(super) fn resolve(
         table_left: None,
         table_top,
         // 같은 호스트의 줄과 표는 병렬 점유다. 둘의 높이를 합산하지 않는다.
-        occupied_bottom: table_end.max(line_end),
+        occupied_bottom: if hanging_line_below {
+            table_end + fmt.total_height
+        } else {
+            table_end.max(line_end)
+        },
     })
 }

@@ -2,8 +2,7 @@
 
 use super::super::text_measurement::{build_cluster_len, char_width_decision};
 use super::{estimate_text_width_exact, TextStyle};
-use crate::renderer::composer::is_lang_neutral;
-use crate::renderer::style_resolver::detect_lang_category;
+use crate::renderer::composer::{keeps_run_lang, run_lang_category};
 
 pub(super) struct StoredLineFrame {
     pub column_x: f64,
@@ -92,8 +91,8 @@ impl InlineTextAdvance {
         for &(start, end) in segments {
             let mut language = 0;
             for index in start..end {
-                if !is_lang_neutral(chars[index]) {
-                    language = detect_lang_category(chars[index]);
+                if !keeps_run_lang(chars[index], language) {
+                    language = run_lang_category(chars[index]);
                 }
                 languages[index] = language;
                 let style = style_at(index, language);

@@ -839,6 +839,42 @@ impl TypesetEngine {
                     }
                     return None;
                 }
+            } else if !is_paper_behind_infront
+                && para_has_visible_text(para)
+                && paragraphs_all
+                    .get(para_idx + 1)
+                    .is_none_or(|next| !para_has_visible_text(next))
+            {
+                // 저장 글줄이 없는 문서도 용지 기준 표는 절대 좌표에 놓인다. 호스트 글줄보다
+                // 아래에 있고 바로 뒤 문단에 이 띠와 겹칠 글이 없으면 흐름을 밀지 않는다.
+                // 한컴 2020 Print는 다음 문단의 표를 호스트 글줄 바로 아래에 놓는다
+                // (문서 #506 1쪽: 용지 95mm의 이름표와 그 위에서 여는 문단 기준 표).
+                let pre_lines_h = fmt.line_advances_sum(0..fmt.line_heights.len());
+                let host_bottom = st.layout.body_area.y + st.current_height + pre_lines_h;
+                let frame_top = hwpunit_to_px(
+                    signed_hwpunit(table.common.vertical_offset)
+                        - i32::from(table.outer_margin_top),
+                    self.dpi,
+                );
+                if matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+                    && frame_top >= host_bottom
+                {
+                    self.place_table_with_text(
+                        st,
+                        para_idx,
+                        ctrl_idx,
+                        para,
+                        table,
+                        fmt,
+                        para_start_height,
+                        0.0,
+                        is_first_placed,
+                        is_last_placed,
+                        ft.strict_following_plain_text_fit,
+                        styles,
+                    );
+                    return None;
+                }
             }
         }
 
@@ -2815,6 +2851,7 @@ impl TypesetEngine {
             input,
             placement_para_start_height,
             st.available_height(),
+            st.layout.column_width_hu(),
             self.dpi,
         )
         .or(source_table_before_line)
@@ -3019,6 +3056,34 @@ impl TypesetEngine {
                 placement.stored_host_origin = Some(placement.occupied_bottom);
                 Some(placement)
             });
+        // 자리차지 표 뒤에 글자처럼 표가 오는 글자 없는 문단은 저장 줄이 앞 표의 바깥
+        // 상자를 닫는다. 앞 간격이 있으면 다른 원점이므로 그 계약에 맡긴다.
+        let unconstrained_host_placement = unconstrained_host_placement.or_else(|| {
+            if !(st.profile.hwp5_stored_pagination_layout() || st.profile.hwpx_stored_layout())
+                || st.profile.session_edited()
+                || st.col_count != 1
+                || fmt.spacing_before != 0.0
+                || self.render_normalization.table_text_reflowed(table)
+            {
+                return None;
+            }
+            let previous = para_idx.checked_sub(1)?;
+            if !matches!(st.current_items.last(), Some(PageItem::FullParagraph { para_index })
+                if *para_index == previous)
+            {
+                return None;
+            }
+            let placement = crate::renderer::float_placement::stored_empty_host_frame::stored_float_before_inline_tables(
+                paragraphs_all.get(previous)?,
+                para,
+                table,
+                ctrl_idx,
+                placement_para_start_height,
+                ft.effective_height,
+                self.dpi,
+            )?;
+            (placement.occupied_bottom <= available).then_some(placement)
+        });
         let unconstrained_host_placement = unconstrained_host_placement
             .or_else(|| {
                 // 저장 사다리가 표 공간을 담지 않는 빈 앵커는 옛 안내 줄의 꼬리 간격을

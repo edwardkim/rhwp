@@ -99,17 +99,22 @@ impl RowScanQuery<'_> {
             && self.rows.layout_engine.spanning_cells(table).any(|cell| {
                 crate::renderer::layout::cell_crosses_fragment_end(cell, self.r + 1, end_cut)
             })
-            && !crossing_spans_are_exhausted(
+        {
+            let band = crossing_span_remaining_height(
                 table,
-                self.cursor_row,
+                (self.cursor_row, self.start_cut),
                 self.r,
                 end_cut,
                 &self.rows.mt.row_heights,
                 visible_height,
                 dpi,
             )
-        {
-            return Some(available_height.max(visible_height));
+            .map_or(available_height, |remaining| {
+                remaining.min(available_height)
+            });
+            if band > visible_height || band >= available_height {
+                return Some(band.max(visible_height));
+            }
         }
         if !owns_minimum {
             return None;
@@ -372,4 +377,53 @@ pub(in crate::renderer::typeset) fn row_bounds_a_rowspan(
 /// 2쪽 끝 행 61). 부동소수 오차만 받는다.
 pub(in crate::renderer::typeset) fn row_box_fits(height: f64, rest: f64) -> bool {
     height <= rest + 1e-6
+}
+
+/// 끝 행 `r` 을 지나 이어지는 걸침 칸들의 선언 높이에서 앞 행이 쓰고 이 조각의 끝 행에 남은 몫.
+///
+/// 한/글은 나뉜 행을 그 몫까지만 늘리고 쪽 끝까지 늘리지 않는다. 몫이 이미 다 쓰였으면 0이고,
+/// 그때는 내용 상자에서 닫는다([`crossing_spans_are_exhausted`]).
+/// 문서 #1233 64쪽 한컴 2020 Print: 선언 6900HU(92.0px) 걸침 칸의 앞 두 행이 69.9px이고
+/// 나뉜 행은 22.0px이다. 본문 아래까지는 37px가 남아 있다.
+///
+/// 앞 쪽에서 시작했거나 끝 행에서 시작한 걸침 칸은 이미 쓴 몫을 여기서 알 수 없어 `None`이다.
+/// 이어받은 첫 행(`start`의 컷이 내용을 소비한 행)에서 시작한 칸도 앞 쪽에서 시작했다
+/// (#11233 99쪽 한컴 2020 Print: 이 행의 걸침 칸은 쪽 끝까지 늘어난다).
+pub(in crate::renderer::typeset) fn crossing_span_remaining_height(
+    table: &crate::model::table::Table,
+    (cursor_row, start_cut): (usize, &[usize]),
+    r: usize,
+    end_cut: &[usize],
+    row_heights: &[f64],
+    end_row_height: f64,
+    dpi: f64,
+) -> Option<f64> {
+    if crossing_spans_are_exhausted(
+        table,
+        cursor_row,
+        r,
+        end_cut,
+        row_heights,
+        end_row_height,
+        dpi,
+    ) {
+        return Some(0.0);
+    }
+    let whole_from = cursor_row + usize::from(start_cut.iter().any(|&cut| cut > 0));
+    table
+        .cells
+        .iter()
+        .filter(|cell| {
+            cell.row_span > 1
+                && crate::renderer::layout::cell_crosses_fragment_end(cell, r + 1, end_cut)
+        })
+        .try_fold(0.0_f64, |remaining, cell| {
+            let first = usize::from(cell.row);
+            if first < whole_from || first >= r {
+                return None;
+            }
+            let used = row_heights.get(first..r)?.iter().sum::<f64>();
+            let declared = crate::renderer::hwpunit_to_px(cell.height as i32, dpi);
+            Some(remaining.max(declared - used))
+        })
 }

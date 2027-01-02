@@ -1304,6 +1304,7 @@ fn skew_page_matrix(
 fn reflow_matrix_textbox_para(
     para: &mut Paragraph,
     available_width: f64,
+    squeeze: bool,
     styles: &ResolvedStyleSet,
     dpi: f64,
 ) {
@@ -1311,7 +1312,7 @@ fn reflow_matrix_textbox_para(
         return;
     }
 
-    textbox_reflow::in_frame(para, available_width, styles, dpi);
+    textbox_reflow::in_frame(para, available_width, squeeze, styles, dpi);
 }
 
 impl LayoutEngine {
@@ -4318,61 +4319,11 @@ impl LayoutEngine {
             );
         }
 
-        // [Task #874 #3 / #930] shortcut.hwp 1 페이지 우측하단 자동번호 "1" 시각 정합:
-        // 도형이 원본 (sa.original_*) 대비 확대된 마스터 페이지 글상자는 한컴이 내부
-        // 글꼴을 축소 렌더링한다. base_size 가 25400 (254 pt) 인 자동번호 글상자가 현재
-        // 좌표계에서 그대로 339 px 로 그려지면 본문 우측 단축키 행과 겹친다.
-        //
-        // [#930] 발동 조건을 두 축 모두 1.5× 초과 (= min_ratio > 1.5, 등방 확대) 로
-        // 좁힌다. table-in-tbox.hwp 2 페이지처럼 한 축만 강하게 늘어난 이방 확��
-        // 글상자 (sx≈1.07, sy≈8.2) 는 내부 문단이 이미 current 박스 기준으로 조판된
-        // 일반 본문이므로 축소하면 안 된다 (글꼴이 1/8 로 깨짐).
-        //
-        // [#930] 축소 계수는 2.0 / max_ratio. #874 의 1.0 / max_ratio 는 한컴 2022
-        // PDF 측정 대비 자동번호를 약 2× 과축소했다 (글리프 93 px vs PDF 187 px).
-        // 단일 샘플 (shortcut.hwp 자동번호) 기반 경험적 보정이므로, 다른 등방 확대
-        // 글상자 샘플이 확보되면 재검증한다.
+        // 글상자를 늘여도 한컴 Print는 글자 크기와 줄 간격을 선언값 그대로 쓴다.
+        // shortcut.hwp 바탕쪽 번호(254pt)는 600dpi 2117칸 = 254pt로, docs#389의
+        // 1.7×2.6배 글상자는 8pt 글줄을 선언한 110% 간격으로 인쇄한다.
         let sa = &drawing.shape_attr;
-        let local_styles_scaled: Option<ResolvedStyleSet> = {
-            let positive_current_ratio = |current: u32, original: u32| -> f64 {
-                let signed_current = current as i32;
-                if original > 0 && signed_current > 0 {
-                    signed_current as f64 / original as f64
-                } else {
-                    1.0
-                }
-            };
-            let sw_ratio = positive_current_ratio(sa.current_width, sa.original_width);
-            let sh_ratio = positive_current_ratio(sa.current_height, sa.original_height);
-            let max_ratio = sw_ratio.max(sh_ratio);
-            let min_ratio = sw_ratio.min(sh_ratio);
-            // [Task #928] 인라인 도형 (treat_as_char=true) 은 폰트 자동 축소 적용 안 함.
-            // exam_kor 5p 다이어그램의 사각형 [A 단계] 가 original=(2925, 975) HU →
-            // current=(6518, 1983) HU 로 2.2배 확대된 채 IR 인코딩되어 있으나 한컴은
-            // 폰트를 11.5pt 그대로 유지한다. 본 ratio 축소 (#874 #3) 가 잘못 발동하여
-            // 폰트가 6.88px 로 축소되던 회귀를 차단. shortcut.hwp 마스터 페이지
-            // 글상자는 tac=false 라 ratio 적용 유지.
-            //
-            // [PR #1276] HWPX 바탕쪽 하단 글상자처럼 current size 가 음수 HWPUNIT 을
-            // u32 로 보존한 값이면(예: curSz height 4294965455 = -1841) 확대율로
-            // 사용하지 않는다. 이를 양수로 해석하면 sh_ratio 가 수백만 배가 되어
-            // 내부 글꼴이 0px 에 가깝게 붕괴한다.
-            if min_ratio > 1.5 && !parent_treat_as_char {
-                let inv = (2.0 / max_ratio).min(1.0);
-                let mut local = styles.clone();
-                for cs in local.char_styles.iter_mut() {
-                    cs.font_size *= inv;
-                    cs.letter_spacing *= inv;
-                    for ls in cs.letter_spacings.iter_mut() {
-                        *ls *= inv;
-                    }
-                }
-                Some(local)
-            } else {
-                None
-            }
-        };
-        let styles: &ResolvedStyleSet = local_styles_scaled.as_ref().unwrap_or(styles);
+        let squeeze = text_box.line_wrap() == crate::model::table::CELL_LINE_WRAP_SQUEEZE;
 
         // 세로쓰기 판정: 글상자 list_attr bit 0~2 = text_direction
         // (0=가로, 1=영문 눕힘, 2=영문 세움)
@@ -4412,6 +4363,7 @@ impl LayoutEngine {
                         || textbox_reflow::stored_rows_leave_room(
                             para,
                             inner_area.width,
+                            squeeze,
                             styles,
                             self.dpi,
                         ))
@@ -4521,7 +4473,8 @@ impl LayoutEngine {
                 inner_area.width,
                 para_style,
                 self.dpi,
-            );
+            )
+            .with_line_wrap_squeeze(squeeze);
             crate::renderer::composer::recompose_stored_lines_in_frame(
                 &composed,
                 para,
@@ -4619,6 +4572,7 @@ impl LayoutEngine {
                     reflow_matrix_textbox_para(
                         &mut paragraphs[index],
                         inner_area.width,
+                        squeeze,
                         styles,
                         self.dpi,
                     );
@@ -4626,6 +4580,7 @@ impl LayoutEngine {
                     textbox_reflow::in_frame(
                         &mut paragraphs[index],
                         inner_area.width,
+                        squeeze,
                         styles,
                         self.dpi,
                     );
@@ -4651,6 +4606,7 @@ impl LayoutEngine {
             textbox_reflow::refold_preserving_row_geometry(
                 &mut paragraphs[0],
                 inner_area.width,
+                squeeze,
                 styles,
                 self.dpi,
             );
@@ -5069,7 +5025,8 @@ impl LayoutEngine {
             let is_last_para = tb_para_idx + 1 == composed_paras.len();
             let para_first_child = textbox_node.children.len();
             let headed = self.resolved_paragraph_head(composed, para, styles);
-            para_y = self.layout_composed_paragraph(
+            para_y = self.layout_composed_paragraph_in_frame(
+                None,
                 tree,
                 &mut textbox_node,
                 headed.as_ref().unwrap_or(composed),
@@ -5087,6 +5044,13 @@ impl LayoutEngine {
                 Some(para),
                 None,
                 None, // 도형 컨텍스트 — wrap zone 무관
+                false,
+                false,
+                None,
+                None,
+                Some(super::paragraph_layout::ParagraphFrameOwner::TextBox {
+                    line_wrap: text_box.line_wrap(),
+                }),
             );
             // [PK-40987] 빈 앵커 문단의 자리차지 표는 흐름을 차지한다. 다음 문단은 표 띠 아래에서
             // 시작하고 앵커 문단의 빈 줄은 띠에 흡수된다(띠가 줄보다 짧으면 줄을 지킨다).
@@ -7007,7 +6971,7 @@ mod tests {
         });
         styles.para_styles.push(ResolvedParaStyle::default());
 
-        reflow_matrix_textbox_para(&mut para, 80.0, &styles, 96.0);
+        reflow_matrix_textbox_para(&mut para, 80.0, false, &styles, 96.0);
 
         assert_eq!(para.line_segs.len(), 1);
         assert_eq!(para.line_segs[0].text_start, 0);
