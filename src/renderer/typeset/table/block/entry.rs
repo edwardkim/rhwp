@@ -1122,6 +1122,19 @@ impl TypesetEngine {
                     }
                     st.advance_column_or_new_page();
                 }
+                // 이 쪽으로 넘어온 그림은 하단 고정 표가 먼저 잡은 띠와 그 앵커 줄을 뺀 자리에
+                // 들어가야 한다.
+                if v_off == 0.0 {
+                    let host_line = para
+                        .line_segs
+                        .first()
+                        .map_or(0, |seg| seg.line_height.max(0));
+                    st.carry_pictures_past_bottom_fixed_band(
+                        paragraphs_all,
+                        avail_after - hwpunit_to_px(host_line, self.dpi),
+                        self.dpi,
+                    );
+                }
                 // 하단 고정 표 본체는 절대배치되고 호스트 글줄은 본문 흐름을
                 // 소비한다. 본체 높이를 넣고 전부 롤백하면 함께 방출한 공백 줄도 잃는다.
                 self.place_table_with_text(

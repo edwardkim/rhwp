@@ -1207,6 +1207,8 @@ pub struct MeasuredTable {
     pub fragment_block_frames: Vec<(usize, usize)>,
     /// 앞 조각이 쪽 프레임에서 줄인 중첩 표 끝 행. 조각 배치만 채운다.
     pub nested_row_trims: Vec<crate::renderer::pagination::NestedRowTrim>,
+    /// 선언 높이가 쪽 바닥에서 닫힌 첫 조각이라, 끝 행의 빈 띠가 다음 쪽으로 이어진다.
+    pub tail_band_continues: bool,
     /// 캡션 높이 (px)
     pub caption_height: f64,
     /// 셀 간격 (px)
@@ -1231,7 +1233,7 @@ pub struct MeasuredTable {
     /// 단일 행 블록이면 row_block_end[r] == r + 1.
     pub row_block_end: Vec<usize>,
 }
-crate::storage::clone_fields!(MeasuredTable, {para_index, control_index, unwrapped_table_depth, total_height, row_heights, row_frame_heights, baseline_row_heights, baseline_declared_row_heights, fragment_block_frames, nested_row_trims, caption_height, cell_spacing, cumulative_heights, repeat_header, has_header_cells, cells, page_break, row_block_start, row_block_end});
+crate::storage::clone_fields!(MeasuredTable, {para_index, control_index, unwrapped_table_depth, total_height, row_heights, row_frame_heights, baseline_row_heights, baseline_declared_row_heights, fragment_block_frames, nested_row_trims, tail_band_continues, caption_height, cell_spacing, cumulative_heights, repeat_header, has_header_cells, cells, page_break, row_block_start, row_block_end});
 
 /// 측정된 행 높이가 문서의 **행별 선언 높이**와 이미 일치하는가.
 ///
@@ -3030,6 +3032,13 @@ impl HeightMeasurer {
                                 &mut measured_table,
                                 self.dpi,
                             );
+                            restore_page_cut_tail_row(
+                                paragraphs,
+                                para_idx,
+                                table,
+                                &mut measured_table,
+                                self.dpi,
+                            );
                         }
                         storage.push(&mut measured.tables, measured_table)?;
                     }
@@ -4817,6 +4826,7 @@ let body_height=match nested_body_heights
                 row_frame_heights: None,
                 fragment_block_frames: Vec::new(),
                 nested_row_trims: Vec::new(),
+                tail_band_continues: false,
                 unwrapped_table_depth: 0,
                 caption_height: 0.0,
                 cell_spacing: 0.0,
@@ -7696,6 +7706,7 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
             row_frame_heights,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height,
             cell_spacing,
@@ -7939,6 +7950,13 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                             &mut measured_table,
                             self.dpi,
                         );
+                        restore_page_cut_tail_row(
+                            paragraphs,
+                            para_idx,
+                            table,
+                            &mut measured_table,
+                            self.dpi,
+                        );
                     }
                     // 편집 세션 재측정: 로드 시점 행 배분을 하한으로 유지한다.
                     if self.session_edited {
@@ -8049,6 +8067,9 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                                     &mut mt,
                                     self.dpi,
                                 );
+                                restore_page_cut_tail_row(
+                                    paragraphs, para_idx, table, &mut mt, self.dpi,
+                                );
                             }
                             storage.push(&mut measured_tables, mt)?;
                         }
@@ -8088,6 +8109,7 @@ let mut tables=p.controls.iter().filter_map(|c| match c{Control::Table(t)=>Some(
                             &mut mt,
                             self.dpi,
                         );
+                        restore_page_cut_tail_row(paragraphs, para_idx, table, &mut mt, self.dpi);
                     }
                     // 편집 세션 재측정: 로드 시점 행 배분을 하한으로 유지한다.
                     if self.session_edited {
@@ -8846,6 +8868,87 @@ fn restore_declared_rows_for_stored_continuation(
     measured.total_height += body - previous_body;
 }
 
+/// 구역 마지막 문단의 자리차지 표에서, 표 선언이 쪽 바닥에 맞춰 자른 첫 조각의 높이인 경우
+/// 끝 행을 칸 선언 높이로 되돌린다.
+///
+/// 뒤 문단이 있으면 그 저장 첫 줄이 이어진 조각을 증명한다([`stored_continuation_declared_rows`]).
+/// 마지막 문단에는 그 줄이 없으므로 표 선언이 본문 바닥에서 닫히는지로 판정한다. 남은 빈 띠가
+/// 쪽 경계의 흡수 상한을 넘을 때만 다음 쪽으로 잇는다(문서 #707: 끝 행 선언 6708 가운데 5197 만
+/// 2쪽에 두고 1511 을 3쪽에 그린다. 끝 행을 200 줄이면 이어지고 300 줄이면 흡수된다 —
+/// 한/글 2020 Print).
+fn restore_page_cut_tail_row(
+    paragraphs: &[Paragraph],
+    para_idx: usize,
+    table: &Table,
+    measured: &mut MeasuredTable,
+    dpi: f64,
+) {
+    let (Some(para), None) = (paragraphs.get(para_idx), paragraphs.get(para_idx + 1)) else {
+        return;
+    };
+    let Some(last) = usize::from(table.row_count).checked_sub(1) else {
+        return;
+    };
+    if last == 0
+        || measured.row_heights.len() != last + 1
+        || !crate::renderer::float_placement::is_para_topbottom_float(&table.common)
+        || table.common.size_protect
+        || !matches!(table.common.vert_align, crate::model::shape::VertAlign::Top)
+        || table.layout_page_break() != TablePageBreak::RowBreak
+        || table.caption.is_some()
+        || para.controls.len() != 1
+        || !para.text.is_empty()
+        || para.stored_text_partition_is_dirty()
+        || para.cell_format_vpos_dirty
+        || table.cells.iter().any(|cell| {
+            usize::from(cell.row) + usize::from(cell.row_span) == last + 1
+                && (cell.row_span != 1 || cell.paragraphs.iter().any(|p| !p.controls.is_empty()))
+        })
+    {
+        return;
+    }
+    let Some(body) = paragraphs[..=para_idx]
+        .iter()
+        .rev()
+        .flat_map(|para| para.controls.iter().rev())
+        .find_map(|control| match control {
+            Control::SectionDef(section) => {
+                let area =
+                    crate::model::page::PageAreas::from_page_def(&section.page_def).body_area;
+                Some(i64::from(area.bottom) - i64::from(area.top))
+            }
+            _ => None,
+        })
+    else {
+        return;
+    };
+    // 표 선언과 바깥 여백이 본문을 한 줄 미만 남기고 채워야 쪽 바닥에서 잘린 높이다.
+    let frame = i64::from(table.common.height)
+        + i64::from(table.outer_margin_top)
+        + i64::from(table.outer_margin_bottom);
+    let absorbed = i64::from(crate::renderer::layout::COMPLETE_ROW_BLANK_TAIL_ABSORB_HU);
+    if !(0..absorbed).contains(&(body - frame)) {
+        return;
+    }
+    let declared = table
+        .cells
+        .iter()
+        .filter(|cell| usize::from(cell.row) == last && cell.height < 0x8000_0000)
+        .map(|cell| cell.height as i32)
+        .max()
+        .unwrap_or(0);
+    let growth = hwpunit_to_px(declared, dpi) - measured.row_heights[last];
+    if growth <= hwpunit_to_px(absorbed as i32, dpi) {
+        return;
+    }
+    measured.row_heights[last] += growth;
+    if let Some(end) = measured.cumulative_heights.last_mut() {
+        *end += growth;
+    }
+    measured.total_height += growth;
+    measured.tail_band_continues = true;
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -9114,6 +9217,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9142,6 +9246,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9177,6 +9282,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9204,6 +9310,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9242,6 +9349,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9275,6 +9383,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -9302,6 +9411,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -9431,6 +9541,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9469,6 +9580,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 5.0,
@@ -9501,6 +9613,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -9539,6 +9652,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,
@@ -9569,6 +9683,7 @@ mod tests {
             row_frame_heights: None,
             fragment_block_frames: Vec::new(),
             nested_row_trims: Vec::new(),
+            tail_band_continues: false,
             unwrapped_table_depth: 0,
             caption_height: 0.0,
             cell_spacing: 0.0,

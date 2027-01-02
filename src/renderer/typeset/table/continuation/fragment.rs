@@ -87,7 +87,9 @@ impl FragmentInput<'_> {
                 return false;
             };
             let remaining = whole_height - height;
-            self.start.cursor_row < last
+            // 쪽 바닥에서 잘린 끝 행의 빈 띠는 작아도 다음 쪽이 이어받는다.
+            !self.source.measured_table.tail_band_continues
+                && self.start.cursor_row < last
                 && !self
                     .prepared
                     .layout_engine

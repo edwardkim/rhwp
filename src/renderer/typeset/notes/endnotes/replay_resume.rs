@@ -129,6 +129,7 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
         baseline_declared_row_heights,
         fragment_block_frames,
         nested_row_trims,
+        tail_band_continues,
         caption_height,
         cell_spacing,
         cumulative_heights,
@@ -166,6 +167,7 @@ fn table_words(table: &MeasuredTable) -> Vec<u64> {
         words.count(*child_row);
         words.real(*trim);
     }
+    words.flag(*tail_band_continues);
     words.real(*caption_height);
     words.real(*cell_spacing);
     words.reals(cumulative_heights);
