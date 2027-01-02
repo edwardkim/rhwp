@@ -139,7 +139,7 @@ Studio(Pages)용 본편 번들은 PDF 파서 표면을 뺀 구성으로 빌드�
 CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh --target web --out-dir pkg   --no-default-features   --features "console_error_panic_hook,wasm-api,native-webfont-download,pdf-import,pdf-jbig2,pdf-jpeg2000,pdf-icc"
 
 # 분리 PDF 변환 모듈(pkg-pdf/)
-CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh crates/rhwp-pdf-wasm --target web --release --out-dir ../../pkg-pdf
+CARGO_TARGET_DIR="${rhwp_review_target_dir:?}"   scripts/wasm-pack-locked.sh wasm-modules/rhwp-pdf-wasm --target web --release --out-dir ../../pkg-pdf
 ```
 
 - 같은 공용 target 에서 default(full)와 분리 구성을 번갈아 빌드하면 cargo 가

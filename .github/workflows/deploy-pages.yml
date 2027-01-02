@@ -70,7 +70,7 @@ jobs:
 
       - name: Build PDF import module
         run: >-
-          sh scripts/wasm-pack-locked.sh crates/rhwp-pdf-wasm
+          sh scripts/wasm-pack-locked.sh wasm-modules/rhwp-pdf-wasm
           --target web --release --out-dir ../../pkg-pdf
 
       - name: Verify the PDF import module exists

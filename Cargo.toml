@@ -66,7 +66,10 @@ include = [
 
 [workspace]
 exclude = ["vendor/rhwp-pdf-import-backend", "vendor/rhwp-qcms", "vendor/rhwp-zune-jpeg", "vendor/rhwp-jpeg-decoder", "vendor/rhwp-jpeg-encoder", "vendor/svg2pdf", "vendor/rhwp-codec-resource", "vendor/rhwp-hayro-jbig2", "vendor/rhwp-hayro-jpeg2000", "vendor/rhwp-hayro-ccitt"]
-members = ["tools/font-metric-gen", "crates/*", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
+members = ["tools/font-metric-gen", "crates/*", "wasm-modules/rhwp-pdf-wasm", "tools/rhwp-subsecond", "bindings/Native", "tools/batch-convert", "tools/llm_verifier/verdict_protocol", "tools/llm_verifier/claim_bind", "tools/llm_verifier/criteria_decomp"]
+# wasm-modules/rhwp-pdf-wasm 은 default-members 밖이다 — wasm-pack 이 루트에서
+# 호출하는 일반 `cargo build` 가 분리 cdylib 를 함께 만들면 산출물 선택이 오염돼
+# pkg/ 에 rhwp.js 대신 분리 모듈이 남는다(#11307 CI 실측). 명시 `-p` 로만 빌드한다.
 default-members = [".", "crates/*"]
 resolver = "2"
 

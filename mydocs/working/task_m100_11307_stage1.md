@@ -18,7 +18,7 @@ PDF 가져오기를 **독립 wasm 모듈 `rhwp_pdf.wasm`(PDF→HWPX 변환기)**
 
 - 메인 `rhwp_bg.wasm`: `--no-default-features … --features wasm-api,…`(PDF 제외)로
   빌드 — 첫 로드 전송 −3.4 MiB.
-- `rhwp_pdf.wasm`: 신설 thin crate(예: `crates/rhwp-pdf-wasm`)가 pdf_oxide 경로를
+- `rhwp_pdf.wasm`: 신설 thin crate(예: `wasm-modules/rhwp-pdf-wasm`)가 pdf_oxide 경로를
   감싸 `PDF bytes → HWPX bytes`만 노출. 변환 결과 HWPX는 메인 엔진의 일반 열기
   경로로 넘긴다. **IR 직렬화 경계를 새로 만들지 않고 기존 저장 포맷을 중계 계약으로
   사용** — 코어 로직 중복과 경계 드리프트를 피하는 핵심.
